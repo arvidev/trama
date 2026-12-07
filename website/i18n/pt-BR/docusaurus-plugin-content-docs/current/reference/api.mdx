@@ -1,0 +1,26 @@
+---
+title: Referência da API
+description: O dartdoc dos pacotes do trama.
+---
+
+import ApiLink from '@site/src/components/ApiLink';
+
+# Referência da API
+
+A referência da API é gerada com `dart doc` a partir do código desta
+versão, em inglês, e servida junto com este site:
+
+| Pacote | Bibliotecas |
+|---|---|
+| <ApiLink pkg="trama_core" /> | `trama.dart`, `widgets.dart`, `authoring.dart`, `renderer.dart`, `testing.dart`, `io.dart`, `export.dart` |
+| <ApiLink pkg="trama" /> | `trama.dart`, `widgets.dart`, `export.dart`, `testing.dart` |
+| <ApiLink pkg="trama_flutter" /> | `trama_flutter.dart` |
+| <ApiLink pkg="trama_components" /> | `widgets.dart`, `material.dart` |
+
+`trama_cli` é um executável e `trama_lint` é um plugin do analyzer; a
+superfície pública de cada um está documentada nas referências da
+[CLI](./cli.md) e do [Lint](./lint.md). A mesma API está no pub.dev, para
+cada versão publicada.
+
+Quais partes da API são públicas e estáveis, e o que conta como quebra de
+compatibilidade, está em [Estabilidade](../guides/stability.md).

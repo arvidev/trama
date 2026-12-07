@@ -1,0 +1,63 @@
+# trama_cli
+
+The `trama` executable of [trama](https://github.com/arvidev/trama), a
+Server-Driven UI SDK for Flutter: it creates projects, exports and checks
+the screens of a screens package, serves them to the running app while you
+edit them, writes the capabilities of an app and checks the setup.
+
+**Documentation: [trama.arvidev.com](https://trama.arvidev.com)**
+
+## Install
+
+```bash
+dart pub global activate trama_cli
+```
+
+Or, in a project, as a dev dependency run with `dart run trama_cli:trama`:
+
+```yaml
+dev_dependencies:
+  trama_cli: ^0.0.1
+```
+
+Inside a project whose `pubspec.lock` has `trama_cli` at another version,
+the global `trama` runs that version instead.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `trama create <name>` | a new Flutter project whose screens are written with trama, ready to run |
+| `trama dev` | exports the screens on every save, serves them to the app and runs `flutter run`: a saved screen shows up in the running app, keeping its state |
+| `trama export` | converts the screens in `lib/screens` (or `lib/trama/screens`) to JSON files and a `manifest.json` |
+| `trama check` | checks that the exported files are up to date and reports what the export finds, as text or JSON |
+| `trama capabilities` | writes what a build of the app opens to `capabilities/<version>.json` |
+| `trama doctor` | checks Flutter and the pub cache on the `PATH`, the assets of the exported screens and the lint plugin, and says how to register `trama mcp` |
+| `trama mcp` | an MCP server over stdio for AI agents: screens, catalog, check, validate, export, problem codes and docs |
+
+```bash
+trama create shop
+cd shop
+trama dev
+```
+
+Every option, the exit codes and the codes of `trama check` are in the
+[CLI reference](https://trama.arvidev.com/docs/reference/cli/).
+
+`trama create --publish s3|gcs|azure|firebase` adds a script that
+publishes the exported screens with the official CLI of the provider (the
+files first, the manifest last) and rolls them back, and a CI job that
+runs it; see
+[Publish to a CDN](https://trama.arvidev.com/docs/guides/publishing/).
+
+## AI agents
+
+`trama mcp` gives an agent the tools of trama, to write screens and to
+debug the running app (state, breakpoints, eval); register it in the MCP
+client with `{"command": "trama", "args": ["mcp", "--project",
+"<project>"]}` (`trama doctor` prints the entry). The folder
+[`skills/`](skills) has skills that teach an agent to write screens;
+`trama create --skills` copies them into a new project.
+
+The CLI sends no telemetry and uses the network only through the tools it
+runs (`dart`, `flutter`).

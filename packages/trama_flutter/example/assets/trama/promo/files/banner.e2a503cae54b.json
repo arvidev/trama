@@ -1,0 +1,85 @@
+{
+  "id": "promo/banner",
+  "root": {
+    "children": [
+      {
+        "data": {
+          "$": "'Deals for ${env.user.name ?? 'everyone'}'"
+        },
+        "id": "title",
+        "style": {
+          "fontWeight": "bold"
+        },
+        "type": "text"
+      },
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "data": {
+                  "$": "_1.name"
+                },
+                "type": "text"
+              },
+              {
+                "bind": "_1.active",
+                "type": "switch"
+              }
+            ],
+            "mainAxisAlignment": "spaceBetween",
+            "type": "row"
+          }
+        ],
+        "decoration": {
+          "borderRadius": 12,
+          "color": {
+            "$": "_1.active ? '#E8F5E9' : '#F5F5F5'"
+          }
+        },
+        "for": {
+          "as": "_1",
+          "each": "deals",
+          "index": "_2",
+          "key": "_1.id"
+        },
+        "padding": [
+          16,
+          4,
+          8,
+          4
+        ],
+        "type": "container"
+      },
+      {
+        "data": {
+          "$": "'${len(filter(deals, _1 => _1.active))} of ${len(deals)} active'"
+        },
+        "id": "summary",
+        "style": {
+          "color": "#616161"
+        },
+        "type": "text"
+      }
+    ],
+    "crossAxisAlignment": "stretch",
+    "mainAxisSize": "min",
+    "spacing": 8,
+    "type": "column"
+  },
+  "sdui": 1,
+  "state": {
+    "deals": [
+      {
+        "active": false,
+        "id": 1,
+        "name": "5% cashback"
+      },
+      {
+        "active": true,
+        "id": 2,
+        "name": "Free shipping"
+      }
+    ]
+  }
+}

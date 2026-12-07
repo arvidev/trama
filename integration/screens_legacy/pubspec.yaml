@@ -1,0 +1,17 @@
+name: market_screens_legacy
+description: The screens of Tramarket as release 1.0 of the app shipped them, before market.deliveryEta. Exported as the previously published manifest, so the export keeps a candidate app 1.0 still opens.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  market_contracts:
+    path: ../contracts
+  trama: ^0.0.1
+
+dev_dependencies:
+  trama_cli: ^0.0.1

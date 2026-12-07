@@ -1,0 +1,13 @@
+name: screens_bad_compile
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  trama:
+    path: ../../../../../trama
+
+dependency_overrides:
+  trama_core:
+    path: ../../../../../trama_core

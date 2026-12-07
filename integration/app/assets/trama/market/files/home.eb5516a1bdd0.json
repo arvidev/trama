@@ -1,0 +1,229 @@
+{
+  "actions": {
+    "loadCategories": [
+      {
+        "do": "set",
+        "path": "failure",
+        "value": null
+      },
+      {
+        "as": "loaded",
+        "do": "fetch",
+        "onError": [
+          {
+            "do": "set",
+            "path": "failure",
+            "value": {
+              "$": "error.type == 'http' ? 'Categories are unavailable (${error.data.status})' : 'Categories are unavailable (${error.type})'"
+            }
+          }
+        ],
+        "path": "/categories",
+        "service": "market.api"
+      },
+      {
+        "do": "if",
+        "then": [
+          {
+            "do": "set",
+            "path": "categories",
+            "value": {
+              "$": "loaded.body"
+            }
+          }
+        ],
+        "when": "loaded != null"
+      }
+    ]
+  },
+  "id": "market/home",
+  "on": {
+    "init": [
+      {
+        "do": "run",
+        "name": "loadCategories"
+      }
+    ],
+    "refresh": {
+      "do": [
+        {
+          "do": "run",
+          "name": "loadCategories"
+        }
+      ],
+      "policy": "restart"
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "data": {
+              "$": "'Hi, ${env.user.name ?? 'there'}'"
+            },
+            "id": "greeting",
+            "style": "headlineSmall",
+            "type": "text"
+          },
+          {
+            "data": "What do you need today?",
+            "id": "home-headline",
+            "style": "titleMedium",
+            "type": "text"
+          },
+          {
+            "id": "home-banner",
+            "params": {
+              "placement": "home"
+            },
+            "slots": {
+              "error": {
+                "data": "Offers are not available right now.",
+                "type": "text"
+              },
+              "placeholder": {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "type": "circularProgressIndicator"
+                      }
+                    ],
+                    "type": "center"
+                  }
+                ],
+                "height": 96,
+                "type": "sizedBox"
+              }
+            },
+            "source": "market/home_banner",
+            "type": "defer"
+          },
+          {
+            "data": "Categories",
+            "style": "titleMedium",
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "data": {
+                      "$": "failure ?? ''"
+                    },
+                    "id": "categories-failure",
+                    "style": {
+                      "color": "@error"
+                    },
+                    "type": "text"
+                  }
+                ],
+                "type": "expanded"
+              },
+              {
+                "children": [
+                  {
+                    "data": "Retry",
+                    "type": "text"
+                  }
+                ],
+                "id": "categories-retry",
+                "on": {
+                  "pressed": [
+                    {
+                      "do": "run",
+                      "name": "loadCategories"
+                    }
+                  ]
+                },
+                "type": "textButton"
+              }
+            ],
+            "if": "failure != null",
+            "type": "row"
+          },
+          {
+            "children": [
+              {
+                "for": {
+                  "as": "_1",
+                  "each": "categories",
+                  "index": "_2",
+                  "key": "_1.id"
+                },
+                "on": {
+                  "pressed": [
+                    {
+                      "do": "push",
+                      "params": {
+                        "category": {
+                          "$": "_1.id"
+                        }
+                      },
+                      "screen": "market/catalog"
+                    }
+                  ]
+                },
+                "slots": {
+                  "label": {
+                    "data": {
+                      "$": "'${_1.name}'"
+                    },
+                    "type": "text"
+                  }
+                },
+                "type": "actionChip"
+              }
+            ],
+            "runSpacing": 8,
+            "spacing": 8,
+            "type": "wrap"
+          },
+          {
+            "data": "Picked for you",
+            "style": "titleMedium",
+            "type": "text"
+          },
+          {
+            "id": "home-recommendations",
+            "slots": {
+              "error": {
+                "data": "Recommendations are not available right now.",
+                "type": "text"
+              },
+              "placeholder": {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "type": "circularProgressIndicator"
+                      }
+                    ],
+                    "type": "center"
+                  }
+                ],
+                "height": 120,
+                "type": "sizedBox"
+              }
+            },
+            "source": "market/home_recommendations",
+            "type": "defer"
+          }
+        ],
+        "crossAxisAlignment": "stretch",
+        "spacing": 16,
+        "type": "column"
+      }
+    ],
+    "id": "home-scroll",
+    "padding": 16,
+    "type": "singleChildScrollView"
+  },
+  "sdui": 1,
+  "state": {
+    "categories": [],
+    "failure": null
+  }
+}

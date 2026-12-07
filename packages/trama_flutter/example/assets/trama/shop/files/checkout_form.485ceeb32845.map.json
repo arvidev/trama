@@ -1,0 +1,107 @@
+{
+  "hash": "485ceeb328455669a17f872fc635914c2c1c6fbb16ff7cfdb391ecb82b27d73c",
+  "locations": {
+    "@node:address": [
+      [
+        "lib/screens/checkout_form.dart",
+        31,
+        23
+      ]
+    ],
+    "@node:name": [
+      [
+        "lib/screens/checkout_form.dart",
+        31,
+        23
+      ]
+    ],
+    "@node:place-order": [
+      [
+        "lib/screens/checkout_form.dart",
+        71,
+        18
+      ]
+    ],
+    "@node:shipping": [
+      [
+        "lib/screens/checkout_form.dart",
+        31,
+        23
+      ]
+    ],
+    "actions.takeOrder[0]": [
+      [
+        "lib/screens/checkout_form.dart",
+        18,
+        10
+      ]
+    ],
+    "on.popRequest[0]": [
+      [
+        "lib/screens/checkout_form.dart",
+        34,
+        20
+      ]
+    ],
+    "on.popRequest[1]": [
+      [
+        "lib/screens/checkout_form.dart",
+        43,
+        13
+      ]
+    ],
+    "root.children[0].children[0].children[3].on.pressed[0]": [
+      [
+        "lib/screens/checkout_form.dart",
+        71,
+        18
+      ]
+    ],
+    "root.children[0].children[0].children[3].on.pressed[1]": [
+      [
+        "lib/screens/checkout_form.dart",
+        72,
+        18
+      ]
+    ],
+    "root.children[0].children[0].children[3].on.pressed[1].then[0]": [
+      [
+        "lib/screens/checkout_form.dart",
+        75,
+        22
+      ]
+    ],
+    "root.children[0].children[0].children[3].on.pressed[1].then[1]": [
+      [
+        "lib/screens/checkout_form.dart",
+        76,
+        22
+      ]
+    ],
+    "root.children[0].children[0].children[3].on.pressed[1].then[2]": [
+      [
+        "lib/screens/checkout_form.dart",
+        77,
+        22
+      ]
+    ],
+    "root.children[0].children[0].children[3].on.pressed[1].then[3]": [
+      [
+        "lib/screens/checkout_form.dart",
+        78,
+        22
+      ]
+    ]
+  },
+  "map": 1,
+  "package": "example_screens",
+  "screen": "shop/checkout_form",
+  "source": [
+    "lib/screens/checkout_form.dart",
+    31,
+    23
+  ],
+  "sourceHash": {
+    "lib/screens/checkout_form.dart": "fcb4b6cd30b7bdcff851db814511d5cc3893bdeddbe0221ff4c516b6dda821e9"
+  }
+}

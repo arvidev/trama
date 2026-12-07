@@ -1,0 +1,23 @@
+# Data-driven fixes that `dart fix --apply` runs on code using trama.
+#
+# Each transform names an element of a public library of trama (as the
+# code imports it: `package:trama/widgets.dart` re-exports the DSL of
+# `package:trama_core/widgets.dart`) and how to rewrite its uses. A
+# symbol is deprecated with its transform in a minor version and removed
+# in the next major; the transform stays after the removal, so code that
+# skipped versions is still fixed. Every transform has a case in
+# `test_fixes/`, checked by `dart fix --compare-to-golden`.
+#
+# Format: https://github.com/flutter/flutter/blob/master/docs/contributing/Data-driven-Fixes.md
+version: 1
+transforms:
+  # `Do.close(value)` became `Do.pop(result)`, as `Navigator.pop`.
+  - title: "Rename to 'pop'"
+    date: 2026-12-05
+    element:
+      uris: ['package:trama_core/widgets.dart', 'package:trama/widgets.dart']
+      method: 'close'
+      inClass: 'DoActions'
+    changes:
+      - kind: 'rename'
+        newName: 'pop'

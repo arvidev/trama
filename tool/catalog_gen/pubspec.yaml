@@ -1,0 +1,14 @@
+name: catalog_gen
+description: "Internal tool of trama: reads the constructors of the Flutter SDK and generates the contracts and DSL classes of the catalog."
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  analyzer: ^14.7.0
+
+dev_dependencies:
+  test: ^1.25.0

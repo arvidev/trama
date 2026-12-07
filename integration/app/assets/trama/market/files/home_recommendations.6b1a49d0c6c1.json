@@ -1,0 +1,137 @@
+{
+  "id": "market/home_recommendations",
+  "on": {
+    "init": [
+      {
+        "as": "answer",
+        "do": "fetch",
+        "finally": [
+          {
+            "do": "set",
+            "path": "loading",
+            "value": false
+          }
+        ],
+        "onError": [],
+        "path": "/home/recommendations",
+        "service": "market.api"
+      },
+      {
+        "do": "if",
+        "then": [
+          {
+            "do": "set",
+            "path": "picks",
+            "value": {
+              "$": "answer.body.items"
+            }
+          }
+        ],
+        "when": "answer != null"
+      }
+    ]
+  },
+  "root": {
+    "children": [
+      {
+        "if": "loading",
+        "type": "linearProgressIndicator"
+      },
+      {
+        "badge": {
+          "$": "_1.badge"
+        },
+        "color": {
+          "$": "_1.color"
+        },
+        "for": {
+          "as": "_1",
+          "each": "picks",
+          "index": "_2",
+          "key": "_1.id"
+        },
+        "on": {
+          "add": [
+            {
+              "as": "added",
+              "body": {
+                "productId": {
+                  "$": "_1.id"
+                },
+                "quantity": 1
+              },
+              "do": "fetch",
+              "method": "POST",
+              "onError": [
+                {
+                  "do": "market.toast",
+                  "message": {
+                    "$": "'Could not add ${_1.name} (${error.type})'"
+                  }
+                }
+              ],
+              "path": "/cart/items",
+              "service": "market.api"
+            },
+            {
+              "do": "if",
+              "then": [
+                {
+                  "do": "set",
+                  "path": "cart",
+                  "value": {
+                    "$": "added.body"
+                  }
+                },
+                {
+                  "do": "market.toast",
+                  "message": {
+                    "$": "'Added ${_1.name}'"
+                  }
+                }
+              ],
+              "when": "added != null"
+            }
+          ],
+          "tap": [
+            {
+              "do": "push",
+              "params": {
+                "id": {
+                  "$": "_1.id"
+                }
+              },
+              "screen": "market/product"
+            }
+          ]
+        },
+        "price": {
+          "$": "_1.price"
+        },
+        "title": {
+          "$": "_1.name"
+        },
+        "type": "market.productCard",
+        "unit": {
+          "$": "_1.unit"
+        }
+      }
+    ],
+    "crossAxisAlignment": "stretch",
+    "spacing": 8,
+    "type": "column"
+  },
+  "sdui": 1,
+  "shared": [
+    "cart"
+  ],
+  "state": {
+    "cart": {
+      "count": 0,
+      "items": [],
+      "total": 0
+    },
+    "loading": true,
+    "picks": []
+  }
+}

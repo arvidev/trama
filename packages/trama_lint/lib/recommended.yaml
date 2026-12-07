@@ -1,0 +1,11 @@
+# The recommended preset of trama_lint: every rule, each with its own
+# severity (errors, warnings and infos). Enable it from the
+# analysis_options.yaml of the project:
+#
+#   include: package:trama_lint/recommended.yaml
+#
+# A `trama_lint:` entry under `plugins:` in that file replaces this one
+# (and its severities); to load the plugin from elsewhere, use
+# `plugins: dependency_overrides:` instead.
+plugins:
+  trama_lint: ^0.0.1

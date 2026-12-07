@@ -1,0 +1,16 @@
+.dart_tool/
+.idea/
+build/
+doc/api/
+pubspec.lock
+pubspec_overrides.yaml
+.flutter-plugins
+.flutter-plugins-dependencies
+.DS_Store
+*.iml
+example/android/
+example/ios/
+example/macos/
+example/web/
+example/build/
+example/.metadata

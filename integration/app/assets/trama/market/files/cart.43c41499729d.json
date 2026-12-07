@@ -1,0 +1,337 @@
+{
+  "id": "market/cart",
+  "on": {
+    "init": [
+      {
+        "as": "answer",
+        "do": "fetch",
+        "onError": [
+          {
+            "do": "set",
+            "path": "failure",
+            "value": {
+              "$": "'Could not load the cart (${error.type})'"
+            }
+          }
+        ],
+        "path": "/cart",
+        "service": "market.api"
+      },
+      {
+        "do": "if",
+        "then": [
+          {
+            "do": "set",
+            "path": "cart",
+            "value": {
+              "$": "answer.body"
+            }
+          }
+        ],
+        "when": "answer != null"
+      }
+    ],
+    "refresh": [
+      {
+        "as": "answer",
+        "do": "fetch",
+        "onError": [
+          {
+            "do": "set",
+            "path": "failure",
+            "value": {
+              "$": "'Could not load the cart (${error.type})'"
+            }
+          }
+        ],
+        "path": "/cart",
+        "service": "market.api"
+      },
+      {
+        "do": "if",
+        "then": [
+          {
+            "do": "set",
+            "path": "cart",
+            "value": {
+              "$": "answer.body"
+            }
+          }
+        ],
+        "when": "answer != null"
+      }
+    ]
+  },
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "for": {
+                      "as": "_1",
+                      "each": "cart.items",
+                      "index": "_2",
+                      "key": "_1.id"
+                    },
+                    "slots": {
+                      "subtitle": {
+                        "data": {
+                          "$": "'${_1.quantity} × ${market.money(_1.price)}'"
+                        },
+                        "type": "text"
+                      },
+                      "title": {
+                        "data": {
+                          "$": "'${_1.name}'"
+                        },
+                        "type": "text"
+                      },
+                      "trailing": {
+                        "children": [
+                          {
+                            "on": {
+                              "pressed": [
+                                {
+                                  "as": "changed",
+                                  "body": {
+                                    "quantity": {
+                                      "$": "_1.quantity - 1"
+                                    }
+                                  },
+                                  "do": "fetch",
+                                  "method": "PATCH",
+                                  "onError": [
+                                    {
+                                      "do": "set",
+                                      "path": "failure",
+                                      "value": {
+                                        "$": "'Could not change the cart (${error.type})'"
+                                      }
+                                    }
+                                  ],
+                                  "path": {
+                                    "$": "'/cart/items/${_1.id}'"
+                                  },
+                                  "service": "market.api"
+                                },
+                                {
+                                  "do": "if",
+                                  "then": [
+                                    {
+                                      "do": "set",
+                                      "path": "cart",
+                                      "value": {
+                                        "$": "changed.body"
+                                      }
+                                    }
+                                  ],
+                                  "when": "changed != null"
+                                }
+                              ]
+                            },
+                            "slots": {
+                              "icon": {
+                                "icon": "remove",
+                                "type": "icon"
+                              }
+                            },
+                            "type": "iconButton"
+                          },
+                          {
+                            "on": {
+                              "pressed": [
+                                {
+                                  "as": "changed",
+                                  "body": {
+                                    "quantity": {
+                                      "$": "_1.quantity + 1"
+                                    }
+                                  },
+                                  "do": "fetch",
+                                  "method": "PATCH",
+                                  "onError": [
+                                    {
+                                      "do": "set",
+                                      "path": "failure",
+                                      "value": {
+                                        "$": "'Could not change the cart (${error.type})'"
+                                      }
+                                    }
+                                  ],
+                                  "path": {
+                                    "$": "'/cart/items/${_1.id}'"
+                                  },
+                                  "service": "market.api"
+                                },
+                                {
+                                  "do": "if",
+                                  "then": [
+                                    {
+                                      "do": "set",
+                                      "path": "cart",
+                                      "value": {
+                                        "$": "changed.body"
+                                      }
+                                    }
+                                  ],
+                                  "when": "changed != null"
+                                }
+                              ]
+                            },
+                            "slots": {
+                              "icon": {
+                                "icon": "add",
+                                "type": "icon"
+                              }
+                            },
+                            "type": "iconButton"
+                          }
+                        ],
+                        "mainAxisSize": "min",
+                        "type": "row"
+                      }
+                    },
+                    "type": "listTile"
+                  }
+                ],
+                "id": "cart-lines",
+                "padding": 16,
+                "type": "listView"
+              }
+            ],
+            "type": "expanded"
+          },
+          {
+            "data": {
+              "$": "failure ?? ''"
+            },
+            "id": "cart-failure",
+            "if": "failure != null",
+            "style": {
+              "color": "@error"
+            },
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "data": "Standard delivery",
+                    "id": "delivery-default",
+                    "type": "text"
+                  }
+                ],
+                "padding": [
+                  16,
+                  0
+                ],
+                "type": "padding"
+              }
+            ],
+            "name": "delivery",
+            "type": "hostSlot"
+          },
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "data": {
+                          "$": "'Total ${market.money(cart.total)}'"
+                        },
+                        "id": "cart-total",
+                        "style": "titleLarge",
+                        "type": "text"
+                      }
+                    ],
+                    "type": "expanded"
+                  },
+                  {
+                    "children": [
+                      {
+                        "data": "Checkout",
+                        "type": "text"
+                      }
+                    ],
+                    "id": "go-checkout",
+                    "on": {
+                      "pressed": [
+                        {
+                          "as": "placed",
+                          "do": "push",
+                          "screen": "market/checkout"
+                        },
+                        {
+                          "do": "if",
+                          "then": [
+                            {
+                              "data": {
+                                "$": "placed"
+                              },
+                              "do": "emit",
+                              "name": "order.placed"
+                            }
+                          ],
+                          "when": "placed != null"
+                        }
+                      ]
+                    },
+                    "type": "filledButton"
+                  }
+                ],
+                "spacing": 16,
+                "type": "row"
+              }
+            ],
+            "padding": 16,
+            "type": "padding"
+          }
+        ],
+        "crossAxisAlignment": "stretch",
+        "type": "column"
+      }
+    ],
+    "slots": {
+      "replacement": {
+        "children": [
+          {
+            "children": [
+              {
+                "data": "Your cart is empty",
+                "id": "cart-empty",
+                "style": "titleMedium",
+                "type": "text"
+              }
+            ],
+            "padding": 32,
+            "type": "padding"
+          }
+        ],
+        "type": "center"
+      }
+    },
+    "type": "visibility",
+    "visible": {
+      "$": "cart.count > 0"
+    }
+  },
+  "sdui": 1,
+  "shared": [
+    "cart"
+  ],
+  "state": {
+    "cart": {
+      "count": 0,
+      "items": [],
+      "total": 0
+    },
+    "failure": null
+  }
+}

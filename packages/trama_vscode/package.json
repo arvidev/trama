@@ -1,0 +1,62 @@
+{
+  "name": "trama-vscode",
+  "displayName": "trama",
+  "description": "Debug trama screens in VS Code: breakpoints on the lines of the screen DSL, on top of the Dart and Flutter debug session.",
+  "version": "0.1.0",
+  "publisher": "arvidev",
+  "license": "BSD-3-Clause",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/arvidev/trama",
+    "directory": "packages/trama_vscode"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Debuggers"
+  ],
+  "extensionDependencies": [
+    "Dart-Code.dart-code"
+  ],
+  "activationEvents": [
+    "onDebug"
+  ],
+  "main": "./out/src/extension.js",
+  "contributes": {
+    "debuggers": [
+      {
+        "type": "trama",
+        "label": "trama",
+        "configurationAttributes": {
+          "attach": {
+            "properties": {
+              "isolateId": {
+                "type": "string",
+                "description": "The isolate of the app where the trama agent runs; set by the extension."
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch": "tsc -p . --watch",
+    "test": "tsc -p . && node --test \"out/test/**/*.test.js\"",
+    "package": "tsc -p . && vsce package",
+    "test:e2e": "tsc -p . && TRAMA_E2E=1 node --test out/test/e2e.test.js"
+  },
+  "dependencies": {
+    "@vscode/debugadapter": "^1.68.0",
+    "@vscode/debugprotocol": "^1.68.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "~1.90.0",
+    "@vscode/vsce": "^3.9.2",
+    "typescript": "^5.6.0"
+  }
+}

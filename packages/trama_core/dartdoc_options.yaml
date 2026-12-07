@@ -1,0 +1,15 @@
+dartdoc:
+  categories:
+    "Protocol & Expressions":
+      markdown: doc/protocol-and-expressions.md
+      name: Protocol & Expressions
+    "Actions & DSL":
+      markdown: doc/actions-and-dsl.md
+      name: Actions & DSL
+    "Guides, CLI & Adapters":
+      markdown: doc/guides-and-cli.md
+      name: Guides, CLI & Adapters
+  categoryOrder:
+    - "Protocol & Expressions"
+    - "Actions & DSL"
+    - "Guides, CLI & Adapters"

@@ -1,0 +1,72 @@
+{
+  "hash": "e6c2b5d8dde7c9e4f79dc94e816829f0b19358fb0cd1282438675f94f15c0d3a",
+  "locations": {
+    "@node:deals": [
+      [
+        "lib/screens/home.dart",
+        47,
+        16
+      ]
+    ],
+    "@node:greeting": [
+      [
+        "lib/screens/home.dart",
+        47,
+        16
+      ]
+    ],
+    "@node:last-result": [
+      [
+        "lib/screens/home.dart",
+        47,
+        16
+      ]
+    ],
+    "root.children[0].children[1].on.tap[0]": [
+      [
+        "lib/screens/home.dart",
+        65,
+        23
+      ]
+    ],
+    "root.children[0].children[1].on.tap[0].else[0]": [
+      [
+        "lib/screens/home.dart",
+        68,
+        26
+      ]
+    ],
+    "root.children[0].children[1].on.tap[0].else[1]": [
+      [
+        "lib/screens/home.dart",
+        69,
+        20
+      ]
+    ],
+    "root.children[0].children[1].on.tap[0].else[1].then[0]": [
+      [
+        "lib/screens/home.dart",
+        71,
+        28
+      ]
+    ],
+    "root.children[0].children[1].on.tap[0].then[0]": [
+      [
+        "lib/screens/home.dart",
+        67,
+        24
+      ]
+    ]
+  },
+  "map": 1,
+  "package": "example_screens",
+  "screen": "shop/home",
+  "source": [
+    "lib/screens/home.dart",
+    47,
+    16
+  ],
+  "sourceHash": {
+    "lib/screens/home.dart": "b64532c272b3b63bacd5f25c947eb55fc1505236214075b51df5d01a1b52c7f3"
+  }
+}

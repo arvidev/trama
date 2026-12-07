@@ -1,0 +1,631 @@
+{
+  "actions": {
+    "loadProducts": [
+      {
+        "as": "answer",
+        "do": "fetch",
+        "path": "/products",
+        "query": {
+          "category": {
+            "$": "filter"
+          },
+          "cursor": {
+            "$": "cursor"
+          },
+          "limit": {
+            "$": "pageSize"
+          },
+          "q": {
+            "$": "q"
+          },
+          "sort": {
+            "$": "order"
+          }
+        },
+        "service": "market.api"
+      },
+      {
+        "do": "return",
+        "value": {
+          "items": {
+            "$": "answer.body.items"
+          },
+          "next": {
+            "$": "answer.body.next"
+          },
+          "total": {
+            "$": "answer.body.total"
+          }
+        }
+      }
+    ]
+  },
+  "feeds": {
+    "products": {
+      "args": {
+        "filter": {
+          "$": "category"
+        },
+        "order": {
+          "$": "sort"
+        },
+        "q": {
+          "$": "query"
+        }
+      },
+      "by": "cursor",
+      "key": "item.id",
+      "load": "loadProducts",
+      "pageSize": 12
+    }
+  },
+  "id": "market/catalog",
+  "on": {
+    "init": [
+      {
+        "do": "if",
+        "then": [
+          {
+            "do": "set",
+            "path": "category",
+            "value": {
+              "$": "params.category"
+            }
+          },
+          {
+            "do": "refresh",
+            "feed": "products"
+          }
+        ],
+        "when": "params.category != null"
+      }
+    ],
+    "refresh": [
+      {
+        "do": "refresh",
+        "feed": "products"
+      }
+    ]
+  },
+  "params": {
+    "category": {
+      "type": "string"
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "bind": "query",
+            "decoration": {
+              "labelText": "Search products"
+            },
+            "id": "search",
+            "on": {
+              "changed": {
+                "debounce": 350,
+                "do": [
+                  {
+                    "do": "refresh",
+                    "feed": "products"
+                  }
+                ],
+                "policy": "restart"
+              }
+            },
+            "slots": {
+              "prefixIcon": {
+                "icon": "search",
+                "type": "icon"
+              }
+            },
+            "type": "textField"
+          }
+        ],
+        "padding": [
+          16,
+          8,
+          16,
+          0
+        ],
+        "type": "padding"
+      },
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "id": "filter-all",
+                "on": {
+                  "selected": [
+                    {
+                      "do": "set",
+                      "path": "category",
+                      "value": ""
+                    },
+                    {
+                      "do": "refresh",
+                      "feed": "products"
+                    }
+                  ]
+                },
+                "selected": {
+                  "$": "category == ''"
+                },
+                "slots": {
+                  "label": {
+                    "data": "All",
+                    "type": "text"
+                  }
+                },
+                "type": "choiceChip"
+              },
+              {
+                "id": "filter-fruit",
+                "on": {
+                  "selected": [
+                    {
+                      "do": "set",
+                      "path": "category",
+                      "value": "fruit"
+                    },
+                    {
+                      "do": "refresh",
+                      "feed": "products"
+                    }
+                  ]
+                },
+                "selected": {
+                  "$": "category == 'fruit'"
+                },
+                "slots": {
+                  "label": {
+                    "data": "Fruit",
+                    "type": "text"
+                  }
+                },
+                "type": "choiceChip"
+              },
+              {
+                "id": "filter-vegetables",
+                "on": {
+                  "selected": [
+                    {
+                      "do": "set",
+                      "path": "category",
+                      "value": "vegetables"
+                    },
+                    {
+                      "do": "refresh",
+                      "feed": "products"
+                    }
+                  ]
+                },
+                "selected": {
+                  "$": "category == 'vegetables'"
+                },
+                "slots": {
+                  "label": {
+                    "data": "Vegetables",
+                    "type": "text"
+                  }
+                },
+                "type": "choiceChip"
+              },
+              {
+                "id": "filter-bakery",
+                "on": {
+                  "selected": [
+                    {
+                      "do": "set",
+                      "path": "category",
+                      "value": "bakery"
+                    },
+                    {
+                      "do": "refresh",
+                      "feed": "products"
+                    }
+                  ]
+                },
+                "selected": {
+                  "$": "category == 'bakery'"
+                },
+                "slots": {
+                  "label": {
+                    "data": "Bakery",
+                    "type": "text"
+                  }
+                },
+                "type": "choiceChip"
+              },
+              {
+                "id": "filter-dairy",
+                "on": {
+                  "selected": [
+                    {
+                      "do": "set",
+                      "path": "category",
+                      "value": "dairy"
+                    },
+                    {
+                      "do": "refresh",
+                      "feed": "products"
+                    }
+                  ]
+                },
+                "selected": {
+                  "$": "category == 'dairy'"
+                },
+                "slots": {
+                  "label": {
+                    "data": "Dairy",
+                    "type": "text"
+                  }
+                },
+                "type": "choiceChip"
+              },
+              {
+                "id": "filter-pantry",
+                "on": {
+                  "selected": [
+                    {
+                      "do": "set",
+                      "path": "category",
+                      "value": "pantry"
+                    },
+                    {
+                      "do": "refresh",
+                      "feed": "products"
+                    }
+                  ]
+                },
+                "selected": {
+                  "$": "category == 'pantry'"
+                },
+                "slots": {
+                  "label": {
+                    "data": "Pantry",
+                    "type": "text"
+                  }
+                },
+                "type": "choiceChip"
+              },
+              {
+                "id": "filter-drinks",
+                "on": {
+                  "selected": [
+                    {
+                      "do": "set",
+                      "path": "category",
+                      "value": "drinks"
+                    },
+                    {
+                      "do": "refresh",
+                      "feed": "products"
+                    }
+                  ]
+                },
+                "selected": {
+                  "$": "category == 'drinks'"
+                },
+                "slots": {
+                  "label": {
+                    "data": "Drinks",
+                    "type": "text"
+                  }
+                },
+                "type": "choiceChip"
+              }
+            ],
+            "spacing": 8,
+            "type": "row"
+          }
+        ],
+        "padding": [
+          16,
+          8
+        ],
+        "scrollDirection": "horizontal",
+        "type": "singleChildScrollView"
+      },
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "data": {
+                      "$": "'${products.total ?? 0} products'"
+                    },
+                    "id": "product-count",
+                    "type": "text"
+                  }
+                ],
+                "type": "expanded"
+              },
+              {
+                "bind": "sort",
+                "id": "sort",
+                "on": {
+                  "changed": [
+                    {
+                      "do": "refresh",
+                      "feed": "products"
+                    }
+                  ]
+                },
+                "slots": {
+                  "items": [
+                    {
+                      "children": [
+                        {
+                          "data": "By name",
+                          "type": "text"
+                        }
+                      ],
+                      "type": "dropdownMenuItem",
+                      "value": "name"
+                    },
+                    {
+                      "children": [
+                        {
+                          "data": "By price",
+                          "type": "text"
+                        }
+                      ],
+                      "type": "dropdownMenuItem",
+                      "value": "price"
+                    }
+                  ]
+                },
+                "type": "dropdownButton"
+              }
+            ],
+            "type": "row"
+          }
+        ],
+        "padding": [
+          16,
+          0
+        ],
+        "type": "padding"
+      },
+      {
+        "children": [
+          {
+            "data": "Could not refresh: showing the last products",
+            "id": "catalog-stale",
+            "style": {
+              "color": "@error"
+            },
+            "type": "text"
+          }
+        ],
+        "if": "products.error != null && products.status == 'ready'",
+        "padding": [
+          16,
+          0
+        ],
+        "type": "padding"
+      },
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "badge": {
+                          "$": "_1.badge"
+                        },
+                        "color": {
+                          "$": "_1.color"
+                        },
+                        "on": {
+                          "add": [
+                            {
+                              "as": "added",
+                              "body": {
+                                "productId": {
+                                  "$": "_1.id"
+                                },
+                                "quantity": 1
+                              },
+                              "do": "fetch",
+                              "method": "POST",
+                              "onError": [
+                                {
+                                  "do": "market.toast",
+                                  "message": {
+                                    "$": "'Could not add ${_1.name} (${error.type})'"
+                                  }
+                                }
+                              ],
+                              "path": "/cart/items",
+                              "service": "market.api"
+                            },
+                            {
+                              "do": "if",
+                              "then": [
+                                {
+                                  "do": "set",
+                                  "path": "cart",
+                                  "value": {
+                                    "$": "added.body"
+                                  }
+                                },
+                                {
+                                  "do": "market.toast",
+                                  "message": {
+                                    "$": "'Added ${_1.name}'"
+                                  }
+                                }
+                              ],
+                              "when": "added != null"
+                            }
+                          ],
+                          "tap": [
+                            {
+                              "do": "push",
+                              "params": {
+                                "id": {
+                                  "$": "_1.id"
+                                }
+                              },
+                              "screen": "market/product"
+                            }
+                          ]
+                        },
+                        "price": {
+                          "$": "_1.price"
+                        },
+                        "title": {
+                          "$": "_1.name"
+                        },
+                        "type": "market.productCard",
+                        "unit": {
+                          "$": "_1.unit"
+                        }
+                      }
+                    ],
+                    "for": {
+                      "as": "_1",
+                      "each": "products.items",
+                      "index": "_2",
+                      "key": "_1.id"
+                    },
+                    "id": "product",
+                    "padding": [
+                      0,
+                      0,
+                      0,
+                      8
+                    ],
+                    "type": "padding"
+                  }
+                ],
+                "feed": "products",
+                "id": "product-list",
+                "padding": 16,
+                "physics": "alwaysScrollable",
+                "slots": {
+                  "empty": {
+                    "children": [
+                      {
+                        "children": [
+                          {
+                            "data": "No products match",
+                            "id": "no-products",
+                            "type": "text"
+                          }
+                        ],
+                        "type": "center"
+                      }
+                    ],
+                    "padding": 24,
+                    "type": "padding"
+                  },
+                  "end": {
+                    "children": [
+                      {
+                        "children": [
+                          {
+                            "data": "You have seen it all",
+                            "id": "catalog-end",
+                            "type": "text"
+                          }
+                        ],
+                        "type": "center"
+                      }
+                    ],
+                    "padding": 16,
+                    "type": "padding"
+                  },
+                  "error": {
+                    "children": [
+                      {
+                        "data": "Could not load products",
+                        "id": "catalog-error",
+                        "type": "text"
+                      },
+                      {
+                        "children": [
+                          {
+                            "data": "Try again",
+                            "type": "text"
+                          }
+                        ],
+                        "id": "catalog-retry",
+                        "on": {
+                          "pressed": [
+                            {
+                              "do": "refresh",
+                              "feed": "products"
+                            }
+                          ]
+                        },
+                        "type": "outlinedButton"
+                      }
+                    ],
+                    "spacing": 8,
+                    "type": "column"
+                  },
+                  "moreError": {
+                    "children": [
+                      {
+                        "data": "Load more",
+                        "type": "text"
+                      }
+                    ],
+                    "id": "catalog-more-retry",
+                    "on": {
+                      "pressed": [
+                        {
+                          "do": "loadMore",
+                          "feed": "products"
+                        }
+                      ]
+                    },
+                    "type": "outlinedButton"
+                  }
+                },
+                "type": "listView"
+              }
+            ],
+            "id": "catalog-refresh",
+            "on": {
+              "refresh": [
+                {
+                  "do": "refresh",
+                  "feed": "products"
+                }
+              ]
+            },
+            "type": "refreshIndicator"
+          }
+        ],
+        "type": "expanded"
+      }
+    ],
+    "crossAxisAlignment": "stretch",
+    "type": "column"
+  },
+  "sdui": 1,
+  "shared": [
+    "cart"
+  ],
+  "state": {
+    "cart": {
+      "count": 0,
+      "items": [],
+      "total": 0
+    },
+    "category": "",
+    "query": "",
+    "sort": "name"
+  }
+}

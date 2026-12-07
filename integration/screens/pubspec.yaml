@@ -1,0 +1,20 @@
+name: market_screens
+description: The screens of the Tramarket reference app, written with the trama DSL. Namespace "market".
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  market_contracts:
+    path: ../contracts
+  trama: ^0.0.1
+
+dev_dependencies:
+  market_server:
+    path: ../server
+  test: ^1.25.0
+  trama_cli: ^0.0.1

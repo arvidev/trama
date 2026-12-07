@@ -1,0 +1,229 @@
+{
+  "id": "market/order_detail",
+  "on": {
+    "init": [
+      {
+        "as": "answer",
+        "do": "fetch",
+        "onError": [
+          {
+            "do": "set",
+            "path": "failure",
+            "value": {
+              "$": "'Could not load the order (${error.type})'"
+            }
+          }
+        ],
+        "path": {
+          "$": "'/orders/${params.orderId}'"
+        },
+        "service": "market.api"
+      },
+      {
+        "do": "if",
+        "then": [
+          {
+            "do": "set",
+            "path": "order",
+            "value": {
+              "$": "answer.body"
+            }
+          }
+        ],
+        "when": "answer != null"
+      }
+    ]
+  },
+  "params": {
+    "orderId": {
+      "required": true,
+      "type": "string"
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "data": {
+              "$": "'Order ${order.number ?? ''}'"
+            },
+            "id": "order-title",
+            "style": "titleLarge",
+            "type": "text"
+          },
+          {
+            "data": {
+              "$": "'${order.status ?? 'loading'} · ${market.money(order.total ?? 0)}'"
+            },
+            "id": "order-status",
+            "type": "text"
+          },
+          {
+            "data": {
+              "$": "'${_1.quantity} × ${_1.name}'"
+            },
+            "for": {
+              "as": "_1",
+              "each": "order.items ?? []",
+              "index": "_2",
+              "key": "_1.id"
+            },
+            "type": "text"
+          },
+          {
+            "data": {
+              "$": "failure ?? ''"
+            },
+            "id": "order-failure",
+            "if": "failure != null",
+            "style": {
+              "color": "@error"
+            },
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "data": "Cancel order",
+                "type": "text"
+              }
+            ],
+            "id": "cancel-order",
+            "if": "order.status == 'placed' || order.status == 'preparing'",
+            "on": {
+              "pressed": [
+                {
+                  "as": "sure",
+                  "child": {
+                    "slots": {
+                      "actions": [
+                        {
+                          "children": [
+                            {
+                              "data": "Keep it",
+                              "type": "text"
+                            }
+                          ],
+                          "id": "keep-order",
+                          "on": {
+                            "pressed": [
+                              {
+                                "do": "pop",
+                                "result": false
+                              }
+                            ]
+                          },
+                          "type": "textButton"
+                        },
+                        {
+                          "children": [
+                            {
+                              "data": "Cancel order",
+                              "type": "text"
+                            }
+                          ],
+                          "id": "confirm-cancel",
+                          "on": {
+                            "pressed": [
+                              {
+                                "do": "pop",
+                                "result": true
+                              }
+                            ]
+                          },
+                          "type": "filledButton"
+                        }
+                      ],
+                      "content": {
+                        "data": {
+                          "$": "'Order ${order.number} will not be delivered.'"
+                        },
+                        "type": "text"
+                      },
+                      "title": {
+                        "data": "Cancel this order?",
+                        "type": "text"
+                      }
+                    },
+                    "type": "alertDialog"
+                  },
+                  "do": "showDialog"
+                },
+                {
+                  "do": "if",
+                  "then": [
+                    {
+                      "as": "cancelled",
+                      "do": "fetch",
+                      "method": "POST",
+                      "onError": [
+                        {
+                          "do": "set",
+                          "path": "failure",
+                          "value": {
+                            "$": "error.type == 'http' ? error.data.body.message : 'Could not cancel (${error.type})'"
+                          }
+                        }
+                      ],
+                      "path": {
+                        "$": "'/orders/${params.orderId}/cancel'"
+                      },
+                      "service": "market.api"
+                    },
+                    {
+                      "do": "if",
+                      "then": [
+                        {
+                          "do": "pop",
+                          "result": true
+                        }
+                      ],
+                      "when": "cancelled != null"
+                    }
+                  ],
+                  "when": "sure == true"
+                }
+              ]
+            },
+            "type": "outlinedButton"
+          },
+          {
+            "children": [
+              {
+                "data": "Close",
+                "type": "text"
+              }
+            ],
+            "id": "close-order",
+            "on": {
+              "pressed": [
+                {
+                  "do": "pop",
+                  "result": false
+                }
+              ]
+            },
+            "type": "textButton"
+          }
+        ],
+        "crossAxisAlignment": "stretch",
+        "mainAxisSize": "min",
+        "spacing": 8,
+        "type": "column"
+      }
+    ],
+    "padding": [
+      24,
+      0,
+      24,
+      24
+    ],
+    "type": "padding"
+  },
+  "sdui": 1,
+  "state": {
+    "failure": null,
+    "order": null
+  }
+}

@@ -1,0 +1,3 @@
+# The files of this folder use API that trama renamed or removed, on
+# purpose: `dart analyze` of the package skips them, and only the fixes of
+# `lib/fix_data` run here, without lint rules.

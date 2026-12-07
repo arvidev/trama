@@ -1,0 +1,25 @@
+tags:
+  # Runs `flutter test` on the example app: needs the Flutter SDK.
+  flutter:
+  # Creates projects with trama create and runs flutter analyze, their tests
+  # and trama check in them: needs the Flutter SDK and takes minutes, so it
+  # only runs with `dart test -P create` (and only it runs then).
+  create:
+    skip: "creates projects; run with dart test -P create"
+  # Creates a project and runs trama dev in it, with the app in headless
+  # Chrome (web) and on the headless Flutter test device: needs the Flutter
+  # SDK and Chrome and takes minutes, so it only runs with `dart test -P dev`.
+  dev:
+    skip: "runs trama dev end to end; run with dart test -P dev"
+
+presets:
+  create:
+    include_tags: create
+    tags:
+      create:
+        skip: false
+  dev:
+    include_tags: dev
+    tags:
+      dev:
+        skip: false

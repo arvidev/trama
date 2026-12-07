@@ -1,0 +1,38 @@
+{
+  "manifest": 1,
+  "namespace": "shop",
+  "package": "example_screens",
+  "screens": [
+    {
+      "candidates": [
+        {
+          "bytes": 4320,
+          "file": "files/home.e6c2b5d8dde7.json",
+          "hash": "e6c2b5d8dde7c9e4f79dc94e816829f0b19358fb0cd1282438675f94f15c0d3a",
+          "requires": {
+            "actions": {
+              "push": 1
+            },
+            "components": {
+              "circularProgressIndicator": 1,
+              "column": 1,
+              "container": 1,
+              "defer": 1,
+              "shop.card": 1,
+              "singleChildScrollView": 1,
+              "text": 1
+            },
+            "expr": 1,
+            "functions": {
+              "isNotEmpty": 1
+            },
+            "sdui": 1,
+            "services": {}
+          }
+        }
+      ],
+      "id": "shop/home",
+      "source": "lib/screens/home.dart"
+    }
+  ]
+}

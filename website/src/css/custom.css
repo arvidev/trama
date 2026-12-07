@@ -1,0 +1,55 @@
+/* A light touch on the default theme: no web fonts, system stacks only. */
+:root {
+  --ifm-color-primary: #2e6b4f;
+  --ifm-color-primary-dark: #296047;
+  --ifm-color-primary-darker: #275b43;
+  --ifm-color-primary-darkest: #204b37;
+  --ifm-color-primary-light: #337657;
+  --ifm-color-primary-lighter: #357b5b;
+  --ifm-color-primary-lightest: #3c8b67;
+  --ifm-code-font-size: 92%;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #6cc39a;
+  --ifm-color-primary-dark: #55b98a;
+  --ifm-color-primary-darker: #4ab282;
+  --ifm-color-primary-darkest: #3a956b;
+  --ifm-color-primary-light: #83cdaa;
+  --ifm-color-primary-lighter: #8ed1b2;
+  --ifm-color-primary-lightest: #b0dfc9;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+}
+
+.navbar__title {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.hero--trama {
+  padding: 4rem 0;
+  text-align: center;
+}
+
+.hero--trama .buttons {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 1.5rem;
+}
+
+.features--trama {
+  padding: 2rem 0 4rem;
+}
+
+.features--trama h3 {
+  font-size: 1.1rem;
+}
+
+/* Wide reference tables scroll instead of squeezing their columns. */
+.markdown table {
+  display: block;
+  overflow-x: auto;
+}

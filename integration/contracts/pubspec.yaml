@@ -1,0 +1,12 @@
+name: market_contracts
+description: Contracts of the Tramarket reference app, the components, actions, functions and services its screens may use besides the basic catalog.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  trama: ^0.0.1

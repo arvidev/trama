@@ -1,0 +1,18 @@
+# The back end of the Tramarket integration tests: `./run.sh` exports the
+# screens into build/cdn and brings this up. The app reaches it at
+# http://localhost:8790.
+services:
+  market:
+    build: ./server
+    image: tramarket-server:dev
+    container_name: tramarket-server
+    ports:
+      - "8790:8790"
+    volumes:
+      - ./build/cdn:/data/trama:ro
+      - ./app/capabilities:/data/caps:ro
+    healthcheck:
+      test: ["CMD", "/bin/market_server", "--health"]
+      interval: 2s
+      timeout: 2s
+      retries: 15

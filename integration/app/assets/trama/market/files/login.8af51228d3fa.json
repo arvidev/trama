@@ -1,0 +1,200 @@
+{
+  "id": "market/login",
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "data": "Tramarket",
+                "style": "headlineLarge",
+                "type": "text"
+              },
+              {
+                "data": "Sign in to order fresh groceries.",
+                "type": "text"
+              },
+              {
+                "bind": "email",
+                "decoration": {
+                  "labelText": "E-mail"
+                },
+                "forceErrorText": {
+                  "$": "serverErrors.email"
+                },
+                "id": "email",
+                "keyboardType": "emailAddress",
+                "type": "textFormField",
+                "validator": {
+                  "$": "isEmpty(trim(value ?? '')) ? 'Enter your e-mail' : null"
+                }
+              },
+              {
+                "bind": "password",
+                "decoration": {
+                  "labelText": "Password"
+                },
+                "forceErrorText": {
+                  "$": "serverErrors.password"
+                },
+                "id": "password",
+                "obscureText": true,
+                "type": "textFormField",
+                "validator": {
+                  "$": "isEmpty(trim(value ?? '')) ? 'Enter your password' : null"
+                }
+              },
+              {
+                "data": {
+                  "$": "message ?? ''"
+                },
+                "id": "login-message",
+                "if": "message != null",
+                "style": {
+                  "color": "@error"
+                },
+                "type": "text"
+              },
+              {
+                "children": [
+                  {
+                    "data": {
+                      "$": "sending ? 'Signing in...' : 'Sign in'"
+                    },
+                    "type": "text"
+                  }
+                ],
+                "enabled": {
+                  "$": "!sending"
+                },
+                "id": "sign-in",
+                "on": {
+                  "pressed": [
+                    {
+                      "do": "set",
+                      "path": "serverErrors",
+                      "value": {}
+                    },
+                    {
+                      "do": "set",
+                      "path": "message",
+                      "value": null
+                    },
+                    {
+                      "as": "valid",
+                      "do": "validate",
+                      "target": "login-form"
+                    },
+                    {
+                      "do": "if",
+                      "then": [
+                        {
+                          "do": "set",
+                          "path": "sending",
+                          "value": true
+                        },
+                        {
+                          "as": "session",
+                          "body": {
+                            "email": {
+                              "$": "trim(email)"
+                            },
+                            "password": {
+                              "$": "password"
+                            }
+                          },
+                          "do": "fetch",
+                          "finally": [
+                            {
+                              "do": "set",
+                              "path": "sending",
+                              "value": false
+                            }
+                          ],
+                          "method": "POST",
+                          "onError": [
+                            {
+                              "do": "if",
+                              "else": [
+                                {
+                                  "do": "set",
+                                  "path": "message",
+                                  "value": {
+                                    "$": "'Could not sign in (${error.type})'"
+                                  }
+                                }
+                              ],
+                              "then": [
+                                {
+                                  "do": "set",
+                                  "path": "serverErrors",
+                                  "value": {
+                                    "$": "error.data.body.errors"
+                                  }
+                                },
+                                {
+                                  "do": "set",
+                                  "path": "message",
+                                  "value": {
+                                    "$": "error.data.body.message"
+                                  }
+                                }
+                              ],
+                              "when": "error.data.status == 422"
+                            }
+                          ],
+                          "path": "/auth/login",
+                          "service": "market.api"
+                        },
+                        {
+                          "do": "if",
+                          "then": [
+                            {
+                              "do": "market.signIn",
+                              "token": {
+                                "$": "session.body.token"
+                              },
+                              "user": {
+                                "$": "session.body.user"
+                              }
+                            },
+                            {
+                              "do": "pushReplacement",
+                              "route": "/shell"
+                            }
+                          ],
+                          "when": "session != null"
+                        }
+                      ],
+                      "when": "valid"
+                    }
+                  ]
+                },
+                "type": "filledButton"
+              }
+            ],
+            "crossAxisAlignment": "stretch",
+            "spacing": 16,
+            "type": "column"
+          }
+        ],
+        "id": "login-form",
+        "type": "form"
+      }
+    ],
+    "padding": 24,
+    "type": "singleChildScrollView"
+  },
+  "sdui": 1,
+  "sensitive": [
+    "password"
+  ],
+  "state": {
+    "email": "",
+    "message": null,
+    "password": "",
+    "sending": false,
+    "serverErrors": {}
+  }
+}

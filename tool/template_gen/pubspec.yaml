@@ -1,0 +1,11 @@
+name: template_gen
+description: "Internal tool of trama: copies the shop of the example app into the templates of trama create --sample shop."
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dev_dependencies:
+  test: ^1.25.0

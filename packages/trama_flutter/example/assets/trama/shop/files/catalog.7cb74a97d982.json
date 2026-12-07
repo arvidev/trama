@@ -1,0 +1,230 @@
+{
+  "actions": {
+    "load": [
+      {
+        "do": "set",
+        "path": "loading",
+        "value": true
+      },
+      {
+        "do": "set",
+        "path": "failure",
+        "value": null
+      },
+      {
+        "as": "response",
+        "do": "fetch",
+        "finally": [
+          {
+            "do": "set",
+            "path": "loading",
+            "value": false
+          }
+        ],
+        "onError": [
+          {
+            "do": "set",
+            "path": "failure",
+            "value": {
+              "$": "error.data.status != null ? 'Could not load products (${error.type} ${error.data.status})' : 'Could not load products (${error.type})'"
+            }
+          }
+        ],
+        "path": "/products",
+        "query": {
+          "q": {
+            "$": "q"
+          }
+        },
+        "service": "shop.api"
+      },
+      {
+        "do": "return",
+        "value": {
+          "$": "response.body ?? []"
+        }
+      }
+    ]
+  },
+  "functions": {
+    "cartLabel": "_1 => _1 == 0 ? 'Your cart is empty' : _1 == 1 ? '1 item in your cart' : '${_1} items in your cart'"
+  },
+  "id": "shop/catalog",
+  "on": {
+    "init": [
+      {
+        "args": {
+          "q": {
+            "$": "query"
+          }
+        },
+        "as": "list",
+        "do": "run",
+        "name": "load"
+      },
+      {
+        "do": "set",
+        "path": "products",
+        "value": {
+          "$": "list"
+        }
+      }
+    ],
+    "refresh": {
+      "do": [
+        {
+          "args": {
+            "q": {
+              "$": "query"
+            }
+          },
+          "as": "list",
+          "do": "run",
+          "name": "load"
+        },
+        {
+          "do": "set",
+          "path": "products",
+          "value": {
+            "$": "list"
+          }
+        }
+      ],
+      "policy": "restart"
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "data": {
+              "$": "cartLabel(cart)"
+            },
+            "id": "cart",
+            "style": {
+              "fontSize": 24,
+              "fontWeight": "bold"
+            },
+            "type": "text"
+          },
+          {
+            "bind": "query",
+            "decoration": {
+              "labelText": "Search"
+            },
+            "id": "search",
+            "on": {
+              "changed": {
+                "debounce": 300,
+                "do": [
+                  {
+                    "args": {
+                      "q": {
+                        "$": "query"
+                      }
+                    },
+                    "as": "list",
+                    "do": "run",
+                    "name": "load"
+                  },
+                  {
+                    "do": "set",
+                    "path": "products",
+                    "value": {
+                      "$": "list"
+                    }
+                  }
+                ],
+                "policy": "restart"
+              }
+            },
+            "type": "textField"
+          },
+          {
+            "if": "loading",
+            "type": "linearProgressIndicator"
+          },
+          {
+            "data": {
+              "$": "failure ?? ''"
+            },
+            "id": "failure",
+            "if": "failure != null",
+            "style": {
+              "color": "#B00020"
+            },
+            "type": "text"
+          },
+          {
+            "for": {
+              "as": "_1",
+              "each": "products",
+              "index": "_2",
+              "key": "_1.id"
+            },
+            "on": {
+              "tap": [
+                {
+                  "as": "quantity",
+                  "do": "push",
+                  "params": {
+                    "id": {
+                      "$": "_1.id"
+                    },
+                    "name": {
+                      "$": "_1.name"
+                    },
+                    "price": {
+                      "$": "_1.price"
+                    }
+                  },
+                  "screen": "shop/product"
+                },
+                {
+                  "do": "if",
+                  "then": [
+                    {
+                      "do": "set",
+                      "path": "cart",
+                      "value": {
+                        "$": "cart + quantity"
+                      }
+                    },
+                    {
+                      "do": "shop.toast",
+                      "message": {
+                        "$": "'Added ${quantity} × ${_1.name}'"
+                      }
+                    }
+                  ],
+                  "when": "quantity != null"
+                }
+              ]
+            },
+            "subtitle": {
+              "$": "shop.money(_1.price)"
+            },
+            "title": {
+              "$": "_1.name"
+            },
+            "type": "shop.card"
+          }
+        ],
+        "crossAxisAlignment": "stretch",
+        "spacing": 12,
+        "type": "column"
+      }
+    ],
+    "padding": 24,
+    "type": "singleChildScrollView"
+  },
+  "sdui": 1,
+  "state": {
+    "cart": 0,
+    "failure": null,
+    "loading": false,
+    "products": [],
+    "query": ""
+  }
+}

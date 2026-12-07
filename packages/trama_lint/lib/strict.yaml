@@ -1,0 +1,16 @@
+# The strict preset of trama_lint: every rule, with the info rules raised
+# to warnings, so `dart analyze --fatal-warnings` and
+# `flutter analyze --fatal-warnings` fail on them. Enable it from the
+# analysis_options.yaml of the project:
+#
+#   include: package:trama_lint/strict.yaml
+#
+# A `trama_lint:` entry under `plugins:` in that file replaces this one
+# (and its severities); to load the plugin from elsewhere, use
+# `plugins: dependency_overrides:` instead.
+plugins:
+  trama_lint:
+    version: ^0.0.1
+    diagnostics:
+      input_action_without_debounce: warning
+      result_after_on_error: warning

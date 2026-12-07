@@ -1,0 +1,266 @@
+{
+  "id": "market/product",
+  "on": {
+    "init": [
+      {
+        "do": "set",
+        "path": "busy",
+        "value": true
+      },
+      {
+        "as": "answer",
+        "do": "fetch",
+        "finally": [
+          {
+            "do": "set",
+            "path": "busy",
+            "value": false
+          }
+        ],
+        "onError": [
+          {
+            "do": "set",
+            "path": "failure",
+            "value": {
+              "$": "'Could not load the product (${error.type})'"
+            }
+          }
+        ],
+        "path": {
+          "$": "'/products/${params.id}'"
+        },
+        "service": "market.api"
+      },
+      {
+        "do": "if",
+        "then": [
+          {
+            "do": "set",
+            "path": "product",
+            "value": {
+              "$": "answer.body"
+            }
+          }
+        ],
+        "when": "answer != null"
+      }
+    ]
+  },
+  "params": {
+    "id": {
+      "required": true,
+      "type": "string"
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "if": "busy",
+            "type": "linearProgressIndicator"
+          },
+          {
+            "data": {
+              "$": "failure ?? ''"
+            },
+            "id": "product-failure",
+            "if": "failure != null",
+            "style": {
+              "color": "@error"
+            },
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "data": {
+                  "$": "'${product.name}'"
+                },
+                "id": "product-name",
+                "style": "headlineSmall",
+                "type": "text"
+              },
+              {
+                "data": {
+                  "$": "'${market.money(product.price ?? 0)} / ${product.unit}'"
+                },
+                "id": "product-price",
+                "type": "text"
+              },
+              {
+                "minutes": {
+                  "$": "product.etaMinutes ?? 30"
+                },
+                "type": "market.deliveryEta"
+              },
+              {
+                "data": {
+                  "$": "'${product.description}'"
+                },
+                "type": "text"
+              },
+              {
+                "children": [
+                  {
+                    "enabled": {
+                      "$": "quantity > 1"
+                    },
+                    "id": "less",
+                    "on": {
+                      "pressed": [
+                        {
+                          "do": "set",
+                          "path": "quantity",
+                          "value": {
+                            "$": "quantity - 1"
+                          }
+                        }
+                      ]
+                    },
+                    "slots": {
+                      "icon": {
+                        "icon": "remove",
+                        "type": "icon"
+                      }
+                    },
+                    "type": "iconButton"
+                  },
+                  {
+                    "data": {
+                      "$": "'${quantity}'"
+                    },
+                    "id": "quantity",
+                    "type": "text"
+                  },
+                  {
+                    "id": "more",
+                    "on": {
+                      "pressed": [
+                        {
+                          "do": "set",
+                          "path": "quantity",
+                          "value": {
+                            "$": "quantity + 1"
+                          }
+                        }
+                      ]
+                    },
+                    "slots": {
+                      "icon": {
+                        "icon": "add",
+                        "type": "icon"
+                      }
+                    },
+                    "type": "iconButton"
+                  }
+                ],
+                "mainAxisAlignment": "center",
+                "spacing": 16,
+                "type": "row"
+              },
+              {
+                "children": [
+                  {
+                    "data": {
+                      "$": "'Add ${quantity} for ${market.money((product.price ?? 0) * quantity)}'"
+                    },
+                    "type": "text"
+                  }
+                ],
+                "enabled": {
+                  "$": "!busy"
+                },
+                "id": "add-to-cart",
+                "on": {
+                  "pressed": [
+                    {
+                      "do": "set",
+                      "path": "busy",
+                      "value": true
+                    },
+                    {
+                      "as": "added",
+                      "body": {
+                        "productId": {
+                          "$": "params.id"
+                        },
+                        "quantity": {
+                          "$": "quantity"
+                        }
+                      },
+                      "do": "fetch",
+                      "finally": [
+                        {
+                          "do": "set",
+                          "path": "busy",
+                          "value": false
+                        }
+                      ],
+                      "method": "POST",
+                      "onError": [
+                        {
+                          "do": "set",
+                          "path": "failure",
+                          "value": {
+                            "$": "'Could not add: ${error.message}'"
+                          }
+                        }
+                      ],
+                      "path": "/cart/items",
+                      "service": "market.api"
+                    },
+                    {
+                      "do": "if",
+                      "then": [
+                        {
+                          "do": "set",
+                          "path": "cart",
+                          "value": {
+                            "$": "added.body"
+                          }
+                        },
+                        {
+                          "do": "pop",
+                          "result": {
+                            "$": "quantity"
+                          }
+                        }
+                      ],
+                      "when": "added != null"
+                    }
+                  ]
+                },
+                "type": "filledButton"
+              }
+            ],
+            "crossAxisAlignment": "stretch",
+            "if": "product != null",
+            "spacing": 12,
+            "type": "column"
+          }
+        ],
+        "crossAxisAlignment": "stretch",
+        "spacing": 16,
+        "type": "column"
+      }
+    ],
+    "padding": 24,
+    "type": "singleChildScrollView"
+  },
+  "sdui": 1,
+  "shared": [
+    "cart"
+  ],
+  "state": {
+    "busy": false,
+    "cart": {
+      "count": 0,
+      "items": [],
+      "total": 0
+    },
+    "failure": null,
+    "product": null,
+    "quantity": 1
+  }
+}

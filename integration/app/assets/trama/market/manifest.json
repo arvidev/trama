@@ -1,0 +1,469 @@
+{
+  "manifest": 1,
+  "namespace": "market",
+  "package": "market_screens",
+  "screens": [
+    {
+      "candidates": [
+        {
+          "bytes": 10241,
+          "file": "files/cart.43c41499729d.json",
+          "hash": "43c41499729d66738a331538e09d8042ee896ba91a3e5330723a0a534967ee67",
+          "requires": {
+            "actions": {
+              "fetch": 1,
+              "push": 1
+            },
+            "components": {
+              "center": 1,
+              "column": 1,
+              "expanded": 1,
+              "filledButton": 1,
+              "hostSlot": 1,
+              "icon": 1,
+              "iconButton": 1,
+              "listTile": 1,
+              "listView": 1,
+              "padding": 1,
+              "row": 1,
+              "text": 1,
+              "visibility": 1
+            },
+            "expr": 1,
+            "functions": {
+              "market.money": 1
+            },
+            "sdui": 1,
+            "services": {
+              "market.api": 1
+            }
+          }
+        }
+      ],
+      "id": "market/cart",
+      "source": "lib/screens/cart.dart"
+    },
+    {
+      "candidates": [
+        {
+          "bytes": 17269,
+          "file": "files/catalog.7b17d213dd2d.json",
+          "hash": "7b17d213dd2dbe5f7795514d854fb3f6cc418e4d797633bbf0925e781e4e7081",
+          "requires": {
+            "actions": {
+              "fetch": 1,
+              "loadMore": 1,
+              "market.toast": 1,
+              "push": 1,
+              "refresh": 1
+            },
+            "components": {
+              "center": 1,
+              "choiceChip": 1,
+              "column": 1,
+              "dropdownButton": 1,
+              "dropdownMenuItem": 1,
+              "expanded": 1,
+              "icon": 1,
+              "listView": 1,
+              "market.productCard": 1,
+              "outlinedButton": 1,
+              "padding": 1,
+              "refreshIndicator": 1,
+              "row": 1,
+              "singleChildScrollView": 1,
+              "text": 1,
+              "textField": 1
+            },
+            "expr": 1,
+            "functions": {},
+            "sdui": 1,
+            "services": {
+              "market.api": 1
+            }
+          }
+        }
+      ],
+      "id": "market/catalog",
+      "params": {
+        "category": {
+          "type": "string"
+        }
+      },
+      "source": "lib/screens/catalog.dart"
+    },
+    {
+      "candidates": [
+        {
+          "bytes": 18705,
+          "file": "files/checkout.6f72bd12cd35.json",
+          "hash": "6f72bd12cd35d7d20a899a35ea8f2573ca404542768ce46f1248c62b42863c3c",
+          "requires": {
+            "actions": {
+              "fetch": 1,
+              "pop": 1,
+              "push": 1,
+              "showDatePicker": 1,
+              "showDialog": 1
+            },
+            "components": {
+              "alertDialog": 1,
+              "column": 1,
+              "dropdownButtonFormField": 1,
+              "dropdownMenuItem": 1,
+              "expanded": 1,
+              "filledButton": 1,
+              "form": 1,
+              "market.mapPreview": 1,
+              "outlinedButton": 1,
+              "radioGroup": 1,
+              "radioListTile": 1,
+              "row": 1,
+              "singleChildScrollView": 1,
+              "text": 1,
+              "textButton": 1,
+              "textField": 1,
+              "textFormField": 1
+            },
+            "expr": 1,
+            "functions": {
+              "isEmpty": 1,
+              "market.money": 1,
+              "trim": 1
+            },
+            "sdui": 1,
+            "services": {
+              "market.api": 1
+            }
+          }
+        }
+      ],
+      "id": "market/checkout",
+      "source": "lib/screens/checkout.dart"
+    },
+    {
+      "candidates": [
+        {
+          "bytes": 1660,
+          "file": "files/feedback.ee82a307d2fc.json",
+          "hash": "ee82a307d2fc1bdcf6a0966f8b7e871b7c94b5765589cd592fe525283031130c",
+          "requires": {
+            "actions": {
+              "pop": 1
+            },
+            "components": {
+              "column": 1,
+              "filledButton": 1,
+              "padding": 1,
+              "slider": 1,
+              "text": 1,
+              "textField": 1
+            },
+            "expr": 1,
+            "functions": {},
+            "sdui": 1,
+            "services": {}
+          }
+        }
+      ],
+      "id": "market/feedback",
+      "source": "lib/screens/feedback.dart"
+    },
+    {
+      "candidates": [
+        {
+          "bytes": 5624,
+          "file": "files/home.eb5516a1bdd0.json",
+          "hash": "eb5516a1bdd02882e149c4eb50a77894551c6f77a72846047bb206e6ec268e62",
+          "requires": {
+            "actions": {
+              "fetch": 1,
+              "push": 1
+            },
+            "components": {
+              "actionChip": 1,
+              "center": 1,
+              "circularProgressIndicator": 1,
+              "column": 1,
+              "defer": 1,
+              "expanded": 1,
+              "row": 1,
+              "singleChildScrollView": 1,
+              "sizedBox": 1,
+              "text": 1,
+              "textButton": 1,
+              "wrap": 1
+            },
+            "expr": 1,
+            "functions": {},
+            "sdui": 1,
+            "services": {
+              "market.api": 1
+            }
+          }
+        }
+      ],
+      "id": "market/home",
+      "source": "lib/screens/home.dart"
+    },
+    {
+      "candidates": [
+        {
+          "bytes": 3260,
+          "file": "files/home_banner.1332a402bf05.json",
+          "hash": "1332a402bf0587e90ace1045d81c35ff117a1f1eb4fda2427f51b40b6468280d",
+          "requires": {
+            "actions": {
+              "pop": 1,
+              "showModalBottomSheet": 1
+            },
+            "components": {
+              "card": 1,
+              "column": 1,
+              "expanded": 1,
+              "filledButton": 1,
+              "icon": 1,
+              "padding": 1,
+              "row": 1,
+              "text": 1,
+              "textButton": 1
+            },
+            "expr": 1,
+            "functions": {},
+            "sdui": 1,
+            "services": {}
+          }
+        }
+      ],
+      "id": "market/home_banner",
+      "params": {
+        "placement": {
+          "type": "string"
+        }
+      },
+      "source": "lib/screens/home_banner.dart"
+    },
+    {
+      "candidates": [
+        {
+          "bytes": 2845,
+          "file": "files/home_recommendations.6b1a49d0c6c1.json",
+          "hash": "6b1a49d0c6c1798838e8eab706c38ef8599f2efa7d6d13bf9370f66484c74f2a",
+          "requires": {
+            "actions": {
+              "fetch": 1,
+              "market.toast": 1,
+              "push": 1
+            },
+            "components": {
+              "column": 1,
+              "linearProgressIndicator": 1,
+              "market.productCard": 1
+            },
+            "expr": 1,
+            "functions": {},
+            "sdui": 1,
+            "services": {
+              "market.api": 1
+            }
+          }
+        }
+      ],
+      "id": "market/home_recommendations",
+      "source": "lib/screens/home_recommendations.dart"
+    },
+    {
+      "candidates": [
+        {
+          "bytes": 6449,
+          "file": "files/login.8af51228d3fa.json",
+          "hash": "8af51228d3faee643de40c452af26433cb7668c66e822f05aa74da52c3ec4b4f",
+          "requires": {
+            "actions": {
+              "fetch": 1,
+              "market.signIn": 1,
+              "pushReplacement": 1
+            },
+            "components": {
+              "column": 1,
+              "filledButton": 1,
+              "form": 1,
+              "singleChildScrollView": 1,
+              "text": 1,
+              "textFormField": 1
+            },
+            "expr": 1,
+            "functions": {
+              "isEmpty": 1,
+              "trim": 1
+            },
+            "sdui": 1,
+            "services": {
+              "market.api": 1
+            }
+          }
+        }
+      ],
+      "id": "market/login",
+      "source": "lib/screens/login.dart"
+    },
+    {
+      "candidates": [
+        {
+          "bytes": 6158,
+          "file": "files/order_detail.c27e95f5d9df.json",
+          "hash": "c27e95f5d9df693bd8a448de863df90a9d4eae869cc12056ce0918993e5c54ee",
+          "requires": {
+            "actions": {
+              "fetch": 1,
+              "pop": 1,
+              "showDialog": 1
+            },
+            "components": {
+              "alertDialog": 1,
+              "column": 1,
+              "filledButton": 1,
+              "outlinedButton": 1,
+              "padding": 1,
+              "text": 1,
+              "textButton": 1
+            },
+            "expr": 1,
+            "functions": {
+              "market.money": 1
+            },
+            "sdui": 1,
+            "services": {
+              "market.api": 1
+            }
+          }
+        }
+      ],
+      "id": "market/order_detail",
+      "params": {
+        "orderId": {
+          "required": true,
+          "type": "string"
+        }
+      },
+      "source": "lib/screens/order_detail.dart"
+    },
+    {
+      "candidates": [
+        {
+          "bytes": 4362,
+          "file": "files/orders.199190a1ffbd.json",
+          "hash": "199190a1ffbd7a41bfbfc58929853882d9887091bf420ccc000e56caf136b9ce",
+          "requires": {
+            "actions": {
+              "fetch": 1,
+              "refresh": 1,
+              "showModalBottomSheet": 1
+            },
+            "components": {
+              "center": 1,
+              "column": 1,
+              "icon": 1,
+              "listTile": 1,
+              "listView": 1,
+              "outlinedButton": 1,
+              "padding": 1,
+              "refreshIndicator": 1,
+              "text": 1
+            },
+            "expr": 1,
+            "functions": {
+              "market.money": 1
+            },
+            "sdui": 1,
+            "services": {
+              "market.api": 1
+            }
+          }
+        }
+      ],
+      "id": "market/orders",
+      "source": "lib/screens/orders.dart"
+    },
+    {
+      "candidates": [
+        {
+          "bytes": 7065,
+          "file": "files/product.913792c3d90e.json",
+          "hash": "913792c3d90e9e1e507d308287adfebc0a82e4455a54e86a2a44edb9452e28d2",
+          "requires": {
+            "actions": {
+              "fetch": 1,
+              "pop": 1
+            },
+            "components": {
+              "column": 1,
+              "filledButton": 1,
+              "icon": 1,
+              "iconButton": 1,
+              "linearProgressIndicator": 1,
+              "market.deliveryEta": 1,
+              "row": 1,
+              "singleChildScrollView": 1,
+              "text": 1
+            },
+            "expr": 1,
+            "functions": {
+              "market.money": 1
+            },
+            "sdui": 1,
+            "services": {
+              "market.api": 1
+            }
+          }
+        }
+      ],
+      "id": "market/product",
+      "params": {
+        "id": {
+          "required": true,
+          "type": "string"
+        }
+      },
+      "source": "lib/screens/product.dart"
+    },
+    {
+      "candidates": [
+        {
+          "bytes": 5274,
+          "file": "files/profile_card.a808d6767779.json",
+          "hash": "a808d6767779afa7b3070c37b5f88d116c2e81f766432b69c38c151ab54a004d",
+          "requires": {
+            "actions": {
+              "fetch": 1,
+              "market.signOut": 1,
+              "pop": 1,
+              "showDialog": 1
+            },
+            "components": {
+              "alertDialog": 1,
+              "card": 1,
+              "column": 1,
+              "filledButton": 1,
+              "outlinedButton": 1,
+              "padding": 1,
+              "row": 1,
+              "text": 1,
+              "textButton": 1
+            },
+            "expr": 1,
+            "functions": {
+              "isNotEmpty": 1
+            },
+            "sdui": 1,
+            "services": {
+              "market.api": 1
+            }
+          }
+        }
+      ],
+      "id": "market/profile_card",
+      "source": "lib/screens/profile_card.dart"
+    }
+  ]
+}

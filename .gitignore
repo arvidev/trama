@@ -1,0 +1,14 @@
+.dart_tool/
+build/
+**/doc/api/
+pubspec.lock
+.flutter-plugins
+.flutter-plugins-dependencies
+.DS_Store
+*.iml
+.idea/
+
+# FVM Version Cache
+.fvm/
+# Documentos internos ficam só na máquina local
+/docs/

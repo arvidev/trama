@@ -1,0 +1,174 @@
+{
+  "id": "market/profile_card",
+  "on": {
+    "refresh": {
+      "do": [
+        {
+          "as": "me",
+          "do": "fetch",
+          "path": "/me",
+          "service": "market.api"
+        },
+        {
+          "do": "set",
+          "path": "profile",
+          "value": {
+            "$": "me.body"
+          }
+        }
+      ],
+      "policy": "restart"
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "data": {
+                  "$": "'${profile.name ?? env.user.name}'"
+                },
+                "id": "profile-name",
+                "style": "titleLarge",
+                "type": "text"
+              },
+              {
+                "data": {
+                  "$": "'${profile.email ?? env.user.email}'"
+                },
+                "id": "profile-email",
+                "type": "text"
+              },
+              {
+                "data": {
+                  "$": "'Member since ${profile.memberSince}'"
+                },
+                "id": "profile-since",
+                "if": "profile != null",
+                "type": "text"
+              },
+              {
+                "data": {
+                  "$": "note"
+                },
+                "id": "profile-note",
+                "if": "isNotEmpty(note)",
+                "type": "text"
+              },
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "data": "My orders",
+                        "type": "text"
+                      }
+                    ],
+                    "id": "profile-orders",
+                    "on": {
+                      "pressed": [
+                        {
+                          "do": "emit",
+                          "name": "profile.orders"
+                        }
+                      ]
+                    },
+                    "type": "outlinedButton"
+                  },
+                  {
+                    "children": [
+                      {
+                        "data": "Sign out",
+                        "type": "text"
+                      }
+                    ],
+                    "id": "sign-out",
+                    "on": {
+                      "pressed": [
+                        {
+                          "as": "sure",
+                          "child": {
+                            "slots": {
+                              "actions": [
+                                {
+                                  "children": [
+                                    {
+                                      "data": "No",
+                                      "type": "text"
+                                    }
+                                  ],
+                                  "on": {
+                                    "pressed": [
+                                      {
+                                        "do": "pop",
+                                        "result": false
+                                      }
+                                    ]
+                                  },
+                                  "type": "textButton"
+                                },
+                                {
+                                  "children": [
+                                    {
+                                      "data": "Sign out",
+                                      "type": "text"
+                                    }
+                                  ],
+                                  "id": "confirm-sign-out",
+                                  "on": {
+                                    "pressed": [
+                                      {
+                                        "do": "pop",
+                                        "result": true
+                                      }
+                                    ]
+                                  },
+                                  "type": "filledButton"
+                                }
+                              ],
+                              "title": {
+                                "data": "Sign out?",
+                                "type": "text"
+                              }
+                            },
+                            "type": "alertDialog"
+                          },
+                          "do": "showDialog"
+                        },
+                        {
+                          "do": "if",
+                          "then": [
+                            {
+                              "do": "market.signOut"
+                            }
+                          ],
+                          "when": "sure == true"
+                        }
+                      ]
+                    },
+                    "type": "textButton"
+                  }
+                ],
+                "spacing": 8,
+                "type": "row"
+              }
+            ],
+            "crossAxisAlignment": "stretch",
+            "spacing": 8,
+            "type": "column"
+          }
+        ],
+        "padding": 16,
+        "type": "padding"
+      }
+    ],
+    "type": "card"
+  },
+  "sdui": 1,
+  "state": {
+    "note": "",
+    "profile": null
+  }
+}

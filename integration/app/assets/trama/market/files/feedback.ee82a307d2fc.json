@@ -1,0 +1,80 @@
+{
+  "id": "market/feedback",
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "data": "Rate Tramarket",
+            "style": "titleLarge",
+            "type": "text"
+          },
+          {
+            "data": {
+              "$": "'${stars} stars'"
+            },
+            "id": "stars-label",
+            "type": "text"
+          },
+          {
+            "bind": "stars",
+            "divisions": 4,
+            "id": "stars",
+            "max": 5,
+            "min": 1,
+            "type": "slider"
+          },
+          {
+            "bind": "comment",
+            "decoration": {
+              "labelText": "Comment"
+            },
+            "id": "comment",
+            "type": "textField"
+          },
+          {
+            "children": [
+              {
+                "data": "Send",
+                "type": "text"
+              }
+            ],
+            "id": "send-feedback",
+            "on": {
+              "pressed": [
+                {
+                  "do": "pop",
+                  "result": {
+                    "comment": {
+                      "$": "comment"
+                    },
+                    "stars": {
+                      "$": "stars"
+                    }
+                  }
+                }
+              ]
+            },
+            "type": "filledButton"
+          }
+        ],
+        "crossAxisAlignment": "stretch",
+        "mainAxisSize": "min",
+        "spacing": 12,
+        "type": "column"
+      }
+    ],
+    "padding": [
+      24,
+      0,
+      24,
+      24
+    ],
+    "type": "padding"
+  },
+  "sdui": 1,
+  "state": {
+    "comment": "",
+    "stars": 5
+  }
+}

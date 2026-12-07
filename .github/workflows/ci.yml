@@ -1,0 +1,52 @@
+# The quick checks of every push and pull request: format, analysis and the
+# unit tests of the six packages, in one job. The slow checks are in
+# full.yml and only run when started by hand.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["website/**", "**.md"]
+  pull_request:
+    paths-ignore: ["website/**", "**.md"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Analyze & test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.0"
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed packages/trama_core packages/trama packages/trama_flutter packages/trama_components packages/trama_cli packages/trama_lint
+      # Every analysis_options.yaml includes the strict preset of trama_lint,
+      # so this also runs its rules over the whole repository.
+      - run: flutter analyze
+      - name: The published packages share one version
+        run: dart run tool/version_sync/bin/version_sync.dart check
+      - name: Test trama_core
+        working-directory: packages/trama_core
+        run: dart test
+      - name: Test trama
+        working-directory: packages/trama
+        run: dart test
+      - name: Test trama_lint
+        working-directory: packages/trama_lint
+        run: dart test
+      - name: Test trama_cli
+        working-directory: packages/trama_cli
+        run: dart test --exclude-tags flutter
+      - name: Test trama_flutter
+        working-directory: packages/trama_flutter
+        run: flutter test
+      - name: Test trama_components
+        working-directory: packages/trama_components
+        run: flutter test

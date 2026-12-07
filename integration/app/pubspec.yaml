@@ -1,0 +1,36 @@
+name: market_app
+description: Tramarket, the reference app of trama. An invented grocery delivery marketplace whose screens come from a server.
+version: 2.0.0+1
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  market_contracts:
+    path: ../contracts
+  material_ui: ^1.11.1
+  trama: ^0.0.1
+  trama_components: ^0.0.1
+  trama_core: ^0.0.1
+  trama_flutter: ^0.0.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  market_server:
+    path: ../server
+  trama_cli: ^0.0.1
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/trama/market/
+    - assets/trama/market/files/

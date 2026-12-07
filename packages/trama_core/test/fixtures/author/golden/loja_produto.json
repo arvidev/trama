@@ -1,0 +1,116 @@
+{
+  "sdui": 1,
+  "id": "loja/produto",
+  "params": {
+    "id": {
+      "required": true,
+      "type": "string"
+    },
+    "preco": {
+      "type": "number"
+    }
+  },
+  "state": {
+    "quantidade": 1,
+    "alterado": false
+  },
+  "functions": {
+    "subtotal": "(_1, _2) => _1 * _2"
+  },
+  "canPop": {
+    "$": "!alterado"
+  },
+  "on": {
+    "popRequest": [
+      {
+        "do": "push",
+        "screen": "loja/descartar",
+        "as": "descartar"
+      },
+      {
+        "do": "return",
+        "value": {
+          "$": "descartar == true"
+        }
+      }
+    ]
+  },
+  "root": {
+    "type": "column",
+    "children": [
+      {
+        "type": "text",
+        "id": "titulo",
+        "data": {
+          "$": "'Produto ${params.id}'"
+        }
+      },
+      {
+        "type": "text",
+        "id": "subtotal",
+        "data": {
+          "$": "subtotal(params.preco ?? 0, quantidade)"
+        }
+      },
+      {
+        "type": "filledButton",
+        "id": "mais",
+        "on": {
+          "pressed": [
+            {
+              "do": "set",
+              "path": "quantidade",
+              "value": {
+                "$": "quantidade + 1"
+              }
+            },
+            {
+              "do": "set",
+              "path": "alterado",
+              "value": true
+            }
+          ]
+        },
+        "children": [
+          {
+            "type": "text",
+            "data": "+"
+          }
+        ]
+      },
+      {
+        "type": "filledButton",
+        "id": "adicionar",
+        "on": {
+          "pressed": [
+            {
+              "do": "fetch",
+              "service": "loja.api",
+              "method": "POST",
+              "path": {
+                "$": "'/carrinho/${params.id}'"
+              },
+              "body": {
+                "quantidade": {
+                  "$": "quantidade"
+                }
+              }
+            },
+            {
+              "do": "pop",
+              "result": {
+                "$": "quantidade"
+              }
+            }
+          ]
+        },
+        "children": [
+          {
+            "type": "text",
+            "data": "Adicionar"
+          }
+        ]
+      }
+    ]
+  }
+}

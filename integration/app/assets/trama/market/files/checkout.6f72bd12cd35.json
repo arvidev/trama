@@ -1,0 +1,582 @@
+{
+  "canPop": {
+    "$": "deliveryDate == null && isEmpty(notes)"
+  },
+  "id": "market/checkout",
+  "on": {
+    "init": [
+      {
+        "do": "set",
+        "path": "address",
+        "value": {
+          "$": "env.user.address ?? ''"
+        }
+      }
+    ],
+    "popRequest": [
+      {
+        "as": "leave",
+        "child": {
+          "slots": {
+            "actions": [
+              {
+                "children": [
+                  {
+                    "data": "Stay",
+                    "type": "text"
+                  }
+                ],
+                "id": "stay",
+                "on": {
+                  "pressed": [
+                    {
+                      "do": "pop",
+                      "result": false
+                    }
+                  ]
+                },
+                "type": "textButton"
+              },
+              {
+                "children": [
+                  {
+                    "data": "Leave",
+                    "type": "text"
+                  }
+                ],
+                "id": "leave",
+                "on": {
+                  "pressed": [
+                    {
+                      "do": "pop",
+                      "result": true
+                    }
+                  ]
+                },
+                "type": "filledButton"
+              }
+            ],
+            "content": {
+              "data": "The delivery details you entered are lost.",
+              "type": "text"
+            },
+            "title": {
+              "data": "Leave checkout?",
+              "type": "text"
+            }
+          },
+          "type": "alertDialog"
+        },
+        "do": "showDialog"
+      },
+      {
+        "do": "return",
+        "value": {
+          "$": "leave == true"
+        }
+      }
+    ]
+  },
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "data": {
+                  "$": "'${cart.count} items, ${market.money(cart.total)}'"
+                },
+                "id": "checkout-summary",
+                "style": "titleMedium",
+                "type": "text"
+              },
+              {
+                "bind": "address",
+                "decoration": {
+                  "labelText": "Address"
+                },
+                "forceErrorText": {
+                  "$": "serverErrors.address"
+                },
+                "id": "address",
+                "type": "textFormField",
+                "validator": {
+                  "$": "isEmpty(trim(value ?? '')) ? 'Enter the address' : null"
+                }
+              },
+              {
+                "distanceKm": {
+                  "$": "distanceKm"
+                },
+                "id": "map",
+                "label": {
+                  "$": "address"
+                },
+                "on": {
+                  "tap": [
+                    {
+                      "arguments": {
+                        "current": {
+                          "$": "address"
+                        }
+                      },
+                      "as": "picked",
+                      "do": "push",
+                      "route": "/address-picker"
+                    },
+                    {
+                      "do": "if",
+                      "then": [
+                        {
+                          "do": "set",
+                          "path": "address",
+                          "value": {
+                            "$": "picked.address"
+                          }
+                        },
+                        {
+                          "do": "set",
+                          "path": "distanceKm",
+                          "value": {
+                            "$": "picked.distanceKm"
+                          }
+                        }
+                      ],
+                      "when": "picked != null"
+                    }
+                  ]
+                },
+                "type": "market.mapPreview"
+              },
+              {
+                "children": [
+                  {
+                    "data": "Pick on the map",
+                    "type": "text"
+                  }
+                ],
+                "id": "pick-on-map",
+                "on": {
+                  "pressed": [
+                    {
+                      "arguments": {
+                        "current": {
+                          "$": "address"
+                        }
+                      },
+                      "as": "picked",
+                      "do": "push",
+                      "route": "/address-picker"
+                    },
+                    {
+                      "do": "if",
+                      "then": [
+                        {
+                          "do": "set",
+                          "path": "address",
+                          "value": {
+                            "$": "picked.address"
+                          }
+                        },
+                        {
+                          "do": "set",
+                          "path": "distanceKm",
+                          "value": {
+                            "$": "picked.distanceKm"
+                          }
+                        }
+                      ],
+                      "when": "picked != null"
+                    }
+                  ]
+                },
+                "type": "outlinedButton"
+              },
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "data": {
+                          "$": "deliveryDate == null ? 'No delivery day yet' : 'Delivery on ${deliveryDate}'"
+                        },
+                        "id": "delivery-date",
+                        "type": "text"
+                      }
+                    ],
+                    "type": "expanded"
+                  },
+                  {
+                    "children": [
+                      {
+                        "data": "Pick a day",
+                        "type": "text"
+                      }
+                    ],
+                    "id": "pick-day",
+                    "on": {
+                      "pressed": [
+                        {
+                          "as": "day",
+                          "do": "showDatePicker",
+                          "firstDate": {
+                            "$": "env.today"
+                          },
+                          "helpText": "Delivery day",
+                          "initialDate": {
+                            "$": "deliveryDate ?? env.today"
+                          },
+                          "lastDate": {
+                            "$": "env.lastDay"
+                          }
+                        },
+                        {
+                          "do": "if",
+                          "then": [
+                            {
+                              "do": "set",
+                              "path": "deliveryDate",
+                              "value": {
+                                "$": "day"
+                              }
+                            }
+                          ],
+                          "when": "day != null"
+                        }
+                      ]
+                    },
+                    "type": "outlinedButton"
+                  }
+                ],
+                "spacing": 12,
+                "type": "row"
+              },
+              {
+                "data": {
+                  "$": "'${serverErrors.deliveryDate}'"
+                },
+                "id": "date-error",
+                "if": "serverErrors.deliveryDate != null",
+                "style": {
+                  "color": "@error"
+                },
+                "type": "text"
+              },
+              {
+                "bind": "slot",
+                "decoration": {
+                  "labelText": "Time slot"
+                },
+                "forceErrorText": {
+                  "$": "serverErrors.slot"
+                },
+                "id": "slot",
+                "slots": {
+                  "items": [
+                    {
+                      "children": [
+                        {
+                          "data": "Morning",
+                          "type": "text"
+                        }
+                      ],
+                      "type": "dropdownMenuItem",
+                      "value": "morning"
+                    },
+                    {
+                      "children": [
+                        {
+                          "data": "Afternoon",
+                          "type": "text"
+                        }
+                      ],
+                      "type": "dropdownMenuItem",
+                      "value": "afternoon"
+                    },
+                    {
+                      "children": [
+                        {
+                          "data": "Evening",
+                          "type": "text"
+                        }
+                      ],
+                      "type": "dropdownMenuItem",
+                      "value": "evening"
+                    }
+                  ]
+                },
+                "type": "dropdownButtonFormField",
+                "validator": {
+                  "$": "value == null ? 'Pick a time slot' : null"
+                }
+              },
+              {
+                "data": "Payment",
+                "style": "titleSmall",
+                "type": "text"
+              },
+              {
+                "bind": "payment",
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "id": "pay-card",
+                        "slots": {
+                          "title": {
+                            "data": "Card on delivery",
+                            "type": "text"
+                          }
+                        },
+                        "type": "radioListTile",
+                        "value": "card"
+                      },
+                      {
+                        "id": "pay-cash",
+                        "slots": {
+                          "title": {
+                            "data": "Cash",
+                            "type": "text"
+                          }
+                        },
+                        "type": "radioListTile",
+                        "value": "cash"
+                      },
+                      {
+                        "id": "pay-voucher",
+                        "slots": {
+                          "title": {
+                            "data": "Meal voucher",
+                            "type": "text"
+                          }
+                        },
+                        "type": "radioListTile",
+                        "value": "voucher"
+                      }
+                    ],
+                    "type": "column"
+                  }
+                ],
+                "type": "radioGroup"
+              },
+              {
+                "bind": "notes",
+                "decoration": {
+                  "labelText": "Note for the courier"
+                },
+                "id": "notes",
+                "type": "textField"
+              },
+              {
+                "data": {
+                  "$": "message ?? ''"
+                },
+                "id": "checkout-message",
+                "if": "message != null",
+                "style": {
+                  "color": "@error"
+                },
+                "type": "text"
+              },
+              {
+                "children": [
+                  {
+                    "data": {
+                      "$": "placing ? 'Placing...' : 'Place order'"
+                    },
+                    "type": "text"
+                  }
+                ],
+                "enabled": {
+                  "$": "!placing && cart.count > 0"
+                },
+                "id": "place-order",
+                "on": {
+                  "pressed": [
+                    {
+                      "do": "set",
+                      "path": "serverErrors",
+                      "value": {}
+                    },
+                    {
+                      "do": "set",
+                      "path": "message",
+                      "value": null
+                    },
+                    {
+                      "as": "valid",
+                      "do": "validate",
+                      "target": "checkout-form"
+                    },
+                    {
+                      "do": "if",
+                      "then": [
+                        {
+                          "do": "set",
+                          "path": "placing",
+                          "value": true
+                        },
+                        {
+                          "as": "order",
+                          "body": {
+                            "address": {
+                              "$": "address"
+                            },
+                            "deliveryDate": {
+                              "$": "deliveryDate"
+                            },
+                            "notes": {
+                              "$": "notes"
+                            },
+                            "payment": {
+                              "$": "payment"
+                            },
+                            "slot": {
+                              "$": "slot"
+                            }
+                          },
+                          "do": "fetch",
+                          "finally": [
+                            {
+                              "do": "set",
+                              "path": "placing",
+                              "value": false
+                            }
+                          ],
+                          "method": "POST",
+                          "onError": [
+                            {
+                              "do": "if",
+                              "else": [
+                                {
+                                  "do": "set",
+                                  "path": "message",
+                                  "value": {
+                                    "$": "'Could not place the order (${error.type})'"
+                                  }
+                                }
+                              ],
+                              "then": [
+                                {
+                                  "do": "set",
+                                  "path": "serverErrors",
+                                  "value": {
+                                    "$": "error.data.body.errors"
+                                  }
+                                },
+                                {
+                                  "do": "set",
+                                  "path": "message",
+                                  "value": {
+                                    "$": "error.data.body.message"
+                                  }
+                                }
+                              ],
+                              "when": "error.data.status == 422"
+                            }
+                          ],
+                          "path": "/orders",
+                          "service": "market.api"
+                        },
+                        {
+                          "do": "if",
+                          "then": [
+                            {
+                              "do": "set",
+                              "path": "cart",
+                              "value": {
+                                "count": 0,
+                                "items": [],
+                                "total": 0
+                              }
+                            },
+                            {
+                              "barrierDismissible": false,
+                              "child": {
+                                "slots": {
+                                  "actions": [
+                                    {
+                                      "children": [
+                                        {
+                                          "data": "Great",
+                                          "type": "text"
+                                        }
+                                      ],
+                                      "id": "order-placed-ok",
+                                      "on": {
+                                        "pressed": [
+                                          {
+                                            "do": "pop"
+                                          }
+                                        ]
+                                      },
+                                      "type": "filledButton"
+                                    }
+                                  ],
+                                  "content": {
+                                    "data": {
+                                      "$": "'Order ${order.body.number} arrives on ${order.body.deliveryDate}.'"
+                                    },
+                                    "id": "order-placed-text",
+                                    "type": "text"
+                                  },
+                                  "title": {
+                                    "data": "Order placed",
+                                    "type": "text"
+                                  }
+                                },
+                                "type": "alertDialog"
+                              },
+                              "do": "showDialog"
+                            },
+                            {
+                              "do": "pop",
+                              "result": {
+                                "$": "order.body"
+                              }
+                            }
+                          ],
+                          "when": "order != null"
+                        }
+                      ],
+                      "when": "valid"
+                    }
+                  ]
+                },
+                "type": "filledButton"
+              }
+            ],
+            "crossAxisAlignment": "stretch",
+            "spacing": 16,
+            "type": "column"
+          }
+        ],
+        "id": "checkout-form",
+        "type": "form"
+      }
+    ],
+    "padding": 16,
+    "type": "singleChildScrollView"
+  },
+  "sdui": 1,
+  "shared": [
+    "cart"
+  ],
+  "state": {
+    "address": "",
+    "cart": {
+      "count": 0,
+      "items": [],
+      "total": 0
+    },
+    "deliveryDate": null,
+    "distanceKm": null,
+    "message": null,
+    "notes": "",
+    "payment": "card",
+    "placing": false,
+    "serverErrors": {},
+    "slot": null
+  }
+}

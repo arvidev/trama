@@ -1,0 +1,104 @@
+{
+  "id": "market/home_banner",
+  "params": {
+    "placement": {
+      "type": "string"
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "icon": "local_shipping",
+                "type": "icon"
+              },
+              {
+                "children": [
+                  {
+                    "data": "Free delivery on orders over $30 this week",
+                    "id": "offer-text",
+                    "style": "titleSmall",
+                    "type": "text"
+                  }
+                ],
+                "type": "expanded"
+              },
+              {
+                "children": [
+                  {
+                    "data": "Terms",
+                    "type": "text"
+                  }
+                ],
+                "id": "offer-terms",
+                "on": {
+                  "pressed": [
+                    {
+                      "child": {
+                        "children": [
+                          {
+                            "children": [
+                              {
+                                "data": "Offer terms",
+                                "style": "titleLarge",
+                                "type": "text"
+                              },
+                              {
+                                "data": {
+                                  "$": "'Valid until Sunday for one order per customer. Shown on the ${params.placement ?? 'app'}.'"
+                                },
+                                "id": "offer-terms-text",
+                                "type": "text"
+                              },
+                              {
+                                "children": [
+                                  {
+                                    "data": "Got it",
+                                    "type": "text"
+                                  }
+                                ],
+                                "id": "offer-terms-close",
+                                "on": {
+                                  "pressed": [
+                                    {
+                                      "do": "pop"
+                                    }
+                                  ]
+                                },
+                                "type": "filledButton"
+                              }
+                            ],
+                            "crossAxisAlignment": "stretch",
+                            "mainAxisSize": "min",
+                            "spacing": 12,
+                            "type": "column"
+                          }
+                        ],
+                        "padding": 24,
+                        "type": "padding"
+                      },
+                      "do": "showModalBottomSheet",
+                      "showDragHandle": true
+                    }
+                  ]
+                },
+                "type": "textButton"
+              }
+            ],
+            "spacing": 12,
+            "type": "row"
+          }
+        ],
+        "padding": 16,
+        "type": "padding"
+      }
+    ],
+    "color": "@primaryContainer",
+    "id": "offer-card",
+    "type": "card"
+  },
+  "sdui": 1
+}

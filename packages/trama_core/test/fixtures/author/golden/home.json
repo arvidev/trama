@@ -1,0 +1,111 @@
+{
+  "sdui": 1,
+  "id": "exemplo/home",
+  "state": {
+    "telas": [
+      {
+        "id": "exemplo/contador",
+        "titulo": "Contador",
+        "descricao": "Estado, ação nomeada e condição"
+      },
+      {
+        "id": "exemplo/tarefas",
+        "titulo": "Tarefas",
+        "descricao": "Lista, binding e ações"
+      }
+    ]
+  },
+  "root": {
+    "type": "singleChildScrollView",
+    "padding": 24,
+    "children": [
+      {
+        "type": "column",
+        "crossAxisAlignment": "stretch",
+        "spacing": 16,
+        "children": [
+          {
+            "type": "text",
+            "id": "saudacao",
+            "data": {
+              "$": "'Olá, ${env.usuario.nome ?? 'visitante'}'"
+            },
+            "style": {
+              "fontSize": 28,
+              "fontWeight": "bold"
+            }
+          },
+          {
+            "type": "text",
+            "data": "Telas",
+            "style": {
+              "color": "#616161",
+              "fontWeight": "w500"
+            }
+          },
+          {
+            "type": "exemplo.cartao",
+            "for": {
+              "each": "telas",
+              "as": "_1",
+              "index": "_2",
+              "key": "_1.id"
+            },
+            "titulo": {
+              "$": "_1.titulo"
+            },
+            "descricao": {
+              "$": "_1.descricao"
+            },
+            "on": {
+              "tap": [
+                {
+                  "do": "app.navigate",
+                  "screen": {
+                    "$": "_1.id"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "type": "text",
+            "data": "Ofertas (parte adiada)",
+            "style": {
+              "color": "#616161",
+              "fontWeight": "w500"
+            }
+          },
+          {
+            "type": "defer",
+            "id": "ofertas",
+            "source": "ofertas/destaque",
+            "slots": {
+              "placeholder": {
+                "type": "container",
+                "alignment": "center",
+                "decoration": {
+                  "color": "#EEEEEE",
+                  "borderRadius": 12
+                },
+                "height": 132,
+                "children": [
+                  {
+                    "type": "circularProgressIndicator"
+                  }
+                ]
+              },
+              "error": {
+                "type": "text",
+                "data": "Não foi possível carregar as ofertas.",
+                "style": {
+                  "color": "#B00020"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

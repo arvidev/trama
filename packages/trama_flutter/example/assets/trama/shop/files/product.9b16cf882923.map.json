@@ -1,0 +1,149 @@
+{
+  "hash": "9b16cf882923d41dd0fe383a47a4ee38ab0e0da6593f20c715e20d7d5eeda7db",
+  "locations": {
+    "@node:add": [
+      [
+        "lib/screens/product.dart",
+        65,
+        25
+      ]
+    ],
+    "@node:failure": [
+      [
+        "lib/screens/product.dart",
+        18,
+        23
+      ],
+      [
+        "lib/screens/catalog.dart",
+        96,
+        27
+      ]
+    ],
+    "@node:less": [
+      [
+        "lib/screens/product.dart",
+        43,
+        29
+      ]
+    ],
+    "@node:more": [
+      [
+        "lib/screens/product.dart",
+        49,
+        29
+      ]
+    ],
+    "@node:name": [
+      [
+        "lib/screens/product.dart",
+        18,
+        23
+      ],
+      [
+        "lib/screens/catalog.dart",
+        96,
+        27
+      ]
+    ],
+    "@node:quantity": [
+      [
+        "lib/screens/product.dart",
+        18,
+        23
+      ],
+      [
+        "lib/screens/catalog.dart",
+        96,
+        27
+      ]
+    ],
+    "@node:subtotal": [
+      [
+        "lib/screens/product.dart",
+        18,
+        23
+      ],
+      [
+        "lib/screens/catalog.dart",
+        96,
+        27
+      ]
+    ],
+    "root.children[0].children[2].children[0].on.pressed[0]": [
+      [
+        "lib/screens/product.dart",
+        43,
+        29
+      ]
+    ],
+    "root.children[0].children[2].children[2].on.pressed[0]": [
+      [
+        "lib/screens/product.dart",
+        49,
+        29
+      ]
+    ],
+    "root.children[0].children[4].on.pressed[0]": [
+      [
+        "lib/screens/product.dart",
+        65,
+        25
+      ]
+    ],
+    "root.children[0].children[4].on.pressed[1]": [
+      [
+        "lib/screens/product.dart",
+        66,
+        24
+      ]
+    ],
+    "root.children[0].children[4].on.pressed[2]": [
+      [
+        "lib/screens/product.dart",
+        68,
+        20
+      ]
+    ],
+    "root.children[0].children[4].on.pressed[2].finally[0]": [
+      [
+        "lib/screens/product.dart",
+        76,
+        32
+      ]
+    ],
+    "root.children[0].children[4].on.pressed[2].onError[0]": [
+      [
+        "lib/screens/product.dart",
+        75,
+        34
+      ]
+    ],
+    "root.children[0].children[4].on.pressed[3]": [
+      [
+        "lib/screens/product.dart",
+        77,
+        24
+      ]
+    ],
+    "root.children[0].children[4].on.pressed[3].then[0]": [
+      [
+        "lib/screens/product.dart",
+        77,
+        48
+      ]
+    ]
+  },
+  "map": 1,
+  "package": "example_screens",
+  "screen": "shop/product",
+  "source": [
+    "lib/screens/product.dart",
+    18,
+    23
+  ],
+  "sourceHash": {
+    "lib/screens/catalog.dart": "e2cba2bfcc4b8dcf59dc2b2daa9c946ea372d7d9bf67b6fe903d4ee85ee95672",
+    "lib/screens/product.dart": "a2285bfeec688930abd22d61b011ae2317f28c736b9e708a1e305ae21e07c595"
+  }
+}

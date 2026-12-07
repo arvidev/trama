@@ -1,0 +1,75 @@
+{
+  "sdui": 1,
+  "id": "ofertas/destaque",
+  "state": {
+    "ofertas": [
+      {
+        "id": 1,
+        "nome": "Cashback de 5%",
+        "ativa": false
+      },
+      {
+        "id": 2,
+        "nome": "Frete grátis",
+        "ativa": true
+      }
+    ]
+  },
+  "root": {
+    "type": "column",
+    "mainAxisSize": "min",
+    "crossAxisAlignment": "stretch",
+    "spacing": 8,
+    "children": [
+      {
+        "type": "container",
+        "for": {
+          "each": "ofertas",
+          "as": "_1",
+          "index": "_2",
+          "key": "_1.id"
+        },
+        "padding": [
+          16,
+          4,
+          8,
+          4
+        ],
+        "decoration": {
+          "color": {
+            "$": "_1.ativa ? '#E8F5E9' : '#F5F5F5'"
+          },
+          "borderRadius": 12
+        },
+        "children": [
+          {
+            "type": "row",
+            "mainAxisAlignment": "spaceBetween",
+            "children": [
+              {
+                "type": "text",
+                "data": {
+                  "$": "_1.nome"
+                }
+              },
+              {
+                "type": "switch",
+                "bind": "_1.ativa"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "id": "resumo",
+        "data": {
+          "$": "'${len(filter(ofertas, _1 => _1.ativa))} de ${len(ofertas)} ativa(s)'"
+        },
+        "style": {
+          "color": "#616161"
+        }
+      }
+    ]
+  }
+}

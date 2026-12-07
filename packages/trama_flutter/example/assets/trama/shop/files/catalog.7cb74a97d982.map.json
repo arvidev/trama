@@ -1,0 +1,184 @@
+{
+  "hash": "7cb74a97d982e88deb5c01825517f581ffdd5723316878edc357d8adbd249d43",
+  "locations": {
+    "@node:cart": [
+      [
+        "lib/screens/catalog.dart",
+        56,
+        23
+      ]
+    ],
+    "@node:failure": [
+      [
+        "lib/screens/catalog.dart",
+        56,
+        23
+      ]
+    ],
+    "@node:search": [
+      [
+        "lib/screens/catalog.dart",
+        54,
+        19
+      ],
+      [
+        "lib/screens/catalog.dart",
+        58,
+        11
+      ]
+    ],
+    "actions.load[0]": [
+      [
+        "lib/screens/catalog.dart",
+        26,
+        15
+      ]
+    ],
+    "actions.load[1]": [
+      [
+        "lib/screens/catalog.dart",
+        27,
+        18
+      ]
+    ],
+    "actions.load[2]": [
+      [
+        "lib/screens/catalog.dart",
+        29,
+        14
+      ]
+    ],
+    "actions.load[2].finally[0]": [
+      [
+        "lib/screens/catalog.dart",
+        46,
+        26
+      ]
+    ],
+    "actions.load[2].onError[0]": [
+      [
+        "lib/screens/catalog.dart",
+        37,
+        21
+      ]
+    ],
+    "actions.load[3]": [
+      [
+        "lib/screens/catalog.dart",
+        47,
+        18
+      ]
+    ],
+    "on.init[0]": [
+      [
+        "lib/screens/catalog.dart",
+        54,
+        19
+      ],
+      [
+        "lib/screens/catalog.dart",
+        58,
+        11
+      ]
+    ],
+    "on.init[1]": [
+      [
+        "lib/screens/catalog.dart",
+        54,
+        57
+      ],
+      [
+        "lib/screens/catalog.dart",
+        58,
+        11
+      ]
+    ],
+    "on.refresh.do[0]": [
+      [
+        "lib/screens/catalog.dart",
+        54,
+        19
+      ],
+      [
+        "lib/screens/catalog.dart",
+        58,
+        11
+      ]
+    ],
+    "on.refresh.do[1]": [
+      [
+        "lib/screens/catalog.dart",
+        54,
+        57
+      ],
+      [
+        "lib/screens/catalog.dart",
+        58,
+        11
+      ]
+    ],
+    "root.children[0].children[1].on.changed.do[0]": [
+      [
+        "lib/screens/catalog.dart",
+        54,
+        19
+      ],
+      [
+        "lib/screens/catalog.dart",
+        58,
+        11
+      ]
+    ],
+    "root.children[0].children[1].on.changed.do[1]": [
+      [
+        "lib/screens/catalog.dart",
+        54,
+        57
+      ],
+      [
+        "lib/screens/catalog.dart",
+        58,
+        11
+      ]
+    ],
+    "root.children[0].children[4].on.tap[0]": [
+      [
+        "lib/screens/catalog.dart",
+        95,
+        20
+      ]
+    ],
+    "root.children[0].children[4].on.tap[1]": [
+      [
+        "lib/screens/catalog.dart",
+        104,
+        22
+      ]
+    ],
+    "root.children[0].children[4].on.tap[1].then[0]": [
+      [
+        "lib/screens/catalog.dart",
+        106,
+        30
+      ]
+    ],
+    "root.children[0].children[4].on.tap[1].then[1]": [
+      [
+        "lib/screens/catalog.dart",
+        109,
+        28
+      ]
+    ]
+  },
+  "map": 1,
+  "package": "example_screens",
+  "screen": "shop/catalog",
+  "source": [
+    "lib/screens/catalog.dart",
+    56,
+    23
+  ],
+  "sourceHash": {
+    "lib/screens/catalog.dart": "e2cba2bfcc4b8dcf59dc2b2daa9c946ea372d7d9bf67b6fe903d4ee85ee95672"
+  }
+}

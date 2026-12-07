@@ -1,0 +1,5 @@
+name: trama_flutter
+issueTracker: https://github.com/arvidev/trama/issues
+version: 0.0.1
+materialIconCodePoint: '0xe8b8'
+requiresConnection: true

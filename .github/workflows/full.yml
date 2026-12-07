@@ -1,0 +1,372 @@
+# Every check of the repository, including the slow ones (end to end, the
+# reference app, the VS Code extension, the release guard and the site).
+# It only runs when started by hand, from the Actions tab or with
+# `gh workflow run full.yml`. The quick checks of every push are in ci.yml.
+name: Full
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format-and-analyze:
+    name: Format & Analyze
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.0"
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed packages/trama_core packages/trama packages/trama_flutter packages/trama_components packages/trama_cli packages/trama_lint
+      # Every analysis_options.yaml includes the strict preset of trama_lint,
+      # so this also runs its rules over the whole repository.
+      - run: flutter analyze
+      # A plugin that fails to load reports nothing, so the step above would
+      # pass. Analyze one file with a known problem and expect the rule.
+      - name: The trama_lint plugin is loaded
+        run: |
+          probe=packages/trama_core/example/screens/zz_lint_probe.dart
+          printf "import 'package:trama/widgets.dart';\nfinal probe = param<String>('probe');\nbool isX() => probe == 'x';\n" > "$probe"
+          out=$(flutter analyze "$probe" || true)
+          rm "$probe"
+          echo "$out"
+          echo "$out" | grep -q avoid_expr_equality
+
+  versions-and-fixes:
+    name: One version & dart fix
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.0"
+          cache: true
+      - run: flutter pub get
+      - name: The published packages share one version
+        run: dart run tool/version_sync/bin/version_sync.dart check
+      - name: Test the version tool
+        working-directory: tool/version_sync
+        run: dart test
+      - name: The templates of trama create match the example
+        run: dart run tool/template_gen/bin/template_gen.dart --check
+      - name: Test the template generator
+        working-directory: tool/template_gen
+        run: dart test
+      - name: The skills and docs embedded in trama_cli are up to date
+        working-directory: packages/trama_cli
+        run: dart run tool/embed.dart --check
+      - name: The data-driven fixes give the expected code
+        run: |
+          set -e
+          for dir in packages/*/test_fixes; do
+            (cd "$dir" && dart fix --compare-to-golden .)
+          done
+
+  # Breaking changes against the last version on pub.dev. Off until 1.0.0 is
+  # published: before it there is nothing to compare with. To turn it on,
+  # delete the `if` line. A change that breaks the API without a new major
+  # fails; a new major must change packages/<package>/doc/migration/v<major>.md
+  # in the same commit.
+  api-diff:
+    name: API diff (${{ matrix.package }})
+    if: false
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [trama_core, trama, trama_flutter, trama_components, trama_cli, trama_lint]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.0"
+          cache: true
+      - run: flutter pub get
+      - name: Install dart_apitool
+        run: |
+          dart pub global activate dart_apitool 0.23.2
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+      - name: Compare with the last version on pub.dev
+        run: >-
+          dart-apitool diff
+          --old pub://${{ matrix.package }}
+          --new packages/${{ matrix.package }}
+          --version-check-mode fully
+          --report-format markdown
+          --report-file-path api-diff-${{ matrix.package }}.md
+      - name: A new major comes with its migration guide
+        run: |
+          set -e
+          version=$(sed -n 's/^version: //p' packages/${{ matrix.package }}/pubspec.yaml)
+          published=$(curl -fsS https://pub.dev/api/packages/${{ matrix.package }} | sed -n 's/.*"latest":{"version":"\([^"]*\)".*/\1/p')
+          major=${version%%.*}
+          if [ "$major" != "${published%%.*}" ]; then
+            guide=packages/${{ matrix.package }}/doc/migration/v$major.md
+            git diff --name-only HEAD~1 HEAD | grep -qx "$guide" \
+              || { echo "$version is a new major: change $guide in this commit"; exit 1; }
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-diff-${{ matrix.package }}
+          path: api-diff-${{ matrix.package }}.md
+          if-no-files-found: ignore
+
+  test-core:
+    name: Test trama_core, trama and trama_cli (Dart VM + Web compile)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.0"
+          cache: true
+      - run: flutter pub get
+      - name: Run unit & fuzz tests of trama_core
+        working-directory: packages/trama_core
+        run: dart test --reporter=expanded
+      - name: Run tests of trama
+        working-directory: packages/trama
+        run: dart test --reporter=expanded
+      - name: Run tests of trama_cli (the flutter tag runs flutter test)
+        working-directory: packages/trama_cli
+        run: dart test --reporter=expanded
+      - name: Verify Web/JS compatibility of core libraries
+        run: |
+          cat <<'EOF' > /tmp/trama_web_check.dart
+          import 'package:trama/trama.dart';
+          import 'package:trama/widgets.dart' as dsl;
+          import 'package:trama_core/renderer.dart';
+          import 'package:trama_core/testing.dart';
+
+          void main() {
+            final screen = dsl.Screen(id: 'web/check', build: () => const dsl.Text('ok'));
+            final doc = TramaDocument.parse(screen.toJson());
+            final session = TramaSession(
+              document: doc,
+              extensions: (TramaRegistry<void>()..observer(RecordingObserver()))
+                  .freeze()
+                  .extensions,
+            );
+            session.resolve(doc.root.props['text']!, TramaSession.rootScope, tracker: Tracker());
+            session.dispose();
+          }
+          EOF
+          dart compile js --packages=.dart_tool/package_config.json /tmp/trama_web_check.dart -o /tmp/trama_web_check.js
+
+  # Creates projects with trama create (both layouts, with and without the
+  # shop sample) over the packages of this commit, and runs in each one
+  # flutter analyze --fatal-warnings, its test and trama check.
+  create:
+    name: trama create (end to end)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.0"
+          cache: true
+      - run: flutter pub get
+      - name: Create projects and check them as their CI would
+        working-directory: packages/trama_cli
+        run: dart test -P create --reporter=expanded
+
+  # Creates a project with trama create and runs the real trama dev in it,
+  # with the app in headless Chrome and on the headless Flutter test device:
+  # a save shows up in the app in under 2 seconds keeping its state, and a
+  # release build carries nothing of trama dev.
+  dev:
+    name: trama dev (end to end)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.0"
+          cache: true
+      - run: flutter pub get
+      - name: Run trama dev against the web and the test device
+        working-directory: packages/trama_cli
+        run: dart test -P dev --reporter=expanded
+
+  # The plugin API (analysis_server_plugin) is 0.x and follows the analyzer
+  # of each Dart SDK, so the rules are also tested against the next one.
+  # The beta job only warns: a beta SDK may break the API before the stable
+  # one ships, and the fix then goes with the next release.
+  test-lint:
+    name: Test trama_lint (Dart ${{ matrix.channel }})
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.channel == 'beta' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - channel: stable
+            flutter-version: "3.50.0"
+          - channel: beta
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ matrix.channel }}
+          flutter-version: ${{ matrix.flutter-version }}
+          cache: true
+      - run: dart --version
+      - run: flutter pub get
+      - name: Run tests of trama_lint
+        working-directory: packages/trama_lint
+        run: dart test --reporter=expanded
+
+  test-flutter:
+    name: Test Flutter packages & examples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.0"
+          cache: true
+      - run: flutter pub get
+      - name: Test trama_flutter
+        working-directory: packages/trama_flutter
+        run: flutter test --coverage
+      - name: Test trama_components
+        working-directory: packages/trama_components
+        run: flutter test --coverage
+      - name: Test example app
+        working-directory: packages/trama_flutter/example
+        run: flutter test
+      - name: Test trama_components example
+        working-directory: packages/trama_components/example
+        run: flutter test
+      - name: Test example screen packages
+        run: |
+          (cd packages/trama_flutter/example/screens && dart test)
+          (cd packages/trama_flutter/example/screens_journey && dart test)
+          (cd packages/trama_flutter/example/screens_promo && dart test)
+
+  # Tramarket, the reference app in integration/: export its screens,
+  # check the bundled copy is current and run the tests that need no
+  # simulator. The device tests run on an iOS simulator with run.sh.
+  integration:
+    name: Reference app (integration)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.0"
+          cache: true
+      - run: flutter pub get
+      - run: dart analyze --fatal-warnings integration
+      - run: cd integration && DART=dart FLUTTER=flutter ./run.sh export
+      - run: git diff --exit-code integration/app/assets
+      - run: cd integration && DART=dart FLUTTER=flutter ./run.sh unit
+      - run: docker build integration/server
+
+  # The VS Code extension that debugs trama screens (B8).
+  vscode:
+    name: VS Code debug extension
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/trama_vscode
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: packages/trama_vscode/package-lock.json
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.0"
+          cache: true
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:e2e
+      - run: npm run package
+
+  # The DevTools agent and the inspector recording must not reach a release
+  # binary: build the example for Android in release and look for them.
+  release-guard:
+    name: DevTools code stays out of release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.0"
+          cache: true
+      - run: flutter pub get
+      - run: packages/trama_flutter/tool/release_guard.sh apk
+
+  # The documentation site: dartdoc of the packages and Docusaurus in
+  # English and Portuguese, failing on any broken link or anchor. It builds
+  # the folder that is published, without publishing it.
+  website:
+    name: Documentation site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.0"
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: flutter pub get
+      - name: Install the site dependencies
+        working-directory: website
+        run: npm ci
+      - name: Build the API reference and the site
+        working-directory: website
+        run: npm run build:all
+
+  docs-and-publish:
+    name: Dartdoc & Publish dry-run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.0"
+          cache: true
+      - run: flutter pub get
+      # The DevTools tab is a separate Flutter web app, built into
+      # trama_flutter/extension/devtools so the package ships it.
+      - name: Build the DevTools tab into trama_flutter
+        working-directory: packages/trama_devtools_tab
+        run: |
+          flutter pub get
+          flutter test
+          dart run devtools_extensions build_and_copy --source=. --dest=../trama_flutter/extension/devtools
+          dart run devtools_extensions validate --package=../trama_flutter
+      - name: Validate dartdoc links
+        run: |
+          (cd packages/trama_core && dart doc --validate-links)
+          (cd packages/trama && dart doc --validate-links)
+          (cd packages/trama_flutter && dart doc --validate-links)
+          (cd packages/trama_components && dart doc --validate-links)
+      - name: Publish dry-run
+        run: |
+          (cd packages/trama_core && dart pub publish --dry-run)
+          (cd packages/trama && dart pub publish --dry-run)
+          (cd packages/trama_flutter && dart pub publish --dry-run)
+          (cd packages/trama_components && dart pub publish --dry-run)
+          (cd packages/trama_cli && dart pub publish --dry-run)
+          (cd packages/trama_lint && dart pub publish --dry-run)

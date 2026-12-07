@@ -1,0 +1,20 @@
+name: trama_components_example
+description: Runnable example for trama_components.
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.11.1
+  trama_components: ^0.0.1
+  trama_flutter: ^0.0.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

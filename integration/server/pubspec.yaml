@@ -1,0 +1,16 @@
+name: market_server
+description: The back end of the Tramarket reference app. Serves the exported trama screens with ETags and two release versions, a JSON API and controls that tests use to inject latency, errors and outages.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+# The Docker build removes this line and resolves the package alone.
+resolution: workspace
+
+dependencies:
+  crypto: ^3.0.6
+
+dev_dependencies:
+  test: ^1.25.0

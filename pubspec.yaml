@@ -1,0 +1,27 @@
+name: trama_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - packages/trama_core
+  - packages/trama
+  - packages/trama_flutter
+  - packages/trama_components
+  - packages/trama_cli
+  - packages/trama_lint
+  - packages/trama_components/example
+  - packages/trama_flutter/example
+  - packages/trama_flutter/example/contracts
+  - packages/trama_flutter/example/screens
+  - packages/trama_flutter/example/screens_promo
+  - packages/trama_flutter/example/screens_journey
+  - integration/app
+  - integration/contracts
+  - integration/screens
+  - integration/screens_legacy
+  - integration/server
+  - tool/catalog_gen
+  - tool/template_gen
+  - tool/version_sync

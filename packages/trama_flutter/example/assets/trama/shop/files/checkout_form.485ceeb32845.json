@@ -1,0 +1,149 @@
+{
+  "actions": {
+    "takeOrder": [
+      {
+        "do": "return",
+        "value": {
+          "address": {
+            "$": "trim(checkoutDraft.address)"
+          },
+          "name": {
+            "$": "trim(checkoutDraft.name)"
+          }
+        }
+      }
+    ]
+  },
+  "canPop": {
+    "$": "isEmpty(checkoutDraft.name) && isEmpty(checkoutDraft.address)"
+  },
+  "id": "shop/checkout_form",
+  "on": {
+    "popRequest": [
+      {
+        "arguments": {
+          "cancel": "Stay",
+          "confirm": "Leave",
+          "message": "Your draft is kept for next time.",
+          "title": "Leave checkout?"
+        },
+        "as": "leave",
+        "do": "push",
+        "route": "/confirm"
+      },
+      {
+        "do": "return",
+        "value": {
+          "$": "leave == true"
+        }
+      }
+    ]
+  },
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "data": "Shipping details",
+                "style": {
+                  "fontSize": 24,
+                  "fontWeight": "bold"
+                },
+                "type": "text"
+              },
+              {
+                "bind": "checkoutDraft.name",
+                "decoration": {
+                  "labelText": "Full name"
+                },
+                "id": "name",
+                "type": "textFormField",
+                "validator": {
+                  "$": "isEmpty(trim(value)) ? 'Enter your full name' : null"
+                }
+              },
+              {
+                "bind": "checkoutDraft.address",
+                "decoration": {
+                  "labelText": "Address"
+                },
+                "id": "address",
+                "type": "textFormField",
+                "validator": {
+                  "$": "isEmpty(trim(value)) ? 'Enter the address' : null"
+                }
+              },
+              {
+                "children": [
+                  {
+                    "data": "Place order",
+                    "type": "text"
+                  }
+                ],
+                "id": "place-order",
+                "on": {
+                  "pressed": [
+                    {
+                      "as": "valid",
+                      "do": "validate",
+                      "target": "shipping"
+                    },
+                    {
+                      "do": "if",
+                      "then": [
+                        {
+                          "as": "order",
+                          "do": "run",
+                          "name": "takeOrder"
+                        },
+                        {
+                          "data": {
+                            "$": "order"
+                          },
+                          "do": "emit",
+                          "name": "checkout.submitted"
+                        },
+                        {
+                          "do": "set",
+                          "path": "checkoutDraft",
+                          "value": {
+                            "address": "",
+                            "name": ""
+                          }
+                        },
+                        {
+                          "do": "pop",
+                          "result": {
+                            "$": "order"
+                          }
+                        }
+                      ],
+                      "when": "valid"
+                    }
+                  ]
+                },
+                "type": "filledButton"
+              }
+            ],
+            "crossAxisAlignment": "stretch",
+            "spacing": 16,
+            "type": "column"
+          }
+        ],
+        "id": "shipping",
+        "type": "form"
+      }
+    ],
+    "padding": 24,
+    "type": "singleChildScrollView"
+  },
+  "sdui": 1,
+  "state": {
+    "checkoutDraft": {
+      "address": "",
+      "name": ""
+    }
+  }
+}

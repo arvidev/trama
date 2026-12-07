@@ -1,0 +1,39 @@
+name: trama_components
+description: "Flutter builders for the components of trama, a Server-Driven UI SDK: widgets.dart draws the components without Material and material.dart draws all of them with Material."
+version: 0.0.1
+homepage: https://github.com/arvidev/trama
+repository: https://github.com/arvidev/trama/tree/main/packages/trama_components
+issue_tracker: https://github.com/arvidev/trama/issues
+
+topics:
+  - sdui
+  - server-driven-ui
+  - flutter
+  - material
+  - ui
+
+screenshots:
+  - description: "Basic Material 3 component catalog rendered from JSON in light mode using semantic color and typography tokens."
+    path: doc/screenshots/material_catalog_light.png
+  - description: "The same JSON screen automatically adapting to Material 3 dark mode via semantic tokens."
+    path: doc/screenshots/material_catalog_dark.png
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.11.1
+  trama: ^0.0.1
+  trama_core: ^0.0.1
+  trama_flutter: ^0.0.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  # analysis_options.yaml includes its strict preset.
+  trama_lint: ^0.0.1
