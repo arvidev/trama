@@ -23,6 +23,34 @@ Map<String, ScannedClass> _byName(PackageScan scan) => {
 };
 
 void main() {
+  test('a TramaScreens is the entry of the export; a second one is a '
+      'problem and modules are not checked then', () {
+    final scan = _scan({
+      'lib/acme_screens.dart': '''
+final class AcmeScreens extends TramaScreens {
+  @override
+  List<TramaModule> get modules => [_ShopModule()];
+}
+
+final class _ShopModule extends TramaModule {
+  _ShopModule(this.x);
+  final int x;
+}
+''',
+    });
+    expect(scan.entry?.name, 'AcmeScreens');
+    expect(scan.entry?.isScreens, isTrue);
+    expect(scan.modules.single.name, '_ShopModule');
+    expect(scan.moduleProblems, isEmpty);
+
+    final two = _scan({
+      'lib/a.dart': 'final class A extends TramaScreens {}',
+      'lib/b.dart': 'final class B extends TramaScreens {}',
+    });
+    expect(two.entry?.name, 'A');
+    expect(two.moduleProblems.single, contains('second TramaScreens'));
+  });
+
   test('finds modules and screens in any folder, directly or through '
       'classes of the package', () {
     final scan = _scan({

@@ -5,7 +5,7 @@ Add the plugin to a package of trama screens:
 ```yaml
 # pubspec.yaml
 dev_dependencies:
-  trama_lint: ^0.0.3
+  trama_lint: ^0.0.4
 ```
 
 ```yaml

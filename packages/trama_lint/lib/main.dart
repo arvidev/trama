@@ -14,6 +14,7 @@ import 'package:analysis_server_plugin/registry.dart';
 import 'src/assists/extract_named_action.dart';
 import 'src/assists/remove_node.dart';
 import 'src/assists/wrap_node.dart';
+import 'src/rules/app_imports_sdui.dart';
 import 'src/rules/app_name_needs_namespace.dart';
 import 'src/rules/avoid_expr_equality.dart';
 import 'src/rules/avoid_expr_null_comparison.dart';
@@ -50,6 +51,7 @@ final class TramaLintPlugin extends Plugin {
       ..registerWarningRule(DuplicateNodeKey())
       ..registerWarningRule(AppNameNeedsNamespace())
       ..registerWarningRule(ScreenImportsFlutter())
+      ..registerWarningRule(AppImportsSdui())
       ..registerWarningRule(ScreenNotExported())
       ..registerWarningRule(ScreenIdMismatch())
       ..registerWarningRule(DslImportNeedsPrefix())

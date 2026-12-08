@@ -21,7 +21,7 @@ card of your design system, a rating, a map, a payment step.
 
 ## Who uses what {#who-uses-what}
 
-| | Screens package | Flutter app |
+| | base_sdui and micro_sdui | base_app, micro_module or micro_app |
 |---|---|---|
 | imports | the contract class | the contract class |
 | uses it to | write screens: `Rating(stars: stars)` | decode nodes: `Rating.fromJson` |

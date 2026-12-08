@@ -45,7 +45,26 @@ app shows it in about a second and keeps what you typed. A screen with a
 problem is not served: the terminal lists the problem, and the app keeps
 the last good version under a yellow warning.
 
-Without `trama dev` (`{{#three}}cd app && {{/three}}flutter run`
+Or, with no server, link the screens to the app once{{#three}} (in `app/`){{/three}}:
+
+```bash
+{{#three}}
+cd app
+dart run trama_cli:trama link ../screens
+{{/three}}
+{{^three}}
+dart run trama_cli:trama link
+{{/three}}
+flutter run -t lib/main_dev.dart
+```
+
+`trama link` writes `lib/main_dev.dart`{{#three}} and a
+`pubspec_overrides.yaml`{{/three}}, both out of git; every save of a screen shows up
+after the hot reload of the IDE (`r` in the terminal). `trama unlink`
+undoes it. Release builds start from `lib/main.dart` and never see the
+screens' code.
+
+Without either (`{{#three}}cd app && {{/three}}flutter run`
 shows the screens of the last export), export them into the app and run it
 again:
 

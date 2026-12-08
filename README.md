@@ -156,7 +156,7 @@ See [SECURITY.md](SECURITY.md) for how to report a vulnerability.
 |---|---|
 | [`examples/trama_only`](examples/trama_only) | an app whose screens are all written with trama |
 | [`examples/counter_four_ways`](examples/counter_four_ways) | one shared counter on four identical screens: Flutter only, trama only, Flutter with trama inside, trama with Flutter inside |
-| [`examples/micro_apps`](examples/micro_apps) | a base app that hosts the `wallet` and `profile` micro-apps, each with its own modules |
+| [`examples/micro_sdui`](examples/micro_sdui) | a base_app that shows the screens of the `wallet_sdui` and `profile_sdui` micro_sdui packages, exported by one base_sdui; the app only knows their entry ids, from `contracts/` |
 
 ## Development
 

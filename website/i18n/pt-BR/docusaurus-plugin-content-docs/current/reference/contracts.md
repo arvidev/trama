@@ -22,7 +22,7 @@ etapa de pagamento.
 
 ## Quem usa o quê {#who-uses-what}
 
-| | Pacote de telas | App Flutter |
+| | base_sdui e micro_sdui | base_app, micro_module ou micro_app |
 |---|---|---|
 | importa | a classe do contrato | a classe do contrato |
 | usa para | escrever telas: `Rating(stars: stars)` | decodificar nós: `Rating.fromJson` |

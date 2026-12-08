@@ -1,0 +1,23 @@
+name: base_sdui
+description: The base_sdui of the micro_sdui example. It aggregates the wallet and profile micro_sdui packages in MicroSduiScreens and is the only package that exports the screens of the base_app.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  # The micro_sdui packages, by path and without a version: trama export
+  # follows them and exports their modules with these.
+  profile_sdui:
+    path: ../profile
+  trama: ^0.0.4
+  wallet_sdui:
+    path: ../wallet
+
+dev_dependencies:
+  test: ^1.25.0
+  # trama export, in this folder.
+  trama_cli: ^0.0.4

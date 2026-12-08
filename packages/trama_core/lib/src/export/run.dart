@@ -34,7 +34,10 @@ import 'semantic.dart';
 /// [DeclaredClass]): the export writes those files as the `source` of each
 /// screen, and a screen class that no module lists is an
 /// `unlisted-screen` error. [package] goes into the manifests; without it,
-/// the namespace is used. The catalog of each module is merged with
+/// the namespace is used. [packages] are the micro_sdui of a base_sdui,
+/// by name, with their folder relative to the screens package (`../wallet`),
+/// so the source maps point into their files too. The catalog of each
+/// module is merged with
 /// [base], by default the `coreCatalog`; the `runExport` of
 /// `package:trama/export.dart` passes the `basicCatalog`.
 ///
@@ -68,6 +71,7 @@ Future<int> runExport(
   List<DeclaredClass> declared = const [],
   TramaCatalog? base,
   String? package,
+  Map<String, String> packages = const {},
   StringSink? output,
   StringSink? diagnostics,
 }) async {
@@ -101,6 +105,7 @@ Future<int> runExport(
           declared: declared,
           base: base,
           package: package,
+          packages: packages,
         );
   final reportPath = options.report;
   if (reportPath != null) {
@@ -159,6 +164,7 @@ Future<int> _export(
   required List<DeclaredClass> declared,
   required TramaCatalog? base,
   required String? package,
+  required Map<String, String> packages,
 }) async {
   if (modules.isEmpty) {
     return report.usage(
@@ -229,6 +235,7 @@ Future<int> _export(
         sourceMaps: options.sourceMaps,
         root: Directory.current.path,
         readSource: _readSource,
+        packages: packages,
       ),
     ));
   }

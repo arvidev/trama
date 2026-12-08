@@ -83,7 +83,8 @@ dart run trama_cli:trama export --out build/trama
 ```
 
 The export scans the whole `lib/` for the classes that extend
-`TramaModule`, validates every screen they list against the
+`TramaModule` (or exports the `modules` of its `TramaScreens`, the list
+of every module of a base_sdui, micro_sdui included), validates every screen they list against the
 `basicCatalog` merged with the `catalog` of the module, and writes
 `<out>/<namespace>/manifest.json` plus one file per screen, named by its
 hash. A class that extends `Screen` and that no module lists fails the

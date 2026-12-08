@@ -22,7 +22,7 @@ workspace):
 ```yaml
 # pubspec.yaml
 dev_dependencies:
-  trama_lint: ^0.0.3
+  trama_lint: ^0.0.4
 ```
 
 ```yaml
@@ -51,7 +51,7 @@ Notes on the configuration:
   ```yaml
   plugins:
     trama_lint:
-      version: ^0.0.3
+      version: ^0.0.4
       diagnostics:
         input_action_without_debounce: error
         screen_id_mismatch: false
@@ -95,6 +95,7 @@ ForEach(tags, (tag) => Chip(label: Text('$tag'))),
 | [`duplicate_node_key`](#duplicate_node_key) | error | |
 | [`app_name_needs_namespace`](#app_name_needs_namespace) | error | add the namespace |
 | [`screen_imports_flutter`](#screen_imports_flutter) | error | remove the import |
+| [`app_imports_sdui`](#app_imports_sdui) | error | |
 | [`screen_not_exported`](#screen_not_exported) | warning | |
 | [`screen_id_mismatch`](#screen_id_mismatch) | warning | change the namespace of the id |
 | [`dsl_import_needs_prefix`](#dsl_import_needs_prefix) | warning | import the DSL `as dsl` |
@@ -241,6 +242,24 @@ class extending `Screen` or `TramaModule`) or a contract (a library of
 // lib/home/home_screen.dart, which declares a class extending Screen
 import 'package:flutter/material.dart'; // bad
 import 'package:trama/widgets.dart'; // good
+```
+
+### `app_imports_sdui` {#app_imports_sdui}
+
+A library of `lib/` of a Flutter package (a base_app, a micro_module or a
+micro_app: its `pubspec.yaml` depends on the Flutter SDK) that imports a
+library of another package which exports a class extending `Screen`,
+`TramaModule` or `TramaScreens`: a base_sdui or a micro_sdui. The app
+reads the screens as exported files and never ships their code
+([Architecture](../architecture.md#rules)). Open screens by id, with the
+ids kept in the contracts. `lib/main_dev.dart`, which
+[`trama link`](./cli.md#trama-link) writes out of git for debug, ignores
+the rule.
+
+```dart
+// app/lib/home_page.dart
+import 'package:wallet_sdui/wallet_sdui.dart'; // bad: a micro_sdui
+import 'package:shop_contracts/contracts.dart'; // good: walletEntry
 ```
 
 ### `screen_not_exported` {#screen_not_exported}

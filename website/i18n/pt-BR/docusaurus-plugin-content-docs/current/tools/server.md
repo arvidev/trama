@@ -124,7 +124,7 @@ faltando, expirou ou não é para este servidor: o `BearerAuthSource` chama
 uma vez; um segundo `401` cai para o cache e a cópia embarcada. As telas
 mostradas antes do login (uma tela de login) vêm de um
 [namespace público](#access-rules). Veja
-[Um back-end que exige um token](../reference/flutter-app.md#authenticated-source).
+[Um back-end que exige um token](../delivery/loading-and-cache.md#authenticated-source).
 
 Para publicar pelo CI, o `trama create --publish bff` grava um script e um
 job de CI que usam a [API de publicação](#the-publish-api) com `curl`; veja

@@ -91,20 +91,27 @@ estado, expressões como `count + 1` e os passos de cada evento.
 
 ## Como as peças se encaixam {#how-the-pieces-fit}
 
-Um projeto que usa o trama tem três partes. Elas podem ser três pacotes
-ou pastas de um único app Flutter.
+Um projeto que usa o trama tem três papéis básicos. Eles podem ser três
+pacotes ou pastas de um único app Flutter.
 
-| Parte | Linguagem | O que guarda | Quem usa |
+| Papel | Linguagem | O que guarda | Quem usa |
 |---|---|---|---|
-| **Contratos** | Dart puro | uma classe por componente ou ação que seu app adiciona (`Rating`, `ShowToast`), os serviços e as funções, e um `TramaCatalog` que os lista | as telas e o app |
-| **Telas** | Dart puro | as classes `Screen` e seu `TramaModule` | `trama export` |
-| **App** | Flutter | um builder por componente, um handler por ação, os serviços e o lugar onde as telas são exibidas | seus usuários |
+| **contratos** | Dart puro | uma classe por componente ou ação que seu app adiciona (`Rating`, `ShowToast`), os serviços e as funções, e um `TramaCatalog` que os lista | as telas e o app |
+| **base_sdui** | Dart puro | as classes `Screen`, seu `TramaModule` e o `TramaScreens` que lista todos os módulos | `trama export` |
+| **base_app** | Flutter | um builder por componente, um handler por ação, os serviços e o lugar onde as telas são exibidas | seus usuários |
 
 Os contratos são o elo. Uma tela escreve `Rating(stars: stars)`. A
 exportação confere que `Rating` está no catálogo. O app registra
 `registry.node(Rating.fromJson, const RatingBuilder())`, então um nó do
 tipo `shop.rating` vira o widget que `RatingBuilder` devolve. A página
 [Contratos](./reference/contracts.md) mostra o caminho inteiro.
+
+Quando os times dividem o trabalho, as telas ganham pacotes micro_sdui
+que o base_sdui agrega, e o app ganha pacotes micro_module e micro_app. O
+app nunca importa as telas: ele lê os arquivos exportados delas.
+[Arquitetura](./architecture.md) traz os papéis, as regras entre eles e as
+duas fronteiras que o resto da documentação segue: **trama ↔ app** e
+**trama ↔ API/CDN**.
 
 Os seis pacotes do trama se dividem da mesma forma:
 
@@ -159,7 +166,7 @@ O repositório tem três projetos de exemplo:
 |---|---|
 | [`examples/trama_only`](https://github.com/arvidev/trama/tree/main/examples/trama_only) | um app cujas telas são todas escritas com o trama |
 | [`examples/counter_four_ways`](https://github.com/arvidev/trama/tree/main/examples/counter_four_ways) | um contador compartilhado em quatro telas idênticas: só Flutter, só trama, Flutter com trama dentro e trama com Flutter dentro |
-| [`examples/micro_apps`](https://github.com/arvidev/trama/tree/main/examples/micro_apps) | um app base que hospeda micro-apps, cada um com seus próprios módulos |
+| [`examples/micro_sdui`](https://github.com/arvidev/trama/tree/main/examples/micro_sdui) | um base_app cujas telas vêm de um base_sdui que agrega dois micro_sdui (wallet, profile) |
 
 ## Para onde ir depois {#where-to-go-next}
 

@@ -8,6 +8,14 @@ import 'product.dart';
 import 'checkout_form.dart';
 {{/sample}}
 
+/// Every module of the screens: what `trama export` publishes and what
+/// `trama link` links to the app in debug. List here the modules of the
+/// micro_sdui packages this one depends on, as `...WalletScreens().modules`.
+final class {{Prefix}}Screens extends TramaScreens {
+  @override
+  List<TramaModule> get modules => [{{Prefix}}Module()];
+}
+
 /// The screens of the namespace `{{namespace}}`, checked against the
 /// contracts of the app. A screen that no module lists fails the export.
 final class {{Prefix}}Module extends TramaModule {

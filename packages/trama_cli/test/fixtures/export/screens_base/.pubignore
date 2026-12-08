@@ -1,0 +1,3 @@
+# A base_sdui with a micro_sdui: its imports name a package that only
+# the fixture depends on, so it stays out of the published package.
+*

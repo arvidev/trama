@@ -53,6 +53,7 @@ Future<int> runExport(
   List<TramaModule> modules, {
   List<core.DeclaredClass> declared = const [],
   String? package,
+  Map<String, String> packages = const {},
   StringSink? output,
   StringSink? diagnostics,
 }) => core.runExport(
@@ -61,6 +62,7 @@ Future<int> runExport(
   declared: declared,
   base: basicCatalog,
   package: package,
+  packages: packages,
   output: output,
   diagnostics: diagnostics,
 );

@@ -355,7 +355,7 @@ void main() {
         contains(
           "import 'package:my_shop/trama/screens/my_shop_module.dart' as i0;",
         ),
-        contains('i0.MyShopModule(),'),
+        contains('i0.MyShopScreens().modules,'),
       ]),
     );
     // Screen ids keep the name; names of the registry are lowerCamelCase.

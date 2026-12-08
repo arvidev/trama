@@ -19,8 +19,16 @@
     "message": "Guias",
     "description": "The label for category 'Guides' in sidebar 'docs'"
   },
-  "sidebar.docs.category.Add to your app": {
-    "message": "Adicione ao seu app",
-    "description": "The label for category 'Add to your app' in sidebar 'docs'"
+  "sidebar.docs.category.Architecture": {
+    "message": "Arquitetura",
+    "description": "The label for category 'Architecture' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.trama ↔ app": {
+    "message": "trama ↔ app",
+    "description": "The label for category 'trama ↔ app' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.trama ↔ API/CDN": {
+    "message": "trama ↔ API/CDN",
+    "description": "The label for category 'trama ↔ API/CDN' in sidebar 'docs'"
   }
 }

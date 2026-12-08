@@ -5,6 +5,7 @@ import 'package:trama_core/trama.dart';
 
 import 'component.dart';
 import 'controller.dart';
+import 'dev/hub.dart';
 import 'devtools/agent.dart';
 import 'devtools/guard.dart';
 import 'frame.dart';
@@ -488,4 +489,19 @@ class TramaScope extends InheritedWidget {
   @override
   bool updateShouldNotify(TramaScope oldWidget) =>
       !identical(oldWidget.trama, trama);
+
+  @override
+  InheritedElement createElement() => _TramaScopeElement(this);
+}
+
+/// Tells the [DevHub] about hot reloads, so a linked base_sdui is planned
+/// again (`TramaDev.link`).
+class _TramaScopeElement extends InheritedElement {
+  _TramaScopeElement(TramaScope super.widget);
+
+  @override
+  void reassemble() {
+    if (kDebugMode) DevHub.instance.reassembled();
+    super.reassemble();
+  }
 }

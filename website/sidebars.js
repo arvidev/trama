@@ -1,10 +1,10 @@
 // @ts-check
 
-// The order of the documentation: what trama is, its packages, its tools,
-// the API, how to add it to an app you already have (step by step, then
-// by architecture: monolith, monorepo, multirepo), then short guides.
-// The Portuguese pages (i18n/pt-BR) have the same ids, so both languages
-// share this tree.
+// The order of the documentation: what trama is, its architecture (the
+// roles and where they live), the two boundaries every other page is
+// about (trama <-> app, then trama <-> API/CDN), the API, the tools and
+// short guides. The Portuguese pages (i18n/pt-BR) have the same ids, so
+// both languages share this tree.
 
 /** @type {import('@docusaurus/plugin-content-docs').SidebarsConfig} */
 const sidebars = {
@@ -13,20 +13,41 @@ const sidebars = {
       type: 'category',
       label: 'Introduction',
       collapsed: false,
-      items: ['intro', 'getting-started'],
+      items: ['intro', 'getting-started', 'packages'],
     },
-    'packages',
     {
       type: 'category',
-      label: 'Tools',
+      label: 'Architecture',
       collapsed: false,
       items: [
-        'tools/cli',
-        'tools/lint',
-        'tools/devtools',
-        'tools/vscode',
-        'tools/ai-agents',
+        'architecture',
+        'add-to-your-app/monolith',
+        'add-to-your-app/monorepo',
+        'add-to-your-app/multirepo',
+      ],
+    },
+    {
+      type: 'category',
+      label: 'trama ↔ app',
+      collapsed: false,
+      items: [
+        'integrate',
+        'app/modules',
+        'app/flutter-and-trama',
+        'app/live-edits',
+        'reference/flutter-app',
+      ],
+    },
+    {
+      type: 'category',
+      label: 'trama ↔ API/CDN',
+      collapsed: false,
+      items: [
+        'delivery/where-screens-come-from',
+        'delivery/loading-and-cache',
+        'guides/publishing',
         'tools/server',
+        'reference/compatibility',
       ],
     },
     {
@@ -43,10 +64,8 @@ const sidebars = {
         'reference/navigation',
         'reference/services',
         'reference/forms-and-lists',
-        'reference/flutter-app',
         'reference/expressions',
         'reference/protocol',
-        'reference/compatibility',
         'reference/testing',
         'reference/stability',
         'reference/dartdoc',
@@ -54,13 +73,14 @@ const sidebars = {
     },
     {
       type: 'category',
-      label: 'Add to your app',
+      label: 'Tools',
       collapsed: false,
       items: [
-        'integrate',
-        'add-to-your-app/monolith',
-        'add-to-your-app/monorepo',
-        'add-to-your-app/multirepo',
+        'tools/cli',
+        'tools/lint',
+        'tools/devtools',
+        'tools/vscode',
+        'tools/ai-agents',
       ],
     },
     {
@@ -75,7 +95,6 @@ const sidebars = {
         'guides/build-a-form',
         'guides/load-a-list',
         'guides/debug-a-screen',
-        'guides/publishing',
       ],
     },
   ],

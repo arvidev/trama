@@ -22,6 +22,9 @@ under your Flutter debug session, which stops on the lines of the DSL.
    `--no-source-map` turns it off.
 3. Open the screens package (or a workspace with it and the app) and start
    the app with your usual launch configuration, in debug or profile mode.
+   The maps of a base_sdui point into its micro_sdui too
+   (`../wallet/lib/...`), so a breakpoint in a file of a micro_sdui works
+   when the workspace has that folder.
 
 Nothing else to configure. When the app starts, its trama agent says hello
 and the extension starts a `trama` session under the Flutter one. Hot

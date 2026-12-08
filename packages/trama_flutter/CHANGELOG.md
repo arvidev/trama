@@ -1,3 +1,8 @@
+## 0.0.4
+
+- New `TramaDev.link(screens, base:)`: links the `TramaScreens` of a base_sdui in debug (as `lib/main_dev.dart` of `trama link` does). `TramaDev.sourceOr` then plans the screens in memory, as `trama export` would, and every hot reload plans them again: the open screens that changed load again and keep their state when it fits; a module that fails keeps its last good version under the warning of `trama dev`, and its errors go to the console. Nothing of it runs outside debug builds.
+- `TramaScope` tells the dev hub about hot reloads (its element's `reassemble`).
+
 ## 0.0.3
 
 - New `TramaFlutter(allowNamedRoute:)`: an optional allowlist of the named routes a screen may open through the `pushNamed` fallback; a refused name fails the action and nothing opens. Without it nothing changes; `SECURITY.md` recommends setting it.

@@ -17,9 +17,11 @@ workspace:
   - examples/counter_four_ways/app
   - examples/counter_four_ways/contracts
   - examples/counter_four_ways/screens
-  - examples/micro_apps
-  - examples/micro_apps/profile
-  - examples/micro_apps/wallet
+  - examples/micro_sdui
+  - examples/micro_sdui/base_sdui
+  - examples/micro_sdui/contracts
+  - examples/micro_sdui/profile
+  - examples/micro_sdui/wallet
   - integration/app
   - integration/contracts
   - integration/screens

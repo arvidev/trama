@@ -1,3 +1,11 @@
+## 0.0.4
+
+Screens that change while the app runs, with no server, and one entry for the export of a project split by team.
+
+- New `TramaScreens`: every module of a base_sdui (`List<TramaModule> get modules`). A micro_sdui may declare its own and the base_sdui spreads it (`...WalletScreens().modules`). Exported by `package:trama_core/widgets.dart` (and `package:trama/widgets.dart`).
+- `runExport(packages:)` and `ExportPlanner.plan(packages:)`: the micro_sdui of a base_sdui by name, with their folder relative to it; the source maps keep the places in their files too (`../wallet/lib/...`), so breakpoints on the screens of a micro_sdui keep working.
+- New library `package:trama_core/plan.dart`: `ExportPlanner`, `ExportPlan`, `PlannedScreen`, `ExportDiagnostic`, `TramaModule` and `TramaScreens` without `dart:io`, for planning screens in memory (the linked base_sdui of `TramaDev.link`).
+
 ## 0.0.3
 
 A minimal, functional and secure baseline to try trama end to end: the local cache is encrypted, the remote source can send a token, and the runtime is hardened against untrusted screens. Like every infrastructure default of trama, it is a starting point for usability tests: review and adapt it to your company.

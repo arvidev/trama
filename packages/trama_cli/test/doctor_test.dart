@@ -206,10 +206,10 @@ void main() {
   });
 
   test(
-    'the base app of the micro-apps declares every exported folder',
+    'the base_app of micro_sdui declares every exported folder',
     () async {
       final run = await trama(
-        p.join(repositoryRoot, 'examples', 'micro_apps'),
+        p.join(repositoryRoot, 'examples', 'micro_sdui'),
         ['doctor'],
       );
       expect(

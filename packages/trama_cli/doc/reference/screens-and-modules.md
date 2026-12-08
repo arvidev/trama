@@ -54,7 +54,7 @@ screen needs.
 |---|---|---|
 | `params` | `List<ParamRef<Object?>>` | the parameters the screen takes; see [State and expressions](./state-and-expressions.md#params) |
 | `extraState` | `List<StateRef<Object?>>` | states to keep even if no node reads them (a draft only the app writes) |
-| `shared` | `List<StateRef<Object?>>` | states a Flutter page may share between screens; see [Shared state](../integrate.md#shared-state) |
+| `shared` | `List<StateRef<Object?>>` | states a Flutter page may share between screens; see [Shared state](../app/flutter-and-trama.md#shared-state) |
 | `onInit` | `Action?` | runs once, after the first frame |
 | `on` | `Map<String, Action>` | handlers by name: `dispose`, and the events the app sends with `controller.dispatch(name, data)` |
 | `canPop` | `Value<bool>?` | whether the user may leave; see [Exit guard](./navigation.md#exit-guard) |
@@ -104,11 +104,36 @@ final class ShopModule extends TramaModule {
 The module needs a public constructor without arguments: the export
 calls it.
 
+## Every module: `TramaScreens` {#trama-screens}
+
+A base_sdui declares one `TramaScreens`: the list of every module that
+`trama export` publishes and that [`trama link`](../app/live-edits.md)
+links to the app in debug. A micro_sdui may declare its own, to group its
+modules, and the base_sdui spreads them
+([Architecture](../architecture.md#screens-side)):
+
+```dart
+final class AcmeScreens extends TramaScreens {
+  @override
+  List<TramaModule> get modules => [
+    ShopModule(),
+    ...WalletScreens().modules, // a micro_sdui, by path or git
+  ];
+}
+```
+
+With a `TramaScreens`, the export takes exactly its `modules`; without
+one, it creates every module of `lib/`. A package has at most one that
+is not abstract, with a public constructor without arguments. Two
+modules may not share a namespace.
+
 ## Where files live {#where-files-live}
 
 There is no folder convention. `trama export` (and `trama dev`,
 `trama check`, `trama mcp`) scans the whole `lib/` of the package for
-non-abstract classes that extend `TramaModule` and `Screen`. Group screens
+non-abstract classes that extend `TramaScreens`, `TramaModule` and
+`Screen` (and, from a `TramaScreens`, the `lib/` of the micro_sdui it
+depends on). Group screens
 by feature if you like:
 
 ```text
@@ -157,4 +182,4 @@ final document = TramaDocument.parse(json); // runs in a test, see Testing
 The keys of that JSON are described in [Protocol](./protocol.md). The
 app can also show such a document directly, without a file:
 `TramaScreen.document(document)`. See
-[Integrating into an existing app](../integrate.md#open-trama-from-flutter).
+[Integrating into an existing app](../app/flutter-and-trama.md#open-trama-from-flutter).

@@ -1,0 +1,18 @@
+name: screens_base
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+# A base_sdui: its TramaScreens lists its module and the modules of the
+# micro_sdui it depends on by path, without a version.
+dependencies:
+  micro_sdui:
+    path: micro
+  trama: any
+
+dependency_overrides:
+  trama:
+    path: ../../../../../trama
+  trama_core:
+    path: ../../../../../trama_core

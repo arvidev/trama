@@ -119,7 +119,7 @@ or not for this server: `BearerAuthSource` calls `onUnauthorized` (refresh
 it, or sign the user out) and retries once; a second `401` falls back to
 the cache and the bundled copy. The screens shown before sign-in (a login
 screen) come from a [public namespace](#access-rules). See
-[A back end that requires a token](../reference/flutter-app.md#authenticated-source).
+[A back end that requires a token](../delivery/loading-and-cache.md#authenticated-source).
 
 To publish from CI, `trama create --publish bff` writes a script and a
 CI job that drive the [publish API](#the-publish-api) with `curl`; see

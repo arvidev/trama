@@ -336,6 +336,11 @@ abstract class TramaModule {
   TramaCatalog get catalog => TramaCatalog();
   List<Screen> get screens;
 }
+
+abstract class TramaScreens {
+  const TramaScreens();
+  List<TramaModule> get modules;
+}
 ''';
 
 /// `package:trama/src/nodes/nodes.dart`, reduced: a few components with

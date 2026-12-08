@@ -91,20 +91,27 @@ event.
 
 ## How the pieces fit {#how-the-pieces-fit}
 
-A project that uses trama has three parts. They can be three packages or
-folders of one Flutter app.
+A project that uses trama has three basic roles. They can be three
+packages or folders of one Flutter app.
 
-| Part | Language | What it holds | Who uses it |
+| Role | Language | What it holds | Who uses it |
 |---|---|---|---|
-| **Contracts** | pure Dart | one class per component or action your app adds (`Rating`, `ShowToast`), the services and functions, and a `TramaCatalog` that lists them | the screens and the app |
-| **Screens** | pure Dart | the `Screen` classes and their `TramaModule` | `trama export` |
-| **App** | Flutter | one builder per component, one handler per action, the services, and the place where screens are shown | your users |
+| **contracts** | pure Dart | one class per component or action your app adds (`Rating`, `ShowToast`), the services and functions, and a `TramaCatalog` that lists them | the screens and the app |
+| **base_sdui** | pure Dart | the `Screen` classes, their `TramaModule` and the `TramaScreens` that lists every module | `trama export` |
+| **base_app** | Flutter | one builder per component, one handler per action, the services, and the place where screens are shown | your users |
 
 The contracts are the link. A screen writes `Rating(stars: stars)`. The
 export checks that `Rating` is in the catalog. The app registers
 `registry.node(Rating.fromJson, const RatingBuilder())`, so a node of
 type `shop.rating` becomes the widget `RatingBuilder` returns. The
 [Contracts](./reference/contracts.md) page shows the whole path.
+
+When teams split the work, the screens grow micro_sdui packages that the
+base_sdui aggregates, and the app grows micro_module and micro_app
+packages. The app never imports the screens: it reads their exported
+files. [Architecture](./architecture.md) has the roles, the rules between
+them and the two boundaries the rest of the documentation follows:
+**trama ↔ app** and **trama ↔ API/CDN**.
 
 The six packages of trama split the same way:
 
@@ -157,7 +164,7 @@ The repository has three example projects:
 |---|---|
 | [`examples/trama_only`](https://github.com/arvidev/trama/tree/main/examples/trama_only) | an app whose screens are all written with trama |
 | [`examples/counter_four_ways`](https://github.com/arvidev/trama/tree/main/examples/counter_four_ways) | one shared counter on four identical screens: Flutter only, trama only, Flutter with trama inside, and trama with Flutter inside |
-| [`examples/micro_apps`](https://github.com/arvidev/trama/tree/main/examples/micro_apps) | a base app that hosts micro-apps, each one with its own modules |
+| [`examples/micro_sdui`](https://github.com/arvidev/trama/tree/main/examples/micro_sdui) | a base_app whose screens come from a base_sdui that aggregates two micro_sdui (wallet, profile) |
 
 ## Where to go next {#where-to-go-next}
 

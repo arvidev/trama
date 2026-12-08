@@ -1,3 +1,7 @@
+## 0.0.4
+
+- No changes of its own; released with trama 0.0.4.
+
 ## 0.0.3
 
 - First version of `trama_server`, a small, secure-by-default back end for the screens of `trama export`. It is a starting point for usability tests, to review and adapt to your company; it comes with no warranty.

@@ -89,21 +89,27 @@ assists for the DSL. It runs in the IDE, `dart analyze` and
 **When you depend on it.** As a `dev_dependency` of the project, with
 `include: package:trama_lint/strict.yaml` in `analysis_options.yaml`.
 
-## What each part of your project depends on {#what-each-part-depends-on}
+## What each role depends on {#what-each-part-depends-on}
 
-| Part of your project | `dependencies` | `dev_dependencies` |
+The roles are in [Architecture](./architecture.md).
+
+| Role | `dependencies` | `dev_dependencies` |
 |---|---|---|
 | contracts | `trama` | |
-| screens | `trama`, your contracts | `trama_cli`, `test` |
-| app | `trama_flutter`, `trama_components`, `material_ui` (for Material), your contracts | `trama_cli`, `flutter_test` |
+| base_sdui | `trama`, your contracts, each micro_sdui (path or git, no version) | `trama_cli`, `test` |
+| micro_sdui | `trama`, your contracts | `test` |
+| base_app | `trama_flutter`, `trama_components`, `material_ui` (for Material), your contracts | `trama_cli`, `flutter_test` |
+| micro_module, micro_app | `trama_flutter`, your contracts when it registers builders or handlers | `flutter_test` |
 | workspace root | | `trama_cli`, `trama_lint` |
 
 In a single-package project, the app depends on `trama`,
 `trama_flutter`, `trama_components` and `material_ui`, with `trama_cli`,
 `trama_lint` and `test` as `dev_dependencies`.
 
-The contracts and the screens never depend on Flutter. `trama export`
-runs them on the Dart VM.
+The contracts and the screens never depend on Flutter: `trama export`
+runs them on the Dart VM. The app side never depends on a base_sdui or a
+micro_sdui: it reads their exported files
+([`app_imports_sdui`](./tools/lint.md#app_imports_sdui)).
 
 ## Libraries {#libraries}
 

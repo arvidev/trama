@@ -16,8 +16,11 @@ final _frame = RegExp(r'\(([^()\s]+?):(\d+)(?::(\d+))?\)\s*$');
 /// package) becomes its relative path; then only the files [include]
 /// accepts (those under `lib/` by default) stay, so the SDK, other
 /// packages, the generated export script and whoever called the export are
-/// left out. [readSource] gives the bytes of a file of the package, for
-/// its `sourceHash`.
+/// left out. [packages] adds the micro_sdui of a base_sdui: by package
+/// name, its folder relative to [root] with `/` (`../wallet`), so
+/// `package:wallet_sdui/x` becomes `../wallet/lib/x` and is kept too.
+/// [readSource] gives the bytes of a file of the package, for its
+/// `sourceHash`.
 TramaSourceMap buildSourceMap(
   GeneratedScreen generated, {
   required String screen,
@@ -26,8 +29,17 @@ TramaSourceMap buildSourceMap(
   String? root,
   List<int>? Function(String file)? readSource,
   bool Function(String file)? include,
+  Map<String, String> packages = const {},
 }) {
-  final accept = include ?? (file) => file.startsWith('lib/');
+  final folders = {
+    for (final MapEntry(:key, :value) in packages.entries)
+      key: value.endsWith('/') ? value.substring(0, value.length - 1) : value,
+  };
+  final accept =
+      include ??
+      (file) =>
+          file.startsWith('lib/') ||
+          folders.values.any((folder) => file.startsWith('$folder/lib/'));
   final rootUri = root == null
       ? null
       : Uri.directory(root.endsWith('/') ? root : '$root/');
@@ -35,11 +47,21 @@ TramaSourceMap buildSourceMap(
     if (uri.startsWith('package:$package/')) {
       return 'lib/${uri.substring('package:$package/'.length)}';
     }
+    for (final MapEntry(:key, :value) in folders.entries) {
+      if (uri.startsWith('package:$key/')) {
+        return '$value/lib/${uri.substring('package:$key/'.length)}';
+      }
+    }
     if (rootUri != null && uri.startsWith('file:')) {
       final path = Uri.parse(uri).path;
       final base = rootUri.path;
-      if (!path.startsWith(base)) return null;
-      return path.substring(base.length);
+      if (path.startsWith(base)) return path.substring(base.length);
+      for (final folder in folders.values) {
+        final dependency = rootUri.resolve('$folder/').path;
+        if (path.startsWith(dependency)) {
+          return '$folder/${path.substring(dependency.length)}';
+        }
+      }
     }
     return null;
   }

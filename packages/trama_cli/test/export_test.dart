@@ -73,6 +73,7 @@ void main() {
     for (final name in [
       'screens_ok',
       'screens_bad_unlisted',
+      'screens_base',
       'screens_bad_namespace',
       'screens_bad_invalid',
       'screens_bad_compile',
@@ -224,6 +225,47 @@ void main() {
     expect(run.stderr, isNot(contains('HomeScreen')));
     expect(run.stderr, contains('nothing was written'));
     expect(Directory(_path(package, ['build'])).existsSync(), isFalse);
+  });
+
+  test('screens_base: a TramaScreens exports its modules and those of '
+      'the micro_sdui it depends on', () async {
+    final package = packages['screens_base']!;
+    final out = _path(_temp.path, ['base']);
+    final run = await _export(package, ['--out', out]);
+    expect(run.exitCode, 0, reason: '${run.stderr}');
+    final base = Manifest.parse(
+      File(_path(out, ['base', 'manifest.json'])).readAsStringSync(),
+    );
+    final wallet = Manifest.parse(
+      File(_path(out, ['wallet', 'manifest.json'])).readAsStringSync(),
+    );
+    expect(base.entry('base/home'), isNotNull);
+    final balance = wallet.entry('wallet/balance')!.candidates.single;
+    // The source map points into the micro_sdui, relative to the base_sdui.
+    final map = TramaSourceMap.parse(
+      File(
+        _path(out, [
+          'wallet',
+          ...TramaSourceMap.pathFor(balance.file).split('/'),
+        ]),
+      ).readAsStringSync(),
+    );
+    expect(map.screenSource?.file, 'micro/lib/wallet/balance_screen.dart');
+    expect(
+      map.sourceHash.keys,
+      contains('micro/lib/wallet/balance_screen.dart'),
+    );
+    final script = File(
+      _path(package, ['.dart_tool', 'trama', 'export.dart']),
+    ).readAsStringSync();
+    expect(script, contains('BaseScreens().modules'));
+    expect(
+      script,
+      contains(
+        "DeclaredClass.screen('package:micro_sdui/wallet/balance_screen.dart', "
+        "'BalanceScreen'",
+      ),
+    );
   });
 
   test('screens_bad_namespace: id outside the namespace of the module exits with 2', () async {

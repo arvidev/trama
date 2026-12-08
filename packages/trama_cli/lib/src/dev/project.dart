@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../dependencies.dart';
 import '../pubspec.dart';
 import '../scan.dart';
 
@@ -22,8 +23,9 @@ final class DevScreens {
   final String name;
 
   /// The folders watched for changes: the `lib` of the package (where its
-  /// modules and screens are, in any folder) and the `lib` of every
-  /// dependency given by path (the contracts).
+  /// modules and screens are, in any folder), the `lib` of every
+  /// dependency given by path or git, directly or not (the contracts, the
+  /// micro_sdui of a base_sdui).
   final List<String> watched;
 }
 
@@ -53,11 +55,14 @@ final class DevProject {
   /// 4. [directory] is a screens package and `../app/` a Flutter app: three
   ///    packages, from `screens/`.
   /// 5. [directory] is a Flutter app with screens packages in its own
-  ///    folders (as `examples/micro_apps` of the repository).
+  ///    folders (as `examples/micro_sdui` of the repository).
   ///
   /// A screens package has a `pubspec.yaml` and a class of `lib/` (in any
-  /// folder) that extends `TramaModule`. Throws a [FormatException] that
-  /// says what was looked for when nothing fits.
+  /// folder) that extends `TramaModule` or `TramaScreens`. In rule 5, when
+  /// some of them declare a `TramaScreens`, only those are exported, less
+  /// the ones another of them depends on: a micro_sdui with a
+  /// `TramaScreens` of its own is exported by its base_sdui. Throws a
+  /// [FormatException] that says what was looked for when nothing fits.
   static DevProject find(String directory) {
     final root = p.normalize(p.absolute(directory));
     final app = p.join(root, 'app');
@@ -73,10 +78,27 @@ final class DevProject {
       if (_isScreens(sibling)) {
         return DevProject(app: root, screens: [_screens(sibling)]);
       }
-      final inside = [
+      var inside = [
         for (final entity in Directory(root).listSync()..sort(_byPath))
           if (entity is Directory && _isScreens(entity.path)) entity.path,
       ];
+      // A base_sdui exports its micro_sdui: only base_sdui packages then.
+      // A micro_sdui may declare a TramaScreens too (WalletScreens): the
+      // packages another one depends on are exported by it, not twice.
+      final withEntry = [
+        for (final path in inside)
+          if (scanPackage(path).entry != null) path,
+      ];
+      final listed = {
+        for (final path in withEntry)
+          for (final dependency in scanDependencies(path))
+            p.normalize(dependency.root),
+      };
+      final bases = [
+        for (final path in withEntry)
+          if (!listed.contains(p.normalize(path))) path,
+      ];
+      if (bases.isNotEmpty) inside = bases;
       if (inside.isNotEmpty) {
         return DevProject(app: root, screens: [...inside.map(_screens)]);
       }
@@ -108,21 +130,24 @@ final class DevProject {
       hasModules(directory);
 
   /// Whether a class of the `lib/` of the package at [directory] extends
-  /// `TramaModule` (see [scanPackage]).
-  static bool hasModules(String directory) =>
-      scanPackage(directory).classes.any((found) => found.isModule);
+  /// `TramaModule` or `TramaScreens` (see [scanPackage]).
+  static bool hasModules(String directory) => scanPackage(
+    directory,
+  ).classes.any((found) => found.isModule || found.isScreens);
 
   static DevScreens _screens(String root) {
     final pubspec = Pubspec.read(root)!;
-    return DevScreens(
-      root: root,
-      name: pubspec.name,
-      watched: [
-        p.join(root, 'lib'),
-        for (final path in pubspec.paths)
-          if (Directory(p.join(root, path, 'lib')).existsSync())
-            p.normalize(p.join(root, path, 'lib')),
-      ],
-    );
+    final watched = <String>{
+      p.join(root, 'lib'),
+      for (final path in pubspec.paths)
+        if (Directory(p.join(root, path, 'lib')).existsSync())
+          p.normalize(p.join(root, path, 'lib')),
+      // Every package it depends on by path or git, directly or not: the
+      // micro_sdui of a base_sdui and the contracts they share.
+      for (final (:folder, pubspec: _) in localDependencies(root).values)
+        if (Directory(p.join(folder, 'lib')).existsSync())
+          p.join(folder, 'lib'),
+    };
+    return DevScreens(root: root, name: pubspec.name, watched: [...watched]);
   }
 }

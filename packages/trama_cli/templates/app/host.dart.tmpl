@@ -15,10 +15,11 @@ import 'toast.dart';
 /// they come from. `trama capabilities` calls it to write what this build
 /// of the app opens.
 ///
-/// The screens come from the export in `assets/trama`. Under `trama dev`
-/// (a debug build), `TramaDev.sourceOr` reads them from the computer
-/// instead, so a saved screen shows up in the running app; in release it
-/// is the `AssetSource` itself. To change the screens without a new app
+/// The screens come from the export in `assets/trama`. In a debug build
+/// with the screens linked (`trama link`, then `flutter run -t
+/// lib/main_dev.dart`) or under `trama dev`, `TramaDev.sourceOr` reads
+/// them as you save them instead; in release it is the `AssetSource`
+/// itself. To change the screens without a new app
 /// version, serve that folder from a CDN: pass a `TramaSource` that reads
 /// it to `TramaDev.sourceOr` in place of the `AssetSource`, and keep the
 /// assets as `bundled`, the copy that opens offline.

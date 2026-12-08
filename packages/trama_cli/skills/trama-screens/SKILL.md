@@ -66,7 +66,11 @@ final class ShopModule extends TramaModule {
 2. Add every new screen to the `screens` of its module
    (`CounterScreen()`). A screen class that no module lists fails
    `trama export` and `trama check` (`unlisted-screen`); a base class
-   shared by screens is `abstract` and is not listed.
+   shared by screens is `abstract` and is not listed. A new module goes
+   into the `modules` of the `TramaScreens` of the package
+   (`final class ShopScreens extends TramaScreens`), which the export
+   starts from; a micro_sdui is spread there (`...WalletScreens().modules`).
+   The app never imports a screens package: it opens screens by id.
 3. State, params, named actions and feeds are `late final` fields of the
    class (`late final count = state('count', 0)`); they may read each
    other. No field may be named `id`, `on` or `shared` (getters of

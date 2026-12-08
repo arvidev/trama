@@ -238,19 +238,21 @@ jobs:
       - name: Test trama_components
         working-directory: packages/trama_components
         run: flutter test --coverage
-      # Each screens package checks that the assets of its app are up to
-      # date with its screens (trama check).
+      # Each screens package that exports (in micro_sdui, the base_sdui)
+      # checks that the assets of its app are up to date with its screens
+      # (trama check).
       - name: Test the example screen packages
         run: |
           (cd examples/trama_only/screens && dart test)
           (cd examples/counter_four_ways/screens && dart test)
-          (cd examples/micro_apps/wallet && dart test)
-          (cd examples/micro_apps/profile && dart test)
+          (cd examples/micro_sdui/wallet && dart test)
+          (cd examples/micro_sdui/profile && dart test)
+          (cd examples/micro_sdui/base_sdui && dart test)
       - name: Test the example apps
         run: |
           (cd examples/trama_only/app && flutter test)
           (cd examples/counter_four_ways/app && flutter test)
-          (cd examples/micro_apps && flutter test)
+          (cd examples/micro_sdui && flutter test)
 
   # Tramarket, the reference app in integration/: export its screens,
   # check the bundled copy is current and run the tests that need no

@@ -55,3 +55,40 @@ abstract class TramaModule {
 
   static final _namespace = RegExp(r'^[a-z][a-z0-9_]*$');
 }
+
+/// Every module of a base_sdui: the one list that `trama export` publishes
+/// and that a base_app links in debug to see the screens as you save them.
+///
+/// A base_sdui declares one subclass; it lists its own modules and the
+/// modules of the micro_sdui packages it depends on, each of which may
+/// declare its own [TramaScreens] to group them:
+///
+/// ```dart
+/// // micro_sdui of a team (wallet_sdui)
+/// final class WalletScreens extends TramaScreens {
+///   @override
+///   List<TramaModule> get modules => [WalletModule(), PaymentsModule()];
+/// }
+///
+/// // base_sdui
+/// final class AcmeScreens extends TramaScreens {
+///   @override
+///   List<TramaModule> get modules => [
+///     ShopModule(),
+///     ...WalletScreens().modules,
+///   ];
+/// }
+/// ```
+///
+/// When the package has one, `trama export` (and `trama dev`, `trama
+/// check`) exports exactly its [modules], those of the micro_sdui packages
+/// included; without one, it creates every [TramaModule] of `lib/`. Two
+/// modules may not share a namespace. Subclasses need a constructor
+/// without arguments, which the export calls.
+abstract class TramaScreens {
+  /// The modules; subclasses need a constructor without arguments.
+  const TramaScreens();
+
+  /// The modules to export, a new instance of each class.
+  List<TramaModule> get modules;
+}

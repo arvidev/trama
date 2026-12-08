@@ -147,6 +147,19 @@ what you typed in the field.
 A screen with an error is not served. The terminal shows the error, and
 the app keeps the last good version until the next save fixes it.
 
+Without a server, link the screens to the app once and let the hot reload
+of your IDE show each save:
+
+```bash
+cd app
+trama link ../screens
+flutter run -t lib/main_dev.dart
+```
+
+In a single package, `trama link` with no folder, at the root.
+`trama link` writes `lib/main_dev.dart` out of git; `trama unlink`
+removes it. See [Live edits](./app/live-edits.md).
+
 ## 5. The first screen, line by line {#5-the-first-screen-line-by-line}
 
 ```dart
@@ -242,8 +255,8 @@ fails the export with `unlisted-screen`. More in
 
 ## 6. Without `trama dev` {#6-without-trama-dev}
 
-`flutter run` alone shows the screens of the last export. To export by
-hand:
+`flutter run` alone (without `trama link`) shows the screens of the last
+export. To export by hand:
 
 ```bash
 cd screens

@@ -22,6 +22,9 @@ dentro da sessão do Flutter, que para nas linhas da DSL.
    `--no-source-map` desliga.
 3. Abra o pacote de telas (ou um workspace com ele e o app) e rode o app com
    a configuração de sempre, em debug ou profile.
+   Os mapas de um base_sdui apontam também para os seus micro_sdui
+   (`../wallet/lib/...`), então um breakpoint num arquivo de um micro_sdui
+   funciona quando o workspace tem essa pasta.
 
 Não há mais nada para configurar. Quando o app sobe, o agente trama dá
 oi e a extensão abre uma sessão `trama` dentro da do Flutter. O hot restart

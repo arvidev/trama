@@ -8,6 +8,7 @@ import 'commands/create.dart';
 import 'commands/dev.dart';
 import 'commands/doctor.dart';
 import 'commands/export.dart';
+import 'commands/link.dart';
 import 'commands/mcp.dart';
 import 'context.dart';
 import 'pubspec.dart';
@@ -67,6 +68,8 @@ final class TramaCommandRunner extends CommandRunner<int> {
       ) {
     addCommand(CreateCommand(context));
     addCommand(DevCommand(context));
+    addCommand(LinkCommand(context));
+    addCommand(UnlinkCommand(context));
     addCommand(ExportCommand(context));
     addCommand(CheckCommand(context));
     addCommand(CapabilitiesCommand(context));

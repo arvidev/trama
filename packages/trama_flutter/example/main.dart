@@ -7,7 +7,8 @@
 /// - `examples/trama_only`: an app whose screens are all trama screens;
 /// - `examples/counter_four_ways`: Flutter and trama screens sharing one
 ///   counter;
-/// - `examples/micro_apps`: one base app hosting several micro-apps.
+/// - `examples/micro_sdui`: a base_app showing the screens of two
+///   micro_sdui packages, exported by one base_sdui.
 library;
 
 import 'package:flutter/widgets.dart';

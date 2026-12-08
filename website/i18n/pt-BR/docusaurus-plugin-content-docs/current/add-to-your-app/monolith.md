@@ -53,30 +53,38 @@ dentro do app, porque o `trama export` os roda na Dart VM. A regra de lint
 `screen_imports_flutter` avisa enquanto você digita.
 :::
 
+## Os papéis em um pacote {#the-roles}
+
+Os papéis da [Arquitetura](../architecture.md) aqui são pastas:
+
+| Papel | Pasta |
+|---|---|
+| contratos | `lib/trama/contracts/` |
+| base_sdui | `lib/trama/screens/`, com o seu `TramaScreens` |
+| base_app | `lib/main.dart` e `lib/trama/host.dart` |
+
+As regras continuam valendo dentro do pacote: as telas e os contratos
+nunca importam Flutter, e o código do app lê as telas como arquivos
+exportados, nunca como código. Para ver as telas enquanto você as edita,
+o `trama link` sem pasta liga o pacote a ele mesmo em debug
+([Edições ao vivo](../app/live-edits.md)).
+
 ## De onde vêm as telas {#where-the-screens-come-from}
 
-O mesmo app pode crescer por três arranjos sem mover código:
-
-| Arranjo | O app lê | Uma tela nova chega aos usuários | Serve para |
-|---|---|---|---|
-| Só empacotada | `assets/trama/` | na próxima versão nas lojas | testar o trama, telas que mudam junto com o app |
-| Empacotada + CDN | um bucket ou CDN, depois o cache, depois os assets | depois do `trama_publish.sh publish`, sem passar pelas lojas | telas públicas, marketing, fluxos que você ajusta com frequência |
-| Empacotada + [trama_server](../tools/server.md) | o servidor com um token (`BearerAuthSource`), depois o cache, depois os assets | depois de publicar no servidor | telas que só usuários logados devem baixar |
-
-A cópia empacotada continua em todos os arranjos: é o que uma instalação
-nova abre offline, e a reserva quando a fonte remota falha. Veja
-[De onde vêm as telas](../integrate.md#where-screens-come-from) e
-[Publicar numa CDN](../guides/publishing.md).
+A exportação em `assets/trama/` vai junto com o app. Para mudar telas
+sem passar pelas lojas, publique a mesma exportação numa CDN ou no
+`trama_server` e mantenha os assets como a cópia offline; os três arranjos
+estão em [De onde vêm as telas](../delivery/where-screens-come-from.md#setups).
 
 ## Misturando com páginas Flutter {#mixing-with-flutter-pages}
 
 Um monolito raramente passa todas as páginas para o trama, e nem precisa:
 
 - abra uma tela do trama a partir de uma página Flutter, e uma página
-  Flutter a partir de uma tela ([navegação nos dois sentidos](../integrate.md#open-trama-from-flutter));
+  Flutter a partir de uma tela ([navegação nos dois sentidos](../app/flutter-and-trama.md#open-trama-from-flutter));
 - ponha uma tela do trama dentro de uma página Flutter, ou um widget
-  Flutter dentro de uma tela ([fragmentos e slots](../integrate.md#trama-inside-flutter));
-- compartilhe estado entre os dois lados ([estado compartilhado](../integrate.md#shared-state)).
+  Flutter dentro de uma tela ([fragmentos e slots](../app/flutter-and-trama.md#trama-inside-flutter));
+- compartilhe estado entre os dois lados ([estado compartilhado](../app/flutter-and-trama.md#shared-state)).
 
 Comece com uma tela que muda muito (uma home, uma oferta, um formulário),
 mantenha o resto em Flutter e mova mais quando valer a pena.

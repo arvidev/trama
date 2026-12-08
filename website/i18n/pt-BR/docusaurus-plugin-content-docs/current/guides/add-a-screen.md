@@ -47,7 +47,8 @@ Uma classe de tela que nenhum módulo lista faz a exportação falhar com
 
 ## 3. Exporte e confira {#3-export-and-check}
 
-Com o `trama dev` rodando, basta salvar. Sem ele:
+Com o app ligado (`trama link`, veja [Edições ao vivo](../app/live-edits.md))
+ou o `trama dev` rodando, basta salvar. Sem nenhum dos dois:
 
 ```bash
 trama export --out ../app/assets/trama

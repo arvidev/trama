@@ -1,3 +1,11 @@
+## 0.0.4
+
+- New `trama link [<base_sdui>]` and `trama unlink`: in the folder of a Flutter app, link a base_sdui in debug and out of git. It writes `lib/main_dev.dart` (`TramaDev.link` with the `TramaScreens`, then the `main` of the app) and, when the app cannot import the base_sdui yet, a marked `dependency_overrides` entry in `pubspec_overrides.yaml` (refused when that file is in git), adds both to `.gitignore` and runs `flutter pub get`. `flutter run -t lib/main_dev.dart` shows every saved screen after the hot reload, with no server.
+- `trama export` (and `check`, `dev`, `create`) starts from the `TramaScreens` of the package when it declares one: it exports exactly its modules, those of the micro_sdui it depends on by path or git included, and scans their `lib/` so a screen of a micro_sdui that no module lists is an `unlisted-screen` error (its `source` is its `package:` URI); the source maps point into their files, relative to the base_sdui. A second `TramaScreens`, or one that cannot be created with `Name()`, is reported. Without one, nothing changes.
+- `trama dev`: an app with screens packages in its folders exports only the ones that declare a `TramaScreens` when any does, and watches the `lib/` of their micro_sdui.
+- `trama create` declares `<Prefix>Screens` next to the module; the README of the project shows `trama link`, and the `.gitignore` of three packages ignores `app/lib/main_dev.dart` and `pubspec_overrides.yaml`.
+- Docs restructured around the roles of a project (base_app, micro_module, micro_app, base_sdui, micro_sdui and the contracts): new pages `architecture.md`, `app/modules.md`, `app/flutter-and-trama.md`, `app/live-edits.md`, `delivery/where-screens-come-from.md` and `delivery/loading-and-cache.md`; the sidebar separates the trama ↔ app side from the trama ↔ API/CDN side; `integrate.md` and `reference/flutter-app.md` keep only the app side; monolith, monorepo and multirepo say where each role lives. Same in pt-BR.
+
 ## 0.0.3
 
 - New `example/README.md`: `create`, `dev`, `export`, `check`, `capabilities` and `--publish bff`.

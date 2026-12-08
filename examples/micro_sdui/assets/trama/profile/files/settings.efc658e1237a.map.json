@@ -1,0 +1,29 @@
+{
+  "hash": "efc658e1237a68cf3e23bc5bf92875a8000464d1686e5a13fea6f67d2787d142",
+  "locations": {
+    "@node:notifications": [
+      [
+        "../profile/lib/settings/settings_screen.dart",
+        6,
+        22
+      ],
+      [
+        "../profile/lib/modules/profile_module.dart",
+        14,
+        49
+      ]
+    ]
+  },
+  "map": 1,
+  "package": "base_sdui",
+  "screen": "profile/settings",
+  "source": [
+    "../profile/lib/settings/settings_screen.dart",
+    6,
+    22
+  ],
+  "sourceHash": {
+    "../profile/lib/modules/profile_module.dart": "0acca7ce44ed172785854170aaeefd2e51955765ad10e7f785c834be81ba29d7",
+    "../profile/lib/settings/settings_screen.dart": "79958466d42f2a3c5d6e5fc0bd7025e010c13625406820ca00a1699551166f40"
+  }
+}

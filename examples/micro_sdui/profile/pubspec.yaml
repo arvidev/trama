@@ -1,0 +1,17 @@
+name: profile_sdui
+description: The profile micro_sdui of the micro_sdui example. One module, namespace "profile", grouped by ProfileScreens.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  micro_sdui_contracts:
+    path: ../contracts
+  trama: ^0.0.4
+
+dev_dependencies:
+  test: ^1.25.0

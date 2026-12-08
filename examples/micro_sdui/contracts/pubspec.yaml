@@ -1,0 +1,12 @@
+name: micro_sdui_contracts
+description: The contracts of the micro_sdui example, shared by the base_app and the micro_sdui packages. The entry ids of the screens.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  trama: ^0.0.4

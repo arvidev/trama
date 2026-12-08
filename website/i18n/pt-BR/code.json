@@ -459,7 +459,7 @@
     "description": "Home page: home.add.monorepo"
   },
   "home.add.monorepo.text": {
-    "message": "Um workspace pub: app, contratos e pacotes de telas lado a lado.",
+    "message": "Um pub workspace: base_app, contratos, base_sdui e micro_sdui lado a lado.",
     "description": "Home page: home.add.monorepo.text"
   },
   "home.add.multirepo": {
@@ -467,7 +467,7 @@
     "description": "Home page: home.add.multirepo"
   },
   "home.add.multirepo.text": {
-    "message": "Contratos versionados, e cada time publicando os seus namespaces.",
+    "message": "Contratos versionados, um micro_sdui por time e um base_sdui que publica todos.",
     "description": "Home page: home.add.multirepo.text"
   }
 }

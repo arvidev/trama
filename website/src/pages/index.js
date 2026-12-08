@@ -196,12 +196,12 @@ export default function Home() {
                 </Card>
                 <Card icon="monorepo" to="/docs/add-to-your-app/monorepo/" title={translate({id: 'home.add.monorepo', message: 'Monorepo'})}>
                   <Translate id="home.add.monorepo.text">
-                    A pub workspace: app, contracts and screen packages side by side.
+                    A pub workspace: base_app, contracts, base_sdui and micro_sdui side by side.
                   </Translate>
                 </Card>
                 <Card icon="multirepo" to="/docs/add-to-your-app/multirepo/" title={translate({id: 'home.add.multirepo', message: 'Multirepo'})}>
                   <Translate id="home.add.multirepo.text">
-                    Versioned contracts, and each team publishing its namespaces.
+                    Versioned contracts, one micro_sdui per team and a base_sdui that publishes them all.
                   </Translate>
                 </Card>
               </div>

@@ -207,7 +207,7 @@ Defer(
 **`HostSlot`** is a place that the Flutter page showing the screen fills
 with a widget of its own (`TramaScreen(hostSlots: {'promo': ...})`). Its
 child shows when the page gives nothing. See
-[Flutter widgets inside trama screens](../integrate.md#flutter-inside-trama).
+[Flutter widgets inside trama screens](../app/flutter-and-trama.md#flutter-inside-trama).
 
 ```dart
 const HostSlot(name: 'promo', child: Text('No offers today'))

@@ -47,7 +47,8 @@ A screen class that no module lists fails the export with
 
 ## 3. Export and check {#3-export-and-check}
 
-With `trama dev` running, saving is enough. Without it:
+With the app linked (`trama link`, see [Live edits](../app/live-edits.md))
+or `trama dev` running, saving is enough. Without either:
 
 ```bash
 trama export --out ../app/assets/trama

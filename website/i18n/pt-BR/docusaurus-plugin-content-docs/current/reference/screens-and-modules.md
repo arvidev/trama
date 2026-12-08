@@ -54,7 +54,7 @@ precisa.
 |---|---|---|
 | `params` | `List<ParamRef<Object?>>` | os parâmetros que a tela recebe; veja [Estado e expressões](./state-and-expressions.md#params) |
 | `extraState` | `List<StateRef<Object?>>` | estados a manter mesmo que nenhum nó os leia (um rascunho que só o app escreve) |
-| `shared` | `List<StateRef<Object?>>` | estados que uma página Flutter pode compartilhar entre telas; veja [Estado compartilhado](../integrate.md#shared-state) |
+| `shared` | `List<StateRef<Object?>>` | estados que uma página Flutter pode compartilhar entre telas; veja [Estado compartilhado](../app/flutter-and-trama.md#shared-state) |
 | `onInit` | `Action?` | roda uma vez, depois do primeiro frame |
 | `on` | `Map<String, Action>` | handlers por nome: `dispose`, e os eventos que o app envia com `controller.dispatch(name, data)` |
 | `canPop` | `Value<bool>?` | se o usuário pode sair; veja [Proteção de saída](./navigation.md#exit-guard) |
@@ -104,11 +104,36 @@ final class ShopModule extends TramaModule {
 O módulo precisa de um construtor público sem argumentos: a exportação o
 chama.
 
+## Todos os módulos: `TramaScreens` {#trama-screens}
+
+Um base_sdui declara um `TramaScreens`: a lista de todos os módulos que o
+`trama export` publica e que o [`trama link`](../app/live-edits.md) liga
+ao app em debug. Um micro_sdui pode declarar o seu, para agrupar seus
+módulos, e o base_sdui os espalha
+([Arquitetura](../architecture.md#screens-side)):
+
+```dart
+final class AcmeScreens extends TramaScreens {
+  @override
+  List<TramaModule> get modules => [
+    ShopModule(),
+    ...WalletScreens().modules, // a micro_sdui, by path or git
+  ];
+}
+```
+
+Com um `TramaScreens`, a exportação pega exatamente os seus `modules`; sem
+ele, ela cria todos os módulos de `lib/`. Um pacote tem no máximo um que
+não é abstrato, com um construtor público sem argumentos. Dois módulos
+não podem dividir um namespace.
+
 ## Onde ficam os arquivos {#where-files-live}
 
 Não há convenção de pastas. `trama export` (e `trama dev`,
 `trama check`, `trama mcp`) varre todo o `lib/` do pacote atrás de
-classes não abstratas que estendem `TramaModule` e `Screen`. Agrupe as
+classes não abstratas que estendem `TramaScreens`, `TramaModule` e
+`Screen` (e, a partir de um `TramaScreens`, o `lib/` dos micro_sdui de que
+ele depende). Agrupe as
 telas por funcionalidade se quiser:
 
 ```text
@@ -157,4 +182,4 @@ final document = TramaDocument.parse(json); // runs in a test, see Testing
 As chaves desse JSON estão descritas em [Protocolo](./protocol.md). O app
 também pode mostrar um documento assim diretamente, sem arquivo:
 `TramaScreen.document(document)`. Veja
-[Integração em um app existente](../integrate.md#open-trama-from-flutter).
+[Integração em um app existente](../app/flutter-and-trama.md#open-trama-from-flutter).

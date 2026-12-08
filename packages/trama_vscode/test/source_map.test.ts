@@ -96,3 +96,25 @@ test('a newer map of the same screen replaces the older one', () => {
     cart,
   );
 });
+
+test('a base_sdui map points into a micro_sdui next to it', () => {
+  const maps = new SourceMapIndex();
+  maps.add(
+    parseSourceMap(
+      JSON.stringify({
+        ...cartMap,
+        screen: 'wallet/balance',
+        locations: { 'root.on.init[0]': [['../wallet/lib/balance.dart', 12, 5]] },
+      }),
+    ),
+    root,
+  );
+  const balance = path.join(root, '..', 'wallet', 'lib', 'balance.dart');
+  const [line] = maps.verify(balance, [12]);
+  assert.equal(line.verified, true);
+  assert.deepEqual(line.screens, ['wallet/balance']);
+  assert.equal(
+    maps.absolutePath('wallet/balance', { file: '../wallet/lib/balance.dart', line: 12, column: 5 }),
+    balance,
+  );
+});

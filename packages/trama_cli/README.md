@@ -17,7 +17,7 @@ Or, in a project, as a dev dependency run with `dart run trama_cli:trama`:
 
 ```yaml
 dev_dependencies:
-  trama_cli: ^0.0.3
+  trama_cli: ^0.0.4
 ```
 
 Inside a project whose `pubspec.lock` has `trama_cli` at another version,
@@ -29,6 +29,7 @@ the global `trama` runs that version instead.
 |---|---|
 | `trama create <name>` | a new Flutter project whose screens are written with trama, ready to run |
 | `trama dev` | exports the screens on every save, serves them to the app and runs `flutter run`: a saved screen shows up in the running app, keeping its state |
+| `trama link` | links a base_sdui to the app in debug, out of git: `flutter run -t lib/main_dev.dart` shows every saved screen after the hot reload, with no server (`trama unlink` undoes it) |
 | `trama export` | finds the modules (classes that extend `TramaModule`) anywhere in `lib/` and converts the screens they list to JSON files and a `manifest.json` per namespace |
 | `trama check` | checks that the exported files are up to date and reports what the export finds, as text or JSON, including the screen classes that no module lists (`unlisted-screen`) |
 | `trama capabilities` | writes what a build of the app opens to `capabilities/<version>.json` |

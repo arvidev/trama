@@ -1,3 +1,7 @@
+## 0.0.4
+
+- No changes of its own; released with trama 0.0.4.
+
 ## 0.0.3
 
 - No changes of its own; released with trama 0.0.3 (encrypted cache, `BearerAuthSource`, runtime hardening and `trama_server`).

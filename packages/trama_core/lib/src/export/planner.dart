@@ -385,7 +385,9 @@ final class ExportPlanner {
   /// [sourceMaps], the DSL records where each screen and action step was
   /// written and the plan adds a [TramaSourceMap] next to each screen
   /// ([PlannedScreen.mapFile]): paths relative to the package at [root],
-  /// with the SHA-256 of each source file [readSource] gives.
+  /// with the SHA-256 of each source file [readSource] gives; the files of
+  /// the micro_sdui in [packages] (by name, their folder relative to
+  /// [root]) are kept too, as `../wallet/lib/...`.
   ExportPlan plan({
     Manifest? previous,
     int keep = 5,
@@ -393,6 +395,7 @@ final class ExportPlanner {
     bool sourceMaps = false,
     String? root,
     List<int>? Function(String file)? readSource,
+    Map<String, String> packages = const {},
   }) {
     final recording = recordSources;
     if (sourceMaps) recordSources = true;
@@ -404,6 +407,7 @@ final class ExportPlanner {
         sourceMaps: sourceMaps,
         root: root,
         readSource: readSource,
+        packages: packages,
       );
     } finally {
       recordSources = recording;
@@ -417,6 +421,7 @@ final class ExportPlanner {
     required bool sourceMaps,
     required String? root,
     required List<int>? Function(String file)? readSource,
+    required Map<String, String> packages,
   }) {
     final diagnostics = <ExportDiagnostic>[];
     final generated = <_Generated>[];
@@ -584,6 +589,7 @@ final class ExportPlanner {
           package: package ?? namespace,
           root: root,
           readSource: readSource,
+          packages: packages,
         );
         // Nothing written in the package to point to: no map.
         if (map.locations.isNotEmpty || map.screenSource != null) {

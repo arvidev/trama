@@ -18,7 +18,7 @@ namespace.
 ```yaml
 # pubspec.yaml
 dev_dependencies:
-  trama_lint: ^0.0.3
+  trama_lint: ^0.0.4
 ```
 
 ```yaml
@@ -36,7 +36,7 @@ warnings.
 `avoid_expr_equality`, `avoid_expr_null_comparison`,
 `unhandled_request_error`, `unused_state`, `unused_param`,
 `missing_foreach_key`, `duplicate_node_key`,
-`app_name_needs_namespace`, `screen_imports_flutter`,
+`app_name_needs_namespace`, `screen_imports_flutter`, `app_imports_sdui`,
 `screen_not_exported`, `screen_id_mismatch`, `dsl_import_needs_prefix`,
 `input_action_without_debounce` and `result_after_on_error`.
 

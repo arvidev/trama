@@ -2,7 +2,7 @@
   "name": "trama-vscode",
   "displayName": "trama",
   "description": "Debug trama screens in VS Code: breakpoints on the lines of the screen DSL, on top of the Dart and Flutter debug session.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "arvidev",
   "license": "BSD-3-Clause",
   "private": true,

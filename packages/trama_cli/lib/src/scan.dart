@@ -2,15 +2,28 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-/// A class of `lib/` that extends `Screen` or `TramaModule`, directly or
-/// through other classes of the package, as [scanPackage] finds it.
+/// What a [ScannedClass] extends.
+enum ScannedKind {
+  /// `Screen`.
+  screen,
+
+  /// `TramaModule`.
+  module,
+
+  /// `TramaScreens`, the modules of a base_sdui.
+  screens,
+}
+
+/// A class of `lib/` that extends `Screen`, `TramaModule` or
+/// `TramaScreens`, directly or through other classes of the package, as
+/// [scanPackage] finds it.
 final class ScannedClass {
   /// The class [name], declared in [file].
   const ScannedClass({
     required this.name,
     required this.file,
     required this.library,
-    required this.isModule,
+    required this.kind,
     required this.isAbstract,
     this.id,
     this.namespace,
@@ -28,8 +41,17 @@ final class ScannedClass {
   /// `part` file belongs to; `null` when that library is not known.
   final String? library;
 
-  /// Whether the class extends `TramaModule` (or else `Screen`).
-  final bool isModule;
+  /// What the class extends.
+  final ScannedKind kind;
+
+  /// Whether the class extends `TramaModule`.
+  bool get isModule => kind == ScannedKind.module;
+
+  /// Whether the class extends `TramaScreens`.
+  bool get isScreens => kind == ScannedKind.screens;
+
+  /// Whether the class extends `Screen`.
+  bool get isScreen => kind == ScannedKind.screen;
 
   /// Whether the class is `abstract` (or `sealed`): neither exported nor
   /// required in a module.
@@ -41,7 +63,8 @@ final class ScannedClass {
   /// The `namespace` of a module, when it is a literal.
   final String? namespace;
 
-  /// Why the export cannot create the module with `Name()`, or `null`.
+  /// Why the export cannot create the module (or the `TramaScreens`) with
+  /// `Name()`, or `null`.
   final String? constructorProblem;
 
   /// Whether the name starts with `_`: the export reaches it only by name.
@@ -56,9 +79,19 @@ final class PackageScan {
   /// The scan of [classes].
   const PackageScan(this.classes);
 
-  /// Every class of `lib/` that extends `Screen` or `TramaModule`, abstract
-  /// ones included, by file and then position.
+  /// Every class of `lib/` that extends `Screen`, `TramaModule` or
+  /// `TramaScreens`, abstract ones included, by file and then position.
   final List<ScannedClass> classes;
+
+  /// The `TramaScreens` the export starts from, when the package declares
+  /// one that is not abstract: then the export takes its modules instead
+  /// of creating every module of `lib/`.
+  ScannedClass? get entry {
+    for (final found in classes) {
+      if (found.isScreens && !found.isAbstract) return found;
+    }
+    return null;
+  }
 
   /// The modules the export creates: not abstract.
   List<ScannedClass> get modules => [
@@ -69,14 +102,34 @@ final class PackageScan {
   /// The screens a module must list: not abstract.
   List<ScannedClass> get screens => [
     for (final found in classes)
-      if (!found.isModule && !found.isAbstract) found,
+      if (found.isScreen && !found.isAbstract) found,
   ];
 
   /// What keeps the export from creating the [modules]: a private module or
   /// one without a constructor that takes no arguments. Empty when they
   /// can be created.
   List<String> get moduleProblems => [
-    for (final module in modules)
+    if (entry != null)
+      for (final extra in classes.where(
+        (found) => found.isScreens && !found.isAbstract && found != entry,
+      ))
+        '${extra.file}: ${extra.name} is a second TramaScreens of the '
+            'package; trama export starts from one, ${entry!.name} '
+            '(${entry!.file}), so list every module there and remove '
+            '${extra.name} (or make it abstract)',
+    if (entry case final entry?)
+      if (entry.isPrivate)
+        '${entry.file}: the TramaScreens ${entry.name} is private; trama '
+            'export creates it with its constructor without arguments, so '
+            'rename it to ${entry.name.substring(1)}'
+      else if (entry.constructorProblem case final problem?)
+        '${entry.file}: ${entry.name} $problem; trama export creates it '
+            'with `${entry.name}()`, so give it a constructor without '
+            'arguments'
+      else if (entry.library == null)
+        '${entry.file}: ${entry.name} is in a part file whose library was '
+            'not found; declare it in a library of lib/',
+    for (final module in entry == null ? modules : const <ScannedClass>[])
       if (module.isPrivate)
         '${module.file}: the module ${module.name} is private; trama export '
             'creates every module with its constructor without arguments, '
@@ -92,10 +145,11 @@ final class PackageScan {
 }
 
 /// Scans every `.dart` file of `lib/` in the package at [root] for the
-/// classes that extend `Screen` or `TramaModule`; no folder is special.
+/// classes that extend `Screen`, `TramaModule` or `TramaScreens`; no
+/// folder is special.
 ///
 /// It reads the source: comments and strings are left out, a class counts
-/// when it `extends Screen` or `TramaModule` (with or without an import
+/// when it `extends Screen`, `TramaModule` or `TramaScreens` (with or without an import
 /// prefix) or extends another class of the package that does, and `part`
 /// files belong to their library. It does not resolve imports: a class
 /// named `Screen` of the package itself would be taken for the one of
@@ -134,7 +188,11 @@ PackageScan scanPackage(String root) {
   }
   String? rootOf(_Declared found, Set<String> seen) {
     final parent = found.superclass;
-    if (parent == 'Screen' || parent == 'TramaModule') return parent;
+    if (parent == 'Screen' ||
+        parent == 'TramaModule' ||
+        parent == 'TramaScreens') {
+      return parent;
+    }
     if (!seen.add(found.name)) return null;
     for (final candidate in byName[parent] ?? const <_Declared>[]) {
       final root = rootOf(candidate, seen);
@@ -150,13 +208,17 @@ PackageScan scanPackage(String root) {
           name: found.name,
           file: found.file,
           library: found.library,
-          isModule: kind == 'TramaModule',
+          kind: switch (kind) {
+            'TramaModule' => ScannedKind.module,
+            'TramaScreens' => ScannedKind.screens,
+            _ => ScannedKind.screen,
+          },
           isAbstract: found.isAbstract,
           id: kind == 'Screen' ? found.id : null,
           namespace: kind == 'TramaModule' ? found.namespace : null,
-          constructorProblem: kind == 'TramaModule'
-              ? found.constructorProblem
-              : null,
+          constructorProblem: kind == 'Screen'
+              ? null
+              : found.constructorProblem,
         ),
   ]);
 }

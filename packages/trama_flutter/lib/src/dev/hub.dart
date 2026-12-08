@@ -88,7 +88,19 @@ final class DevProblem {
       this.namespace == null || this.namespace == namespace;
 }
 
-/// The link of the app to the server of `trama dev`, in debug only: one
+/// Screens planned in the app itself, as a linked base_sdui
+/// (`LocalScreens` of `local.dart`): [plan] runs again on every hot
+/// reload.
+abstract interface class DevPlanner {
+  /// Plans the screens again and returns what changed since the last plan.
+  List<DevChange> plan();
+
+  /// What failed in the last plan, by namespace.
+  Map<String, DevProblem> get problems;
+}
+
+/// The link of the app to the server of `trama dev`, or to the screens of
+/// a linked base_sdui ([link]), in debug only: one
 /// event stream per server, the [changes] it announces and the [problems]
 /// of the exports that failed. `TramaScreen` and `defer` listen to it.
 ///
@@ -107,6 +119,8 @@ final class DevHub {
   );
   final List<WeakReference<TramaRepository>> _repositories = [];
   Uri? _server;
+  DevPlanner? _local;
+  bool _replanning = false;
   DevTransport? _transport;
   StreamSubscription<DevMessage>? _subscription;
   Timer? _retry;
@@ -114,7 +128,7 @@ final class DevHub {
   bool _connected = false;
 
   /// Whether a dev source was made: only then screens listen.
-  bool get active => _server != null;
+  bool get active => _server != null || _local != null;
 
   /// The changes the server announces.
   Stream<DevChange> get changes => _changes.stream;
@@ -138,6 +152,32 @@ final class DevHub {
     _server = server;
     _transport = transport;
     _listen();
+  }
+
+  /// Takes the changes from [screens], a base_sdui linked to the app: they
+  /// are planned again on every hot reload ([reassembled]). A second call
+  /// with the same screens does nothing.
+  void link(DevPlanner screens) {
+    if (identical(_local, screens)) return;
+    reset();
+    _local = screens;
+    _problems.value = screens.problems;
+  }
+
+  /// Called on a hot reload (by every `TramaScope`): with a linked
+  /// base_sdui, plans its screens again once the reload is done and
+  /// announces what changed. Nothing otherwise.
+  void reassembled() {
+    final local = _local;
+    if (local == null || _replanning) return;
+    _replanning = true;
+    scheduleMicrotask(() {
+      _replanning = false;
+      if (!identical(_local, local)) return;
+      final changes = local.plan();
+      _problems.value = local.problems;
+      changes.forEach(announce);
+    });
   }
 
   /// Expires the manifests of [repository] on every change.
@@ -170,6 +210,8 @@ final class DevHub {
     _transport?.close();
     _transport = null;
     _server = null;
+    _local = null;
+    _replanning = false;
     _connected = false;
     _failures = 0;
     _repositories.clear();

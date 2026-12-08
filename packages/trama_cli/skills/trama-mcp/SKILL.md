@@ -50,7 +50,7 @@ client, at the root of the project (`trama doctor` prints the entry):
 ## Debugging the running app
 
 With the app running under `trama dev` (it tells `trama mcp` where the
-app is), or after `trama_connect` with the VM service URI `flutter run`
+app is), or under `flutter run` (a linked app: `trama link`) after `trama_connect` with the VM service URI `flutter run`
 prints, these tools reach the trama agent of the app (debug and profile
 builds). Values come redacted by the app.
 

@@ -1,0 +1,34 @@
+name: micro_apps_app
+description: The base_app of the micro_sdui example. It opens the wallet and profile screens by the ids of the contracts and never imports a screens package.
+version: 1.0.0+1
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.11.1
+  micro_sdui_contracts:
+    path: contracts
+  trama_components: ^0.0.4
+  trama_flutter: ^0.0.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+# One folder per namespace, written by `trama export` in base_sdui/.
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/trama/payments/
+    - assets/trama/payments/files/
+    - assets/trama/profile/
+    - assets/trama/profile/files/
+    - assets/trama/wallet/
+    - assets/trama/wallet/files/

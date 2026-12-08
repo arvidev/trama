@@ -191,8 +191,9 @@ export class SourceMapIndex {
   private entries(file: string): { map: SourceMap; relative: string }[] {
     const out: { map: SourceMap; relative: string }[] = [];
     for (const { map, root } of this.maps.values()) {
+      // A base_sdui maps the files of its micro_sdui as `../wallet/lib/...`.
       const relative = path.relative(root, file).split(path.sep).join('/');
-      if (relative.startsWith('..') || path.isAbsolute(relative)) continue;
+      if (path.isAbsolute(relative)) continue;
       const points = Object.values(map.locations).some((places) =>
         places.some((place) => place.file === relative),
       );

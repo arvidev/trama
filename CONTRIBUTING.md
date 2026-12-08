@@ -19,7 +19,7 @@ their examples:
 | `packages/trama_server` | Not published: a small back end (Docker, Caddy) that serves the exported screens behind JWT authentication and lets CI publish them; a starting point for usability tests |
 | `examples/trama_only` | An app whose screens are all trama (`screens/`, `app/`) |
 | `examples/counter_four_ways` | One shared counter on four screens: Flutter only, trama only, Flutter with trama, trama with Flutter (`contracts/`, `screens/`, `app/`) |
-| `examples/micro_apps` | A base app hosting the `wallet/` and `profile/` micro-app packages, each with its modules |
+| `examples/micro_sdui` | A base_app (the root), a base_sdui (`base_sdui/`) that aggregates and exports the `wallet/` and `profile/` micro_sdui packages, and the `contracts/` they share with the app |
 | `integration` | The reference app of the end-to-end tests (Tramarket) |
 | `website` | The documentation site (Docusaurus), published at https://trama.arvidev.com |
 
@@ -84,9 +84,10 @@ flutter analyze
 (cd examples/trama_only/app && flutter test)
 (cd examples/counter_four_ways/screens && dart test)
 (cd examples/counter_four_ways/app && flutter test)
-(cd examples/micro_apps/wallet && dart test)
-(cd examples/micro_apps/profile && dart test)
-(cd examples/micro_apps && flutter test)
+(cd examples/micro_sdui/wallet && dart test)
+(cd examples/micro_sdui/profile && dart test)
+(cd examples/micro_sdui/base_sdui && dart test)
+(cd examples/micro_sdui && flutter test)
 
 # Documentation links
 (cd packages/trama_core && dart doc --validate-links)

@@ -24,7 +24,7 @@ Or per project, as a dev dependency:
 
 ```yaml
 dev_dependencies:
-  trama_cli: ^0.0.3
+  trama_cli: ^0.0.4
 ```
 
 ```bash
@@ -39,6 +39,8 @@ commands always match the trama packages of the project.
 |---|---|
 | [`trama create <name>`](#trama-create) | a new Flutter project whose screens are written with trama, ready to run |
 | [`trama dev`](#trama-dev) | exports the screens on every save, serves them to the app and runs `flutter run` |
+| [`trama link`](#trama-link) | links a base_sdui to the app in debug, out of git: every save shows up after the hot reload, with no server |
+| [`trama unlink`](#trama-link) | undoes `trama link` |
 | [`trama export`](#trama-export) | converts the screens to JSON files and a `manifest.json` |
 | [`trama check`](#trama-check) | checks that the exported files are up to date and reports what the export finds, as text or JSON |
 | [`trama capabilities`](#trama-capabilities) | writes what a build of the app opens to `capabilities/<version>.json` |
@@ -134,12 +136,14 @@ It finds the project from the folder it runs in: `app/` and `screens/`
 (three packages, also from inside either one), one Flutter package whose
 `lib/` declares a `TramaModule` (in any folder), or a Flutter app with
 screens packages (a `pubspec.yaml` and a `lib/` that declares a
-`TramaModule`) in its own folders. It exports again when any `.dart` file
-under the `lib/` of a screens package changes, and also watches the
-packages it depends on by path (the contracts).
+`TramaModule` or a `TramaScreens`) in its own folders; when some of those
+declare a `TramaScreens` (a base_sdui), only they are exported, with
+their micro_sdui. It exports again when any `.dart` file under the `lib/`
+of a screens package changes, and also watches the packages it depends on
+by path (the contracts) and the micro_sdui of a base_sdui.
 
 The app reads the server through `TramaDev.sourceOr`, only in debug
-builds (see [Integrating](../integrate.md#8-live-edits-in-debug)).
+builds (see [Live edits](../app/live-edits.md)).
 A screen with a problem is not served: the terminal prints the problems,
 and the app keeps the last good version under a thin warning.
 
@@ -169,6 +173,34 @@ The events of `/events`, each with a JSON `data`:
 | `error` | an export failed | `{"package", "namespace", "exitCode", "message", "problems": [...]}`, the problems as `trama check --format json` gives them |
 | `fixed` | the next export of that package succeeded | `{"package", "namespace"}` |
 
+## `trama link` {#trama-link}
+
+```text
+trama link [<base_sdui folder>]
+trama unlink
+```
+
+In the folder of a Flutter app (a base_app or a micro_app), links the
+base_sdui at the folder, in debug and out of git, so `flutter run` shows
+every saved screen after the hot reload, with no server:
+
+1. when the app cannot import the base_sdui yet (it is not a member of the
+   same pub workspace), adds it to the `dependency_overrides` of the
+   `pubspec_overrides.yaml` of the app (or of its workspace root), between
+   `# trama link: begin` and `# trama link: end`, and runs
+   `flutter pub get`. It refuses when that file is in git;
+2. writes `lib/main_dev.dart`, which calls `TramaDev.link` with the
+   `TramaScreens` of the base_sdui (and the `basicCatalog` when it depends
+   on `trama`) and then the `main` of `lib/main.dart`;
+3. adds both files to the `.gitignore`.
+
+Run the app with `flutter run -t lib/main_dev.dart` (or a launch
+configuration with that program). Without a folder, the app itself must
+declare the `TramaScreens` (one package). The base_sdui needs a public
+`TramaScreens` in a library of `lib/`. `trama unlink` removes
+`lib/main_dev.dart` and the lines between the markers, and runs
+`flutter pub get` when it removed any. See [Live edits](../app/live-edits.md).
+
 ## `trama export` {#trama-export}
 
 ```text
@@ -186,8 +218,14 @@ trama export --describe <file.json> | --validate <file.json>
 ```
 
 At the root of a screens package, it scans the whole `lib/` (recursively,
-any folder) for the non-abstract classes that extend `TramaModule`,
-converts the screens each module lists to JSON and writes, per module:
+any folder). When a non-abstract class extends `TramaScreens` (a
+base_sdui), it exports exactly the `modules` of that class, those of the
+micro_sdui it aggregates included, and also scans the `lib/` of every
+package it depends on by path or git that declares screens, so a screen
+of a micro_sdui that no module lists is an `unlisted-screen` error too
+(their `source` is their `package:` URI). Without a `TramaScreens`, it
+creates every non-abstract class that extends `TramaModule`. It converts
+the screens each module lists to JSON and writes, per module:
 
 ```text
 <dir>/<namespace>/manifest.json

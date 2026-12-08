@@ -1,0 +1,60 @@
+{
+  "manifest": 1,
+  "namespace": "profile",
+  "package": "base_sdui",
+  "screens": [
+    {
+      "candidates": [
+        {
+          "bytes": 2258,
+          "file": "files/account.c0eb9708392f.json",
+          "hash": "c0eb9708392f1d3b00266066f596be766f0c2b672a90f1bec399990699fa72e2",
+          "requires": {
+            "actions": {
+              "push": 1
+            },
+            "components": {
+              "appBar": 1,
+              "icon": 1,
+              "listTile": 1,
+              "listView": 1,
+              "scaffold": 1,
+              "text": 1
+            },
+            "expr": 1,
+            "functions": {},
+            "sdui": 1,
+            "services": {}
+          }
+        }
+      ],
+      "id": "profile/account",
+      "source": "package:profile_sdui/account/account_screen.dart"
+    },
+    {
+      "candidates": [
+        {
+          "bytes": 867,
+          "file": "files/settings.efc658e1237a.json",
+          "hash": "efc658e1237a68cf3e23bc5bf92875a8000464d1686e5a13fea6f67d2787d142",
+          "requires": {
+            "actions": {},
+            "components": {
+              "appBar": 1,
+              "listView": 1,
+              "scaffold": 1,
+              "switchListTile": 1,
+              "text": 1
+            },
+            "expr": 1,
+            "functions": {},
+            "sdui": 1,
+            "services": {}
+          }
+        }
+      ],
+      "id": "profile/settings",
+      "source": "package:profile_sdui/settings/settings_screen.dart"
+    }
+  ]
+}

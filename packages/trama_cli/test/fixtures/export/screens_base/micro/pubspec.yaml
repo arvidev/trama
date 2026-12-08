@@ -1,0 +1,9 @@
+name: micro_sdui
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+# A micro_sdui: the base_sdui that depends on it resolves trama.
+dependencies:
+  trama: any

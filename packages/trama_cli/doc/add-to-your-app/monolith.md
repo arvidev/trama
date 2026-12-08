@@ -52,30 +52,38 @@ inside the app, because `trama export` runs them on the Dart VM. The lint
 rule `screen_imports_flutter` reports it as you type.
 :::
 
+## The roles in one package {#the-roles}
+
+The roles of the [Architecture](../architecture.md) are folders here:
+
+| Role | Folder |
+|---|---|
+| contracts | `lib/trama/contracts/` |
+| base_sdui | `lib/trama/screens/`, with its `TramaScreens` |
+| base_app | `lib/main.dart` and `lib/trama/host.dart` |
+
+The rules still hold inside the package: the screens and the contracts
+never import Flutter, and the app code reads the screens as exported
+files, never as code. To see the screens while you edit them,
+`trama link` with no folder links the package to itself in debug
+([Live edits](../app/live-edits.md)).
+
 ## Where the screens come from {#where-the-screens-come-from}
 
-The same app can grow through three setups without moving code:
-
-| Setup | The app reads | A new screen reaches users | Fits |
-|---|---|---|---|
-| Bundled only | `assets/trama/` | with the next store release | trying trama, screens that change with the app |
-| Bundled + CDN | a bucket or CDN, then the cache, then the assets | after `trama_publish.sh publish`, no store release | public screens, marketing, flows you tune often |
-| Bundled + [trama_server](../tools/server.md) | the server with a token (`BearerAuthSource`), then the cache, then the assets | after a publish to the server | screens only signed-in users should download |
-
-The bundled copy stays in every setup: it is what a fresh install opens
-offline, and the fallback when the remote source fails. See
-[Where screens come from](../integrate.md#where-screens-come-from) and
-[Publish to a CDN](../guides/publishing.md).
+The export in `assets/trama/` ships with the app. To change screens
+without a store release, publish the same export to a CDN or to
+`trama_server` and keep the assets as the offline copy; the three setups
+are in [Where screens come from](../delivery/where-screens-come-from.md#setups).
 
 ## Mixing with Flutter pages {#mixing-with-flutter-pages}
 
 A monolith rarely moves every page to trama, and it does not need to:
 
 - open a trama screen from a Flutter page, and a Flutter page from a
-  screen ([navigation both ways](../integrate.md#open-trama-from-flutter));
+  screen ([navigation both ways](../app/flutter-and-trama.md#open-trama-from-flutter));
 - put a trama screen inside a Flutter page, or a Flutter widget inside a
-  screen ([fragments and slots](../integrate.md#trama-inside-flutter));
-- share state between both sides ([shared state](../integrate.md#shared-state)).
+  screen ([fragments and slots](../app/flutter-and-trama.md#trama-inside-flutter));
+- share state between both sides ([shared state](../app/flutter-and-trama.md#shared-state)).
 
 Start with one screen that changes often (a home, an offer, a form), keep
 the rest in Flutter and move more when it pays off.

@@ -1,3 +1,7 @@
+## 0.0.4
+
+- New rule `app_imports_sdui` (error): a library of a Flutter package that imports a library of another package exporting a `Screen`, a `TramaModule` or a `TramaScreens` (a base_sdui or a micro_sdui). The app reads the screens as exported files; `lib/main_dev.dart` of `trama link` ignores the rule.
+
 ## 0.0.3
 
 - Released with trama 0.0.3 (encrypted cache, `BearerAuthSource`, runtime hardening and `trama_server`).

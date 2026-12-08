@@ -172,6 +172,23 @@ void main() {
       );
     });
 
+    test('an app with a base_sdui inside exports only the base_sdui, not '
+        'the micro_sdui it lists (examples/micro_sdui)', () {
+      final example = p.join(repositoryRoot, 'examples', 'micro_sdui');
+      final project = DevProject.find(example);
+      expect(project.app, example);
+      final screens = project.screens.single;
+      expect(screens.name, 'base_sdui');
+      expect(
+        screens.watched,
+        containsAll([
+          p.join(example, 'base_sdui', 'lib'),
+          p.join(example, 'profile', 'lib'),
+          p.join(example, 'wallet', 'lib'),
+        ]),
+      );
+    });
+
     test('nothing to run: a FormatException, and trama dev exits 64', () async {
       final empty = temporary('trama_dev_empty').path;
       expect(() => DevProject.find(empty), throwsFormatException);
