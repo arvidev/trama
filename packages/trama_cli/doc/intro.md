@@ -27,15 +27,10 @@ its design system.
 
 ## The flow {#the-flow}
 
-```text
- screens package (Dart)       trama export            files                      Flutter app
-┌───────────────────────┐   ┌───────────────┐   ┌─────────────────────────┐   ┌───────────────────────┐
-│ class HomeScreen      │   │ runs build()  │   │ shop/manifest.json      │   │ reads the manifest    │
-│   extends Screen      │──►│ on the Dart VM│──►│ shop/files/             │──►│ picks a version it    │
-│ class ShopModule      │   │ checks every  │   │   home.3f9a1c.json      │   │ can open              │
-│   extends TramaModule │   │ screen        │   │   cart.b2e04d.json      │   │ draws it with its own │
-└───────────────────────┘   └───────────────┘   └─────────────────────────┘   │ widgets               │
-                                                  (assets, CDN or server)     └───────────────────────┘
+```mermaid
+flowchart TB
+  pkg["Screens package · Dart<br/>HomeScreen, ShopModule"] -->|"trama export runs build() and checks every screen"| files["Files<br/>shop/manifest.json + shop/files/"]
+  files -->|"assets, CDN or server"| app["Flutter app<br/>picks a version it can open and draws it"]
 ```
 
 1. **The screens package** holds Dart classes. Each screen extends

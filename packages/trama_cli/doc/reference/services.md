@@ -8,14 +8,13 @@ description: HTTP from a screen through services the app registers. ServiceSpec,
 A screen never talks to a host. It names a **service** and a relative
 path; the app decides the host, the headers and the token.
 
-```text
-screen:   Do.get(shopApi, '/orders/7')
-            │  {"do": "fetch", "service": "shop.api", "path": "/orders/7"}
-            ▼
-app:      registry.service(shopApi, HttpTramaService(Uri.parse('https://api.example.com/v1')))
-            │  middlewares add the token, retry on 401, log
-            ▼
-          GET https://api.example.com/v1/orders/7
+```mermaid
+flowchart TD
+  screen["Screen<br/>Do.get(shopApi, '/orders/7')"]
+  app["App<br/>registry.service(shopApi, HttpTramaService(...))<br/>middlewares add the token, retry on 401, log"]
+  http["GET https://api.example.com/v1/orders/7"]
+  screen -->|"a fetch step: service shop.api, path /orders/7"| app
+  app --> http
 ```
 
 ## The contract: `ServiceSpec` {#servicespec}

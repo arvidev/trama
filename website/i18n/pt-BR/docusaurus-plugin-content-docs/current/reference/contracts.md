@@ -49,17 +49,15 @@ registry.node(Rating.fromJson, const RatingBuilder());
 
 Em tempo de execução, para cada nó de uma tela:
 
-```text
-{"type": "shop.rating", "stars": {"$": "stars"}, ...}     the node in the JSON
-      │  the registry looks up "shop.rating"
-      ▼
-Rating.fromJson(reader)                                    decodes it into a Rating
-      │
-      ▼
-RatingBuilder().build(context, rating, scope)              returns a Flutter widget
-      │  scope.watch(rating.stars) evaluates the state and tracks it
-      ▼
-Row(children: [Icon(Icons.star), ...])                    what the user sees
+```mermaid
+flowchart TD
+  json["O nó no JSON<br/>type: shop.rating · stars: o estado stars"]
+  decode["Rating.fromJson(reader)<br/>decodifica em um Rating"]
+  build["RatingBuilder().build(context, rating, scope)<br/>devolve um widget Flutter"]
+  ui["Row(children: [Icon(Icons.star), ...])<br/>o que o usuário vê"]
+  json -->|"o registry procura shop.rating"| decode
+  decode --> build
+  build -->|"scope.watch(rating.stars) avalia o estado e o acompanha"| ui
 ```
 
 A string `shop.rating` vem do getter `type` da classe. As telas a escrevem

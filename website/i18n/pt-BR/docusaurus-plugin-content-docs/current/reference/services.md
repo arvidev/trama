@@ -8,14 +8,13 @@ description: HTTP a partir de uma tela, por meio de serviços que o app registra
 Uma tela nunca fala com um host. Ela nomeia um **serviço** e um caminho
 relativo; o app decide o host, os headers e o token.
 
-```text
-screen:   Do.get(shopApi, '/orders/7')
-            │  {"do": "fetch", "service": "shop.api", "path": "/orders/7"}
-            ▼
-app:      registry.service(shopApi, HttpTramaService(Uri.parse('https://api.example.com/v1')))
-            │  middlewares add the token, retry on 401, log
-            ▼
-          GET https://api.example.com/v1/orders/7
+```mermaid
+flowchart TD
+  screen["Tela<br/>Do.get(shopApi, '/orders/7')"]
+  app["App<br/>registry.service(shopApi, HttpTramaService(...))<br/>middlewares põem o token, repetem no 401, registram"]
+  http["GET https://api.example.com/v1/orders/7"]
+  screen -->|"um passo fetch: service shop.api, path /orders/7"| app
+  app --> http
 ```
 
 ## O contrato: `ServiceSpec` {#servicespec}

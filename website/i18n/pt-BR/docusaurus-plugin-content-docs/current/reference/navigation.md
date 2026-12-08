@@ -240,14 +240,19 @@ Quando é falso, o botão voltar do sistema e `Navigator.maybePop` rodam
 A navegação se compõe entre trama e Flutter, e cada valor volta por
 todos os `await`:
 
-```text
-StartPage (Flutter)
-  openTramaScreen(context, 'journey/offer')                       awaits
-  journey/offer (trama)
-    Do.pushNamed('/details', into: details)                       awaits
-    DetailsPage (Flutter)
-      Navigator.pop(context, answer)          ──► details = answer
-    Do.pop(details)                           ──► openTramaScreen returns it
+```mermaid
+sequenceDiagram
+  participant Start as StartPage · Flutter
+  participant Offer as journey/offer · trama
+  participant Details as DetailsPage · Flutter
+  Start->>Offer: openTramaScreen('journey/offer')
+  Note over Start: aguarda
+  Offer->>Details: Do.pushNamed('/details', into: details)
+  Note over Offer: aguarda
+  Details-->>Offer: Navigator.pop(context, answer)
+  Note over Offer: details = answer
+  Offer-->>Start: Do.pop(details)
+  Note over Start: openTramaScreen o devolve
 ```
 
 O exemplo

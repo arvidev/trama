@@ -393,5 +393,81 @@
   "theme.tags.tagsPageTitle": {
     "message": "Etiquetas",
     "description": "The title of the tag list page"
+  },
+  "home.badge": {
+    "message": "Server-Driven UI · Flutter · Dart",
+    "description": "Home page: home.badge"
+  },
+  "home.flow.screens": {
+    "message": "Telas em Dart",
+    "description": "Home page: home.flow.screens"
+  },
+  "home.flow.export": {
+    "message": "confere cada tela",
+    "description": "Home page: home.flow.export"
+  },
+  "home.flow.files": {
+    "message": "Arquivos JSON",
+    "description": "Home page: home.flow.files"
+  },
+  "home.flow.where": {
+    "message": "assets, CDN ou servidor",
+    "description": "Home page: home.flow.where"
+  },
+  "home.flow.app": {
+    "message": "App Flutter",
+    "description": "Home page: home.flow.app"
+  },
+  "home.flow.draws": {
+    "message": "desenha com os seus widgets",
+    "description": "Home page: home.flow.draws"
+  },
+  "home.how.title": {
+    "message": "Como funciona",
+    "description": "Home page: home.how.title"
+  },
+  "home.how.text": {
+    "message": "Telas são classes Dart. A exportação as transforma em arquivos JSON, e o app desenha cada uma com os widgets que registrou.",
+    "description": "Home page: home.how.text"
+  },
+  "home.code.title": {
+    "message": "Uma tela é Dart",
+    "description": "Home page: home.code.title"
+  },
+  "home.code.text": {
+    "message": "Os nomes do Flutter, um estado e uma ação: nenhum JSON escrito à mão.",
+    "description": "Home page: home.code.text"
+  },
+  "home.add.title": {
+    "message": "Adicione ao seu app",
+    "description": "Home page: home.add.title"
+  },
+  "home.add.text": {
+    "message": "Um app só, um repositório com vários pacotes ou um repositório por time: o trama se encaixa em cada um deles.",
+    "description": "Home page: home.add.text"
+  },
+  "home.add.monolith": {
+    "message": "App monolítico",
+    "description": "Home page: home.add.monolith"
+  },
+  "home.add.monolith.text": {
+    "message": "Contratos, telas e o lado do app dentro do pacote do app.",
+    "description": "Home page: home.add.monolith.text"
+  },
+  "home.add.monorepo": {
+    "message": "Monorepo",
+    "description": "Home page: home.add.monorepo"
+  },
+  "home.add.monorepo.text": {
+    "message": "Um workspace pub: app, contratos e pacotes de telas lado a lado.",
+    "description": "Home page: home.add.monorepo.text"
+  },
+  "home.add.multirepo": {
+    "message": "Multirepo",
+    "description": "Home page: home.add.multirepo"
+  },
+  "home.add.multirepo.text": {
+    "message": "Contratos versionados, e cada time publicando os seus namespaces.",
+    "description": "Home page: home.add.multirepo.text"
   }
 }

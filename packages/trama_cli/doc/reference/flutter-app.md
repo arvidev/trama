@@ -11,25 +11,21 @@ happens at run time and every option of the app side.
 
 ## How the renderer works {#how-the-renderer-works}
 
-```text
-main()
- └─ TramaFlutter ─────────── built once: registry, repository, env, onRoute, pageRoute
-     └─ TramaScope ────────── InheritedWidget: puts the root above MaterialApp
-         └─ TramaScreen('shop/home', params: {...})
-             │  1. TramaRepository.load(id)
-             │       manifest (memory → remote → cache) → newest compatible candidate
-             │       → file by SHA-256 (cache → remote) → bundled fallback
-             │  2. TramaController(document, params, env)
-             │       └─ TramaSession: state, env, params, actions, handlers
-             │  3. FlutterNavigator(context of the screen) for push/pop
-             └─ TramaView(controller, navigator)
-                 │  runs on.init once, right after the first frame; wraps in PopScope
-                 └─ TramaNodeView per node ───── expands templates, `for`, `if`
-                     └─ TramaBuilder<X>.build(context, node, TramaBuildScope)
-                          reads props/children/slots/bind  → the reads become dependencies
-                          fires events                      → TramaSession runs the steps
+```mermaid
+flowchart TB
+  main["main()"] --> tf["TramaFlutter<br/>built once: registry, repository, env, onRoute, pageRoute"]
+  tf --> scope["TramaScope<br/>InheritedWidget above MaterialApp"]
+  scope --> screen["TramaScreen('shop/home', params: ...)"]
+  screen -->|"1. load"| repo["TramaRepository.load(id)<br/>manifest: memory, remote, cache<br/>file by SHA-256, bundled copy as fallback"]
+  repo -->|"2. state"| ctrl["TramaController(document, params, env)<br/>TramaSession: state, env, params, actions"]
+  ctrl -->|"3. navigation"| view["TramaView(controller, FlutterNavigator)<br/>on.init after the first frame, PopScope"]
+  view --> node["TramaNodeView per node<br/>expands templates, for, if"]
+  node --> builder["TramaBuilder#lt;X#gt;.build(context, node, scope)<br/>reads become dependencies, events run in the session"]
+```
 
- a `set` on `count` ──► the session notifies only the nodes that read `count` ──► they rebuild
+```mermaid
+flowchart LR
+  set["a set on count"] --> notify["the session notifies only<br/>the nodes that read count"] --> rebuild["those nodes rebuild"]
 ```
 
 1. **`TramaFlutter`** is the composition root: the frozen registry (what
@@ -376,19 +372,18 @@ part.
 
 ## Loading, cache and fallback {#loading-cache-and-fallback}
 
-```text
-TramaScreen('shop/home')
-  └─ repository.load(shop/home)
-       manifest of "shop":
-         memory (younger than manifestMaxAge)
-           └─ else remote  shop/manifest.json ──► saved in cache
-                └─ else cache (last manifest seen)
-       candidate: the newest one whose `requires` fit registry.capabilities
-       file by hash:
-         cache  shop/files/home.<hash>.json
-           └─ else remote ──► SHA-256 checked ──► saved in cache
-       nothing usable? the same over `bundled` (manifest + files)
-       still nothing? TramaLoadError (kind load, or version with `missing`)
+```mermaid
+flowchart TD
+  start["TramaScreen('shop/home')<br/>repository.load(shop/home)"] --> mem{"manifest of shop in memory,<br/>younger than manifestMaxAge?"}
+  mem -->|yes| cand
+  mem -->|no| remote{"remote<br/>shop/manifest.json"}
+  remote -->|read| saved["saved in the cache"] --> cand
+  remote -->|fails| cached["the cache<br/>last manifest seen"] --> cand
+  cand["candidate: the newest one whose<br/>requires fit registry.capabilities"] --> hit{"file in the cache?<br/>shop/files/home.#lt;hash#gt;.json"}
+  hit -->|yes| doc["the screen"]
+  hit -->|no| fetch["remote file<br/>SHA-256 checked, saved in the cache"] --> doc
+  cand -.->|"nothing usable"| bundled["the same over bundled<br/>manifest and files"]
+  bundled -.->|"still nothing"| err["TramaLoadError<br/>kind load, or version with missing"]
 ```
 
 - The cache is encrypted (AES-256-GCM) with a key the app keeps in the

@@ -27,12 +27,12 @@ experimente o trama de ponta a ponta com autenticação: `docker compose up`
 numa VPS, entrar no app, ler as telas, publicar pelo CI e fazer rollback.
 
 ```mermaid
-flowchart LR
-  app[App] -- "Bearer JWT" --> caddy[Caddy<br/>HTTPS]
-  ci[CI] -- "publish key" --> caddy
-  caddy --> server[trama_server]
-  server --> volume[(data volume)]
-  server -. "public keys (JWKS)" .-> idp[Your identity provider]
+flowchart TB
+  app["App"] -->|"Bearer JWT"| caddy["Caddy · HTTPS"]
+  ci["CI"] -->|"chave de publicação"| caddy
+  caddy --> server["trama_server"]
+  server --> volume[("volume de dados")]
+  server -.->|"chaves públicas (JWKS)"| idp["O seu provedor de identidade"]
 ```
 
 Para que serve a autenticação: pessoas de fora da sua empresa não

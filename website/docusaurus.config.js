@@ -145,7 +145,16 @@ const config = {
         darkTheme: prismThemes.dracula,
         additionalLanguages: ['dart', 'bash'],
       },
-      mermaid: {theme: {light: 'neutral', dark: 'dark'}},
+      // The colors of the diagrams come from src/css/custom.css, in both
+      // themes; these options only set the shapes and the spacing.
+      mermaid: {
+        theme: {light: 'neutral', dark: 'dark'},
+        options: {
+          fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+          flowchart: {curve: 'basis', padding: 16, nodeSpacing: 36, rankSpacing: 56, wrappingWidth: 240},
+          sequence: {mirrorActors: false, actorMargin: 30, messageMargin: 32, wrap: true, width: 170},
+        },
+      },
     }),
 };
 

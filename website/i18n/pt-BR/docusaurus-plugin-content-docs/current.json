@@ -18,5 +18,9 @@
   "sidebar.docs.category.Guides": {
     "message": "Guias",
     "description": "The label for category 'Guides' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Add to your app": {
+    "message": "Adicione ao seu app",
+    "description": "The label for category 'Add to your app' in sidebar 'docs'"
   }
 }

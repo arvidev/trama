@@ -28,15 +28,10 @@ system.
 
 ## O fluxo {#the-flow}
 
-```text
- screens package (Dart)       trama export            files                      Flutter app
-┌───────────────────────┐   ┌───────────────┐   ┌─────────────────────────┐   ┌───────────────────────┐
-│ class HomeScreen      │   │ runs build()  │   │ shop/manifest.json      │   │ reads the manifest    │
-│   extends Screen      │──►│ on the Dart VM│──►│ shop/files/             │──►│ picks a version it    │
-│ class ShopModule      │   │ checks every  │   │   home.3f9a1c.json      │   │ can open              │
-│   extends TramaModule │   │ screen        │   │   cart.b2e04d.json      │   │ draws it with its own │
-└───────────────────────┘   └───────────────┘   └─────────────────────────┘   │ widgets               │
-                                                  (assets, CDN or server)     └───────────────────────┘
+```mermaid
+flowchart TB
+  pkg["Pacote de telas · Dart<br/>HomeScreen, ShopModule"] -->|"trama export roda build() e confere cada tela"| files["Arquivos<br/>shop/manifest.json + shop/files/"]
+  files -->|"assets, CDN ou servidor"| app["App Flutter<br/>escolhe uma versão que consegue abrir e a desenha"]
 ```
 
 1. **O pacote de telas** guarda classes Dart. Cada tela estende `Screen`

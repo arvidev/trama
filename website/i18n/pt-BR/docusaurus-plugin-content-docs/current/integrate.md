@@ -9,6 +9,11 @@ O `trama create` começa um projeto novo. Para um app que você já tem,
 você adiciona alguns arquivos à mão. Esta página os lista em ordem. O
 resultado tem a mesma forma de um projeto do `trama create`.
 
+Onde os pacotes ficam depende da sua arquitetura: veja
+[App monolítico](./add-to-your-app/monolith.md),
+[Monorepo](./add-to-your-app/monorepo.md) e
+[Multirepo](./add-to-your-app/multirepo.md).
+
 Os exemplos usam o namespace `shop`. Para ver um app pronto que mistura
 os dois mundos, olhe
 [`examples/counter_four_ways`](https://github.com/arvidev/trama/tree/main/examples/counter_four_ways).

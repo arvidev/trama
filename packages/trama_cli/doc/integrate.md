@@ -9,6 +9,11 @@ description: Add trama to a Flutter app you already have, step by step, then mix
 a few files by hand. This page lists them in order. The result has the
 same shape as a project of `trama create`.
 
+Where the packages live depends on your architecture: see
+[Monolithic app](./add-to-your-app/monolith.md),
+[Monorepo](./add-to-your-app/monorepo.md) and
+[Multirepo](./add-to-your-app/multirepo.md).
+
 The examples use the namespace `shop`. To see a finished app that mixes
 both worlds, look at
 [`examples/counter_four_ways`](https://github.com/arvidev/trama/tree/main/examples/counter_four_ways).

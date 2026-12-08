@@ -26,12 +26,12 @@ end to end with authentication: `docker compose up` on a VPS, sign in on
 the app, read the screens, publish from CI and roll back.
 
 ```mermaid
-flowchart LR
-  app[App] -- "Bearer JWT" --> caddy[Caddy<br/>HTTPS]
-  ci[CI] -- "publish key" --> caddy
-  caddy --> server[trama_server]
-  server --> volume[(data volume)]
-  server -. "public keys (JWKS)" .-> idp[Your identity provider]
+flowchart TB
+  app["App"] -->|"Bearer JWT"| caddy["Caddy · HTTPS"]
+  ci["CI"] -->|"publish key"| caddy
+  caddy --> server["trama_server"]
+  server --> volume[("data volume")]
+  server -.->|"public keys (JWKS)"| idp["Your identity provider"]
 ```
 
 What the authentication is for: people outside your company cannot

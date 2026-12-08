@@ -1,7 +1,8 @@
 // @ts-check
 
 // The order of the documentation: what trama is, its packages, its tools,
-// the API, how to add it to an app you already have, then short guides.
+// the API, how to add it to an app you already have (step by step, then
+// by architecture: monolith, monorepo, multirepo), then short guides.
 // The Portuguese pages (i18n/pt-BR) have the same ids, so both languages
 // share this tree.
 
@@ -51,7 +52,17 @@ const sidebars = {
         'reference/dartdoc',
       ],
     },
-    'integrate',
+    {
+      type: 'category',
+      label: 'Add to your app',
+      collapsed: false,
+      items: [
+        'integrate',
+        'add-to-your-app/monolith',
+        'add-to-your-app/monorepo',
+        'add-to-your-app/multirepo',
+      ],
+    },
     {
       type: 'category',
       label: 'Guides',
