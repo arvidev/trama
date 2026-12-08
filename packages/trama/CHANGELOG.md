@@ -1,3 +1,9 @@
+## 0.0.3
+
+- Released with trama 0.0.3 (encrypted cache, `BearerAuthSource`, runtime hardening and `trama_server`).
+- New `example/main.dart`: a screen, its module and the export of the module in memory.
+- A shorter package description, within the 180 characters pub.dev shows.
+
 ## 0.0.2
 
 Breaking: the maps of the Material actions are typed.

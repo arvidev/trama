@@ -292,6 +292,7 @@ class _Harness {
     Map<String, TramaPageBuilder> pages = const {},
     TramaNavigatorBuilder? navigator,
     Map<String, TramaNavigatorBuilder> navigators = const {},
+    bool Function(String name)? allowNamedRoute,
   }) {
     trama = TramaFlutter(
       registry:
@@ -318,6 +319,7 @@ class _Harness {
       onRoute: onRoute,
       pageRoute: pageRoute,
       pages: pages,
+      allowNamedRoute: allowNamedRoute,
       navigator: navigator,
       navigators: navigators,
     );
@@ -425,6 +427,55 @@ void main() {
     expect(find.text('resolved null'), findsOneWidget);
     await _tap(tester, 'back resolved');
     expect(find.text('color pink'), findsOneWidget);
+  });
+
+  group('allowNamedRoute', () {
+    testWidgets('refuses a named route it does not allow', (tester) async {
+      final asked = <String>[];
+      final h = _Harness(
+        allowNamedRoute: (name) {
+          asked.add(name);
+          return name == '/help';
+        },
+      );
+      await tester.pumpWidget(h.app(const TramaScreen('ns/a')));
+      await tester.pumpAndSettle();
+      await _tap(tester, 'native');
+
+      expect(find.text('native {from: a}'), findsNothing);
+      expect(find.text('color -'), findsOneWidget);
+      expect(asked, ['/native']);
+      expect(h.errors, hasLength(1));
+      expect(h.errors.single.message, contains('allowNamedRoute'));
+    });
+
+    testWidgets('opens a named route it allows', (tester) async {
+      final h = _Harness(allowNamedRoute: const {'/native'}.contains);
+      await tester.pumpWidget(h.app(const TramaScreen('ns/a')));
+      await tester.pumpAndSettle();
+      await _tap(tester, 'native');
+      expect(find.text('native {from: a}'), findsOneWidget);
+      await _tap(tester, 'back native');
+      expect(find.text('color blue'), findsOneWidget);
+      expect(h.errors, isEmpty);
+    });
+
+    testWidgets('does not apply to onRoute nor pages', (tester) async {
+      final h = _Harness(
+        allowNamedRoute: (_) => false,
+        pages: {
+          '/native': (context, arguments) =>
+              const _Native(title: 'page', result: 'green'),
+        },
+      );
+      await tester.pumpWidget(h.app(const TramaScreen('ns/a')));
+      await tester.pumpAndSettle();
+      await _tap(tester, 'native');
+      expect(find.text('page {from: a}'), findsOneWidget);
+      await _tap(tester, 'back page');
+      expect(find.text('color green'), findsOneWidget);
+      expect(h.errors, isEmpty);
+    });
   });
 
   testWidgets('system back on the native route returns null', (

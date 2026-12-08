@@ -1,3 +1,11 @@
+## 0.0.3
+
+- New `example/README.md`: `create`, `dev`, `export`, `check`, `capabilities` and `--publish bff`.
+- New `trama create --publish bff`: `scripts/trama_publish.sh` publishes to `trama_server` through its publish API with `curl`: every file but the source maps with an idempotent `PUT --data-binary`, then the manifest; and `rollback [<id>]`, `history` and `current`. Settings: `TRAMA_SERVER_URL`, `TRAMA_PUBLISH_KEY` (handed to curl on stdin, never printed nor on a command line) and `TRAMA_NAMESPACE`. Plain `http://` is refused beyond localhost unless `TRAMA_ALLOW_HTTP=true`; a failure prints the `error`, `message` and `details` of the server.
+- The GitHub and GitLab publish jobs for `bff`: the secret `TRAMA_PUBLISH_KEY` and the variable `TRAMA_SERVER_URL`, with no cloud CLI (curl; `alpine:3` on GitLab).
+- The files `trama create` writes (CI files, publish script, README) and its output say they are a minimal starting point for usability tests, to review and adapt, used at your own risk.
+- Docs: new page `tools/server.md` (trama_server); the publishing guide has the `bff` provider; `reference/flutter-app.md` has "The encrypted cache", "A back end that requires a token" and "Named routes"; `reference/compatibility.md`, `reference/services.md` and `integrate.md` follow the 0.0.3 security changes; every infrastructure tool says it is a starting point. The pt-BR site has the server page and the updated pages.
+
 ## 0.0.2
 
 - Docs restructured. The pages in `doc/` (the site, and what `trama mcp` searches) follow one order: `intro.md` and `getting-started.md`, `packages.md`, `tools/` (CLI, lint, DevTools, VS Code, AI agents), `reference/` (screens and modules, state and expressions, the three kinds of props, actions, components, contracts, navigation, services, forms and lists, the Flutter app, the expression language, the protocol, compatibility, testing, stability, Dart API), `integrate.md` and short recipes in `guides/`. Contracts have a page of their own with a complete example on both sides and what happens when the app lacks a component. Every sample uses the typed DSL. The tutorials and the "by hand" pages are folded into the guides; `trama_docs` pages moved (`docs/reference/forms-and-lists.md`, `docs/tools/cli.md`). The skills write the typed DSL.

@@ -11,9 +11,9 @@ resolution: workspace
 dependencies:
   counter_four_ways_contracts:
     path: ../contracts
-  trama: ^0.0.2
+  trama: ^0.0.3
 
 dev_dependencies:
   test: ^1.25.0
   # trama export, in this folder.
-  trama_cli: ^0.0.2
+  trama_cli: ^0.0.3

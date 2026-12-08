@@ -10,6 +10,9 @@ import 'package:trama_flutter/trama_flutter.dart';
 
 import 'support/plain_widgets.dart';
 
+/// The key of every encrypted cache of these tests.
+final _cacheKey = EncryptedStorage.newKey();
+
 Map<String, Object?> _doc(
   String id,
   Map<String, Object?> root, {
@@ -485,7 +488,7 @@ void main() {
         registry: registry,
         remote: MapSource(const {}),
         bundled: MapSource(files),
-        cache: StorageCache(MemoryStorage()),
+        cache: StorageCache(MemoryStorage(), key: _cacheKey),
       );
       final loaded = await trama.repository!.load(ScreenId.parse('shop/home'));
       expect(loaded.origin, ScreenOrigin.bundled);

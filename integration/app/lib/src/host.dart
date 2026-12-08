@@ -25,7 +25,8 @@ const defaultServer = String.fromEnvironment(
 /// Production builds it with [MarketHost.new] defaults: the screens and the
 /// API of [server], the cache in [cacheDir], the copy of the screens bundled
 /// in `assets/trama`. Tests replace any part: `remote` (the CDN), `api`
-/// (the JSON API), `bundled`, `storage` (the disk of the cache), [legacy]
+/// (the JSON API), `bundled`, `storage` (the disk of the cache),
+/// `cacheKey` (the key that encrypts it), [legacy]
 /// (an app 1.0 build), `capabilities` and `negotiate` (send the capabilities
 /// hash so the server answers with the candidates this app opens).
 class MarketHost {
@@ -37,6 +38,7 @@ class MarketHost {
     TramaSource? bundled,
     TramaService? api,
     TramaStorage? storage,
+    List<int>? cacheKey,
     this.legacy = false,
     Capabilities? capabilities,
     bool negotiate = false,
@@ -52,7 +54,10 @@ class MarketHost {
           this.server.resolve('api'),
           timeout: const Duration(seconds: 10),
         ));
-    cache = StorageCache(storage ?? FileStorage(this.cacheDir));
+    cache = StorageCache(
+      storage ?? FileStorage(this.cacheDir),
+      key: cacheKey ?? processCacheKey,
+    );
     final widgets = TramaWidgets()
       ..use(materialComponents)
       ..use(marketComponents(withDeliveryEta: !legacy))
@@ -121,6 +126,16 @@ class MarketHost {
     'market/catalog': 'Catalog',
     'market/checkout': 'Checkout',
   };
+
+  /// The key that encrypts the cache when the host is built without one.
+  ///
+  /// A real app generates it once with `EncryptedStorage.newKey()` and
+  /// keeps it in the platform keystore (`flutter_secure_storage`), never in
+  /// the source code. Tramarket keeps no plugin for that: the key lives as
+  /// long as the process, so the hosts of one test run share the cache and
+  /// a new launch of the app finds the old cache unreadable, drops it and
+  /// reads the server again.
+  static final List<int> processCacheKey = EncryptedStorage.newKey();
 
   /// The base of the screens (`trama/`) and the API (`api/`).
   final Uri server;

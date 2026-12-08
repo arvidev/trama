@@ -58,11 +58,23 @@ final class _Exports {
 
 void _noTokenRelease(CancelToken token) {}
 
+/// The steps one firing ran so far, shared by every `parallel` branch and
+/// `unawaited` it starts.
+final class _Count {
+  int steps = 0;
+
+  /// The turn of the event loop the firing waits for, every
+  /// [ActionInterpreter.yieldEvery] steps.
+  Future<void>? pause;
+}
+
 final class _Run {
-  _Run(this.trigger);
+  _Run(this.trigger, [_Count? count]) : count = count ?? _Count();
 
   final ActionTrigger? trigger;
-  int steps = 0;
+
+  /// Shared with the branches and the background work this run starts.
+  final _Count count;
 
   /// The `run` actions entered, outermost first; kept only with a debugger.
   List<String>? runs;
@@ -95,14 +107,17 @@ final class _Slot {
 ///
 /// A cancelled sequence stops before the next step without reporting
 /// anything; `finally` always runs. `run` nests at most
-/// [Protocol.maxRunDepth] levels, and a long sequence yields to the event
-/// loop every [yieldEvery] steps, so a recursive action never freezes the
-/// app and `dispose` can still cancel it.
+/// [Protocol.maxRunDepth] levels, a firing runs at most [maxSteps] steps
+/// (its `parallel` branches and `unawaited` work included), and a long
+/// sequence yields to the event loop every [yieldEvery] steps of the
+/// firing, so a recursive action never freezes the app and `dispose` can
+/// still cancel it.
 final class ActionInterpreter {
   /// Creates an interpreter over [evaluator], the registered [actions] and
   /// the named actions of the document.
   ActionInterpreter({
     required Evaluator evaluator,
+    this.maxSteps = EvaluationLimits.defaultMaxActionSteps,
     required Map<String, ActionDefinition> actions,
     required StateAccess state,
     required Map<String, List<ActionStep>> Function() namedActions,
@@ -143,6 +158,10 @@ final class ActionInterpreter {
        _observed = observe != null || debugger != null;
 
   final Evaluator _evaluator;
+
+  /// The most steps one firing runs (see
+  /// [EvaluationLimits.maxActionSteps]).
+  final int maxSteps;
   final Map<String, ActionDefinition> _actions;
   final StateAccess _state;
   final Map<String, List<ActionStep>> Function() _namedActions;
@@ -302,6 +321,17 @@ final class ActionInterpreter {
     }
   }
 
+  /// Counts a step of the firing of [count] and returns the turn of the
+  /// event loop to wait for, if any: every [yieldEvery] steps there is one,
+  /// and every branch of the firing waits for the same one, so the event
+  /// loop runs even while many branches are busy.
+  static Future<void>? _turn(_Count count) {
+    if (++count.steps % yieldEvery == 0) {
+      count.pause ??= Future<void>(() => count.pause = null);
+    }
+    return count.pause;
+  }
+
   /// Runs [steps] in order and returns the scope after the last one, with
   /// the `as` of every step.
   Future<Scope> _sequence(
@@ -316,9 +346,12 @@ final class ActionInterpreter {
     var current = scope;
     for (final step in steps) {
       if (token.isCancelled) throw const _Stop();
-      if (++run.steps % yieldEvery == 0) {
-        await Future<void>(() {});
+      // A branch woken by a turn waits for the next one when the branches
+      // woken before it already used up the steps of this turn.
+      for (var pause = _turn(run.count); pause != null;) {
+        await pause;
         if (token.isCancelled) throw const _Stop();
+        pause = run.count.pause;
       }
       final id = _tracing ? ++_invocations : null;
       if (step is UnawaitedStep) {
@@ -377,7 +410,7 @@ final class ActionInterpreter {
     int? parent,
   ) {
     final token = _backgroundToken();
-    final own = _Run(run.trigger)..runs = run.runs?.toList();
+    final own = _Run(run.trigger, run.count)..runs = run.runs?.toList();
     Future<void> work() async {
       try {
         try {
@@ -417,7 +450,7 @@ final class ActionInterpreter {
   ) async {
     (Object, StackTrace)? first;
     Future<void> branch(List<ActionStep> steps) async {
-      final own = _Run(run.trigger)..runs = run.runs?.toList();
+      final own = _Run(run.trigger, run.count)..runs = run.runs?.toList();
       try {
         final end = await _sequence(
           steps,
@@ -445,6 +478,10 @@ final class ActionInterpreter {
     }
 
     await Future.wait([for (final steps in step.branches) branch(steps)]);
+    for (var pause = _turn(run.count); pause != null;) {
+      await pause;
+      pause = run.count.pause;
+    }
     if (token.isCancelled) throw const _Stop();
     if (first case (final error, final stackTrace)) {
       Error.throwWithStackTrace(error, stackTrace);
@@ -701,6 +738,14 @@ final class ActionInterpreter {
     _Slot? slot, [
     _Exports? exports,
   ]) async {
+    if (run.count.steps > maxSteps) {
+      throw ActionException(
+        'the firing ran more than $maxSteps action steps (its runs, '
+        'parallel branches and unawaited work included); an action that '
+        'runs itself more than once per call multiplies its work (raise '
+        'EvaluationLimits.maxActionSteps for longer flows)',
+      );
+    }
     switch (step) {
       case SetStep(:final path, :final value):
         final target = _evaluator.path(path, scope);
@@ -1044,13 +1089,13 @@ final class ActionInterpreter {
   Object? _value(TramaValue value, Scope scope) => switch (value) {
     TramaConstant(:final value) => value,
     TramaExprValue(:final expr) => _evaluator.eval(expr, scope),
-    TramaListValue(:final items) => <Object?>[
+    TramaListValue(:final items) => _evaluator.checkSize(<Object?>[
       for (final item in items) _value(item, scope),
-    ],
-    TramaMapValue(:final entries) => <String, Object?>{
+    ]),
+    TramaMapValue(:final entries) => _evaluator.checkSize(<String, Object?>{
       for (final entry in entries.entries)
         entry.key: _value(entry.value, scope),
-    },
+    }),
   };
 
   static void _storable(Object? value) {

@@ -1,0 +1,25 @@
+{
+  "es256": {
+    "token": "eyJhbGciOiAiRVMyNTYiLCAidHlwIjogIkpXVCIsICJraWQiOiAib3BlbnNzbC1lYyJ9.eyJpc3MiOiAiaHR0cHM6Ly9pZC5leGFtcGxlLmNvbS8iLCAiYXVkIjogInRyYW1hLWFwcCIsICJzdWIiOiAib3BlbnNzbC11c2VyIiwgImlhdCI6IDE3OTY3MzExNDAsICJleHAiOiAxNzk2NzM0ODAwfQ.GaWDv630Ls6K8XDbKWGvQ74KcFJbvKNLOFDtHknA-5vGp03fMqYnI8Pc2wSCP43gU7QYKaFOICmQ_hUCWqE4nw",
+    "jwk": {
+      "kty": "EC",
+      "crv": "P-256",
+      "kid": "openssl-ec",
+      "use": "sig",
+      "alg": "ES256",
+      "x": "yL4vv5XUJmBU9q6vuC_jq66AkPqEk7S4QsYOulIRiCI",
+      "y": "RmNfjrie0tYTQMLLrfZTGAs1nXvM5NiZnSb9hMrPDOI"
+    }
+  },
+  "rs256": {
+    "token": "eyJhbGciOiAiUlMyNTYiLCAidHlwIjogIkpXVCIsICJraWQiOiAib3BlbnNzbC1yc2EifQ.eyJpc3MiOiAiaHR0cHM6Ly9pZC5leGFtcGxlLmNvbS8iLCAiYXVkIjogInRyYW1hLWFwcCIsICJzdWIiOiAib3BlbnNzbC11c2VyIiwgImlhdCI6IDE3OTY3MzExNDAsICJleHAiOiAxNzk2NzM0ODAwfQ.c5pyV0EaB0d4KU0hlS41mxlMxPluzKqtsZaZlcRmWgnk_gZUizxL-TKgcjTFR-3Zaz3IXqNYJH6hzym-vHX9vsra8AIEpNZTid90HNE6dZfWBTEZcWtO5RhRid5kvrBPCm1KyLV6J6lV2G3vggh0tqWOvxUI55JP9EH7gXNVd8U0h0IyfeNjevCYrz6ErhRXc2RoQggdFIWrPcytLMMwEHvHeWMFs2J27sWjs6TyY3yWdD42HVGAlsrvlHWvHjeCvNIbrPL_DX_Nl5V32cN3-Txbc1-oqfZ3T8T5zh7K_2Hu7scKq4UY3or2Ma66aI02klPjdySQPyFK7f0A2lc4Xw",
+    "jwk": {
+      "kty": "RSA",
+      "kid": "openssl-rsa",
+      "use": "sig",
+      "alg": "RS256",
+      "n": "tN1NuLwbZ_hW0XY3FTXuzm5JK7nX3tkdYOfruq6eA6sCMFXgXbDRf_BQ3Z9rsoJpD2VHFtalo4WYMAUMQaCuQ4h4GKm6AK4IgxyYLkG72Eu39DBVj4ozW9dkyt7W5UfwQzdANtYAazgJuIUdTj2Pe51w_4v3kcyyc16GRG37mLVAEmV1AQF7PlS4_Dra5zeWNF5mfYA-fJu1CjVd-3Xi-D8i6C7mJn9Aw8q2bM_2mNjipjoH3_UWJnyELNrkko0H21JQa927oYXWob0bF6q9SAw-DRQbkZSEa92vk7SmAanIBhQOEuxSVBFX0nlZARJAO_CCD8RF0bv5S2bR0W-GWQ",
+      "e": "AQAB"
+    }
+  }
+}

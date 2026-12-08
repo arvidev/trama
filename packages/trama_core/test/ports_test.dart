@@ -4,6 +4,9 @@ import 'package:test/test.dart';
 import 'package:trama_core/renderer.dart';
 import 'package:trama_core/testing.dart';
 
+/// The key of every encrypted cache of these tests.
+final _cacheKey = EncryptedStorage.newKey();
+
 const _service = ServiceSpec('benefits');
 const _other = ServiceSpec('cards');
 
@@ -92,7 +95,7 @@ void main() {
       'manifest by namespace and file by hash on top of the storage',
       () async {
         final storage = MemoryStorage();
-        final cache = StorageCache(storage);
+        final cache = StorageCache(storage, key: _cacheKey);
         const codec = JsonTramaCodec();
         await cache.writeManifest('example', codec.encode({'format': 1}));
         await cache.writeFile('abc', [1, 2, 3]);
@@ -118,8 +121,8 @@ void main() {
 
     test('two caches with different prefixes do not mix', () async {
       final storage = MemoryStorage();
-      final a = StorageCache(storage, prefix: 'a/');
-      final b = StorageCache(storage, prefix: 'b/');
+      final a = StorageCache(storage, key: _cacheKey, prefix: 'a/');
+      final b = StorageCache(storage, key: _cacheKey, prefix: 'b/');
       await a.writeFile('h', [1]);
       expect(await b.readFile('h'), isNull);
       expect(await b.files(), isEmpty);

@@ -16,6 +16,7 @@ their examples:
 | `packages/trama_components` | Builders of the components: `widgets.dart` without Material, `material.dart` with Material 3 (`material_ui`) |
 | `packages/trama_cli` | The `trama` executable: `create`, `dev`, `export`, `check`, `capabilities`, `doctor`, `mcp`; ships the docs (`doc/`) and the skills; depends on `trama_core` |
 | `packages/trama_lint` | Analyzer plugin (`analysis_server_plugin`): lint rules and quick fixes for the DSL |
+| `packages/trama_server` | Not published: a small back end (Docker, Caddy) that serves the exported screens behind JWT authentication and lets CI publish them; a starting point for usability tests |
 | `examples/trama_only` | An app whose screens are all trama (`screens/`, `app/`) |
 | `examples/counter_four_ways` | One shared counter on four screens: Flutter only, trama only, Flutter with trama, trama with Flutter (`contracts/`, `screens/`, `app/`) |
 | `examples/micro_apps` | A base app hosting the `wallet/` and `profile/` micro-app packages, each with its modules |
@@ -36,9 +37,10 @@ fvm flutter pub get
 
 Pull requests must preserve the core boundaries enforced by automated tests:
 
-1. **Zero third-party dependencies in `packages/trama_core`** (`pubspec.yaml`
-   uses only the Dart SDK in `dependencies`); `packages/trama` depends only on
-   `trama_core`.
+1. **One third-party dependency in `packages/trama_core`**: `pointycastle`
+   (pure Dart, AES-256-GCM), imported only by
+   `lib/src/adapters/encrypted_storage.dart`; nothing else goes in
+   `dependencies`. `packages/trama` depends only on `trama_core`.
 2. **Web/WASM purity of core libraries**: `lib/trama.dart`, `lib/renderer.dart`,
    `lib/widgets.dart` and `lib/testing.dart` must never import `dart:io`
    (enforced by `packages/trama_core/test/layering_test.dart` and CI Web compilation).
@@ -77,6 +79,7 @@ flutter analyze
 (cd packages/trama_cli && dart test -P create)   # trama create, end to end
 (cd packages/trama_cli && dart test -P dev)      # trama dev, end to end (Chrome)
 (cd packages/trama_lint && dart test)
+(cd packages/trama_server && dart test)
 (cd examples/trama_only/screens && dart test)
 (cd examples/trama_only/app && flutter test)
 (cd examples/counter_four_ways/screens && dart test)

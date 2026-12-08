@@ -95,6 +95,22 @@ int _compare(Object? a, Object? b) {
   _bad('sort', 'values are not comparable');
 }
 
+/// How many times [pattern] occurs in [text] without overlapping, as
+/// `replaceAll` replaces it; an empty [pattern] occurs between every two
+/// characters and at both ends.
+int _occurrences(String text, String pattern) {
+  if (pattern.isEmpty) return text.length + 1;
+  var count = 0;
+  for (
+    var at = text.indexOf(pattern);
+    at >= 0;
+    at = text.indexOf(pattern, at + pattern.length)
+  ) {
+    count++;
+  }
+  return count;
+}
+
 List<num> _numbers(List<Object?> args, String fn) {
   final source = args.length == 1 && args[0] is List
       ? args[0]! as List<Object?>
@@ -128,22 +144,32 @@ final List<FunctionDefinition> coreFunctionDefinitions = List.unmodifiable([
     CoreFunctionSpecs.endsWith,
     (a) => _text(a, 0).endsWith(_text(a, 1)),
   ),
-  FunctionDefinition(
-    CoreFunctionSpecs.replace,
-    (a) => _text(a, 0).replaceAll(_text(a, 1), _text(a, 2)),
-  ),
+  FunctionDefinition(CoreFunctionSpecs.replace, (a) {
+    final text = _text(a, 0);
+    final from = _text(a, 1);
+    final to = _text(a, 2);
+    if (to.length > from.length) {
+      Evaluator.reserve(
+        text.length + _occurrences(text, from) * (to.length - from.length),
+        'replace',
+      );
+    }
+    return text.replaceAll(from, to);
+  }),
   FunctionDefinition(
     CoreFunctionSpecs.split,
     (a) => _text(a, 0).split(_text(a, 1)),
   ),
-  FunctionDefinition(
-    CoreFunctionSpecs.join,
-    (a) => _list(
-      a,
-      0,
-      'join',
-    ).map(tramaString).join(a.length > 1 ? _text(a, 1) : ''),
-  ),
+  FunctionDefinition(CoreFunctionSpecs.join, (a) {
+    final parts = _list(a, 0, 'join').map(tramaString).toList();
+    final separator = a.length > 1 ? _text(a, 1) : '';
+    var size = parts.isEmpty ? 0 : (parts.length - 1) * separator.length;
+    for (final part in parts) {
+      size += part.length;
+    }
+    Evaluator.reserve(size, 'join');
+    return parts.join(separator);
+  }),
   FunctionDefinition(CoreFunctionSpecs.contains, (a) {
     final target = _at(a, 0);
     final needle = _at(a, 1);

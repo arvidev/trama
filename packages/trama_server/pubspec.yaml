@@ -1,0 +1,33 @@
+name: trama_server
+description: "A small, secure-by-default back end for the screens of trama, a Server-Driven UI SDK: serves the files of `trama export` behind JWT authentication and lets CI publish and roll them back. A starting point for usability tests, to review and adapt."
+version: 0.0.3
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+# The Docker build removes this line and resolves the package alone.
+resolution: workspace
+
+executables:
+  trama_server: trama_server
+
+dependencies:
+  # JWK parsing and the JWS signature primitives (RS*, PS*, ES*, EdDSA,
+  # HS256); the token checks themselves are in lib/src/auth.
+  dart_jsonwebtoken: ^3.4.1
+  path: ^1.9.1
+  # HTTP handlers and middleware, testable without sockets.
+  shelf: ^1.4.2
+  # Manifest, Capabilities and sha256, as the SDK and the export use them.
+  trama_core: ^0.0.3
+  # The access rules file (YAML, or JSON, which YAML reads too).
+  yaml: ^3.1.4
+
+# Keep dev_dependencies last: the Docker build deletes from here to the end.
+dev_dependencies:
+  # Generates the RSA and EC keys of the tests.
+  pointycastle: ^4.0.0
+  test: ^1.25.0
+  # analysis_options.yaml includes its strict preset.
+  trama_lint: ^0.0.3

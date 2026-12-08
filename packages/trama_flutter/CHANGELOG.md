@@ -1,3 +1,9 @@
+## 0.0.3
+
+- New `TramaFlutter(allowNamedRoute:)`: an optional allowlist of the named routes a screen may open through the `pushNamed` fallback; a refused name fails the action and nothing opens. Without it nothing changes; `SECURITY.md` recommends setting it.
+- `TramaStyle.textInputFormatters` skips the patterns `PropType.formatterPatternProblem` refuses, so a pattern prone to catastrophic backtracking never runs on the UI thread.
+- The docs of `TramaFlutter` build the cache with a key (`StorageCache(storage, key: ...)`, see trama_core 0.0.3).
+
 ## 0.0.2
 
 Breaking: the build scope reads each kind of prop.

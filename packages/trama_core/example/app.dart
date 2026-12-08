@@ -41,7 +41,9 @@ final class ShopApp {
     repository = TramaRepository(
       registry: snapshot,
       remote: cdn,
-      cache: StorageCache(MemoryStorage()),
+      // In memory only: an app that keeps the cache on disk passes the
+      // key: it keeps in the platform keystore instead of encrypt: false.
+      cache: StorageCache(MemoryStorage(), encrypt: false),
     );
   }
 

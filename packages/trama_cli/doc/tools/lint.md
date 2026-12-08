@@ -22,7 +22,7 @@ workspace):
 ```yaml
 # pubspec.yaml
 dev_dependencies:
-  trama_lint: ^0.0.2
+  trama_lint: ^0.0.3
 ```
 
 ```yaml
@@ -51,7 +51,7 @@ Notes on the configuration:
   ```yaml
   plugins:
     trama_lint:
-      version: ^0.0.2
+      version: ^0.0.3
       diagnostics:
         input_action_without_debounce: error
         screen_id_mismatch: false

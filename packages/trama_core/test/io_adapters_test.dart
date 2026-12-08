@@ -6,6 +6,9 @@ import 'package:test/test.dart';
 import 'package:trama_core/io.dart';
 import 'package:trama_core/trama.dart';
 
+/// The key of every encrypted cache of these tests.
+final _cacheKey = EncryptedStorage.newKey();
+
 void main() {
   group('FileStorage', () {
     late Directory temp;
@@ -65,7 +68,7 @@ void main() {
     );
 
     test('integrates cleanly with StorageCache', () async {
-      final cache = StorageCache(storage);
+      final cache = StorageCache(storage, key: _cacheKey);
       await cache.writeManifest('shop', utf8.encode('{"namespace":"shop"}'));
       await cache.writeFile('deadbeef', utf8.encode('{"sdui":1}'));
 
@@ -273,7 +276,9 @@ void main() {
         ),
       );
       expect(postRes.status, 201);
-      expect((postRes.body! as Map)['auth'], 'Bearer override');
+      // `authorization` of the app is protected: the request cannot
+      // replace it (see io_security_test.dart).
+      expect((postRes.body! as Map)['auth'], 'Bearer default');
       expect((postRes.body! as Map)['body'], {'sku': 'coffee', 'qty': 2});
     });
 

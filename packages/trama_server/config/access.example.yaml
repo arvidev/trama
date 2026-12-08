@@ -1,0 +1,33 @@
+# Who reads each namespace of the trama server. Copy to access.yaml and
+# set TRAMA_ACCESS_FILE=/config/access.yaml.
+#
+# A namespace not listed here follows `default`: deny (nobody) or
+# authenticated (any valid token).
+default: deny
+
+namespaces:
+  # The screens an app shows before sign-in (a login screen): anyone,
+  # without a token. Keep them in a namespace of their own.
+  login:
+    public: true
+
+  # Any valid token of your identity provider.
+  shop:
+    allow: authenticated
+
+  # Only tokens with these claims: one entry is enough, and every claim of
+  # an entry must match. A claim is a name or a dotted path; a list of
+  # values accepts any of them, and a claim that is a list needs one of
+  # them.
+  backoffice:
+    allow:
+      - role: admin
+      - app_metadata.roles: [editor, admin]
+        email_verified: true
+
+  # A protected namespace can also make a few screens public: without a
+  # token (or with a token that does not grant it), the manifest lists
+  # only them and only their files are served.
+  # wallet:
+  #   public_screens: [wallet/intro]
+  #   allow: authenticated

@@ -1,0 +1,8 @@
+# The build context is the root of the repository; the image only needs
+# these two packages.
+*
+!packages/trama_core/pubspec.yaml
+!packages/trama_core/lib
+!packages/trama_server/pubspec.yaml
+!packages/trama_server/bin
+!packages/trama_server/lib

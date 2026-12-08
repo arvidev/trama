@@ -54,11 +54,18 @@ Future<Object?> _fetch(ActionCall call) async {
       '"$path" $problem',
     );
   }
+  final headers = _strings(call['headers'], 'headers');
+  for (final MapEntry(:key, :value) in headers.entries) {
+    final problem = SdkActionSpecs.fetchHeaderProblem(key, value);
+    if (problem != null) {
+      throw ActionException('the header "$key" of "fetch" $problem');
+    }
+  }
   final request = TramaRequest(
     method: method,
     path: path,
     query: _strings(call['query'], 'query'),
-    headers: _strings(call['headers'], 'headers'),
+    headers: headers,
     body: call['body'],
     service: name,
     cancellation: call.cancellation,

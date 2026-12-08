@@ -1,3 +1,8 @@
+# Written by `trama create`: a minimal starting point for initial usability
+# tests of trama, not a production setup. Review and adapt its security,
+# secrets, permissions and operations to your company; you use it at your
+# own risk, and the trama project takes no responsibility for protecting
+# your screens or data.
 trama:
   image: ghcr.io/cirruslabs/flutter:stable
   script:
@@ -30,6 +35,11 @@ trama:
 # Publishes the screens to {{publish_label}} on the default branch: the
 # files first, manifest.json last. Roll back with
 # `sh scripts/trama_publish.sh rollback` (see `history`).
+{{#bff}}
+# Set the CI/CD variables TRAMA_SERVER_URL and TRAMA_PUBLISH_KEY (masked
+# and protected: the script hands it to curl on stdin, never on a command
+# line).
+{{/bff}}
 .trama-publish:
   stage: deploy
   rules:
@@ -53,6 +63,9 @@ trama:published:
 {{#firebase}}
   image: node:22
 {{/firebase}}
+{{#bff}}
+  image: alpine:3
+{{/bff}}
   script:
 {{#gcs}}
     - gcloud auth activate-service-account --key-file="$GCP_SERVICE_ACCOUNT_KEY"
@@ -63,6 +76,9 @@ trama:published:
 {{#firebase}}
     - npm install --global firebase-tools
 {{/firebase}}
+{{#bff}}
+    - apk add --no-cache curl > /dev/null
+{{/bff}}
     - sh scripts/trama_publish.sh current > published.json || rm -f published.json
   artifacts:
     paths: [published.json]
@@ -113,6 +129,9 @@ trama:publish:
 {{#firebase}}
   image: node:22
 {{/firebase}}
+{{#bff}}
+  image: alpine:3
+{{/bff}}
   script:
 {{#gcs}}
     - gcloud auth activate-service-account --key-file="$GCP_SERVICE_ACCOUNT_KEY"
@@ -123,5 +142,8 @@ trama:publish:
 {{#firebase}}
     - npm install --global firebase-tools
 {{/firebase}}
+{{#bff}}
+    - apk add --no-cache curl > /dev/null
+{{/bff}}
     - sh scripts/trama_publish.sh publish {{published_export}}
 {{/publish}}

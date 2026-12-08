@@ -7,6 +7,9 @@ import 'package:trama_core/export.dart' show sha256;
 import 'package:trama_core/testing.dart';
 import 'package:trama_core/renderer.dart';
 
+/// The key of every encrypted cache of these tests.
+final _cacheKey = EncryptedStorage.newKey();
+
 const _fresh = ComponentSpec('x.fresh', version: 2);
 
 Map<String, Object?> _doc(
@@ -258,7 +261,7 @@ void main() {
           },
         );
         final remote = blob.source();
-        final cache = StorageCache(MemoryStorage());
+        final cache = StorageCache(MemoryStorage(), key: _cacheKey);
         final repository = TramaRepository(
           registry: _registry(),
           remote: remote,
@@ -399,7 +402,7 @@ void main() {
       final repository = TramaRepository(
         registry: _registry(),
         remote: remote,
-        cache: StorageCache(MemoryStorage()),
+        cache: StorageCache(MemoryStorage(), key: _cacheKey),
       );
       await repository.load(_id('shop/home'));
       repository.expire();
@@ -415,7 +418,7 @@ void main() {
 
     test('valid forever: another instance opens offline', () async {
       final blob = _Blob('shop')..screen('home', 'a');
-      final cache = StorageCache(MemoryStorage());
+      final cache = StorageCache(MemoryStorage(), key: _cacheKey);
       await TramaRepository(
         registry: _registry(),
         remote: blob.source(),
@@ -440,7 +443,7 @@ void main() {
       final blob = _Blob('shop');
       final home = blob.screen('home', 'a');
       final storage = MemoryStorage();
-      final cache = StorageCache(storage);
+      final cache = StorageCache(storage, key: _cacheKey);
       await cache.writeFile(home.hash, _bytes(_doc('shop/home', 'tampered')));
       final repository = TramaRepository(
         registry: _registry(),
@@ -477,7 +480,7 @@ void main() {
   group('fallback', () {
     test('remote failed: manifest and file from the cache', () async {
       final blob = _Blob('shop')..screen('home', 'a');
-      final cache = StorageCache(MemoryStorage());
+      final cache = StorageCache(MemoryStorage(), key: _cacheKey);
       final files = blob.files();
       await cache.writeManifest('shop', files['shop/manifest.json']!);
       final home = blob.manifest()['screens']! as List<Object?>;
@@ -503,7 +506,7 @@ void main() {
         registry: _registry(),
         remote: remote,
         bundled: blob.source(),
-        cache: StorageCache(MemoryStorage()),
+        cache: StorageCache(MemoryStorage(), key: _cacheKey),
       ).load(_id('shop/home'));
 
       expect(_text(loaded), 'bundled');
@@ -517,7 +520,7 @@ void main() {
 
     test('manifest from the cache, remote file fails: bundled', () async {
       final blob = _Blob('shop')..screen('home', 'a');
-      final cache = StorageCache(MemoryStorage());
+      final cache = StorageCache(MemoryStorage(), key: _cacheKey);
       await cache.writeManifest('shop', blob.files()['shop/manifest.json']!);
       final loaded = await TramaRepository(
         registry: _registry(),
@@ -813,7 +816,7 @@ void main() {
           'shop',
         )..screen('home', 'a', hash: '0' * 64)).source();
         final bundled = (_Blob('shop')..screen('home', 'bundled')).source();
-        final cache = StorageCache(MemoryStorage());
+        final cache = StorageCache(MemoryStorage(), key: _cacheKey);
 
         final loaded = await TramaRepository(
           registry: _registry(),
@@ -1033,7 +1036,7 @@ void main() {
             ),
           ),
           remote: blob.source(),
-          cache: StorageCache(MemoryStorage()),
+          cache: StorageCache(MemoryStorage(), key: _cacheKey),
         );
 
         final loaded = await repository.load(_id('shop/home'));
@@ -1225,7 +1228,7 @@ void main() {
       final blob = _Blob('shop');
       final v1 = blob.screen('home', 'v1');
       final remote = blob.source();
-      final cache = StorageCache(MemoryStorage());
+      final cache = StorageCache(MemoryStorage(), key: _cacheKey);
       final repository = TramaRepository(
         registry: _registry(),
         remote: remote,
@@ -1261,7 +1264,7 @@ void main() {
       final blob = _Blob('shop');
       final v1 = blob.screen('home', 'v1');
       final remote = blob.source();
-      final cache = StorageCache(MemoryStorage());
+      final cache = StorageCache(MemoryStorage(), key: _cacheKey);
       await cache.writeFile(junk, _bytes('junk'));
       final repository = TramaRepository(
         registry: _registry(),
@@ -1292,7 +1295,7 @@ void main() {
         'deletes no more', () async {
       final blob = _Blob('shop');
       final v1 = blob.screen('home', 'v1');
-      final cache = StorageCache(MemoryStorage());
+      final cache = StorageCache(MemoryStorage(), key: _cacheKey);
       await cache.writeFile(junk, _bytes('junk'));
       final repository = TramaRepository(
         registry: _registry(),
@@ -1319,7 +1322,7 @@ void main() {
 
     test('calls during a prune wait and run once more', () async {
       final blob = _Blob('shop')..screen('home', 'v1');
-      final cache = _GatedCache(StorageCache(MemoryStorage()));
+      final cache = _GatedCache(StorageCache(MemoryStorage(), key: _cacheKey));
       await cache.inner.writeManifest(
         'shop',
         blob.files()['shop/manifest.json']!,
@@ -1348,7 +1351,7 @@ void main() {
       final next = _Blob('shop')
         ..screen('home', 'v1')
         ..screen('home', 'v2');
-      final cache = _GatedCache(StorageCache(MemoryStorage()))
+      final cache = _GatedCache(StorageCache(MemoryStorage(), key: _cacheKey))
         ..writeManifests = false;
       await cache.inner.writeManifest(
         'shop',
@@ -1381,7 +1384,7 @@ void main() {
       final next = _Blob('shop')
         ..screen('home', 'v1')
         ..screen('home', 'v2');
-      final cache = _GatedCache(StorageCache(MemoryStorage()))
+      final cache = _GatedCache(StorageCache(MemoryStorage(), key: _cacheKey))
         ..writeManifests = false;
       await cache.inner.writeManifest(
         'shop',
@@ -1418,7 +1421,7 @@ void main() {
     test('a failure in the automatic prune becomes ErrorReported and the load goes on; '
         'prune() throws', () async {
       final blob = _Blob('shop')..screen('home', 'v1');
-      final cache = _GatedCache(StorageCache(MemoryStorage()))
+      final cache = _GatedCache(StorageCache(MemoryStorage(), key: _cacheKey))
         ..manifestsError = StateError('disk');
       final observer = RecordingObserver();
       final repository = TramaRepository(
@@ -1452,7 +1455,7 @@ void main() {
       final blob = _Blob('shop');
       final v1 = blob.screen('home', 'v1');
       final bundled = blob.source();
-      final cache = StorageCache(MemoryStorage());
+      final cache = StorageCache(MemoryStorage(), key: _cacheKey);
       await cache.writeFile(junk, _bytes('junk'));
       final repository = TramaRepository(
         registry: _registry(),

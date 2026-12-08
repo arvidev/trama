@@ -50,6 +50,17 @@ página Flutter); `--publish` adiciona um script que envia as telas;
 `--skills` adiciona as [skills para agentes de IA](./tools/ai-agents.md).
 Todas estão na [referência da CLI](./tools/cli.md#trama-create).
 
+:::warning Um ponto de partida, não uma configuração de produção
+
+O projeto, o arquivo de CI e o script de publicação que o `trama create`
+grava, assim como os padrões de cache e de autenticação do trama, são um
+ponto de partida mínimo, funcional e seguro para os primeiros testes de
+usabilidade. Revise e adapte tudo isso à sua empresa antes de depender
+deles; o uso é por sua conta e risco, e o projeto trama não assume nenhuma
+responsabilidade pela proteção das suas telas ou dos seus dados.
+
+:::
+
 O `trama create` executa `flutter create --empty`, escreve os arquivos do
 trama, executa `flutter pub get` e exporta as telas para os assets do
 app, então o primeiro `flutter run` as abre até offline.

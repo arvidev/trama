@@ -1,3 +1,7 @@
+## 0.0.3
+
+- No changes of its own; released with trama 0.0.3 (encrypted cache, `BearerAuthSource`, runtime hardening and `trama_server`).
+
 ## 0.0.2
 
 - The builders read the shapes, constraints, themes, styles and the other value classes of the DSL with `s.raw`, and the props by widget state (`ByState`) with the same `WidgetStateProperty` they built from the map by state.

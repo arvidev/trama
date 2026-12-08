@@ -18,7 +18,7 @@ namespace.
 ```yaml
 # pubspec.yaml
 dev_dependencies:
-  trama_lint: ^0.0.2
+  trama_lint: ^0.0.3
 ```
 
 ```yaml

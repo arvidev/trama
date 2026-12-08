@@ -121,6 +121,12 @@ final shopService = HttpTramaService(
 );
 ```
 
+The `authorization`, `cookie` and `proxy-authorization` it is given in
+`headers` win over the ones a screen sends (`protectedHeaders`), the
+screen never sees `set-cookie` (`forwardSetCookie`), and a body over
+`maxResponseBytes` (8 MiB) fails as `network`. See
+[The Flutter app](./flutter-app.md#ports).
+
 On the web, or with the HTTP client you already use, write one:
 
 ```dart

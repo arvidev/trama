@@ -1,3 +1,8 @@
+# Written by `trama create`: a minimal starting point for initial usability
+# tests of trama, not a production setup. Review and adapt its security,
+# secrets, permissions and operations to your company; you use it at your
+# own risk, and the trama project takes no responsibility for protecting
+# your screens or data.
 name: trama
 
 on:
@@ -55,7 +60,9 @@ jobs:
     concurrency: trama-publish
     permissions:
       contents: read
+{{^bff}}
       id-token: write
+{{/bff}}
     env:
 {{#s3}}
       TRAMA_S3_BUCKET: ${{ vars.TRAMA_S3_BUCKET }}
@@ -71,6 +78,12 @@ jobs:
       TRAMA_FIREBASE_PROJECT: ${{ vars.TRAMA_FIREBASE_PROJECT }}
       TRAMA_PUBLIC_URL: ${{ vars.TRAMA_PUBLIC_URL }}
 {{/firebase}}
+{{#bff}}
+      TRAMA_SERVER_URL: ${{ vars.TRAMA_SERVER_URL }}
+      # A secret: GitHub masks it in the logs, and the script hands it to
+      # curl on stdin, never on a command line.
+      TRAMA_PUBLISH_KEY: ${{ secrets.TRAMA_PUBLISH_KEY }}
+{{/bff}}
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2

@@ -41,6 +41,9 @@ jobs:
       - name: Test trama_lint
         working-directory: packages/trama_lint
         run: dart test
+      - name: Test trama_server
+        working-directory: packages/trama_server
+        run: dart test
       - name: Test trama_cli
         working-directory: packages/trama_cli
         run: dart test --exclude-tags flutter

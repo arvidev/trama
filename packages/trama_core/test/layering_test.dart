@@ -60,6 +60,16 @@ String? _layerOf(String path) {
   return _layers.contains(layer) ? layer : null;
 }
 
+/// The only third-party libraries trama_core imports, from
+/// [_encryptedStorage] alone.
+const _pointycastle = {
+  'package:pointycastle/api.dart',
+  'package:pointycastle/block/aes.dart',
+  'package:pointycastle/block/modes/gcm.dart',
+};
+
+const _encryptedStorage = 'lib/src/adapters/encrypted_storage.dart';
+
 bool _mayUseIo(String path) =>
     path.startsWith('lib/src/export/') ||
     path == 'lib/export.dart' ||
@@ -69,12 +79,15 @@ bool _mayUseIo(String path) =>
 
 void main() {
   test('the core libraries only reach dart:async, dart:collection, '
-      'dart:convert and dart:typed_data', () {
+      'dart:convert, dart:math, dart:typed_data and the AES-GCM of '
+      'pointycastle', () {
     const allowed = {
       'dart:async',
       'dart:collection',
       'dart:convert',
+      'dart:math',
       'dart:typed_data',
+      ..._pointycastle,
     };
     final entries = [
       'lib/trama.dart',
@@ -191,7 +204,8 @@ void main() {
     expect(offenders, isEmpty);
   });
 
-  test('the package does not depend on other packages', () {
+  test('the package only depends on pointycastle, for the encrypted '
+      'storage', () {
     final offenders = [
       for (final file in [
         ..._dartFiles('lib'),
@@ -200,9 +214,24 @@ void main() {
       ])
         for (final uri in _uris(file))
           if (uri.startsWith('package:') &&
-              !uri.startsWith('package:trama_core/'))
+              !uri.startsWith('package:trama_core/') &&
+              !(_pointycastle.contains(uri) &&
+                  _normalize(file.path) == _encryptedStorage))
             '${file.path}: $uri',
     ];
     expect(offenders, isEmpty);
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    final dependencies = RegExp(
+      r'^dependencies:\n((?:  .*\n|\s*\n)*)',
+      multiLine: true,
+    ).firstMatch(pubspec)?.group(1);
+    expect(
+      [
+        for (final line in (dependencies ?? '').split('\n'))
+          if (RegExp(r'^  (\w+):').firstMatch(line) case final match?)
+            match.group(1),
+      ],
+      ['pointycastle'],
+    );
   });
 }

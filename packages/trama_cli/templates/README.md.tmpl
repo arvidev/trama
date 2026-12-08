@@ -114,4 +114,24 @@ the files first, `manifest.json` last, keeping the last 10 manifests.
 {{#ci}}The CI runs it on the main branch{{/ci}}{{^ci}}Run it after `trama export`{{/ci}}; its first lines list the
 settings. `sh scripts/trama_publish.sh rollback` puts the previous
 manifest back and `history` lists the kept ones.
+{{#bff}}
+
+It publishes through the publish API of
+[trama_server](https://trama.arvidev.com/docs/tools/server/), with
+`TRAMA_SERVER_URL` and the secret `TRAMA_PUBLISH_KEY`. The app reads
+`<TRAMA_SERVER_URL>/trama/` with an `HttpTramaSource` wrapped in a
+`BearerAuthSource`, which sends the token of the signed-in user.
+{{/bff}}
 {{/publish}}
+
+## Before you rely on it
+
+What `trama create` wrote ({{#ci}}the CI file, {{/ci}}{{#publish}}`scripts/trama_publish.sh`, {{/publish}}the setup of
+`buildTrama()`) and the cache and authentication defaults of trama are a
+minimal, functional and secure starting point for initial usability
+tests, not a production setup. Review and adapt their security,
+authentication, storage, keys and operations to your company. trama is
+public and you use it at your own risk: the trama project takes no
+responsibility for protecting your screens or data (keeping people
+outside your company from downloading your screens to reuse them
+elsewhere is your job).

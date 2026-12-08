@@ -357,12 +357,125 @@ sealed class PropType {
   /// Flutter, each a map with `type`: `digitsOnly`, `singleLineFormatter`,
   /// `allow` and `deny` (with `pattern`, a regular expression, and for
   /// `deny` an optional `replacementString`) or `lengthLimit` (with
-  /// `maxLength`).
+  /// `maxLength`). A `pattern` must pass [formatterPatternProblem].
   static const PropType textInputFormatters = ValueType._(
     'textInputFormatters',
     _isTextInputFormatters,
     ['array'],
   );
+
+  /// The longest `pattern` of a formatter of [textInputFormatters].
+  static const maxFormatterPattern = 256;
+
+  /// Why [pattern] cannot be the `pattern` of a formatter of
+  /// [textInputFormatters], or `null` when it can.
+  ///
+  /// The pattern runs over the text of the field at every key, on the UI
+  /// thread, so a pattern of the document is held to what cannot backtrack
+  /// without end: at most [maxFormatterPattern] characters, a valid
+  /// regular expression, no backreference, and no group repeated by `*`,
+  /// `+` or `{n,}` (or `{n,m}` with `m` above 1) that itself repeats
+  /// something or has a `|`, as `(a+)+` or `(a|ab)*`. A character class
+  /// says the same in a safe way: `[\d.]*` instead of `(\d|\.)*`.
+  ///
+  /// ```dart
+  /// PropType.formatterPatternProblem(r'[0-9.,]'); // null
+  /// PropType.formatterPatternProblem(r'^(\d+)+$'); // 'repeats a group ...'
+  /// ```
+  static String? formatterPatternProblem(String pattern) {
+    if (pattern.length > maxFormatterPattern) {
+      return 'is longer than $maxFormatterPattern characters';
+    }
+    try {
+      RegExp(pattern);
+    } on FormatException {
+      return 'is not a valid regular expression';
+    }
+    // Each open group: whether something inside it repeats or alternates.
+    final groups = <bool>[];
+    var repeats = false;
+    var i = 0;
+    while (i < pattern.length) {
+      switch (pattern[i]) {
+        case '(':
+          groups.add(repeats);
+          repeats = false;
+          i++;
+          // `(?:`, `(?=`, `(?!`, `(?<=`, `(?<!`, `(?<name>`: the `?` is
+          // not a quantifier.
+          if (i < pattern.length && pattern[i] == '?') i++;
+        case '|':
+          repeats = true;
+          i++;
+        case ')':
+          final inner = repeats;
+          repeats = groups.isEmpty ? false : groups.removeLast();
+          i++;
+          final (many, end) = _quantifier(pattern, i);
+          if (many && inner) {
+            return 'repeats a group that repeats or alternates inside, '
+                'which can backtrack without end; use a character class';
+          }
+          repeats = repeats || many || inner;
+          i = end;
+        case r'\':
+          if (i + 1 < pattern.length && '123456789k'.contains(pattern[i + 1])) {
+            return 'has a backreference';
+          }
+          i += 2;
+          final (many, end) = _quantifier(pattern, i);
+          repeats = repeats || many;
+          i = end;
+        case '[':
+          i++;
+          if (i < pattern.length && pattern[i] == '^') i++;
+          if (i < pattern.length && pattern[i] == ']') i++;
+          while (i < pattern.length && pattern[i] != ']') {
+            i += pattern[i] == r'\' ? 2 : 1;
+          }
+          i++;
+          final (many, end) = _quantifier(pattern, i);
+          repeats = repeats || many;
+          i = end;
+        default:
+          i++;
+          final (many, end) = _quantifier(pattern, i);
+          repeats = repeats || many;
+          i = end;
+      }
+    }
+    return null;
+  }
+
+  static final _counted = RegExp(r'\{(\d+)(,(\d*))?\}');
+
+  /// The quantifier at [start] of [pattern]: whether it repeats more than
+  /// once and where it ends ([start] when there is none).
+  static (bool, int) _quantifier(String pattern, int start) {
+    if (start >= pattern.length) return (false, start);
+    var end = start;
+    var many = false;
+    switch (pattern[start]) {
+      case '*' || '+':
+        many = true;
+        end = start + 1;
+      case '?':
+        end = start + 1;
+      case '{':
+        final match = _counted.matchAsPrefix(pattern, start);
+        if (match == null) return (false, start);
+        final max = match[2] == null
+            ? int.tryParse(match[1]!)
+            : (match[3]!.isEmpty ? null : int.tryParse(match[3]!));
+        many = max == null || max > 1;
+        end = match.end;
+      default:
+        return (false, start);
+    }
+    // A lazy (`*?`) quantifier backtracks the same way.
+    if (end < pattern.length && pattern[end] == '?') end++;
+    return (many, end);
+  }
 
   /// A node of the protocol, `{"type": ...}` or `{"use": ...}`: the content
   /// of an action such as `showDialog`. Only actions take it, and their
@@ -1211,15 +1324,8 @@ bool _isTextInputFormatters(Object value) =>
 bool _isTextInputFormatter(Object? value) {
   if (value is! Map) return false;
   final pattern = value['pattern'];
-  bool regex() {
-    if (pattern is! String) return false;
-    try {
-      RegExp(pattern);
-      return true;
-    } on FormatException {
-      return false;
-    }
-  }
+  bool regex() =>
+      pattern is String && PropType.formatterPatternProblem(pattern) == null;
 
   return switch (value['type']) {
     'digitsOnly' || 'singleLineFormatter' => value.length == 1,

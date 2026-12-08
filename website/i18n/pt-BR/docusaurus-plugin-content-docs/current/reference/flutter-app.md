@@ -237,19 +237,54 @@ o próprio estado sensível normalmente.
 |---|---|---|
 | `TramaService` | o cliente HTTP de um serviço nomeado | `HttpTramaService` (`io.dart`), `FakeService` |
 | `TramaNavigator` | os métodos do `Navigator` e o `present` dos diálogos | `FlutterNavigator`, `FakeNavigator` |
-| `TramaSource` | lê manifestos e arquivos de tela | `AssetSource`, `HttpTramaSource` (`io.dart`), `MapSource` |
-| `TramaCache` | manifestos por namespace, arquivos por hash | `StorageCache` |
-| `TramaStorage` | bytes chave-valor assíncronos | `FileStorage` (`io.dart`), `MemoryStorage` |
+| `TramaSource` | lê manifestos e arquivos de tela | `AssetSource`, `HttpTramaSource` (`io.dart`), `MapSource`; decorators `CapabilitiesHeader`, `BearerAuthSource` |
+| `TramaCache` | manifestos por namespace, arquivos por hash | `StorageCache` (criptografado por padrão) |
+| `TramaStorage` | bytes chave-valor assíncronos | `FileStorage` (`io.dart`), `MemoryStorage`; decorator `EncryptedStorage` |
 | `TramaCodec` | bytes para o JSON de documentos, manifestos, cache e estado persistido | `JsonTramaCodec` (padrão) |
 | `TramaObserver` | escuta tudo | `LoggingObserver`, `RecordingObserver` |
 | `DeferResolver` | responde às partes `defer` de uma tela | `RepositoryDeferResolver`, `TramaDeferLoader` |
 
 O `package:trama_core/io.dart` (`dart:io`, ou seja, Android, iOS, desktop
 e servidores Dart) tem `FileStorage`, `HttpTramaSource` (envia
-`If-None-Match`, trata o `304` e mapeia `404` para `SourceNotFound`) e
-`HttpTramaService` (JSON na ida e na volta, aborta no cancelamento). Chame
-`close()` neles ao encerrar se você não passou um `HttpClient`. Na web,
-implemente `TramaSource` e `TramaService` sobre o `package:http`.
+`If-None-Match`, trata o `304`, mapeia `404` para `SourceNotFound` e `401`
+para `SourceUnauthorized`) e `HttpTramaService` (JSON na ida e na volta,
+aborta no cancelamento). Chame `close()` neles ao encerrar se você não
+passou um `HttpClient`. Na web, implemente `TramaSource` e `TramaService`
+sobre o `package:http`.
+
+Os dois desconfiam do que leem:
+
+- O `HttpTramaSource` recusa um caminho que sai da sua base (`..`,
+  `%2e%2e`, `\`, `?`, `#`, um host), falha com um corpo acima de
+  `maxResponseBytes` (4 MiB) e segue no máximo `maxRedirects` (3)
+  redirecionamentos, só dentro da origem da sua base
+  (`allowCrossOriginRedirects: true` deixa que saiam dela, sem
+  `authorization` e `cookie`).
+- O `HttpTramaService` mantém os `authorization`, `cookie` e
+  `proxy-authorization` dos seus `headers`: um `fetch` não consegue
+  substituí-los, mas pode enviá-los quando o app não definiu nenhum
+  (`protectedHeaders: const {}` desliga isso). Ele falha com um corpo
+  acima de `maxResponseBytes` (8 MiB) e deixa o `set-cookie` fora dos
+  headers que a tela recebe (`forwardSetCookie: true` deixa passar).
+
+### Rotas nomeadas {#named-routes}
+
+Uma `route` que o app não resolve em `onRoute` ou `pages` cai no
+`Navigator.pushNamed`, então, por padrão, uma tela pode abrir qualquer
+rota nomeada do app. Quando as telas vêm de um servidor que você não
+controla por completo, liste os nomes que elas podem abrir:
+
+```dart
+final trama = TramaFlutter(
+  registry: registry,
+  remote: cdn,
+  allowNamedRoute: const {'/help', '/settings'}.contains,
+);
+```
+
+Um nome recusado faz a ação falhar com uma `ActionException` (o `onError`
+do passo, ou o `TramaFlutter.onError`) e não abre nada. `onRoute` e
+`pages` são escolhas do próprio app e não passam por ela.
 
 ## `env`, placeholders e momento de execução {#env-placeholders-and-timing}
 
@@ -364,6 +399,8 @@ TramaScreen('shop/home')
        still nothing? TramaLoadError (kind load, or version with `missing`)
 ```
 
+- O cache é criptografado (AES-256-GCM) com uma chave que o app guarda no
+  keystore da plataforma; veja [O cache criptografado](#encrypted-cache).
 - Os arquivos têm o hash no nome e nunca mudam, então o cache nunca serve
   uma tela velha; só o manifesto é lido de novo (`manifestMaxAge`, 5
   minutos por padrão). O `StorageCache` guarda o `ETag` de cada manifesto,
@@ -405,6 +442,117 @@ errorBuilder: (context, error) =>
 
 Por quanto tempo as versões antigas do app são atendidas é uma escolha de
 cada empresa; veja [Compatibilidade e versões](./compatibility.md).
+
+### O cache criptografado {#encrypted-cache}
+
+:::warning Um ponto de partida, não uma configuração de produção
+
+O cache criptografado e o `BearerAuthSource` são padrões seguros para os
+primeiros testes de usabilidade, não um projeto de segurança completo.
+Revise e adapte o armazenamento da chave, a autenticação e o logout à sua
+empresa; o uso é por sua conta e risco, e o projeto trama não assume
+nenhuma responsabilidade pela proteção das suas telas ou dos seus dados.
+
+:::
+
+O `StorageCache` criptografa cada manifesto, arquivo de tela e `ETag`
+antes que cheguem ao `TramaStorage`, com AES-256-GCM: um nonce aleatório a
+cada escrita e a chave de armazenamento vinculada ao valor, então uma
+entrada copiada para outra chave não abre. Só os valores são
+criptografados; as chaves (`trama.cache/file/<sha256>`) não. O repositório
+confere o SHA-256 de cada arquivo nos bytes já descriptografados, como
+antes.
+
+Ele precisa de uma chave de 32 bytes, passada como argumento. Gere-a uma
+vez, na primeira execução, e guarde-a no keystore da plataforma (Keychain
+no iOS e no macOS, Keystore no Android), por exemplo com o
+[`flutter_secure_storage`](https://pub.dev/packages/flutter_secure_storage),
+que o seu app adiciona por conta própria:
+
+```dart
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:trama_core/io.dart';
+import 'package:trama_flutter/trama_flutter.dart';
+
+Future<List<int>> cacheKey() async {
+  const keystore = FlutterSecureStorage();
+  final stored = await keystore.read(key: 'trama.cache.key');
+  if (stored != null) return base64Decode(stored);
+  final key = EncryptedStorage.newKey();
+  await keystore.write(key: 'trama.cache.key', value: base64Encode(key));
+  return key;
+}
+
+final dir = await getApplicationCacheDirectory();
+final trama = TramaFlutter(
+  registry: registry,
+  remote: HttpTramaSource(Uri.parse('https://cdn.example.com/trama/')),
+  cache: StorageCache(
+    FileStorage(Directory('${dir.path}/trama')),
+    key: await cacheKey(),
+  ),
+);
+```
+
+- **Nunca coloque a chave no código-fonte**, em `--dart-define`, em um
+  asset ou ao lado do cache: qualquer pessoa com o binário do app ou com o
+  disco conseguiria lê-la.
+- **Sem chave**, um `ArgumentError` é lançado na hora, dizendo como passar
+  uma. `StorageCache(storage, encrypt: false)` guarda os bytes em texto
+  puro (testes, um storage que já criptografa); uma chave com
+  `encrypt: false` é recusada, então a escolha nunca fica ambígua.
+- **Chave errada, bytes adulterados, um cache em texto puro da 0.0.2**: o
+  valor conta como ausente. Ele é apagado e o repositório lê a fonte
+  remota (e depois a cópia embarcada) como se o cache estivesse vazio.
+  Nunca lança erro e nunca devolve os bytes guardados, então um app
+  atualizado da 0.0.2, ou um cujo keystore foi apagado, simplesmente baixa
+  as telas de novo.
+- **Rotação**: passe a chave nova em `key:` e as antigas em
+  `previousKeys:`. As escritas usam a chave nova; um valor que só uma chave
+  antiga abre é devolvido e escrito de novo com a nova. Remova uma chave
+  antiga depois que o cache teve tempo de migrar (uma versão depois): o
+  que ainda estiver sob ela conta como ausente e é baixado de novo.
+- **Logout**: `await cache.clear()` apaga todo manifesto, `ETag` e arquivo
+  do cache; `trama.repository?.expire()` esquece os manifestos guardados
+  em memória; e `HttpTramaSource.clearEtags()` (guarde uma referência à
+  fonte) esquece os `ETag`s e os bytes que ele guarda em memória, para que
+  um `304` do próximo usuário nunca receba os bytes lidos para o anterior.
+
+`EncryptedStorage` é o decorator que o `StorageCache` usa, e recebe os
+mesmos `key:` e `previousKeys:`. Envolva o storage do `PersistedState` com
+ele para criptografar também o estado persistido:
+`PersistedState(EncryptedStorage(storage, key: key), keys: ['cart'])`.
+
+### Um back-end que exige um token {#authenticated-source}
+
+Quando os manifestos vêm de um back-end que só responde a usuários
+logados, envolva a fonte em um `BearerAuthSource`. Antes de cada leitura
+ele pede o token atual a `token` e envia `authorization: Bearer <token>`
+(`header:` e `scheme:` mudam os dois); sem token, não envia o header. Em
+um `401` (`SourceUnauthorized`), ele roda `onUnauthorized` uma vez, pede o
+token de novo e repete a leitura uma vez; um segundo `401` é uma leitura
+que falhou, e o cache e a cópia embarcada respondem no lugar.
+
+```dart
+final trama = TramaFlutter(
+  registry: registry,
+  remote: BearerAuthSource(
+    HttpTramaSource(Uri.parse('https://bff.example.com/trama/')),
+    token: () => auth.accessToken,
+    onUnauthorized: auth.refresh,
+  ),
+  cache: StorageCache(storage, key: await cacheKey()),
+);
+```
+
+O token fica na requisição: ele nunca chega aos observers, aos logs, aos
+erros nem ao cache. Veja
+[Negociação no servidor](./compatibility.md#back-end-with-a-token) para
+combiná-lo com o `CapabilitiesHeader`.
 
 ## Estado persistido {#persisted-state}
 

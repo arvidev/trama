@@ -24,7 +24,7 @@ Ou por projeto, como dev dependency:
 
 ```yaml
 dev_dependencies:
-  trama_cli: ^0.0.2
+  trama_cli: ^0.0.3
 ```
 
 ```bash
@@ -56,11 +56,26 @@ documentos, `--form-schemas <dir>` o schema de cada formulário, e
 
 ## `trama create` {#trama-create}
 
+:::warning Um ponto de partida, não uma configuração de produção
+
+O que o `trama create` grava (o template do projeto, o arquivo de CI, o
+script de publicação do `--publish`) e os padrões de cache e de
+autenticação do trama são um **ponto de partida mínimo, funcional e
+seguro para os primeiros testes de usabilidade**. Revise e adapte a
+segurança, a autenticação, o armazenamento, as chaves e a operação deles
+à sua empresa antes de depender deles. O repositório é público e o uso é
+**por sua conta e risco**: o projeto trama **não assume nenhuma
+responsabilidade** pela proteção das suas telas ou dos seus dados (por
+exemplo, impedir que pessoas de fora da sua empresa baixem as suas telas
+para reutilizá-las em outro lugar é tarefa sua).
+
+:::
+
 ```text
 trama create <name> [--layout three|single] [--ci github|gitlab|none]
                     [--org <com.example>] [--platforms <ios,android,...>]
                     [--sample shop] [--skills]
-                    [--publish s3|gcs|azure|firebase]
+                    [--publish s3|gcs|azure|firebase|bff]
 ```
 
 | Opção | O que faz |
@@ -72,7 +87,7 @@ trama create <name> [--layout three|single] [--ci github|gitlab|none]
 | `--platforms` | as plataformas do app, como em `flutter create --platforms` (padrão: as do `flutter create`) |
 | `--sample shop` | adiciona uma mini loja: um catálogo sobre uma API de mentira, uma tela de produto, um formulário com guarda de saída e fragmentos do trama numa página Flutter |
 | `--skills` | adiciona as [skills para agentes de IA](./ai-agents.md#skills) em `.claude/skills/` |
-| `--publish` | adiciona `scripts/trama_publish.sh`, que publica as telas exportadas em `s3`, `gcs`, `azure` ou `firebase` e faz rollback, e, com `--ci github` ou `gitlab`, um job que publica na branch principal; veja [Publicar numa CDN](../guides/publishing.md) |
+| `--publish` | adiciona `scripts/trama_publish.sh`, que publica as telas exportadas e faz rollback: em `s3`, `gcs`, `azure` ou `firebase` com a CLI oficial, ou em `bff`, um [trama_server](./server.md), com `curl` e a sua chave de publicação (`TRAMA_SERVER_URL`, `TRAMA_PUBLISH_KEY`). Com `--ci github` ou `gitlab`, adiciona também um job que publica na branch principal; veja [Publicar numa CDN](../guides/publishing.md) |
 
 Sem um terminal interativo, `--layout` e `--ci` são obrigatórios; se faltar
 um, o comando sai com o código 64. O comando executa `flutter create

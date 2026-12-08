@@ -83,6 +83,51 @@ abstract final class SdkActionSpecs {
     return null;
   }
 
+  /// The request headers a screen never sets in `fetch`: they frame the
+  /// message or the connection (`host`, `content-length`,
+  /// `transfer-encoding`...) or authenticate to a proxy, so only the
+  /// service decides them.
+  static const reservedHeaders = {
+    'connection',
+    'content-length',
+    'expect',
+    'host',
+    'keep-alive',
+    'proxy-authorization',
+    'proxy-connection',
+    'te',
+    'trailer',
+    'transfer-encoding',
+    'upgrade',
+  };
+
+  static final _token = RegExp(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$");
+
+  /// Why the header [name] with [value] cannot go in the `headers` of a
+  /// `fetch`, or `null` when it can.
+  ///
+  /// The name is an HTTP token (letters, digits and ``!#$%&'*+-.^_`|~``)
+  /// outside [reservedHeaders] (in any case); the value has no line break
+  /// (CR or LF) nor NUL, so a header never smuggles another one.
+  ///
+  /// ```dart
+  /// SdkActionSpecs.fetchHeaderProblem('x-trace', 'a1'); // null
+  /// SdkActionSpecs.fetchHeaderProblem('Host', 'evil.example');
+  /// // 'is reserved to the service'
+  /// ```
+  static String? fetchHeaderProblem(String name, String value) {
+    if (!_token.hasMatch(name)) return 'is not a valid header name';
+    if (reservedHeaders.contains(name.toLowerCase())) {
+      return 'is reserved to the service';
+    }
+    for (final unit in value.codeUnits) {
+      if (unit == 0x0a || unit == 0x0d || unit == 0x00) {
+        return 'has a line break or a NUL in its value';
+      }
+    }
+    return null;
+  }
+
   /// The arguments that name what a navigation opens, exactly one of
   /// them: a trama screen (`screen`, with `params`) or a route of the app
   /// (`route`, with `arguments`).

@@ -1,0 +1,64 @@
+# The trama server behind Caddy, which gets and renews the HTTPS
+# certificate of DOMAIN. From this folder:
+#
+#   cp .env.example .env     # then edit it
+#   docker compose up -d --build
+#
+# A STARTING POINT, NOT A PRODUCTION SETUP: a minimal, functional and
+# secure start for initial usability tests of trama. Review and adapt its
+# security, authentication, storage, keys and operations to your company
+# (see README.md and the server page of the docs). The repository is
+# public and you use it at your own risk: the trama project takes no
+# responsibility for protecting your screens or data.
+name: trama
+
+services:
+  trama:
+    build:
+      context: ../..
+      dockerfile: packages/trama_server/Dockerfile
+    image: trama-server:local
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: "8080"
+      TRAMA_DATA_DIR: /data
+      # Caddy writes X-Forwarded-For; the rate limits use its last address.
+      TRAMA_TRUST_PROXY: "true"
+    volumes:
+      - trama-data:/data
+      # access.yaml and capabilities/, read only.
+      - ./config:/config:ro
+    # Only Caddy reaches it; nothing is published on the host.
+    expose:
+      - "8080"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 128
+    stop_grace_period: 15s
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      trama:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  trama-data:
+  caddy-data:
+  caddy-config:

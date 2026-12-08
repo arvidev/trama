@@ -1,0 +1,15 @@
+# DOMAIN is the public name of the server (screens.example.com): Caddy gets
+# its certificate from Let's Encrypt, which needs the DNS name pointing to
+# this machine and ports 80 and 443 open. `localhost` (the default) uses a
+# certificate of Caddy's own local authority; `:80` serves plain HTTP to
+# any host name, for a local network only.
+{$DOMAIN:localhost} {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	request_body {
+		max_size 2MB
+	}
+	reverse_proxy trama:8080
+}

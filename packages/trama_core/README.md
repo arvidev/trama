@@ -15,7 +15,8 @@ contracts (`ComponentSpec`, `ActionSpec`, `FunctionSpec`, `ServiceSpec`),
 the registry, validation, the manifest, loading with cache and fallback,
 the session that runs a screen, middlewares and ports, the base of the
 authoring DSL and the export runner. It has **no Flutter dependency** and
-**no third-party dependency**; its core libraries compile to the Dart VM,
+a single third-party one, the pure Dart `pointycastle` (AES-256-GCM of the
+encrypted screen cache); its core libraries compile to the Dart VM,
 mobile, desktop and the web. `dart:io` adapters live in
 `package:trama_core/io.dart`.
 

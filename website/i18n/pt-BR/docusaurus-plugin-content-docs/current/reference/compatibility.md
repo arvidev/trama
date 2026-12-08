@@ -248,6 +248,46 @@ aplica a mesma regra: o primeiro candidato cujo `requires` o app satisfaz,
 sendo que uma chave de `requires` que ele não conhece significa que o
 candidato não abre.
 
+### Um back-end que exige um token {#back-end-with-a-token}
+
+Quando `bff.example.com` só responde a usuários logados, envolva a fonte
+em um `BearerAuthSource`. Ele pede ao app o token atual antes de cada
+leitura e o envia como `authorization: Bearer <token>`; ele se combina com
+o `CapabilitiesHeader` em qualquer ordem:
+
+```dart
+final registry = (TramaWidgets()..use(materialComponents)).freeze();
+final trama = TramaFlutter(
+  registry: registry,
+  remote: BearerAuthSource(
+    CapabilitiesHeader(
+      HttpTramaSource(Uri.parse('https://bff.example.com/trama/')),
+      registry.capabilities,
+    ),
+    token: () => auth.accessToken,  // null when signed out: no header
+    onUnauthorized: auth.refresh,   // runs once on a 401
+  ),
+);
+```
+
+O servidor confere o token e responde `401 Unauthorized` quando ele está
+ausente, expirado ou inválido. O `HttpTramaSource` transforma o `401` em um
+`SourceUnauthorized`; o `BearerAuthSource` então chama `onUnauthorized`
+uma vez (leituras concorrentes compartilham essa chamada), pede o token de
+novo e repete a leitura uma vez. Um segundo `401` é uma leitura que falhou
+como qualquer outra: o app abre o manifesto do cache, depois a cópia
+embarcada, e o `SourceUnauthorized` fica nos `attempts` do `ScreenLoaded`
+ou do `TramaLoadError`. Uma fonte sua (sobre o `package:http` na web)
+lança `SourceUnauthorized` em um `401`, ou passa `isUnauthorized:` para
+reconhecer o próprio erro. `header:` e `scheme:` mudam o nome do header e
+o prefixo `Bearer`.
+
+O token só viaja na requisição: ele não está no `SourceUnauthorized`, nas
+observações, nos logs nem no cache. O token vai junto também nas leituras
+dos arquivos de tela; quando eles são servidos por um CDN público, faça o
+back-end redirecionar essas leituras em vez de guardá-las em cache por
+usuário.
+
 ## Quando o protocolo muda {#when-the-protocol-changes}
 
 O SDK lê apenas o protocolo com o qual foi construído; não existem

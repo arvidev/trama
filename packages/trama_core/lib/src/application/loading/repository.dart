@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../domain/contract/sdk_action_specs.dart';
 import '../../domain/contract/specs.dart';
 import '../../domain/errors.dart';
 import '../../domain/manifest/capabilities.dart';
@@ -521,6 +522,18 @@ final class TramaRepository {
       return null;
     }
     attempt.compatible = true;
+    // The manifest names the file and the cache key: a hash that is not
+    // SHA-256 hex or a file outside the folder of the manifest never
+    // reaches the cache or the source.
+    final problem = _candidateProblem(candidate);
+    if (problem != null) {
+      attempt.add(
+        manifestOrigin,
+        _manifestPath(id.namespace),
+        TramaFormatException('the candidate of "${id.value}" $problem'),
+      );
+      return null;
+    }
     // Held from the selection, before any await, until the file was read
     // and cached: a prune running meanwhile leaves this hash alone.
     final hash = candidate.hash.toLowerCase();
@@ -796,6 +809,23 @@ final class TramaRepository {
       );
     }
     return document;
+  }
+
+  static final _sha256Hex = RegExp(r'^[0-9a-fA-F]{64}$');
+
+  /// Why [candidate] cannot be read, or `null`: its `hash` must be the hex
+  /// of a SHA-256 (it is the cache key) and its `file` a path inside the
+  /// folder of the manifest (no `..`, no host, no query).
+  static String? _candidateProblem(ManifestCandidate candidate) {
+    if (!_sha256Hex.hasMatch(candidate.hash)) {
+      return 'has the hash "${candidate.hash}", not 64 hex digits of a '
+          'SHA-256';
+    }
+    final problem = SdkActionSpecs.fetchPathProblem('/${candidate.file}');
+    if (problem != null) {
+      return 'has the file "${candidate.file}", which $problem';
+    }
+    return null;
   }
 
   static void _check(String path, List<int> bytes, String expected) {

@@ -1,19 +1,33 @@
 ---
 title: Publish to a CDN
-description: Ready-made scripts that publish the exported screens to Amazon S3, Google Cloud Storage, Azure Blob Storage or Firebase Hosting with their official CLIs, and roll them back.
+description: Ready-made scripts that publish the exported screens to Amazon S3, Google Cloud Storage, Azure Blob Storage, Firebase Hosting or trama_server, and roll them back. A starting point for usability tests.
 ---
 
 # Publish to a CDN
+
+:::warning A starting point, not a production setup
+
+The script and the CI jobs that `trama create --publish` writes are a
+**minimal, functional and secure starting point for initial usability
+tests** of trama. Review and adapt their security, authentication,
+storage, keys and operations to your company before you rely on them.
+The repository is public and you use it **at your own risk**: the trama
+project takes **no responsibility** for protecting your screens or data
+(for instance, keeping people outside your company from downloading
+your screens to reuse them elsewhere is your job).
+
+:::
 
 `trama export` writes a folder per namespace (one per `TramaModule` of the
 package): `files/`, whose names carry their hash and never change, and
 `manifest.json`, the only file the app reads again. Publishing is
 uploading that folder so that an app never sees a half-published state.
 `trama create` writes a script that does it with the official CLI of your
-storage, and a CI job that runs it:
+storage (or with `curl`, for [trama_server](../tools/server.md)), and a CI
+job that runs it:
 
 ```bash
-trama create shop --ci github --publish s3   # or gcs, azure, firebase
+trama create shop --ci github --publish s3   # or gcs, azure, firebase, bff
 ```
 
 | Provider | `--publish` | CLI |
@@ -22,6 +36,7 @@ trama create shop --ci github --publish s3   # or gcs, azure, firebase
 | Google Cloud Storage | `gcs` | `gcloud` |
 | Azure Blob Storage | `azure` | `az` |
 | Firebase Hosting | `firebase` | `firebase` |
+| [trama_server](../tools/server.md), its publish API | `bff` | `curl` |
 
 It adds `scripts/trama_publish.sh` and, with `--ci github` or
 `--ci gitlab`, a job that publishes on every push to the main branch. In
@@ -70,6 +85,38 @@ deploys the same with the chosen manifest. Use a hosting site only for
 the screens of one namespace (`TRAMA_FIREBASE_SITE`): a deploy removes
 whatever else the site had.
 
+## Publish to trama_server {#bff}
+
+With `--publish bff`, the script drives the
+[publish API](../tools/server.md#the-publish-api) of `trama_server`, which
+keeps the same layout in its data volume and does steps 2 to 4 itself:
+
+1. `PUT /publish/<namespace>/files/<file>` with `curl --data-binary` for
+   every file of `files/` but the source maps (`*.map.json`, which the
+   server refuses). A file already there with the same bytes answers
+   `200 unchanged`, so running it again is safe;
+2. `POST /publish/<namespace>/manifest` with `manifest.json`: the server
+   publishes it only when every file it lists is there with its hash, and
+   answers its id;
+3. `rollback [<id>]`, `history` and `current` call the routes of the same
+   names.
+
+| Variable | |
+|---|---|
+| `TRAMA_SERVER_URL` | the server, as `https://screens.example.com` (the `DOMAIN` of its docker compose) |
+| `TRAMA_PUBLISH_KEY` | the `TRAMA_PUBLISH_KEY` of the server, a secret |
+| `TRAMA_NAMESPACE` | the namespace (default: the name of the project) |
+| `TRAMA_ALLOW_HTTP` | `true` to send the key over plain `http://` to a host other than `localhost`, on a local network only |
+
+The key is never printed: the script passes it to `curl` in a config read
+from standard input, so it does not show on a command line (`ps`), and
+`curl` does not follow redirects, so it goes to `TRAMA_SERVER_URL` only.
+A plain `http://` URL is refused unless it is `localhost`. An answer
+other than `2xx` stops the script with the `error`, `message` and
+`details` of the server (`HTTP 422 missing-files: ...`). The app reads
+`https://<domain>/trama/` with a
+[`BearerAuthSource`](../tools/server.md#how-the-app-connects).
+
 ## The app {#the-app}
 
 Point the remote source of `buildTrama()` at the public URL of the
@@ -82,7 +129,9 @@ remote: TramaDev.sourceOr(
 ```
 
 The bucket, container or site must be readable over HTTPS, directly or
-through a CDN that keeps the `Cache-Control` of each file.
+through a CDN that keeps the `Cache-Control` of each file. Behind
+`trama_server`, wrap the source in a `BearerAuthSource`; see
+[How the app connects](../tools/server.md#how-the-app-connects).
 
 ## The CI job {#the-ci-job}
 
@@ -93,9 +142,9 @@ On the main branch, after the checks, the job downloads the live manifest
 export. Jobs never run two at a time (`concurrency` on GitHub,
 `resource_group` on GitLab).
 
-GitHub logs in with OpenID Connect through the official actions; no key
-is stored. Set these variables of the repository (Settings, Secrets and
-variables, Variables):
+GitHub logs in to the clouds with OpenID Connect through the official
+actions; no cloud key is stored. Set these variables of the repository
+(Settings, Secrets and variables, Variables):
 
 | Provider | Variables |
 |---|---|
@@ -103,6 +152,7 @@ variables, Variables):
 | `gcs` | `TRAMA_GCS_BUCKET`, `TRAMA_GCP_WORKLOAD_IDENTITY_PROVIDER`, `TRAMA_GCP_SERVICE_ACCOUNT` |
 | `azure` | `TRAMA_AZURE_CONTAINER`, `TRAMA_AZURE_STORAGE_ACCOUNT`, `TRAMA_AZURE_CLIENT_ID`, `TRAMA_AZURE_TENANT_ID`, `TRAMA_AZURE_SUBSCRIPTION_ID` |
 | `firebase` | `TRAMA_FIREBASE_PROJECT`, `TRAMA_PUBLIC_URL` (`https://<site>.web.app`), `TRAMA_GCP_WORKLOAD_IDENTITY_PROVIDER`, `TRAMA_GCP_SERVICE_ACCOUNT` |
+| `bff` | `TRAMA_SERVER_URL` (a variable) and `TRAMA_PUBLISH_KEY` (a **secret**, under Secrets) |
 
 GitLab runs three jobs in the `deploy` stage: the live manifest (in the
 image of the CLI), the export (in the Flutter image) and the publication.
@@ -114,9 +164,13 @@ Set CI/CD variables:
 | `gcs` | `google/cloud-sdk:slim` | `TRAMA_GCS_BUCKET`, `GCP_SERVICE_ACCOUNT_KEY` (a file variable) |
 | `azure` | `mcr.microsoft.com/azure-cli` | `TRAMA_AZURE_CONTAINER`, `AZURE_STORAGE_ACCOUNT`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID` |
 | `firebase` | `node:22` | `TRAMA_FIREBASE_PROJECT`, `TRAMA_PUBLIC_URL`, `GOOGLE_APPLICATION_CREDENTIALS` (a file variable) |
+| `bff` | `alpine:3` (adds `curl`) | `TRAMA_SERVER_URL`, `TRAMA_PUBLISH_KEY` (masked and protected) |
 
 The identity needs to read, write and delete objects under the prefix (on
-Firebase, to deploy Hosting).
+Firebase, to deploy Hosting). The publish key of `trama_server` can
+publish and roll back every namespace of that server: keep it only in
+the secrets of the CI, and change it (on the server and in the CI) when
+someone who had it leaves.
 
 ## Run it by hand {#run-it-by-hand}
 
@@ -129,6 +183,17 @@ cd ..
 TRAMA_S3_BUCKET=my-bucket sh scripts/trama_publish.sh publish screens/build/publish/shop
 TRAMA_S3_BUCKET=my-bucket sh scripts/trama_publish.sh history
 TRAMA_S3_BUCKET=my-bucket sh scripts/trama_publish.sh rollback
+```
+
+With `trama_server`, export the key without typing it on the command
+line (it would stay in the history of the shell):
+
+```bash
+export TRAMA_SERVER_URL=https://screens.example.com
+read -r TRAMA_PUBLISH_KEY && export TRAMA_PUBLISH_KEY   # paste, Enter
+sh scripts/trama_publish.sh publish screens/build/publish/shop
+sh scripts/trama_publish.sh history
+sh scripts/trama_publish.sh rollback
 ```
 
 To roll back from CI, run the same command in a manual job (GitHub
@@ -144,7 +209,16 @@ only in the defaults of the first settings.
 #!/bin/sh
 # Publishes the screens exported by `trama export` to S3, Google Cloud
 # Storage, Azure Blob Storage or Firebase Hosting, with the official CLI of
-# each one (aws, gcloud, az, firebase), and rolls them back.
+# each one (aws, gcloud, az, firebase), or to trama_server (bff) with
+# curl, and rolls them back.
+#
+# A STARTING POINT, NOT A PRODUCTION SETUP: a minimal, functional and
+# secure start for initial usability tests of trama. Review and adapt its
+# security, authentication, storage, keys and operations to your company.
+# The trama repository is public and you use it at your own risk: the
+# trama project takes no responsibility for protecting your screens or
+# data (keeping people outside your company from downloading your screens
+# to reuse them elsewhere is your job).
 #
 #   sh scripts/trama_publish.sh publish <export dir>   # build/publish/shop
 #   sh scripts/trama_publish.sh rollback [<id>]        # the previous one by default
@@ -163,9 +237,12 @@ only in the defaults of the first settings.
 # are still there. Firebase Hosting has no single-file write: every
 # publication and rollback deploys the whole folder (the new files plus
 # those of the kept manifests, read from the live site) as one release.
+# trama_server does steps 2 to 4 itself: the script uploads every file
+# but the source maps (PUT, idempotent), then posts the manifest, which
+# the server publishes only once every file it lists is there.
 #
 # Settings (environment variables):
-#   TRAMA_PROVIDER         s3, gcs, azure or firebase (default: s3)
+#   TRAMA_PROVIDER         s3, gcs, azure, firebase or bff (default: s3)
 #   TRAMA_NAMESPACE        the namespace of the screens (default: shop)
 #   TRAMA_PREFIX           the folder above the namespaces (default: trama)
 #   TRAMA_KEEP             how many manifests to keep for rollback (default: 10)
@@ -177,7 +254,14 @@ only in the defaults of the first settings.
 #   TRAMA_FIREBASE_SITE    firebase: the hosting site (default: the project's)
 #   TRAMA_PUBLIC_URL       firebase: where the site is served, as
 #                          https://<site>.web.app
-# The app reads <public url>/<TRAMA_PREFIX>/<TRAMA_NAMESPACE>/manifest.json.
+#   TRAMA_SERVER_URL       bff: the trama_server, as https://screens.example.com
+#   TRAMA_PUBLISH_KEY      bff: its publish key, a secret: never printed, and
+#                          given to curl on stdin, not on its command line
+#   TRAMA_ALLOW_HTTP       bff: true to send the key over plain http:// to a
+#                          host other than localhost (a local network only)
+# The app reads <public url>/<TRAMA_PREFIX>/<TRAMA_NAMESPACE>/manifest.json
+# (bff: <TRAMA_SERVER_URL>/trama/<TRAMA_NAMESPACE>/manifest.json; the
+# server keeps its own TRAMA_KEEP manifests).
 set -eu
 
 provider=${TRAMA_PROVIDER:-s3}
@@ -265,12 +349,132 @@ azure_delete() {
 
 firebase_get() { curl -fsSL "${TRAMA_PUBLIC_URL%/}/$1" -o "$2" 2>/dev/null; }
 
+# --- trama_server (bff): its publish API, with curl.
+
+# curl with the publish key. The key goes in a curl config read from
+# stdin (printf is built into the shell), so it is never on a command line
+# that ps shows, in the output or in a file.
+bff_curl() {
+  printf 'header = "Authorization: Bearer %s"\n' "$TRAMA_PUBLISH_KEY" |
+    curl --config - --silent --show-error --connect-timeout 30 "$@"
+}
+
+# The string KEY of the JSON in FILE (a JSON of one line, as the server
+# writes it), with its \" and \\ unescaped.
+json_string() {
+  sed -n -E "s/.*\"$1\" *: *\"(([^\"\\\\]|\\\\.)*)\".*/\1/p" "$2" |
+    head -n 1 | sed -e 's/\\"/"/g' -e 's/\\\\/\\/g'
+}
+
+# bff_call METHOD PATH OUT [curl options]: the body of the answer goes to
+# OUT and its status to $status. Redirects are not followed: the key goes
+# to TRAMA_SERVER_URL only.
+bff_call() {
+  method=$1
+  path=$2
+  out=$3
+  shift 3
+  status=$(bff_curl -X "$method" -o "$out" -w '%{http_code}' "$@" "$api/$path") ||
+    fail "$method $path: could not reach $TRAMA_SERVER_URL"
+}
+
+# Fails unless the last bff_call (METHOD PATH OUT) answered 2xx, with the
+# error, message and details the server sent.
+bff_check() {
+  case $status in
+    2??) return 0 ;;
+  esac
+  error=$(json_string error "$3")
+  [ -n "$error" ] || fail "$1 $2: HTTP $status $(head -c 300 "$3")"
+  details=$(sed -n 's/.*"details" *: *\(.*\)}$/\1/p' "$3" | cut -c1-500)
+  fail "$1 $2: HTTP $status $error: $(json_string message "$3")${details:+ $details}"
+}
+
+bff_request() {
+  bff_call "$@"
+  bff_check "$1" "$2" "$3"
+}
+
+bff_publish() {
+  source=${1:-}
+  [ -n "$source" ] || fail "usage: trama_publish.sh publish <export dir>"
+  [ -f "$source/manifest.json" ] && [ -d "$source/files" ] ||
+    fail "$source has no manifest.json and files/: run trama export first"
+  # The server refuses source maps: they stay on this machine.
+  (cd "$source" && find files -type f -name '*.json' ! -name '*.map.json') |
+    sort >"$work/files.txt"
+  created=0
+  unchanged=0
+  while read -r file; do
+    bff_request PUT "$file" "$work/answer.json" \
+      -H 'Content-Type: application/json' --data-binary "@$source/$file"
+    if [ "$(json_string status "$work/answer.json")" = unchanged ]; then
+      unchanged=$((unchanged + 1))
+    else
+      created=$((created + 1))
+    fi
+  done <"$work/files.txt"
+  echo "trama_publish: uploaded $created files ($unchanged already there)"
+  bff_request POST manifest "$work/answer.json" \
+    -H 'Content-Type: application/json' --data-binary "@$source/manifest.json"
+  echo "trama_publish: published $(json_string id "$work/answer.json") to bff:$TRAMA_SERVER_URL ($namespace)"
+}
+
+bff_rollback() {
+  query=
+  if [ -n "${1:-}" ]; then
+    case $1 in
+      *[!0-9A-Za-z-]*) fail "$1 is not a kept manifest (see history)" ;;
+    esac
+    query="?id=$1"
+  fi
+  bff_request POST "rollback$query" "$work/answer.json"
+  echo "trama_publish: rolled back bff:$TRAMA_SERVER_URL ($namespace) to $(json_string id "$work/answer.json")"
+}
+
+bff_history() {
+  bff_request GET history "$work/history.txt"
+  cat "$work/history.txt"
+}
+
+bff_current() {
+  bff_call GET current "$work/live.json"
+  [ "$status" != 404 ] || fail "nothing published at bff:$TRAMA_SERVER_URL ($namespace)"
+  bff_check GET current "$work/live.json"
+  cat "$work/live.json"
+}
+
 case $provider in
   s3) need TRAMA_S3_BUCKET ;;
   gcs) need TRAMA_GCS_BUCKET ;;
   azure) need TRAMA_AZURE_CONTAINER ;;
   firebase) need TRAMA_FIREBASE_PROJECT; need TRAMA_PUBLIC_URL ;;
-  *) fail "TRAMA_PROVIDER must be s3, gcs, azure or firebase, not $provider" ;;
+  bff)
+    need TRAMA_SERVER_URL
+    need TRAMA_PUBLISH_KEY
+    lower=abcdefghijklmnopqrstuvwxyz
+    case $namespace in
+      [$lower]*) ;;
+      *) fail "TRAMA_NAMESPACE is not a namespace: $namespace" ;;
+    esac
+    case $namespace in
+      *[!${lower}0123456789_]*) fail "TRAMA_NAMESPACE is not a namespace: $namespace" ;;
+    esac
+    case $TRAMA_PUBLISH_KEY in
+      *[!!-~]* | *[\"\\]*)
+        fail "TRAMA_PUBLISH_KEY must be printable ASCII without spaces, quotes or backslashes (openssl rand -hex 32)" ;;
+    esac
+    case $TRAMA_SERVER_URL in
+      https://?*) ;;
+      http://localhost | http://localhost[:/]* | http://127.0.0.1 | http://127.0.0.1[:/]* | http://\[::1\]*) ;;
+      http://?*)
+        [ "${TRAMA_ALLOW_HTTP:-}" = true ] ||
+          fail "TRAMA_SERVER_URL is plain http://, so the publish key would travel in clear: use https:// (or TRAMA_ALLOW_HTTP=true on a local network)" ;;
+      *) fail "TRAMA_SERVER_URL must be the URL of the server, as https://screens.example.com" ;;
+    esac
+    api=${TRAMA_SERVER_URL%/}/publish/$namespace
+    ;;
+  *) fail "TRAMA_PROVIDER must be s3, gcs, azure, firebase or bff, not $provider" ;;
 esac
 
 get() { "${provider}_get" "$@"; }
@@ -399,10 +603,8 @@ current() {
 command=${1:-}
 [ $# -gt 0 ] && shift
 case $command in
-  publish) publish "$@" ;;
-  rollback) rollback "$@" ;;
-  history) history ;;
-  current) current ;;
+  publish | rollback | history | current)
+    if [ "$provider" = bff ]; then "bff_$command" "$@"; else "$command" "$@"; fi ;;
   *) fail "usage: trama_publish.sh publish <export dir> | rollback [<id>] | history | current" ;;
 esac
 ```

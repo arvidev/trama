@@ -121,6 +121,12 @@ final shopService = HttpTramaService(
 );
 ```
 
+Os `authorization`, `cookie` e `proxy-authorization` que ele recebe em
+`headers` prevalecem sobre os que uma tela envia (`protectedHeaders`), a
+tela nunca vê o `set-cookie` (`forwardSetCookie`), e um corpo acima de
+`maxResponseBytes` (8 MiB) falha como `network`. Veja
+[O app Flutter](./flutter-app.md#ports).
+
 Na web, ou com o cliente HTTP que você já usa, escreva um:
 
 ```dart

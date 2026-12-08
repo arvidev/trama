@@ -22,8 +22,9 @@ together.
 
 ## trama_core {#trama_core}
 
-**What it does.** The pure Dart core, with no Flutter and no third-party
-dependency. It has the JSON protocol, the expression language, the
+**What it does.** The pure Dart core, with no Flutter and a single
+third-party dependency (the pure Dart `pointycastle`, for the encrypted
+cache). It has the JSON protocol, the expression language, the
 contracts (`ComponentSpec`, `ActionSpec`, `TramaCatalog`), the registry,
 validation, the manifest, loading with cache and fallback, the session
 that runs a screen, middlewares and observers, the base of the DSL

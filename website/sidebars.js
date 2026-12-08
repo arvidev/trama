@@ -25,6 +25,7 @@ const sidebars = {
         'tools/devtools',
         'tools/vscode',
         'tools/ai-agents',
+        'tools/server',
       ],
     },
     {

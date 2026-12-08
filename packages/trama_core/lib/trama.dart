@@ -1,6 +1,7 @@
-/// The pure Dart core of trama, a Server-Driven UI SDK: no Flutter and no
-/// third-party dependencies, so it runs in apps, on servers (BFF) and in
-/// build pipelines.
+/// The pure Dart core of trama, a Server-Driven UI SDK: no Flutter, and a
+/// single pure Dart dependency (`pointycastle`, the AES-256-GCM of the
+/// encrypted cache), so it runs in apps, on servers (BFF) and in build
+/// pipelines.
 ///
 /// The contracts of the components (the `basicCatalog`) and their DSL
 /// classes live in `package:trama`, which re-exports this library; here are
@@ -76,7 +77,9 @@
 /// which re-exports this library and renders the documents.
 library;
 
+export 'src/adapters/bearer_auth_source.dart';
 export 'src/adapters/capabilities_header.dart';
+export 'src/adapters/encrypted_storage.dart';
 export 'src/adapters/logging_observer.dart';
 export 'src/adapters/map_source.dart';
 export 'src/adapters/memory_storage.dart';

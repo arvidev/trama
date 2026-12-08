@@ -8,6 +8,9 @@ import 'package:trama_core/export.dart' show sha256;
 import 'package:trama_core/io.dart';
 import 'package:trama_core/trama.dart';
 
+/// The key of every encrypted cache of these tests.
+final _cacheKey = EncryptedStorage.newKey();
+
 List<int> _bytes(Object? json) => utf8.encode(jsonEncode(json));
 
 final _home = _bytes({
@@ -74,7 +77,7 @@ TramaRepository _repository(TramaSource remote, TramaCache cache) =>
 
 void main() {
   test('StorageCache keeps and forgets the ETag of a manifest', () async {
-    final cache = StorageCache(MemoryStorage());
+    final cache = StorageCache(MemoryStorage(), key: _cacheKey);
     expect(await cache.readManifestEtag('shop'), isNull);
     await cache.writeManifestEtag('shop', '"m1"');
     expect(await cache.readManifestEtag('shop'), '"m1"');
@@ -85,7 +88,7 @@ void main() {
   test(
     'a new run sends the cached ETag and keeps the manifest on a 304',
     () async {
-      final cache = StorageCache(MemoryStorage());
+      final cache = StorageCache(MemoryStorage(), key: _cacheKey);
       final cdn = _Cdn();
 
       await _repository(cdn, cache).load(ScreenId.parse('shop/home'));

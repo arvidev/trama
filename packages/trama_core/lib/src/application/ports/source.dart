@@ -49,6 +49,24 @@ final class SourceNotFound implements Exception {
   String toString() => 'SourceNotFound: $path';
 }
 
+/// Thrown by a [TramaSource] when the server refused to read [path]
+/// without valid credentials (HTTP `401 Unauthorized`).
+///
+/// `HttpTramaSource` throws it for a `401`; a source the app writes should
+/// too, so `BearerAuthSource` knows when to refresh the token and try
+/// again. It never carries the request headers, so a token never reaches
+/// the observers or `LoadAttempt.error` through it.
+final class SourceUnauthorized implements Exception {
+  /// Creates the error for [path].
+  const SourceUnauthorized(this.path);
+
+  /// The path that was asked for.
+  final String path;
+
+  @override
+  String toString() => 'SourceUnauthorized: HTTP 401 reading $path';
+}
+
 /// Where manifests and screen files come from: bundled assets, a CDN, a map
 /// in tests. HTTP sources are written by the app; `MapSource` and
 /// `AssetSource` (in `trama_flutter`) ship with the SDK.
@@ -70,6 +88,7 @@ final class SourceNotFound implements Exception {
 ///       headers: request.metadata,
 ///     );
 ///     if (response.statusCode == 404) throw SourceNotFound(request.path);
+///     if (response.statusCode == 401) throw SourceUnauthorized(request.path);
 ///     if (response.statusCode != 200) {
 ///       throw HttpException('${response.statusCode}');
 ///     }
@@ -78,7 +97,8 @@ final class SourceNotFound implements Exception {
 /// }
 /// ```
 abstract interface class TramaSource {
-  /// Reads `request.path`; throws [SourceNotFound] when it does not exist.
+  /// Reads `request.path`; throws [SourceNotFound] when it does not exist
+  /// and [SourceUnauthorized] when the server asks for credentials.
   ///
   /// It takes the whole [SourceRequest], not only the path, so that what a
   /// `SourceMiddleware` adds to [SourceRequest.metadata] reaches the source.

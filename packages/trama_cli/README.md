@@ -17,7 +17,7 @@ Or, in a project, as a dev dependency run with `dart run trama_cli:trama`:
 
 ```yaml
 dev_dependencies:
-  trama_cli: ^0.0.2
+  trama_cli: ^0.0.3
 ```
 
 Inside a project whose `pubspec.lock` has `trama_cli` at another version,
@@ -44,11 +44,22 @@ trama dev
 Every option, the exit codes and the codes of `trama check` are in the
 [CLI reference](https://trama.arvidev.com/docs/tools/cli/).
 
-`trama create --publish s3|gcs|azure|firebase` adds a script that
-publishes the exported screens with the official CLI of the provider (the
-files first, the manifest last) and rolls them back, and a CI job that
-runs it; see
+`trama create --publish s3|gcs|azure|firebase|bff` adds a script that
+publishes the exported screens (the files first, the manifest last) and
+rolls them back, with the official CLI of the provider or, for `bff`,
+with `curl` to the publish API of
+[trama_server](https://trama.arvidev.com/docs/tools/server/), and a CI
+job that runs it; see
 [Publish to a CDN](https://trama.arvidev.com/docs/guides/publishing/).
+
+> **A starting point, not a production setup.** The project template, the
+> CI files and the publish script that `trama create` writes are a
+> minimal, functional and secure starting point for initial usability
+> tests. Review and adapt their security, authentication, storage, keys
+> and operations to your company. The repository is public and you use it
+> at your own risk: the trama project takes no responsibility for
+> protecting your screens or data (keeping people outside your company
+> from downloading your screens to reuse them elsewhere is your job).
 
 ## AI agents
 

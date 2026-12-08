@@ -86,10 +86,12 @@ final class BackendService implements TramaService {
 /// the API and [storage] as the disk of the cache.
 final class TestApp {
   /// Builds the host. Pass the [store] and [storage] of an earlier
-  /// [TestApp] to start the same install again.
+  /// [TestApp] to start the same install again; [cacheKey] replaces the
+  /// key of the cache.
   TestApp({
     ScreenStore? store,
     TramaStorage? storage,
+    List<int>? cacheKey,
     MarketBackend? backend,
     bool legacy = false,
   }) : store = store ?? ScreenStore(diskFiles('assets/trama')),
@@ -102,6 +104,7 @@ final class TestApp {
       bundled: bundledFiles(),
       api: api,
       storage: this.storage,
+      cacheKey: cacheKey,
       legacy: legacy,
       observers: [observer],
       printLogs: false,

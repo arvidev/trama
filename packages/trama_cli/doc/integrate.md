@@ -281,13 +281,18 @@ import 'dart:io';
 
 import 'package:trama_core/io.dart';
 
-TramaFlutter buildTrama(Directory cacheDir) => TramaFlutter(
+TramaFlutter buildTrama(Directory cacheDir, List<int> cacheKey) => TramaFlutter(
   registry: (TramaWidgets()..use(materialComponents)).freeze(),
   remote: TramaDev.sourceOr(
     HttpTramaSource(Uri.parse('https://cdn.example.com/trama/')),
   ),
   bundled: const AssetSource('assets/trama'),
-  cache: StorageCache(FileStorage(Directory('${cacheDir.path}/trama'))),
+  // The key comes from the platform keystore: see
+  // reference/flutter-app.md#encrypted-cache.
+  cache: StorageCache(
+    FileStorage(Directory('${cacheDir.path}/trama')),
+    key: cacheKey,
+  ),
 );
 ```
 
@@ -346,7 +351,9 @@ arguments: ..., into: result)`. The app builds that route with, in order:
 1. `TramaFlutter(onRoute: (settings) => ...)`: the whole route, or `null`;
 2. `TramaFlutter(pages: {'/profile': (context, arguments) => ProfilePage()})`:
    a page, wrapped in `pageRoute`;
-3. `Navigator.pushNamed`: the routes of your `MaterialApp`.
+3. `Navigator.pushNamed`: the routes of your `MaterialApp`, for the names
+   `TramaFlutter(allowNamedRoute: ...)` allows (all of them when it is
+   not given; see [Named routes](./reference/flutter-app.md#named-routes)).
 
 The page answers with `Navigator.pop(context, value)`; the value lands in
 the `into:` of the screen.

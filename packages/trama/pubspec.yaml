@@ -1,6 +1,6 @@
 name: trama
-description: "Component contracts and authoring DSL of trama, a Server-Driven UI SDK: the basic catalog (ComponentSpec of each component) and the Flutter-like classes that write screens in pure Dart."
-version: 0.0.2
+description: "Authoring DSL and component contracts of trama, a Server-Driven UI SDK: the basic catalog and the Flutter-like classes that write screens in pure Dart."
+version: 0.0.3
 homepage: https://github.com/arvidev/trama
 repository: https://github.com/arvidev/trama/tree/main/packages/trama
 issue_tracker: https://github.com/arvidev/trama/issues
@@ -18,9 +18,9 @@ environment:
 resolution: workspace
 
 dependencies:
-  trama_core: ^0.0.2
+  trama_core: ^0.0.3
 
 dev_dependencies:
   test: ^1.25.0
   # analysis_options.yaml includes its strict preset.
-  trama_lint: ^0.0.2
+  trama_lint: ^0.0.3

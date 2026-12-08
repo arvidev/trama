@@ -24,7 +24,7 @@ Or per project, as a dev dependency:
 
 ```yaml
 dev_dependencies:
-  trama_cli: ^0.0.2
+  trama_cli: ^0.0.3
 ```
 
 ```bash
@@ -56,11 +56,25 @@ of the documents, `--form-schemas <dir>` the schema of each form, and
 
 ## `trama create` {#trama-create}
 
+:::warning A starting point, not a production setup
+
+What `trama create` writes (the project template, the CI file, the
+publish script of `--publish`) and the cache and authentication defaults
+of trama are a **minimal, functional and secure starting point for
+initial usability tests**. Review and adapt their security,
+authentication, storage, keys and operations to your company before you
+rely on them. The repository is public and you use it **at your own
+risk**: the trama project takes **no responsibility** for protecting your
+screens or data (for instance, keeping people outside your company from
+downloading your screens to reuse them elsewhere is your job).
+
+:::
+
 ```text
 trama create <name> [--layout three|single] [--ci github|gitlab|none]
                     [--org <com.example>] [--platforms <ios,android,...>]
                     [--sample shop] [--skills]
-                    [--publish s3|gcs|azure|firebase]
+                    [--publish s3|gcs|azure|firebase|bff]
 ```
 
 | Option | What it does |
@@ -72,7 +86,7 @@ trama create <name> [--layout three|single] [--ci github|gitlab|none]
 | `--platforms` | the platforms of the app, as `flutter create --platforms` (default: those of `flutter create`) |
 | `--sample shop` | adds a mini store: a catalog over a fake API, a product screen, a form with an exit guard and trama fragments in a Flutter page |
 | `--skills` | adds the [skills for AI agents](./ai-agents.md#skills) to `.claude/skills/` |
-| `--publish` | adds `scripts/trama_publish.sh`, which publishes the exported screens to `s3`, `gcs`, `azure` or `firebase` and rolls them back, and, with `--ci github` or `gitlab`, a job that publishes on the main branch; see [Publish to a CDN](../guides/publishing.md) |
+| `--publish` | adds `scripts/trama_publish.sh`, which publishes the exported screens and rolls them back: to `s3`, `gcs`, `azure` or `firebase` with the official CLI, or to `bff`, a [trama_server](./server.md), with `curl` and its publish key (`TRAMA_SERVER_URL`, `TRAMA_PUBLISH_KEY`). With `--ci github` or `gitlab`, it also adds a job that publishes on the main branch; see [Publish to a CDN](../guides/publishing.md) |
 
 Without an interactive terminal, `--layout` and `--ci` are required; a
 missing one exits with code 64. The command runs `flutter create --empty`,

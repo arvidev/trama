@@ -1,3 +1,8 @@
+## 0.0.3
+
+- Released with trama 0.0.3 (encrypted cache, `BearerAuthSource`, runtime hardening and `trama_server`).
+- New `example/README.md`: enabling the plugin and a rule with its quick fix.
+
 ## 0.0.2
 
 - `unhandled_request_error` follows requests inside `Do.parallel([...])` and `Do.unawaited(...)`: the `onError` of the group handles them.

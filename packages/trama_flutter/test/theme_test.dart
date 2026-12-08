@@ -27,6 +27,27 @@ void main() {
     });
   });
 
+  group('TramaStyle.textInputFormatters', () {
+    test('skips the patterns that can backtrack without end', () {
+      final formatters = TramaStyle.textInputFormatters([
+        {'type': 'allow', 'pattern': r'^(a+)+$'},
+        {'type': 'deny', 'pattern': r'(a|ab)*c'},
+        {'type': 'allow', 'pattern': '[0-9.]'},
+      ])!;
+      expect(formatters, hasLength(1));
+      final allow = formatters.single as FilteringTextInputFormatter;
+      expect(allow.filterPattern, isA<RegExp>());
+      expect((allow.filterPattern as RegExp).pattern, '[0-9.]');
+      final watch = Stopwatch()..start();
+      final value = allow.formatEditUpdate(
+        TextEditingValue.empty,
+        TextEditingValue(text: '${'a' * 40}!'),
+      );
+      expect(value.text, isEmpty);
+      expect(watch.elapsedMilliseconds, lessThan(1000));
+    });
+  });
+
   group('TramaStyle: block 2 values', () {
     test('matrix4, rect, relativeRect, physics, cache and scale', () {
       final identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];

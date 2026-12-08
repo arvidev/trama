@@ -71,8 +71,8 @@ final class DevChange {
   };
 }
 
-/// The local server of `trama dev`: serves the exported folder (`<root>/
-/// <namespace>/manifest.json` and its files, the same paths as in
+/// The local server of `trama dev`: serves the exported folder
+/// (`<root>/<namespace>/manifest.json` and its files, the same paths as in
 /// production) and tells the app what changed with Server-Sent Events at
 /// `/events`.
 ///

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 // The app with its server in memory: the same screens, the same API rules
 // and the same releases as the Docker image, on the fake clock of
 // flutter_test. Runs on any CI, without a simulator or Docker.
@@ -98,6 +100,27 @@ void main() {
     await fresh.launch(tester);
     expect(fresh.loadsOf('market/login').single.origin, ScreenOrigin.bundled);
     expect(byKey('sign-in'), findsOneWidget);
+  });
+
+  testWidgets('the cache is encrypted, and another key finds it '
+      'unreadable and reads the server again', (tester) async {
+    final first = TestApp();
+    await first.launch(tester);
+    final storage = first.storage as MemoryStorage;
+    final login = first.loadsOf('market/login').single;
+    final stored = storage.entries['trama.cache/file/${login.hash}']!;
+    expect(utf8.decode(stored, allowMalformed: true), isNot(contains('sdui')));
+
+    final rotated = TestApp(
+      store: first.store,
+      storage: first.storage,
+      cacheKey: EncryptedStorage.newKey(),
+    );
+    await rotated.launch(tester);
+    final again = rotated.loadsOf('market/login').single;
+    expect(again.origin, ScreenOrigin.remote);
+    expect(again.attempts, isEmpty);
+    expect(rotated.host.errors, isEmpty);
   });
 
   testWidgets('a corrupted file is refused for the bundled copy', (

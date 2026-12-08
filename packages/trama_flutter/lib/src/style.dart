@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:trama_core/trama.dart' show PropType;
 
 import 'theme.dart';
 
@@ -474,17 +475,15 @@ abstract final class TramaStyle {
   /// `digitsOnly`, `singleLineFormatter`, `allow` or `deny` (with
   /// `pattern`, and for `deny` an optional `replacementString`) or
   /// `lengthLimit` (with `maxLength`). The items it does not know are
-  /// skipped.
+  /// skipped, and so are the patterns that could backtrack without end
+  /// on the UI thread (see `PropType.formatterPatternProblem`).
   static List<TextInputFormatter>? textInputFormatters(Object? value) {
     if (value is! List) return null;
     RegExp? pattern(Map<Object?, Object?> map) {
       final source = map['pattern'];
       if (source is! String) return null;
-      try {
-        return RegExp(source);
-      } on FormatException {
-        return null;
-      }
+      if (PropType.formatterPatternProblem(source) != null) return null;
+      return RegExp(source);
     }
 
     return [

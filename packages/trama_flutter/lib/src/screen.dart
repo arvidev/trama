@@ -1059,7 +1059,8 @@ extension TramaFlutterRoutes on TramaFlutter {
 ///   screen id);
 /// - a `route` target asks `TramaFlutter.onRoute`, then
 ///   `TramaFlutter.pages` (inside `TramaFlutter.pageRoute`), then falls
-///   back to `pushNamed` and its siblings;
+///   back to `pushNamed` and its siblings, for a name that
+///   `TramaFlutter.allowNamedRoute` allows;
 /// - `pop` closes the route of the node that fired: the screen, or the
 ///   dialog when the node is inside one. Unlike `Navigator.pop`, which
 ///   closes the top route, a slow sequence that ends after a dialog opened
@@ -1169,7 +1170,17 @@ final class FlutterNavigator extends TramaNavigator {
         final custom = trama?.onRoute?.call(settings);
         if (custom != null) return custom;
         final page = trama?.pages[name];
-        if (page == null) return null;
+        if (page == null) {
+          // The caller falls back to `pushNamed` and its siblings.
+          final allow = trama?.allowNamedRoute;
+          if (allow != null && !allow(name)) {
+            throw ActionException(
+              '"$action" cannot open the route "$name": '
+              'TramaFlutter.allowNamedRoute refuses it',
+            );
+          }
+          return null;
+        }
         final content = Builder(
           builder: (context) => page(context, arguments),
         );

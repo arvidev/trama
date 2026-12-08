@@ -479,8 +479,8 @@ extension ValueReaders on ValueReader {
       value<Duration>(name, PropType.duration);
 
   /// A configuration prop by widget state ([ByState]) of [type], a
-  /// `PropType.states(...)`: `r.byState<double>('trackOutlineWidth',
-  /// const PropType.states(PropType.number))`.
+  /// `PropType.states(...)`, as in
+  /// `r.byState<double>('trackOutlineWidth', PropType.states(...))`.
   ByState<T>? byState<T extends Object?>(String name, PropType type) =>
       wire(name, type, ByState<T>._of);
 
@@ -955,8 +955,8 @@ F decodedLambda<F extends Function>(int arity, Object payload) {
 
 /// A token function of [arity] parameters for a decoded lambda: the build
 /// scope finds its payload again (`s.lambda`), nobody calls it. It returns
-/// `Never`, so it fits the typed function of any prop (`Value<bool?>
-/// Function(Expr<String> day)`).
+/// `Never`, so it fits the typed function of any prop
+/// (`Value<bool?> Function(Expr<String> day)`).
 Function _function(int arity) => switch (arity) {
   0 => _decodedLambdaCalled,
   1 => (Object? a) => _decodedLambdaCalled(),

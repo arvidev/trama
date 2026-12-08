@@ -463,9 +463,9 @@ extension NumExpr on Expr<num?> {
   Expr<bool> operator >=(Value<num?> other) => _numOp(this, '>=', other);
 }
 
-/// The operators of [NumExpr] on integers that give an integer: `count +
-/// .literal(1)` is an `Expr<int>`, so it can be written back to a
-/// `Ref<int>`.
+/// The operators of [NumExpr] on integers that give an integer:
+/// `count + .literal(1)` is an `Expr<int>`, so it can be written back to
+/// a `Ref<int>`.
 ///
 /// ```dart
 /// count.set(count + .literal(1))

@@ -128,6 +128,28 @@ state. Release builds of the app need `flutter build ... --no-tree-shake-icons`.
 | know every command and lint rule | [CLI](https://trama.arvidev.com/docs/tools/cli/) and [Lint](https://trama.arvidev.com/docs/tools/lint/) |
 | read the Dart API | [API reference](https://trama.arvidev.com/api/) |
 
+## Infrastructure tools are a starting point
+
+To get to market fast, trama ships infrastructure tools: the templates of
+`trama create`, the publish script and CI jobs it generates
+(`--publish s3|gcs|azure|firebase|bff`), the back end in
+[`packages/trama_server`](packages/trama_server) with its Docker and Caddy
+setup, and the defaults of the app (the encrypted cache,
+`BearerAuthSource`). Each one is a **minimal, functional and secure
+starting point for initial usability tests** of the package as a whole,
+not a production setup.
+
+- **Your company's job**: review and adapt security, authentication,
+  storage, keys and operations to its own needs, threat model and rules
+  before relying on them. That includes deciding who may download your
+  screens: keeping people outside your company from downloading them to
+  reuse them elsewhere is up to you, not to trama.
+- **The project's position**: the repository is public and you use it at
+  your own risk. The trama project gives no warranty and takes no
+  responsibility for protecting your screens or your data.
+
+See [SECURITY.md](SECURITY.md) for how to report a vulnerability.
+
 ## Examples
 
 | Example | Shows |

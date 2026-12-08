@@ -81,7 +81,8 @@ typedef TramaNavigatorBuilder = TramaNavigator Function(BuildContext context);
 ///   registry: (TramaWidgets()..use(coreWidgets)..use(myComponents)).freeze(),
 ///   remote: CdnSource(client, Uri.parse('https://cdn.example.com/trama')),
 ///   bundled: const AssetSource('assets/trama'),
-///   cache: StorageCache(MyDiskStorage()),
+///   // Encrypted with a key kept in the platform keystore.
+///   cache: StorageCache(MyDiskStorage(), key: cacheKey),
 ///   env: {'user': {'name': 'Ada'}, 'locale': 'en'},
 ///   onError: (error) => crashlytics.log('$error'),
 ///   onEvent: (event) => analytics.track(event.name, event.data),
@@ -124,9 +125,10 @@ final class TramaFlutter {
   /// - [defer] defaults to a [RepositoryDeferResolver], which reads each
   ///   `defer.source` as a screen id; pass a resolver of your own (such as
   ///   a [TramaDeferLoader]) to answer them another way.
-  /// - [onError], [onEvent], [env], [onRoute], [pages], [pageRoute],
-  ///   [navigator], [navigators], [placeholder], [errorBuilder],
-  ///   [unknownBuilder] and [nodeErrorBuilder]: see the fields.
+  /// - [onError], [onEvent], [env], [onRoute], [pages], [allowNamedRoute],
+  ///   [pageRoute], [navigator], [navigators], [placeholder],
+  ///   [errorBuilder], [unknownBuilder] and [nodeErrorBuilder]: see the
+  ///   fields.
   factory TramaFlutter({
     required RegistrySnapshot<ComponentBuilder> registry,
     TramaRepository? repository,
@@ -143,6 +145,7 @@ final class TramaFlutter {
     ValueListenable<Map<String, Object?>>? envListenable,
     TramaRouteResolver? onRoute,
     Map<String, TramaPageBuilder> pages = const {},
+    bool Function(String name)? allowNamedRoute,
     TramaPageRouteBuilder? pageRoute,
     TramaNavigatorBuilder? navigator,
     Map<String, TramaNavigatorBuilder> navigators = const {},
@@ -192,6 +195,7 @@ final class TramaFlutter {
       envListenable: envListenable,
       onRoute: onRoute,
       pages: Map.unmodifiable(pages),
+      allowNamedRoute: allowNamedRoute,
       pageRoute: pageRoute,
       navigator: navigator,
       navigators: Map.unmodifiable(navigators),
@@ -212,6 +216,7 @@ final class TramaFlutter {
     required this.envListenable,
     required this.onRoute,
     required this.pages,
+    required this.allowNamedRoute,
     required this.pageRoute,
     required this.navigator,
     required this.navigators,
@@ -296,7 +301,8 @@ final class TramaFlutter {
   /// Builds the whole route of a `push` (and the other `push*`) with
   /// `route`, for apps with routes of their own. Returning `null`, or
   /// leaving it out, tries [pages] and then
-  /// `Navigator.pushNamed(name, arguments: arguments)`.
+  /// `Navigator.pushNamed(name, arguments: arguments)` when
+  /// [allowNamedRoute] allows the name.
   final TramaRouteResolver? onRoute;
 
   /// The Flutter pages of the app by route name. A trama screen opens them
@@ -310,6 +316,25 @@ final class TramaFlutter {
   /// },
   /// ```
   final Map<String, TramaPageBuilder> pages;
+
+  /// Which named routes of the app a screen may open by name, when neither
+  /// [onRoute] nor [pages] resolves its `route` and the navigation falls
+  /// back to `Navigator.pushNamed` (and `pushReplacementNamed`,
+  /// `pushNamedAndRemoveUntil`, `popAndPushNamed`). A name it refuses
+  /// fails the action with an `ActionException` (`onError` of the screen
+  /// gets it) and opens nothing.
+  ///
+  /// `null` (the default) allows every name, so a screen can open any
+  /// named route of the app; give it when screens come from a server you
+  /// do not fully control:
+  ///
+  /// ```dart
+  /// allowNamedRoute: const {'/help', '/settings'}.contains,
+  /// ```
+  ///
+  /// The routes of [onRoute] and [pages] are the app's own choice and do
+  /// not go through it.
+  final bool Function(String name)? allowNamedRoute;
 
   /// Builds the route that shows a `TramaPage` and the [pages]; a plain
   /// [PageRouteBuilder] without transition by default.

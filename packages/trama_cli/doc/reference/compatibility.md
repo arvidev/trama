@@ -248,6 +248,45 @@ in another language validates the files with the JSON Schemas of
 the same rule: the first candidate whose `requires` the app satisfies,
 where a `requires` key it does not know means the candidate does not open.
 
+### A back end that requires a token {#back-end-with-a-token}
+
+When `bff.example.com` only answers signed-in users, wrap the source in a
+`BearerAuthSource`. It asks the app for the current token before every
+read and sends it as `authorization: Bearer <token>`; it composes with
+`CapabilitiesHeader` in either order:
+
+```dart
+final registry = (TramaWidgets()..use(materialComponents)).freeze();
+final trama = TramaFlutter(
+  registry: registry,
+  remote: BearerAuthSource(
+    CapabilitiesHeader(
+      HttpTramaSource(Uri.parse('https://bff.example.com/trama/')),
+      registry.capabilities,
+    ),
+    token: () => auth.accessToken,  // null when signed out: no header
+    onUnauthorized: auth.refresh,   // runs once on a 401
+  ),
+);
+```
+
+The server checks the token and answers `401 Unauthorized` when it is
+missing, expired or invalid. `HttpTramaSource` turns the `401` into a
+`SourceUnauthorized`; `BearerAuthSource` then calls `onUnauthorized` once
+(concurrent reads share that call), asks for the token again and retries
+the read once. A second `401` is a failed read like any other: the app
+opens the cached manifest, then the bundled copy, and the
+`SourceUnauthorized` is in the `attempts` of `ScreenLoaded` or
+`TramaLoadError`. A source of your own (over `package:http` on the web)
+throws `SourceUnauthorized` on a `401`, or passes `isUnauthorized:` to
+recognize its own error. `header:` and `scheme:` change the header name
+and the `Bearer` prefix.
+
+The token only travels in the request: it is not in `SourceUnauthorized`,
+in the observations, in the logs or in the cache. The token goes with the
+screen files too; when they are served by a public CDN, have the back end
+redirect those reads instead of caching them per user.
+
 ## When the protocol changes {#when-the-protocol-changes}
 
 The SDK reads only the protocol it was built with; there are no converters

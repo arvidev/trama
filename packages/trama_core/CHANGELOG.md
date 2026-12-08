@@ -1,3 +1,30 @@
+## 0.0.3
+
+A minimal, functional and secure baseline to try trama end to end: the local cache is encrypted, the remote source can send a token, and the runtime is hardened against untrusted screens. Like every infrastructure default of trama, it is a starting point for usability tests: review and adapt it to your company.
+
+Breaking: the cache is encrypted by default.
+
+- `StorageCache` encrypts every value with AES-256-GCM through the new `EncryptedStorage` (a random nonce per write, the storage key bound as associated data). Pass `key:` (32 bytes, kept in the platform keystore; `EncryptedStorage.newKey()` makes one) and optionally `previousKeys:` for rotation, or opt out with `encrypt: false`. Without a key it throws an `ArgumentError`; it is no longer `const`. A value that does not decrypt (another key, tampering, a plain-text cache of 0.0.2) is deleted and read as a miss, so screens are downloaded again after the upgrade.
+- New `StorageCache.clear()` deletes every manifest, `ETag` and file of the cache, as on logout.
+- trama_core depends on `pointycastle` (pure Dart; it only brings `collection` and `convert`), used only by `EncryptedStorage`.
+
+Breaking: a token for the back end, and the HTTP adapters keep to their origin.
+
+- New `BearerAuthSource`: a `TramaSource` decorator that sends `authorization: Bearer <token>` from an async provider on every read; on a 401 it runs `onUnauthorized` once (shared by concurrent reads) and retries once. It composes with `CapabilitiesHeader` and the token never reaches errors, observers, logs or cache metadata.
+- New `SourceUnauthorized`: `HttpTramaSource` throws it on HTTP 401 instead of `HttpException`.
+- `HttpTramaSource`: `maxResponseBytes` (4 MiB by default), `maxRedirects` (3) and `allowCrossOriginRedirects` (false; when true the hop that leaves the origin goes without `authorization` and `cookie`); it follows redirects itself and refuses paths that leave its base. New `clearEtags()`, for logout.
+- `HttpTramaService`: `protectedHeaders` (`authorization`, `cookie`, `proxy-authorization` by default) can no longer be replaced by the headers of a screen when the app set them; `maxResponseBytes` (8 MiB by default); `set-cookie` no longer reaches screens (`forwardSetCookie: true` brings it back).
+
+Security: limits against hostile payloads.
+
+- `EvaluationLimits.maxActionSteps` (100,000 by default) bounds the steps of one firing across `run`, `parallel` and `unawaited`, and the branches of a firing yield to the event loop together: a `parallel` that runs itself no longer freezes the app.
+- `EvaluationLimits.maxValueSize` (2^23 by default) caps the values expressions build, counting every copy of a shared sub-value; the output of `${...}` is charged to `maxSteps`, and `replace` and `join` check the size of their result before building it.
+- `TramaRepository` refuses a manifest candidate whose `hash` is not 64 hex digits or whose `file` leaves the folder of the manifest, before it touches the cache or the source.
+- `fetch` refuses invalid header names, CR, LF and NUL in values and `SdkActionSpecs.reservedHeaders` (`host`, `content-length`, `transfer-encoding`...); new `SdkActionSpecs.fetchHeaderProblem`.
+- New `PropType.formatterPatternProblem` and `PropType.maxFormatterPattern`: a `textInputFormatters` pattern prone to catastrophic backtracking (nested repetition, a repeated alternation, a backreference, more than 256 characters) is invalid.
+- The doc comments keep each code span on one line, so dartdoc never reads `<...>` as HTML; the packages enable `unintended_html_in_doc_comment`.
+- The wire format does not change. `SECURITY.md` states the guarantees that hold and what the app still has to restrict.
+
 ## 0.0.2
 
 New: actions that run at the same time.

@@ -50,6 +50,17 @@ adds a script that uploads the screens; `--skills` adds the
 [skills for AI agents](./tools/ai-agents.md). All of them are in the
 [CLI reference](./tools/cli.md#trama-create).
 
+:::warning A starting point, not a production setup
+
+The project, the CI file and the publish script that `trama create`
+writes, like the cache and authentication defaults of trama, are a
+minimal, functional and secure starting point for initial usability
+tests. Review and adapt them to your company before you rely on them; you
+use them at your own risk, and the trama project takes no responsibility
+for protecting your screens or data.
+
+:::
+
 `trama create` runs `flutter create --empty`, writes the trama files,
 runs `flutter pub get` and exports the screens into the assets of the
 app, so the first `flutter run` opens them even offline.

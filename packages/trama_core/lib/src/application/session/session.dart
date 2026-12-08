@@ -187,9 +187,11 @@ final class TramaSession {
       functions: functions,
       documentFunctions: document.functions,
       maxSteps: extensions.limits.maxSteps,
+      maxValueSize: extensions.limits.maxValueSize,
     );
     _interpreter = ActionInterpreter(
       evaluator: _evaluator,
+      maxSteps: extensions.limits.maxActionSteps,
       actions: actionDefinitionsOf(actions),
       state: _access,
       namedActions: () => _document.actions,

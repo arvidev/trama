@@ -1,6 +1,6 @@
 name: trama_components
 description: "Flutter builders for the components of trama, a Server-Driven UI SDK: widgets.dart draws the components without Material and material.dart draws all of them with Material."
-version: 0.0.2
+version: 0.0.3
 homepage: https://github.com/arvidev/trama
 repository: https://github.com/arvidev/trama/tree/main/packages/trama_components
 issue_tracker: https://github.com/arvidev/trama/issues
@@ -28,12 +28,12 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.11.1
-  trama: ^0.0.2
-  trama_core: ^0.0.2
-  trama_flutter: ^0.0.2
+  trama: ^0.0.3
+  trama_core: ^0.0.3
+  trama_flutter: ^0.0.3
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   # analysis_options.yaml includes its strict preset.
-  trama_lint: ^0.0.2
+  trama_lint: ^0.0.3

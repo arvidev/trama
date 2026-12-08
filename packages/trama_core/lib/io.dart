@@ -2,13 +2,13 @@
 /// platforms (Android, iOS, macOS, Linux, Windows and Dart VM).
 ///
 /// This library is intentionally separate from `package:trama_core/trama.dart` so
-/// the core package remains 100% Web/WASM compatible with zero third-party
-/// dependencies.
+/// the core package remains 100% Web/WASM compatible.
 ///
 /// - [FileStorage]: disk-backed `TramaStorage` with atomic writes, ready to
 ///   pass to `StorageCache` or `PersistedState`.
 /// - [HttpTramaSource]: CDN/HTTP `TramaSource` with ETag (`304 Not Modified`)
-///   support and `404` → `SourceNotFound` mapping.
+///   support, `404` → `SourceNotFound` and `401` → `SourceUnauthorized`
+///   mapping.
 /// - [HttpTramaService]: JSON HTTP `TramaService` with cooperative
 ///   cancellation wired to `TramaRequest.cancelled`.
 ///
@@ -18,6 +18,7 @@
 /// import 'package:trama_core/trama.dart';
 ///
 /// final storage = FileStorage(Directory('/tmp/trama_cache'));
+/// final cache = StorageCache(storage, key: keyFromTheKeystore);
 /// final cdn = HttpTramaSource(Uri.parse('https://cdn.example.com/trama'));
 /// final api = HttpTramaService(Uri.parse('https://api.example.com/v1'));
 /// ```

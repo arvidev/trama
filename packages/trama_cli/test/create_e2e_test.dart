@@ -111,11 +111,13 @@ void main() {
     ], three: true);
   });
 
-  test('one package with the shop sample and GitLab CI', () {
+  test('one package with the shop sample, GitLab CI and publishing to '
+      'trama_server', () {
     return _createAndCheck('my_store', [
       '--layout=single',
       '--ci=gitlab',
       '--sample=shop',
+      '--publish=bff',
     ], three: false);
   });
 

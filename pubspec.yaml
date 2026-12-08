@@ -11,6 +11,7 @@ workspace:
   - packages/trama_components
   - packages/trama_cli
   - packages/trama_lint
+  - packages/trama_server
   - examples/trama_only/app
   - examples/trama_only/screens
   - examples/counter_four_ways/app

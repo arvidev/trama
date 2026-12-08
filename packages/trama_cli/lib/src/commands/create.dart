@@ -59,13 +59,13 @@ final class CreateCommand extends TramaCommand {
         'publish',
         allowed: [for (final value in Publish.values) value.name],
         allowedHelp: {
-          for (final value in Publish.values)
-            value.name: 'with the official CLI of ${value.label}',
+          for (final value in Publish.values) value.name: value.help,
         },
         help:
             'Adds scripts/trama_publish.sh, which publishes the exported '
             'screens (files first, the manifest last) and rolls them back, '
-            'and, with --ci, a job that publishes on the main branch.',
+            'and, with --ci, a job that publishes on the main branch. A '
+            'starting point for usability tests: review and adapt it.',
       )
       ..addFlag(
         'skills',
@@ -265,6 +265,17 @@ Future<int> createProject(
     context.out.writeln(
       'The skills for AI agents are in $skillsFolder; trama doctor shows '
       'how to register trama mcp, the tools that go with them.',
+    );
+  }
+  final infrastructure = [
+    if (ci != Ci.none) 'The CI file',
+    if (publish != null) publishScriptPath,
+  ];
+  if (infrastructure.isNotEmpty) {
+    context.out.writeln(
+      '${infrastructure.join(' and ')}: a starting point for usability '
+      'tests, not a production setup. Review and adapt them; see "Before '
+      'you rely on it" in README.md.',
     );
   }
   return 0;
