@@ -414,3 +414,12 @@
 .docusaurus-mermaid-container .noteText > tspan {
   fill: var(--trama-text-muted) !important;
 }
+
+/* The sidebar, the table of contents and the mobile menu scroll on their
+   own: reaching their end never scrolls the page behind them. */
+.theme-doc-sidebar-container .menu,
+.theme-doc-toc-desktop,
+.navbar-sidebar__items,
+.navbar-sidebar .menu {
+  overscroll-behavior: contain;
+}
