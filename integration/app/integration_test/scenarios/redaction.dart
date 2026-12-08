@@ -70,7 +70,7 @@ void redactionScenarios() {
       await openTab(tester, 'Cart');
       await waitFor(tester, byKey('cart-empty'));
       // An unhandled failure reaches onError with its message.
-      await server.set({'apiStatus': 500, 'apiPath': '/me'});
+      server.faults = const TestFaults(status: 500, path: '/api/me');
       await tapKey(tester, 'open-profile', expected: byKey('profile-name'));
       await waitForController(tester);
       await tapKey(tester, 'profile-refresh');

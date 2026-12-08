@@ -4,9 +4,9 @@
 ///
 /// Keys are relative paths of segments made of letters, digits, `.`, `_`
 /// and `-`, never `.` or `..` nor starting with `.`; [checkKey] refuses the
-/// others. [DiskStorage] is the only implementation; an S3-compatible one
-/// needs these four operations, and [put] must replace an object in one
-/// step (as a `PutObject` does).
+/// others. [DiskStorage] keeps them in a folder and [S3Storage] in a bucket
+/// of an S3-compatible service; [put] must replace an object in one step
+/// (as a rename or a `PutObject` does).
 abstract interface class ScreenStorage {
   /// The bytes of [key], or `null` when there are none.
   Future<List<int>?> read(String key);

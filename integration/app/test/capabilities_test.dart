@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market_app/src/host.dart';
-import 'package:market_server/market_server.dart';
+import 'package:trama_core/trama.dart' show Capabilities;
 
 /// Writes what [host] opens to [path] and closes it.
 void _write(String path, MarketHost host) {
@@ -31,16 +31,18 @@ void main() {
     expect(current, contains('market.deliveryEta'));
   });
 
-  test('the server computes the same capabilities hash as the app', () {
-    for (final legacy in [false, true]) {
+  test('trama_server reads the same capabilities hash as the app', () {
+    // trama_server negotiates with the files of capabilities/, read with
+    // Capabilities.fromJson: their hash must be the one the app sends.
+    for (final (legacy, file) in [
+      (false, 'capabilities/app-2.0.json'),
+      (true, 'capabilities/app-1.0.json'),
+    ]) {
       final host = MarketHost(printLogs: false, legacy: legacy);
-      final capabilities = host.trama.registry.capabilities;
-      expect(
-        Negotiator.hashOf(
-          jsonDecode(jsonEncode(capabilities.toJson())) as Map<String, Object?>,
-        ),
-        capabilities.hash,
+      final fromFile = Capabilities.fromJson(
+        jsonDecode(File(file).readAsStringSync()) as Map<String, Object?>,
       );
+      expect(fromFile.hash, host.trama.registry.capabilities.hash);
       host.close();
     }
   });

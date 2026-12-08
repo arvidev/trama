@@ -46,7 +46,8 @@ curl https://$DOMAIN/healthz
 
 Caddy gets the certificate of `DOMAIN` and forwards to the server, which
 runs as a non-root user on a read-only file system; the screens live in the
-`trama-data` volume. Leave `DOMAIN=localhost` to try it on your machine
+`trama-data` volume, or in a bucket of any S3-compatible storage with
+`TRAMA_STORAGE=s3` (see `.env.example`). Leave `DOMAIN=localhost` to try it on your machine
 (`curl -k https://localhost/healthz`).
 
 ## Develop

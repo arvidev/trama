@@ -24,11 +24,16 @@ const defaultServer = String.fromEnvironment(
 ///
 /// Production builds it with [MarketHost.new] defaults: the screens and the
 /// API of [server], the cache in [cacheDir], the copy of the screens bundled
-/// in `assets/trama`. Tests replace any part: `remote` (the CDN), `api`
-/// (the JSON API), `bundled`, `storage` (the disk of the cache),
-/// `cacheKey` (the key that encrypts it), [legacy]
-/// (an app 1.0 build), `capabilities` and `negotiate` (send the capabilities
-/// hash so the server answers with the candidates this app opens).
+/// in `assets/trama`. The screens come from trama_server behind the token
+/// of the sign-in ([BearerAuthSource]): before sign-in the server lists
+/// only the login screen, and the sign-in and sign-out read the manifest
+/// again. Tests replace any part: `remote` (the screens), `api` (the JSON
+/// API), `bundled`, `storage` (the disk of the cache), `cacheKey` (the key
+/// that encrypts it), [legacy] (an app 1.0 build), `capabilities` and
+/// `negotiate` (send the capabilities hash so the server answers with the
+/// candidates this app opens), and `requestHeaders` (headers added to
+/// every request to [server]: the integration tests send the `x-test-*`
+/// headers of the gateway with it).
 class MarketHost {
   /// Builds the registry and the [TramaFlutter] root.
   MarketHost({
@@ -42,6 +47,7 @@ class MarketHost {
     this.legacy = false,
     Capabilities? capabilities,
     bool negotiate = false,
+    Map<String, String> Function()? requestHeaders,
     List<TramaObserver> observers = const [],
     this.printLogs = true,
     DateTime Function()? clock,
@@ -73,6 +79,12 @@ class MarketHost {
       ..service(marketApi, service)
       ..serviceMiddleware(AuthHeader(session), service: marketApi.name)
       ..observer(LoggingObserver(_log));
+    if (requestHeaders != null) {
+      widgets.serviceMiddleware(
+        ExtraHeaders(requestHeaders),
+        service: marketApi.name,
+      );
+    }
     for (final observer in observers) {
       widgets.observer(observer);
     }
@@ -83,6 +95,9 @@ class MarketHost {
         this.server.resolve('trama/'),
         timeout: const Duration(seconds: 5),
       );
+      if (requestHeaders != null) {
+        source = ExtraHeadersSource(source, requestHeaders);
+      }
       // With negotiate, the server picks the candidates of this app.
       if (negotiate) {
         source = CapabilitiesHeader(
@@ -90,6 +105,8 @@ class MarketHost {
           capabilities ?? registry.capabilities,
         );
       }
+      // trama_server serves the screens to the token of the sign-in.
+      source = BearerAuthSource(source, token: () => session.token);
       source = TramaDev.sourceOr(source);
     }
     final today = _clock();
@@ -287,6 +304,8 @@ final class SignInHandler extends TramaActionHandler<SignIn> {
     };
     host.session.signIn(action.token.value ?? '', user);
     host.sessionEnv.value = {'user': user};
+    // The server lists more screens to a signed-in user.
+    host.trama.repository?.expire();
     return null;
   }
 }
@@ -304,6 +323,7 @@ final class SignOutHandler extends TramaActionHandler<SignOut> {
   Object? handle(SignOut action, ActionCall call) {
     host.session.signOut();
     host.sessionEnv.value = {'user': null};
+    host.trama.repository?.expire();
     host.shared.write('cart', null);
     unawaited(
       host.navigatorKey.currentState?.pushAndRemoveUntil(
@@ -336,6 +356,50 @@ final class AuthHeader implements ServiceMiddleware {
           : request.copyWith(
               headers: {...request.headers, 'authorization': 'Bearer $token'},
             ),
+    );
+  }
+}
+
+/// Adds the headers [headers] gives to every request of `market.api`.
+final class ExtraHeaders implements ServiceMiddleware {
+  /// Asks [headers] on every request.
+  const ExtraHeaders(this.headers);
+
+  /// The headers to add.
+  final Map<String, String> Function() headers;
+
+  @override
+  Future<TramaResponse> handle(
+    TramaRequest request,
+    Next<TramaRequest, TramaResponse> next,
+  ) {
+    final extra = headers();
+    return next(
+      extra.isEmpty
+          ? request
+          : request.copyWith(headers: {...request.headers, ...extra}),
+    );
+  }
+}
+
+/// Adds the headers [headers] gives to every read of [source].
+final class ExtraHeadersSource implements TramaSource {
+  /// Reads from [source].
+  const ExtraHeadersSource(this.source, this.headers);
+
+  /// Where the reads go.
+  final TramaSource source;
+
+  /// The headers to add.
+  final Map<String, String> Function() headers;
+
+  @override
+  Future<SourceResponse> read(SourceRequest request) {
+    final extra = headers();
+    return source.read(
+      extra.isEmpty
+          ? request
+          : request.copyWith(metadata: {...request.metadata, ...extra}),
     );
   }
 }

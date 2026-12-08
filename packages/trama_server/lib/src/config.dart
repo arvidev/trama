@@ -83,6 +83,50 @@ final class AuthConfig {
   final Duration jwksCacheTtl;
 }
 
+/// Where the published screens live (`TRAMA_STORAGE`).
+enum StorageKind {
+  /// A folder (`TRAMA_DATA_DIR`), the Docker volume.
+  disk,
+
+  /// A bucket of an S3-compatible object storage (`TRAMA_S3_*`).
+  s3,
+}
+
+/// The bucket of [StorageKind.s3].
+final class S3Config {
+  /// Describes a bucket.
+  const S3Config({
+    required this.endpoint,
+    required this.bucket,
+    required this.accessKey,
+    required this.secretKey,
+    this.region = 'us-east-1',
+    this.prefix = '',
+    this.pathStyle = false,
+  });
+
+  /// The URL of the service (`TRAMA_S3_ENDPOINT`).
+  final Uri endpoint;
+
+  /// The bucket (`TRAMA_S3_BUCKET`).
+  final String bucket;
+
+  /// The access key id (`TRAMA_S3_ACCESS_KEY_ID`).
+  final String accessKey;
+
+  /// The secret access key (`TRAMA_S3_SECRET_ACCESS_KEY`).
+  final String secretKey;
+
+  /// The region (`TRAMA_S3_REGION`).
+  final String region;
+
+  /// A folder above the namespaces, ending with `/` (`TRAMA_S3_PREFIX`).
+  final String prefix;
+
+  /// Whether the bucket goes in the path (`TRAMA_S3_PATH_STYLE`).
+  final bool pathStyle;
+}
+
 /// The configuration of the server, read from environment variables.
 final class ServerConfig {
   /// Describes a server.
@@ -91,6 +135,8 @@ final class ServerConfig {
     this.bind = '0.0.0.0',
     this.port = 8080,
     this.dataDir = '/data',
+    this.storage = StorageKind.disk,
+    this.s3,
     this.accessFile,
     this.capabilitiesDir,
     this.publishKey,
@@ -163,11 +209,57 @@ final class ServerConfig {
         );
       }
     }
+    final storageName = text('TRAMA_STORAGE') ?? 'disk';
+    final storage = switch (storageName) {
+      'disk' => StorageKind.disk,
+      's3' => StorageKind.s3,
+      _ => null,
+    };
+    if (storage == null) {
+      problems.add('TRAMA_STORAGE must be disk or s3, not "$storageName"');
+    }
+    S3Config? s3;
+    if (storage == StorageKind.s3) {
+      final endpoint = text('TRAMA_S3_ENDPOINT');
+      final uri = endpoint == null ? null : Uri.tryParse(endpoint);
+      if (uri == null ||
+          uri.host.isEmpty ||
+          (uri.scheme != 'https' && uri.scheme != 'http')) {
+        problems.add(
+          'TRAMA_S3_ENDPOINT must be the URL of the object storage '
+          '(https://s3.us-east-1.amazonaws.com, http://minio:9000) (s3)',
+        );
+      }
+      String required(String name) {
+        final value = text(name);
+        if (value == null) problems.add('$name is required (s3)');
+        return value ?? '';
+      }
+
+      final bucket = required('TRAMA_S3_BUCKET');
+      final accessKey = required('TRAMA_S3_ACCESS_KEY_ID');
+      final secretKey = required('TRAMA_S3_SECRET_ACCESS_KEY');
+      final prefix = text('TRAMA_S3_PREFIX') ?? '';
+      if (prefix.isNotEmpty && !prefix.endsWith('/')) {
+        problems.add('TRAMA_S3_PREFIX must end with / (screens/)');
+      }
+      s3 = S3Config(
+        endpoint: uri ?? Uri(),
+        bucket: bucket,
+        accessKey: accessKey,
+        secretKey: secretKey,
+        region: text('TRAMA_S3_REGION') ?? 'us-east-1',
+        prefix: prefix,
+        pathStyle: flag('TRAMA_S3_PATH_STYLE'),
+      );
+    }
     final config = ServerConfig(
       auth: auth,
       bind: text('TRAMA_BIND') ?? '0.0.0.0',
       port: number('PORT', 8080, min: 1, max: 65535),
       dataDir: text('TRAMA_DATA_DIR') ?? '/data',
+      storage: storage ?? StorageKind.disk,
+      s3: s3,
       accessFile: text('TRAMA_ACCESS_FILE'),
       capabilitiesDir: text('TRAMA_CAPABILITIES_DIR'),
       publishKey: publishKey,
@@ -306,8 +398,15 @@ final class ServerConfig {
   /// The port to listen on (`PORT`).
   final int port;
 
-  /// The folder of the namespaces (`TRAMA_DATA_DIR`).
+  /// The folder of the namespaces (`TRAMA_DATA_DIR`), with
+  /// [StorageKind.disk].
   final String dataDir;
+
+  /// Where the published screens live (`TRAMA_STORAGE`).
+  final StorageKind storage;
+
+  /// The bucket, with [StorageKind.s3].
+  final S3Config? s3;
 
   /// The access rules file (`TRAMA_ACCESS_FILE`); without it every
   /// namespace needs a valid token and none is public.

@@ -26,12 +26,11 @@ It is hybrid in the ways that make debugging interesting:
 
 ```bash
 cd integration
-./run.sh up                       # exports the screens and starts the server on :8790
-cd app && fvm flutter run --dart-define=MARKET_SERVER=http://localhost:8790
+./run.sh project   # the back end in Docker, the screens deployed, the app on the simulator
 ```
 
 Sign in with `ada@tramarket.test` / `correct-horse-42`, open DevTools from
-the link `flutter run` prints and choose the **trama** tab.
+the link `flutter run` prints and choose the **trama** tab. Stop it all with `./run.sh project-stop`.
 
 ## 1. Where am I? Sessions {#sessions}
 

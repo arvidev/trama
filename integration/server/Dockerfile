@@ -1,17 +1,21 @@
-# The Tramarket back end: the exported screens and the JSON API on :8790.
+# The Tramarket back end: the JSON API (bin/api.dart) and the gateway
+# (bin/gateway.dart), two executables in one image; docker-compose.yml
+# picks one per service.
 FROM dart:stable AS build
 WORKDIR /server
 COPY pubspec.yaml ./
 # Inside the repository the package resolves with the pub workspace; here
-# it resolves alone.
-RUN sed -i '/^resolution: workspace/d' pubspec.yaml && dart pub get
+# it resolves alone, without its dev_dependencies (the last section).
+RUN sed -i '/^resolution: workspace/d; /^dev_dependencies:/,$d' pubspec.yaml \
+ && dart pub get
 COPY bin ./bin
 COPY lib ./lib
-RUN dart pub get --offline && dart compile exe bin/server.dart -o /server/market_server
+RUN dart pub get --offline \
+ && dart compile exe bin/api.dart -o /server/market_api \
+ && dart compile exe bin/gateway.dart -o /server/market_gateway
 
 FROM scratch
 COPY --from=build /runtime/ /
-COPY --from=build /server/market_server /bin/market_server
-ENV PORT=8790 TRAMA_DIR=/data/trama
-EXPOSE 8790
-ENTRYPOINT ["/bin/market_server"]
+COPY --from=build /server/market_api /bin/market_api
+COPY --from=build /server/market_gateway /bin/market_gateway
+USER 65532:65532

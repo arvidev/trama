@@ -25,12 +25,11 @@ Ele é híbrido dos jeitos que tornam a depuração interessante:
 
 ```bash
 cd integration
-./run.sh up                       # exports the screens and starts the server on :8790
-cd app && fvm flutter run --dart-define=MARKET_SERVER=http://localhost:8790
+./run.sh project   # o back end no Docker, as telas publicadas, o app no simulador
 ```
 
 Entre com `ada@tramarket.test` / `correct-horse-42`, abra o DevTools pelo
-link que o `flutter run` mostra e escolha a aba **trama**.
+link que o `flutter run` mostra e escolha a aba **trama**. Pare tudo com `./run.sh project-stop`.
 
 ## 1. Onde estou? Sessões {#sessions}
 

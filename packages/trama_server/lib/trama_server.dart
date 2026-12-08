@@ -18,4 +18,5 @@ export 'src/rate_limit.dart';
 export 'src/runner.dart';
 export 'src/server.dart';
 export 'src/storage/disk_storage.dart';
+export 'src/storage/s3_storage.dart';
 export 'src/storage/storage.dart';

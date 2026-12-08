@@ -1,0 +1,12 @@
+# Who reads the screens of Tramarket on trama_server.
+#
+# Before sign-in the app may only open the login screen: without a token
+# the manifest of `market` lists only it, and only its files are served.
+# With the token of the sign-in, the whole namespace. Any other namespace
+# is denied.
+default: deny
+
+namespaces:
+  market:
+    public_screens: [market/login]
+    allow: authenticated

@@ -31,7 +31,7 @@ flowchart TB
   app["App"] -->|"Bearer JWT"| caddy["Caddy · HTTPS"]
   ci["CI"] -->|"chave de publicação"| caddy
   caddy --> server["trama_server"]
-  server --> volume[("volume de dados")]
+  server --> volume[("volume de dados ou bucket S3")]
   server -.->|"chaves públicas (JWKS)"| idp["O seu provedor de identidade"]
 ```
 
@@ -45,8 +45,10 @@ segredo.
   Auth, Auth0, Amazon Cognito, Keycloak...). O servidor nunca emite tokens.
 - **API de publicação** (CI): uma chave própria, usada pelo `curl` a partir
   de um script de shell.
-- **Armazenamento**: uma pasta (o volume do Docker) com a estrutura de um
-  [bucket publicado](../guides/publishing.md#how-a-publication-works).
+- **Armazenamento**: uma pasta (o volume do Docker) ou um bucket de um
+  armazenamento compatível com S3, com a estrutura de um
+  [bucket publicado](../guides/publishing.md#how-a-publication-works)
+  (veja [Configuração](#configuration)).
 
 ## Executar numa VPS {#run-it-on-a-vps}
 
@@ -79,7 +81,7 @@ O [Caddy](https://caddyserver.com) obtém e renova o certificado do
 `DOMAIN` e encaminha para o servidor, que não é acessível de outro modo. O
 servidor roda como um usuário não root (65532), num sistema de arquivos
 somente leitura e sem capabilities; só o volume `trama-data` aceita
-escrita. Atualize com `git pull && docker compose up -d --build`.
+escrita (com `TRAMA_STORAGE=s3`, o servidor não grava nada em disco). Atualize com `git pull && docker compose up -d --build`.
 
 **Na sua máquina**, deixe `DOMAIN=localhost`: o Caddy usa um certificado
 da sua própria autoridade local (`curl -k https://localhost/healthz`, ou
@@ -341,7 +343,14 @@ Variáveis de ambiente (`.env` com docker compose):
 | `TRAMA_AUTH_FAILURES_PER_MINUTE` | `30` | tokens ou chaves com falha por minuto e endereço antes do `429` (`0`: desligado) |
 | `TRAMA_TRUST_PROXY` | `false` | pega o endereço do cliente do último `X-Forwarded-For` (o docker compose a define: o Caddy grava esse header) |
 | `TRAMA_CORS_ORIGINS` | | as origens web que podem chamar a API de leitura (`https://app.example.com`), para Flutter web |
-| `TRAMA_DATA_DIR` | `/data` | a pasta dos namespaces |
+| `TRAMA_STORAGE` | `disk` | onde ficam as telas: `disk` (a pasta `TRAMA_DATA_DIR`) ou `s3` (um bucket, abaixo) |
+| `TRAMA_DATA_DIR` | `/data` | a pasta dos namespaces (`disk`) |
+| `TRAMA_S3_ENDPOINT` | | `s3`: a URL do armazenamento de objetos (`https://s3.us-east-1.amazonaws.com`, `http://minio:9000`) |
+| `TRAMA_S3_BUCKET` | | `s3`: o bucket |
+| `TRAMA_S3_ACCESS_KEY_ID`, `TRAMA_S3_SECRET_ACCESS_KEY` | | `s3`: as chaves, com leitura, escrita e exclusão no bucket |
+| `TRAMA_S3_REGION` | `us-east-1` | `s3`: a região para a qual as requisições são assinadas |
+| `TRAMA_S3_PREFIX` | | `s3`: uma pasta acima dos namespaces, terminada em `/` (`screens/`) |
+| `TRAMA_S3_PATH_STYLE` | `false` | `s3`: o bucket no caminho (`<endpoint>/<bucket>/...`), para MinIO, SeaweedFS e a maioria dos servidores locais |
 | `TRAMA_BIND`, `PORT` | `0.0.0.0`, `8080` | onde ele escuta |
 | `TRAMA_SHUTDOWN_SECONDS` | `10` | quanto tempo uma parada espera pelas requisições em andamento |
 | `DOMAIN`, `HTTP_PORT`, `HTTPS_PORT` | `localhost`, `80`, `443` | Caddy (docker compose) |
@@ -354,6 +363,15 @@ A pasta de dados tem a estrutura de um bucket, uma pasta por namespace:
 `shop/manifests/index.txt`. Uma pasta gravada pelo `trama export` pode ser
 copiada para lá como está (com dono 65532); a API de publicação é o
 caminho mais seguro.
+
+Com `TRAMA_STORAGE=s3`, as mesmas chaves são objetos de um bucket de
+qualquer armazenamento compatível com S3 (Amazon S3, Cloudflare R2, MinIO,
+SeaweedFS...), abaixo de `TRAMA_S3_PREFIX`. O servidor assina as
+requisições com a AWS Signature Version 4 e grava cada objeto em um único
+`PutObject`, então um app lê o manifest antigo ou o novo, nunca uma parte.
+Mantenha o bucket privado: o servidor o lê com as chaves dele e entrega as
+telas atrás do token. O app de referência Tramarket (`integration/` do
+repositório) roda assim, com o SeaweedFS no Docker.
 
 ## Proteções em vigor {#hardening}
 
@@ -389,9 +407,8 @@ caminho mais seguro.
   o JSON dele. Mantenha segredos fora das telas, e os dados de cada usuário
   na sua API (`fetch`), não nas telas.
 - **Mais de uma instância**: os rate limits e os locks de publicação vivem
-  em memória, e o armazenamento é um volume local. Um armazenamento
-  compatível com S3 tem uma interface (`ScreenStorage`), mas nenhuma
-  implementação.
+  em memória. Com o armazenamento `s3`, várias instâncias leem o mesmo
+  bucket, mas publique por uma só.
 - **Backups** do volume, **monitoramento**, métricas e alertas, uma trilha
   de auditoria das publicações além do log de acesso, rotação da chave de
   publicação sem reiniciar.

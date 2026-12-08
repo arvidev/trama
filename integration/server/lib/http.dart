@@ -1,5 +1,7 @@
-/// The `dart:io` server of Tramarket, for the Docker image and for tests
-/// that run it in process.
+/// The `dart:io` servers of Tramarket, for the Docker images and for
+/// tests that run them in process: the JSON API and the gateway in front
+/// of it and of trama_server.
 library;
 
-export 'src/http_server.dart';
+export 'src/api_server.dart';
+export 'src/gateway.dart';

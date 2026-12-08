@@ -1,13 +1,24 @@
 #!/usr/bin/env bash
-# Runs the integration tests of Tramarket on the iOS Simulator against the
-# Docker server:
+# Runs Tramarket on this machine as a team would deploy it, and its tests:
 #
-#   ./run.sh            export, server up, unit tests, integration tests, down
-#   ./run.sh export     only the exports (CDN folder and bundled copy)
-#   ./run.sh up         export and bring the server up on :8790
-#   ./run.sh unit       the tests that need no simulator nor Docker
-#   ./run.sh device     the integration tests (the server must be up)
-#   ./run.sh down       take the server down
+#   app ──► gateway :8790 ──► trama_server ──► object storage (SeaweedFS, S3)
+#                     └─────► market api
+#
+#   ./run.sh                 everything: up, deploy, unit tests, integration
+#                            tests on the simulator, down
+#   ./run.sh project         up, deploy, simulator and the app, open for you
+#                            to test; it stays up after you quit the app
+#   ./run.sh project --live  the same, with trama dev: a saved screen shows up
+#                            in the app (the screens come from trama dev)
+#   ./run.sh project-stop    takes down what project started
+#
+#   ./run.sh up              builds and starts the Docker services, deploys
+#   ./run.sh deploy          exports the screens and publishes them to
+#                            trama_server through its publish API
+#   ./run.sh export          only the exports (build/ and app/assets/trama)
+#   ./run.sh unit            the tests that need no simulator nor Docker
+#   ./run.sh device          the integration tests (up and deployed)
+#   ./run.sh down            takes the Docker services down, with their data
 #
 # DEVICE picks the simulator (default: iPhone 17), FLUTTER and DART the
 # commands (default: through fvm).
@@ -18,6 +29,10 @@ DEVICE="${DEVICE:-5D76101D-597E-4DCB-8A22-27567A6D1629}"
 FLUTTER="${FLUTTER:-fvm flutter}"
 DART="${DART:-fvm dart}"
 SERVER="http://localhost:8790"
+# A local test value, the same as in docker-compose.yml.
+PUBLISH_KEY="tramarket-local-only-publish-key-0123456789"
+# Whether this script booted the simulator, for project-stop.
+BOOTED_FILE="$ROOT/build/.simulator-booted-here"
 BOOTED_HERE=""
 
 cd "$ROOT"
@@ -26,40 +41,56 @@ trama() { $DART run trama_cli:trama "$@"; }
 
 step() { printf '\n==> %s\n' "$*"; }
 
-# The CDN folder (build/cdn) is what a release pipeline publishes:
-# 1. build/legacy is the manifest published before app 2.0, with the
+# The exports, as a release pipeline makes them:
+# 1. build/legacy is the release published before app 2.0, with the
 #    market/product that app 1.0 opens;
 # 2. the export of the screens keeps, with --keep-for, the newest candidate
 #    of each screen for each app version still served, and fails with
-#    --require-compatible before one of them loses a screen.
-# The bundled copy (app/assets/trama) is the export alone, without source
-# maps, checked by `dart test` in screens/. build/cdn keeps the maps, for
-# the DevTools and `trama mcp`.
+#    --require-compatible before one of them loses a screen;
+# 3. the bundled copy (app/assets/trama) is the same export without source
+#    maps, checked by `dart test` in screens/.
 export_screens() {
   step "export"
-  # The server mounts build/cdn: empty it, never delete the folder itself.
-  rm -rf build/legacy
-  mkdir -p build/cdn
-  find build/cdn -mindepth 1 -delete
+  rm -rf build/legacy build/cdn
+  mkdir -p build
   (cd screens_legacy && trama export --out ../build/legacy)
-  cp -R build/legacy/market build/cdn/
   (cd screens && trama export --out ../build/cdn \
     --previous ../build/legacy/market/manifest.json \
     --keep-for ../app/capabilities/app-1.0.json,../app/capabilities/app-2.0.json \
     --require-compatible --summary ../build/summary.md)
-  # The bundled copy ships without source maps: the app never reads them.
   (cd screens && trama export --out ../app/assets/trama --no-source-map)
 }
 
+# Publishes the exports to trama_server with scripts/trama_publish.sh (the
+# script `trama create --publish bff` writes for CI): the release of app 1.0
+# first, then the current one, so the history holds both.
+publish_screens() {
+  step "deploy to trama_server ($SERVER/publish/market)"
+  export TRAMA_SERVER_URL="$SERVER" TRAMA_PUBLISH_KEY="$PUBLISH_KEY"
+  sh scripts/trama_publish.sh publish build/legacy/market
+  sh scripts/trama_publish.sh publish build/cdn/market
+  sh scripts/trama_publish.sh history
+}
+
+deploy() {
+  export_screens
+  publish_screens
+}
+
 server_up() {
-  step "server up on $SERVER"
+  step "docker: storage, trama_server, market api, gateway on $SERVER"
   docker compose up --build --detach --wait
-  curl -fsS "$SERVER/__control/health" >/dev/null
+  curl -fsS "$SERVER/healthz" >/dev/null
 }
 
 server_down() {
-  step "server down"
-  docker compose down
+  step "docker down"
+  docker compose down --volumes
+}
+
+up() {
+  server_up
+  deploy
 }
 
 unit_tests() {
@@ -99,7 +130,8 @@ device_tests() {
   for attempt in 1 2 3; do
     set +e
     (cd app && $FLUTTER test integration_test/all_test.dart -d "$DEVICE" \
-      --dart-define=MARKET_SERVER="$SERVER") 2>&1 | tee "$log"
+      --dart-define=MARKET_SERVER="$SERVER" \
+      --dart-define=MARKET_PUBLISH_KEY="$PUBLISH_KEY") 2>&1 | tee "$log"
     status=${PIPESTATUS[0]}
     set -e
     if [[ $status -eq 0 ]] || ! grep -q "Could not build the application" "$log"; then
@@ -111,23 +143,66 @@ device_tests() {
   return "$status"
 }
 
+# The app for a person to test, against the same back end as the tests.
+# With --live, trama dev runs from screens/ (it finds ../app): it exports
+# to app/assets/trama on each save, serves it on :7357 and runs
+# `flutter run`; the screens then come from trama dev, the API still from
+# the gateway. r, R and q go to Flutter. Quitting the app leaves the back
+# end and the simulator up: ./run.sh project-stop takes them down.
+project() {
+  local live=""
+  [[ "${1:-}" == "--live" ]] && live=1
+  up
+  boot_simulator
+  if [[ -n "$BOOTED_HERE" ]]; then touch "$BOOTED_FILE"; fi
+  # Shows the window of the simulator; the app of the active Xcode, since
+  # `open -a Simulator` misses it on machines with a beta or renamed Xcode.
+  open -a "$(xcode-select -p)/Applications/Simulator.app" \
+    --args -CurrentDeviceUDID "$DEVICE" 2>/dev/null ||
+    echo "Could not open the Simulator window; the app still runs on $DEVICE"
+  step "the app on $DEVICE (r reload, R restart, q quit)"
+  cat <<EOF
+Sign in with ada@tramarket.test / correct-horse-42
+Look at the bucket on http://localhost:8792 (SeaweedFS admin)
+Stop everything with ./run.sh project-stop
+EOF
+  if [[ -n "$live" ]]; then
+    (cd screens && trama dev -- -d "$DEVICE" \
+      --dart-define=MARKET_SERVER="$SERVER")
+  else
+    (cd app && $FLUTTER run -d "$DEVICE" \
+      --dart-define=MARKET_SERVER="$SERVER")
+  fi
+}
+
+project_stop() {
+  server_down
+  if [[ -f "$BOOTED_FILE" ]]; then
+    BOOTED_HERE=1
+    rm -f "$BOOTED_FILE"
+  fi
+  shutdown_simulator
+}
+
 case "${1:-all}" in
   export) export_screens ;;
-  up) export_screens && server_up ;;
+  deploy) deploy ;;
+  up) up ;;
   down) server_down ;;
   unit) unit_tests ;;
   device) device_tests ;;
+  project) project "${2:-}" ;;
+  project-stop) project_stop ;;
   all)
     started=$(date +%s)
-    export_screens
     trap 'server_down; shutdown_simulator' EXIT
-    server_up
+    up
     unit_tests
     device_tests
     printf '\nDone in %ss\n' "$(($(date +%s) - started))"
     ;;
   *)
-    sed -n '2,13p' "$0"
+    sed -n '2,24p' "$0"
     exit 64
     ;;
 esac

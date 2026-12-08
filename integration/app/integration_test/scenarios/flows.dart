@@ -311,31 +311,31 @@ void flowScenarios() {
       final run = AppRun();
       await run.launch(tester);
       // The catalog tab loads with the shell: its first page fails.
-      await server.set({'apiStatus': 500, 'apiPath': '/products'});
+      server.faults = const TestFaults(status: 500, path: '/api/products');
       await run.signIn(tester);
       await openTab(tester, 'Catalog');
       await waitFor(tester, byKey('catalog-error'));
-      await server.set({'apiStatus': null});
+      server.faults = const TestFaults();
       await tapKey(tester, 'catalog-retry', expected: find.text('Bananas'));
 
       // A refresh that fails keeps the products and says so.
-      await server.set({'apiStatus': 500, 'apiPath': '/products'});
+      server.faults = const TestFaults(status: 500, path: '/api/products');
       await openTab(tester, 'Home');
       await openTab(tester, 'Catalog');
       await waitFor(tester, byKey('catalog-stale'));
       expect(find.text('Bananas'), findsOneWidget);
-      await server.set({'apiStatus': null});
+      server.faults = const TestFaults();
 
-      await server.set({'apiStatus': 500, 'apiPath': '/categories'});
+      server.faults = const TestFaults(status: 500, path: '/api/categories');
       await openTab(tester, 'Home');
       await waitFor(tester, find.text('Categories are unavailable (500)'));
-      await server.set({'apiStatus': null});
+      server.faults = const TestFaults();
       await tapKey(tester, 'categories-retry', expected: find.text('Dairy'));
       expect(byKey('categories-failure'), findsNothing);
       expect(run.host.errors, isEmpty);
 
       // profile_card has no onError on purpose: the app hears it.
-      await server.set({'apiStatus': 503, 'apiPath': '/me'});
+      server.faults = const TestFaults(status: 503, path: '/api/me');
       await tapKey(tester, 'open-profile', expected: byKey('profile-name'));
       await waitForController(tester);
       await tapKey(tester, 'profile-refresh');
@@ -346,7 +346,9 @@ void flowScenarios() {
       await systemBack(tester);
 
       // A slow API: the product shows its progress bar while it waits.
-      await server.set({'apiStatus': null, 'latencyMs': 1500});
+      server.faults = const TestFaults(
+        latency: Duration(milliseconds: 1500),
+      );
       await openTab(tester, 'Catalog');
       await idle(tester, 2000);
       final started = DateTime.now();

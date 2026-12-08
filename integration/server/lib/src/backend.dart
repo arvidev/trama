@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
+
 import 'catalog_data.dart';
 
 /// A request to the JSON API, after the HTTP layer decoded it.
@@ -52,14 +54,54 @@ typedef User = ({String email, String password, String name});
 ///
 /// It is pure Dart, so the Docker server, the tests of the screens and the
 /// widget tests of the app run the same rules.
+///
+/// The sign-in issues a JSON Web Token signed with HS256 and [jwtSecret],
+/// with the issuer [jwtIssuer] and the audience [jwtAudience]: the same
+/// token reads the screens of trama_server, which checks it with the same
+/// secret (`TRAMA_AUTH_MODE=hs256`). A request is signed in when its token
+/// has a valid signature, has not expired and was not signed out.
 final class MarketBackend {
   /// A back end with its seed data; [today] is the first day a delivery
-  /// can be booked.
-  MarketBackend({DateTime Function()? today}) : _today = today ?? DateTime.now {
+  /// can be booked, [now] the clock of the tokens.
+  MarketBackend({
+    DateTime Function()? today,
+    DateTime Function()? now,
+    this.jwtSecret = devJwtSecret,
+    this.jwtIssuer = devJwtIssuer,
+    this.jwtAudience = devJwtAudience,
+    this.tokenLifetime = const Duration(hours: 12),
+  }) : _today = today ?? DateTime.now,
+       _now = now ?? DateTime.now {
+    if (jwtSecret.length < 32) {
+      throw ArgumentError.value('***', 'jwtSecret', 'needs 32+ characters');
+    }
     reset();
   }
 
+  /// The secret of the tokens when none is given: for the tests in memory
+  /// and the local Docker setup only.
+  static const devJwtSecret = 'tramarket-local-only-hs256-secret-0123456789';
+
+  /// The `iss` of the tokens when none is given.
+  static const devJwtIssuer = 'tramarket';
+
+  /// The `aud` of the tokens when none is given.
+  static const devJwtAudience = 'tramarket-app';
+
+  /// The HS256 secret of the tokens.
+  final String jwtSecret;
+
+  /// The `iss` claim.
+  final String jwtIssuer;
+
+  /// The `aud` claim.
+  final String jwtAudience;
+
+  /// How long a token is valid.
+  final Duration tokenLifetime;
+
   final DateTime Function() _today;
+  final DateTime Function() _now;
 
   /// The users that can sign in.
   static const users = <User>[
@@ -74,7 +116,7 @@ final class MarketBackend {
   /// How many past orders each user starts with.
   static const seededOrders = 25;
 
-  /// Signed-in sessions: token to e-mail.
+  /// Signed-in sessions: token id (`jti`) to e-mail.
   final Map<String, String> sessions = {};
 
   /// The cart of each user: product id to quantity.
@@ -168,8 +210,59 @@ final class MarketBackend {
     if (authorization == null || !authorization.startsWith('Bearer ')) {
       return null;
     }
-    return sessions[authorization.substring('Bearer '.length)];
+    final claims = verifyToken(authorization.substring('Bearer '.length));
+    if (claims == null) return null;
+    final email = sessions[claims['jti']];
+    return email != null && email == claims['sub'] ? email : null;
   }
+
+  /// The claims of [token] when its signature is of [jwtSecret], its
+  /// issuer and audience are these and it has not expired; `null` when not.
+  Map<String, Object?>? verifyToken(String token) {
+    final parts = token.split('.');
+    if (parts.length != 3) return null;
+    final expected = _sign('${parts[0]}.${parts[1]}');
+    if (!_same(expected, parts[2])) return null;
+    try {
+      final header = _decodePart(parts[0]);
+      final claims = _decodePart(parts[1]);
+      if (header['alg'] != 'HS256') return null;
+      if (claims['iss'] != jwtIssuer || claims['aud'] != jwtAudience) {
+        return null;
+      }
+      final exp = claims['exp'];
+      if (exp is! int || _seconds(_now()) >= exp) return null;
+      return claims;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  static Map<String, Object?> _decodePart(String part) {
+    final json = jsonDecode(
+      utf8.decode(base64Url.decode(base64Url.normalize(part))),
+    );
+    if (json is! Map<String, Object?>) throw const FormatException('not JSON');
+    return json;
+  }
+
+  static bool _same(String a, String b) {
+    if (a.length != b.length) return false;
+    var diff = 0;
+    for (var i = 0; i < a.length; i++) {
+      diff |= a.codeUnitAt(i) ^ b.codeUnitAt(i);
+    }
+    return diff == 0;
+  }
+
+  static int _seconds(DateTime time) => time.millisecondsSinceEpoch ~/ 1000;
+
+  String _sign(String input) => _part(
+    Hmac(sha256, utf8.encode(jwtSecret)).convert(utf8.encode(input)).bytes,
+  );
+
+  static String _part(List<int> bytes) =>
+      base64Url.encode(bytes).replaceAll('=', '');
 
   ApiResponse _login(Object? body) {
     final map = body is Map ? body : const <Object?, Object?>{};
@@ -199,23 +292,28 @@ final class MarketBackend {
         'errors': {'password': 'Wrong password'},
       });
     }
-    final token = _token(user.email);
-    sessions[token] = user.email;
+    final (:token, :id) = _token(user.email);
+    sessions[id] = user.email;
     return ApiResponse(200, {'token': token, 'user': _profile(user.email)});
   }
 
-  /// A JSON Web Token look-alike, so redaction by shape can be checked.
-  String _token(String email) {
+  /// A JSON Web Token signed with HS256 and [jwtSecret].
+  ({String token, String id}) _token(String email) {
     _tokens++;
-    String part(Object json) =>
-        base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
-    return '${part({'alg': 'HS256', 'typ': 'JWT'})}.'
-        '${part({'sub': email, 'n': _tokens})}.'
-        '${part({'sig': 'tramarket-$_tokens'})}';
+    final now = _seconds(_now());
+    final id =
+        't$_tokens-${_part(sha256.convert(utf8.encode('$email$now$_tokens')).bytes).substring(0, 12)}';
+    String part(Object json) => _part(utf8.encode(jsonEncode(json)));
+    final unsigned =
+        '${part({'alg': 'HS256', 'typ': 'JWT'})}.'
+        '${part({'iss': jwtIssuer, 'aud': jwtAudience, 'sub': email, 'jti': id, 'iat': now, 'exp': now + tokenLifetime.inSeconds})}';
+    return (token: '$unsigned.${_sign(unsigned)}', id: id);
   }
 
   ApiResponse _logout(Map<String, String> headers) {
-    sessions.remove(headers['authorization']?.substring('Bearer '.length));
+    final token = headers['authorization']?.substring('Bearer '.length);
+    final claims = token == null ? null : verifyToken(token);
+    sessions.remove(claims?['jti']);
     return const ApiResponse(204);
   }
 

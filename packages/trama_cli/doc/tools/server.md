@@ -30,7 +30,7 @@ flowchart TB
   app["App"] -->|"Bearer JWT"| caddy["Caddy · HTTPS"]
   ci["CI"] -->|"publish key"| caddy
   caddy --> server["trama_server"]
-  server --> volume[("data volume")]
+  server --> volume[("data volume or S3 bucket")]
   server -.->|"public keys (JWKS)"| idp["Your identity provider"]
 ```
 
@@ -42,8 +42,10 @@ the app downloads it to render it, so a screen never holds a secret.
   behind a JWT of your identity provider (Supabase, Firebase Auth, Auth0,
   Amazon Cognito, Keycloak...). The server never issues tokens.
 - **Publish API** (CI): its own key, driven by `curl` from a shell script.
-- **Storage**: a folder (the Docker volume) with the layout of a
-  [published bucket](../guides/publishing.md#how-a-publication-works).
+- **Storage**: a folder (the Docker volume) or a bucket of an
+  S3-compatible storage, with the layout of a
+  [published bucket](../guides/publishing.md#how-a-publication-works)
+  (see [Configuration](#configuration)).
 
 ## Run it on a VPS {#run-it-on-a-vps}
 
@@ -75,7 +77,8 @@ docker compose logs -f trama               # one JSON line per request
 [Caddy](https://caddyserver.com) gets and renews the certificate of
 `DOMAIN` and forwards to the server, which is not reachable otherwise. The
 server runs as a non-root user (65532), on a read-only file system with
-no capabilities; only the `trama-data` volume is writable. Update with
+no capabilities; only the `trama-data` volume is writable (with
+`TRAMA_STORAGE=s3` the server writes nothing to disk). Update with
 `git pull && docker compose up -d --build`.
 
 **On your machine**, leave `DOMAIN=localhost`: Caddy uses a certificate
@@ -331,7 +334,14 @@ Environment variables (`.env` with docker compose):
 | `TRAMA_AUTH_FAILURES_PER_MINUTE` | `30` | failed tokens or keys per minute and address before `429` (`0`: off) |
 | `TRAMA_TRUST_PROXY` | `false` | take the client address from the last `X-Forwarded-For` (docker compose sets it: Caddy writes that header) |
 | `TRAMA_CORS_ORIGINS` | | web origins allowed to call the read API (`https://app.example.com`), for Flutter web |
-| `TRAMA_DATA_DIR` | `/data` | the folder of the namespaces |
+| `TRAMA_STORAGE` | `disk` | where the screens live: `disk` (the folder `TRAMA_DATA_DIR`) or `s3` (a bucket, below) |
+| `TRAMA_DATA_DIR` | `/data` | the folder of the namespaces (`disk`) |
+| `TRAMA_S3_ENDPOINT` | | `s3`: the URL of the object storage (`https://s3.us-east-1.amazonaws.com`, `http://minio:9000`) |
+| `TRAMA_S3_BUCKET` | | `s3`: the bucket |
+| `TRAMA_S3_ACCESS_KEY_ID`, `TRAMA_S3_SECRET_ACCESS_KEY` | | `s3`: the keys, with read, write and delete on the bucket |
+| `TRAMA_S3_REGION` | `us-east-1` | `s3`: the region the requests are signed for |
+| `TRAMA_S3_PREFIX` | | `s3`: a folder above the namespaces, ending with `/` (`screens/`) |
+| `TRAMA_S3_PATH_STYLE` | `false` | `s3`: the bucket in the path (`<endpoint>/<bucket>/...`), for MinIO, SeaweedFS and most local servers |
 | `TRAMA_BIND`, `PORT` | `0.0.0.0`, `8080` | where it listens |
 | `TRAMA_SHUTDOWN_SECONDS` | `10` | how long a stop waits for the requests in flight |
 | `DOMAIN`, `HTTP_PORT`, `HTTPS_PORT` | `localhost`, `80`, `443` | Caddy (docker compose) |
@@ -342,6 +352,15 @@ The data folder has the layout of a bucket, one folder per namespace:
 `shop/manifest.json`, `shop/files/...`, `shop/manifests/<id>.json`,
 `shop/manifests/index.txt`. A folder written by `trama export` can be
 copied in as it is (owned by user 65532); the publish API is the safer way.
+
+With `TRAMA_STORAGE=s3` the same keys are objects of a bucket of any
+S3-compatible storage (Amazon S3, Cloudflare R2, MinIO, SeaweedFS...),
+under `TRAMA_S3_PREFIX`. The server signs its requests with AWS Signature
+Version 4 and writes each object in one `PutObject`, so an app reads the
+old manifest or the new one, never a part. Keep the bucket private: the
+server reads it with its keys and serves the screens behind the token.
+The Tramarket reference app (`integration/` of the repository) runs it
+against SeaweedFS in Docker.
 
 ## Hardening in place {#hardening}
 
@@ -373,9 +392,9 @@ copied in as it is (owned by user 65532); the publish API is the safer way.
 - **Hiding screens from signed-in users**: whoever may read a namespace
   gets its JSON. Keep secrets out of screens, and per-user data in your
   API (`fetch`), not in screens.
-- **More than one instance**: rate limits and publish locks live in memory,
-  and the storage is a local volume. S3-compatible storage has an
-  interface (`ScreenStorage`) but no implementation.
+- **More than one instance**: rate limits and publish locks live in
+  memory. With an `s3` storage several instances read the same bucket,
+  but publish from one of them only.
 - **Backups** of the volume, **monitoring**, metrics and alerts, an audit
   trail of publications beyond the access log, rotation of the publish key
   without a restart.

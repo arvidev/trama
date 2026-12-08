@@ -16,6 +16,8 @@ dependencies:
   # JWK parsing and the JWS signature primitives (RS*, PS*, ES*, EdDSA,
   # HS256); the token checks themselves are in lib/src/auth.
   dart_jsonwebtoken: ^3.4.1
+  # HMAC-SHA256 and SHA-256 of the Signature Version 4 of the S3 storage.
+  crypto: ^3.0.6
   path: ^1.9.1
   # HTTP handlers and middleware, testable without sockets.
   shelf: ^1.4.2

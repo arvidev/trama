@@ -5,9 +5,19 @@ import 'package:crypto/crypto.dart';
 import 'package:market_server/http.dart';
 import 'package:market_server/market_server.dart';
 import 'package:test/test.dart';
+import 'package:trama_server/trama_server.dart'
+    show JwtVerifier, SecretKeyResolver;
 
-/// The bundled export of the app: the same files the CDN serves.
-Map<String, List<int>> exported() => readTree(Directory('../app/assets/trama'));
+/// The bundled export of the app: the same files trama_server publishes.
+Map<String, List<int>> exported() {
+  final root = Directory('../app/assets/trama').absolute;
+  return {
+    for (final file in root.listSync(recursive: true).whereType<File>())
+      if (!file.path.endsWith('.DS_Store'))
+        file.path.substring(root.path.length + 1).replaceAll(r'\', '/'): file
+            .readAsBytesSync(),
+  };
+}
 
 ApiResponse login(MarketBackend backend, String email, String password) =>
     backend.handle(
@@ -39,7 +49,7 @@ void main() {
       expect(login(backend, 'ada@tramarket.test', 'wrong-pass').status, 422);
     });
 
-    test('the token looks like a JWT and every route needs it', () {
+    test('the token is a JWT and every route needs it', () {
       expect(auth['authorization'], startsWith('Bearer eyJ'));
       expect(backend.handle(const ApiRequest('GET', '/cart')).status, 401);
     });
@@ -138,67 +148,90 @@ void main() {
     });
   });
 
-  group('Negotiator', () {
-    Map<String, Object?> caps(String version) => jsonDecode(
-      File('../app/capabilities/app-$version.json').readAsStringSync(),
-    ) as Map<String, Object?>;
-
-    test('each app version gets the candidate it opens', () {
-      final negotiator = Negotiator([caps('1.0'), caps('2.0')]);
-      final base = {
-        'sdui': 1,
-        'expr': 1,
-        'components': {'text': 1},
-      };
-      final manifest = utf8.encode(
-        jsonEncode({
-          'manifest': 1,
-          'namespace': 'market',
-          'screens': [
-            {
-              'id': 'market/product',
-              'candidates': [
-                {
-                  'file': 'files/product.new.json',
-                  'requires': {
-                    ...base,
-                    'components': {'text': 1, 'market.deliveryEta': 1},
-                  },
-                },
-                {'file': 'files/product.old.json', 'requires': base},
-              ],
-            },
-          ],
-        }),
+  group('tokens', () {
+    test('trama_server accepts the token of the sign-in', () async {
+      final backend = MarketBackend();
+      final answer = login(backend, 'ada@tramarket.test', 'correct-horse-42');
+      final token = (answer.body! as Map)['token']! as String;
+      final verifier = JwtVerifier(
+        keys: SecretKeyResolver(MarketBackend.devJwtSecret),
+        algorithms: const {'HS256'},
+        issuer: MarketBackend.devJwtIssuer,
+        audiences: const {MarketBackend.devJwtAudience},
       );
-      String chosen(String version) {
-        final json = jsonDecode(
-          utf8.decode(
-            negotiator.manifestFor(
-              manifest,
-              Negotiator.hashOf(caps(version)),
-            ),
-          ),
-        ) as Map<String, Object?>;
-        final screen = (json['screens']! as List).single as Map;
-        return ((screen['candidates']! as List).single as Map)['file']!
-            as String;
-      }
+      final verified = await verifier.verify(token);
+      expect(verified.claims['sub'], 'ada@tramarket.test');
+    });
 
-      expect(chosen('1.0'), 'files/product.old.json');
-      expect(chosen('2.0'), 'files/product.new.json');
-      expect(negotiator.manifestFor(manifest, 'unknown'), manifest);
+    test('an expired, signed out or forged token is refused', () {
+      var now = DateTime(2026, 12, 6, 10);
+      final backend = MarketBackend(now: () => now);
+      final token =
+          (login(backend, 'ada@tramarket.test', 'correct-horse-42').body!
+                  as Map)['token']!
+              as String;
+      ApiResponse me(String token) => backend.handle(
+        ApiRequest('GET', '/me', headers: {'authorization': 'Bearer $token'}),
+      );
+      expect(me(token).status, 200);
+
+      final parts = token.split('.');
+      final forged = '${parts[0]}.${parts[1]}.${parts[2].substring(1)}x';
+      expect(me(forged).status, 401);
+
+      now = now.add(const Duration(hours: 13));
+      expect(me(token).status, 401);
+
+      now = DateTime(2026, 12, 6, 10);
+      backend.handle(
+        ApiRequest(
+          'POST',
+          '/auth/logout',
+          headers: {'authorization': 'Bearer $token'},
+        ),
+      );
+      expect(me(token).status, 401);
     });
   });
 
-  group('MarketServer', () {
-    late MarketServer server;
+  group('Gateway', () {
+    late MarketApiServer api;
+    late HttpServer trama;
+    late Gateway gateway;
     late HttpClient client;
     late Uri base;
+    final tramaRequests = <HttpHeaders>[];
 
     setUp(() async {
-      server = MarketServer(loadScreens: exported, quiet: true);
-      final port = await server.listen(
+      tramaRequests.clear();
+      api = MarketApiServer(quiet: true);
+      final apiPort = await api.listen(
+        port: 0,
+        address: InternetAddress.loopbackIPv4,
+      );
+      // A stand-in for trama_server: one manifest and one file.
+      trama = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      trama.listen((request) async {
+        tramaRequests.add(request.headers);
+        final response = request.response;
+        switch (request.uri.path) {
+          case '/trama/market/manifest.json':
+            response
+              ..headers.set('etag', '"m1"')
+              ..write('{"manifest":1}');
+          case '/trama/market/files/login.abc.json':
+            response.write('{"login":true}');
+          default:
+            response.statusCode = 404;
+        }
+        await response.close();
+      });
+      gateway = Gateway(
+        trama: Uri.parse('http://127.0.0.1:${trama.port}'),
+        market: Uri.parse('http://127.0.0.1:$apiPort'),
+        quiet: true,
+      );
+      final port = await gateway.listen(
         port: 0,
         address: InternetAddress.loopbackIPv4,
       );
@@ -208,38 +241,160 @@ void main() {
 
     tearDown(() async {
       client.close(force: true);
-      await server.close();
+      await gateway.close();
+      await api.close();
+      await trama.close(force: true);
     });
 
-    Future<HttpClientResponse> get(String path, [String? etag]) async {
-      final request = await client.getUrl(base.resolve(path));
-      if (etag != null) request.headers.set('if-none-match', etag);
-      return request.close();
+    Future<(int, String, HttpHeaders)> send(
+      String method,
+      String path, {
+      Map<String, String> headers = const {},
+      Object? body,
+    }) async {
+      final request = await client.openUrl(method, base.resolve(path));
+      headers.forEach(request.headers.set);
+      if (body != null) request.write(jsonEncode(body));
+      final response = await request.close();
+      return (
+        response.statusCode,
+        await utf8.decodeStream(response),
+        response.headers,
+      );
     }
 
-    test('the manifest has an ETag and answers 304 to it', () async {
-      final first = await get('trama/market/manifest.json');
-      await first.drain<void>();
-      final etag = first.headers.value('etag')!;
-      final second = await get('trama/market/manifest.json', etag);
-      await second.drain<void>();
-      expect(second.statusCode, 304);
-      expect(server.log.map((e) => e.status), [200, 304]);
+    test('forwards /trama to trama_server and /api to the API', () async {
+      final (status, body, headers) = await send(
+        'GET',
+        'trama/market/manifest.json',
+      );
+      expect((status, body), (200, '{"manifest":1}'));
+      expect(headers.value('etag'), '"m1"');
+
+      final (apiStatus, _, _) = await send('GET', 'api/categories');
+      expect(apiStatus, 401);
+      final (loginStatus, loginBody, _) = await send(
+        'POST',
+        'api/auth/login',
+        body: {'email': 'ada@tramarket.test', 'password': 'correct-horse-42'},
+      );
+      expect(loginStatus, 200);
+      expect(loginBody, contains('"token"'));
+      expect(gateway.log.map((e) => (e.path, e.status)), [
+        ('/trama/market/manifest.json', 200),
+        ('/api/categories', 401),
+        ('/api/auth/login', 200),
+      ]);
     });
 
-    test('the controls inject an API error and reset it', () async {
-      final control = await client.postUrl(base.resolve('__control'));
-      control.write(jsonEncode({'apiStatus': 500}));
-      await (await control.close()).drain<void>();
-      final failed = await get('api/categories');
-      await failed.drain<void>();
-      expect(failed.statusCode, 500);
+    test('x-test-status answers without asking the service', () async {
+      final (status, _, _) = await send(
+        'GET',
+        'trama/market/manifest.json',
+        headers: const TestFaults(status: 503).toHeaders(),
+      );
+      expect(status, 503);
+      expect(tramaRequests, isEmpty);
+    });
 
-      final reset = await client.postUrl(base.resolve('__control/reset'));
-      await (await reset.close()).drain<void>();
-      final unauthorized = await get('api/categories');
-      await unauthorized.drain<void>();
-      expect(unauthorized.statusCode, 401);
+    test('x-test-path limits the faults to its paths', () async {
+      final faults = const TestFaults(
+        status: 500,
+        path: '/api/products',
+      ).toHeaders();
+      final (manifest, _, _) = await send(
+        'GET',
+        'trama/market/manifest.json',
+        headers: faults,
+      );
+      final (products, _, _) = await send(
+        'GET',
+        'api/products',
+        headers: faults,
+      );
+      expect((manifest, products), (200, 500));
+    });
+
+    test('x-test-latency-ms waits before answering', () async {
+      final watch = Stopwatch()..start();
+      await send(
+        'GET',
+        'trama/market/manifest.json',
+        headers: const TestFaults(
+          latency: Duration(milliseconds: 300),
+        ).toHeaders(),
+      );
+      expect(watch.elapsedMilliseconds, greaterThanOrEqualTo(300));
+    });
+
+    test('x-test-offline closes the connection without an answer', () async {
+      await expectLater(
+        send(
+          'GET',
+          'trama/market/manifest.json',
+          headers: const TestFaults(offline: true).toHeaders(),
+        ),
+        throwsA(isA<IOException>()),
+      );
+      expect(gateway.log.single.status, 0);
+    });
+
+    test('x-test-corrupt alters screen files only', () async {
+      final corrupt = const TestFaults(corrupt: true).toHeaders();
+      final (_, file, _) = await send(
+        'GET',
+        'trama/market/files/login.abc.json',
+        headers: corrupt,
+      );
+      final (_, manifest, _) = await send(
+        'GET',
+        'trama/market/manifest.json',
+        headers: corrupt,
+      );
+      expect(file, '{"login":true}\n');
+      expect(manifest, '{"manifest":1}');
+    });
+
+    test('the x-test headers never reach the services', () async {
+      await send(
+        'GET',
+        'trama/market/manifest.json',
+        headers: {
+          'authorization': 'Bearer t',
+          ...const TestFaults(corrupt: true).toHeaders(),
+        },
+      );
+      final headers = tramaRequests.single;
+      expect(headers.value('authorization'), 'Bearer t');
+      expect(headers.value(TestFaults.corruptHeader), isNull);
+      expect(headers.value('x-forwarded-for'), '127.0.0.1');
+    });
+
+    test('reset clears the log and the data of the API', () async {
+      final (_, body, _) = await send(
+        'POST',
+        'api/auth/login',
+        body: {'email': 'ada@tramarket.test', 'password': 'correct-horse-42'},
+      );
+      final token = (jsonDecode(body) as Map)['token'];
+      final auth = {'authorization': 'Bearer $token'};
+      expect((await send('GET', 'api/me', headers: auth)).$1, 200);
+
+      final (status, _, _) = await send('POST', '__test/reset');
+      expect(status, 200);
+      expect(gateway.log, isEmpty);
+      expect((await send('GET', 'api/me', headers: auth)).$1, 401);
+
+      final (_, log, _) = await send('GET', '__test/log');
+      expect(jsonDecode(log), [
+        {
+          'method': 'GET',
+          'path': '/api/me',
+          'status': 401,
+          'ifNoneMatch': null,
+          'capabilities': null,
+        },
+      ]);
     });
   });
 }

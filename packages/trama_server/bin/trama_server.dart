@@ -25,7 +25,7 @@ Future<void> main(List<String> args) async {
   }
   final running = await listen(server, config);
   _log(
-    'listening on ${config.bind}:${running.port}, data in ${config.dataDir}',
+    'listening on ${config.bind}:${running.port}',
   );
   var stopping = false;
   Future<void> stop(ProcessSignal signal) async {

@@ -8,9 +8,10 @@ const homeMarkerV1 = 'What do you need today?';
 /// What release 2 shows instead of [homeMarkerV1].
 const homeMarkerV2 = 'Fresh picks for today';
 
-/// The exported screens the server publishes, as a CDN would: the files of
-/// `trama export`, by their path (`market/manifest.json`,
-/// `market/files/home.<hash>.json`).
+/// The exported screens in memory, for the tests that run without Docker
+/// (the widget tests of the app): the files of `trama export`, by their
+/// path (`market/manifest.json`, `market/files/home.<hash>.json`). The
+/// Docker setup publishes the same files to trama_server instead.
 ///
 /// Release 2 is derived from release 1 the way a deploy would publish it: a
 /// new file for `market/home` (one text changed, so a new hash and a new
@@ -18,7 +19,7 @@ const homeMarkerV2 = 'Fresh picks for today';
 final class ScreenStore {
   /// A store over the exported [files].
   ScreenStore(Map<String, List<int>> files) : _v1 = Map.unmodifiable(files) {
-    _v2 = Map.unmodifiable(_release2(_v1));
+    _v2 = Map.unmodifiable(release2(_v1));
   }
 
   final Map<String, List<int>> _v1;
@@ -73,8 +74,12 @@ final class ScreenStore {
   static List<Map<String, Object?>> _candidates(Map<String, Object?> entry) =>
       (entry['candidates']! as List).cast<Map<String, Object?>>();
 
-  /// Release 1 with the newest candidate of `market/home` changed.
-  static Map<String, List<int>> _release2(Map<String, List<int>> v1) {
+  /// Release 1 with the newest candidate of `market/home` changed: the
+  /// files of [v1] (`market/manifest.json` and the screen files, by path)
+  /// plus a new home file, and a manifest that points to it. The tests in
+  /// memory serve it; the integration tests publish it to trama_server
+  /// through the publish API, the way a deploy would.
+  static Map<String, List<int>> release2(Map<String, List<int>> v1) {
     final manifestBytes = v1['market/manifest.json'];
     if (manifestBytes == null) return v1;
     final manifest =

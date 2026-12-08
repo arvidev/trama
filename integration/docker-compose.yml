@@ -1,18 +1,126 @@
-# The back end of the Tramarket integration tests: `./run.sh` exports the
-# screens into build/cdn and brings this up. The app reaches it at
-# http://localhost:8790.
+# The back end of Tramarket, as a team would run it, on this machine:
+#
+#   app ──► gateway :8790 ──► /trama, /publish ──► trama   (trama_server)
+#                │                                  └──► storage (SeaweedFS, S3)
+#                └──────────► /api ─────────────────► market  (the JSON API)
+#
+# `./run.sh up` builds and starts it, `./run.sh deploy` publishes the screens
+# through the publish API of trama_server, `./run.sh down` takes it down.
+#
+# Every key and secret here is a LOCAL TEST VALUE, the same in run.sh and in
+# the integration tests: never reuse them anywhere else.
+name: tramarket
+
+x-secrets:
+  # The HS256 secret the API signs tokens with and trama_server checks.
+  jwt: &jwt tramarket-local-only-hs256-secret-0123456789
+  # The key of the publish API (the CI secret in a real setup).
+  publish: &publish tramarket-local-only-publish-key-0123456789
+  # The keys of the object storage.
+  s3-key: &s3-key tramarket
+  s3-secret: &s3-secret tramarket-local-only-s3-secret
+
 services:
+  # The object storage where trama_server keeps the published screens: any
+  # S3-compatible service would do (Amazon S3, R2, MinIO).
+  storage:
+    image: chrislusf/seaweedfs:4.57
+    command: ["mini", "-dir=/data", "-bucket=tramarket-screens"]
+    environment:
+      AWS_ACCESS_KEY_ID: *s3-key
+      AWS_SECRET_ACCESS_KEY: *s3-secret
+    volumes:
+      - storage-data:/data
+    # The admin UI, to look at the bucket: http://localhost:8792.
+    ports:
+      - "127.0.0.1:8792:12535"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  # The screens: the read API behind the token of the sign-in, the access
+  # rules, the negotiation by app version and the publish API.
+  trama:
+    build:
+      context: ..
+      dockerfile: packages/trama_server/Dockerfile
+    image: tramarket-trama:dev
+    depends_on:
+      storage:
+        condition: service_healthy
+    environment:
+      PORT: "8080"
+      TRAMA_AUTH_MODE: hs256
+      TRAMA_JWT_HS256_SECRET: *jwt
+      TRAMA_JWT_ISSUER: tramarket
+      TRAMA_JWT_AUDIENCE: tramarket-app
+      TRAMA_STORAGE: s3
+      TRAMA_S3_ENDPOINT: http://storage:8333
+      TRAMA_S3_BUCKET: tramarket-screens
+      TRAMA_S3_ACCESS_KEY_ID: *s3-key
+      TRAMA_S3_SECRET_ACCESS_KEY: *s3-secret
+      TRAMA_S3_PATH_STYLE: "true"
+      TRAMA_ACCESS_FILE: /config/access.yaml
+      TRAMA_CAPABILITIES_DIR: /config/capabilities
+      TRAMA_PUBLISH_KEY: *publish
+      # The gateway writes X-Forwarded-For.
+      TRAMA_TRUST_PROXY: "true"
+      # The integration tests run every scenario from one address.
+      TRAMA_RATE_LIMIT_PER_MINUTE: "6000"
+    volumes:
+      - ./trama/access.yaml:/config/access.yaml:ro
+      - ./app/capabilities:/config/capabilities:ro
+    expose:
+      - "8080"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  # The JSON API: sign-in (HS256 tokens), catalog, cart and orders.
   market:
     build: ./server
     image: tramarket-server:dev
-    container_name: tramarket-server
-    ports:
-      - "8790:8790"
-    volumes:
-      - ./build/cdn:/data/trama:ro
-      - ./app/capabilities:/data/caps:ro
+    command: ["/bin/market_api"]
+    environment:
+      PORT: "8080"
+      MARKET_JWT_SECRET: *jwt
+      MARKET_JWT_ISSUER: tramarket
+      MARKET_JWT_AUDIENCE: tramarket-app
+    expose:
+      - "8080"
+    read_only: true
     healthcheck:
-      test: ["CMD", "/bin/market_server", "--health"]
+      test: ["CMD", "/bin/market_api", "--health"]
       interval: 2s
       timeout: 2s
       retries: 15
+
+  # The only port the app knows. The x-test-* headers of a request inject
+  # latency, errors, outages and corrupted files into it.
+  gateway:
+    image: tramarket-server:dev
+    command: ["/bin/market_gateway"]
+    depends_on:
+      trama:
+        condition: service_healthy
+      market:
+        condition: service_healthy
+    environment:
+      PORT: "8790"
+      TRAMA_UPSTREAM: http://trama:8080
+      MARKET_UPSTREAM: http://market:8080
+    ports:
+      - "8790:8790"
+    read_only: true
+    healthcheck:
+      test: ["CMD", "/bin/market_gateway", "--health"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+volumes:
+  storage-data:

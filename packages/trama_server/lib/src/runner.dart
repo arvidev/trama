@@ -13,6 +13,8 @@ import 'config.dart';
 import 'publisher.dart';
 import 'server.dart';
 import 'storage/disk_storage.dart';
+import 'storage/s3_storage.dart';
+import 'storage/storage.dart';
 
 /// The capabilities files (`*.json`) of [folder], the released app
 /// versions the server negotiates with.
@@ -55,7 +57,23 @@ TramaServer buildServer(
   JwksFetcher? jwksFetcher,
 }) {
   final say = log ?? ((_) {});
-  final storage = DiskStorage(config.dataDir);
+  final s3 = config.s3;
+  final ScreenStorage storage;
+  if (config.storage == StorageKind.s3 && s3 != null) {
+    storage = S3Storage(
+      endpoint: s3.endpoint,
+      bucket: s3.bucket,
+      accessKey: s3.accessKey,
+      secretKey: s3.secretKey,
+      region: s3.region,
+      prefix: s3.prefix,
+      pathStyle: s3.pathStyle,
+    );
+    say('storage: bucket ${s3.bucket} at ${s3.endpoint}');
+  } else {
+    storage = DiskStorage(config.dataDir);
+    say('storage: folder ${config.dataDir}');
+  }
   final accessFile = config.accessFile;
   final AccessRules rules;
   if (accessFile == null) {

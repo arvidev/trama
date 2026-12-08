@@ -86,7 +86,7 @@ void loadingScenarios() {
       await online.signIn(tester);
       expect(online.loadsOf('market/home').single.origin, ScreenOrigin.remote);
 
-      await server.set({'offline': true});
+      server.faults = const TestFaults(offline: true);
       final restarted = AppRun(cacheDir: online.cacheDir);
       await restarted.launch(tester);
       final login = restarted.loadsOf('market/login').single;
@@ -99,7 +99,7 @@ void loadingScenarios() {
     testWidgets('a fresh install without network opens the bundled copy', (
       tester,
     ) async {
-      await server.set({'offline': true});
+      server.faults = const TestFaults(offline: true);
       final run = AppRun();
       await run.launch(tester);
 
@@ -113,9 +113,10 @@ void loadingScenarios() {
     testWidgets('a file whose SHA-256 does not match is refused', (
       tester,
     ) async {
-      await server.set({
-        'corrupt': ['market/login'],
-      });
+      server.faults = const TestFaults(
+        corrupt: true,
+        path: '/trama/market/files/login.',
+      );
       final run = AppRun();
       await run.launch(tester);
 
@@ -136,6 +137,8 @@ void loadingScenarios() {
     ) async {
       final current = AppRun();
       final legacy = AppRun(legacy: true);
+      await current.authorize();
+      await legacy.authorize();
       final product = ScreenId.parse('market/product');
 
       final newest = await current.host.repository.load(product);
@@ -166,6 +169,7 @@ void loadingScenarios() {
     testWidgets('with negotiation, the server sends each app only the '
         'candidate it opens', (tester) async {
       final plain = AppRun();
+      await plain.authorize();
       final all = (await plain.host.repository.manifest(
         'market',
       )).entry('market/product')!;
@@ -173,6 +177,8 @@ void loadingScenarios() {
 
       final legacy = AppRun(legacy: true, negotiate: true);
       final current = AppRun(negotiate: true);
+      await legacy.authorize();
+      await current.authorize();
       final forLegacy = (await legacy.host.repository.manifest(
         'market',
       )).entry('market/product')!;
@@ -210,7 +216,7 @@ void loadingScenarios() {
         contains(v1),
       );
 
-      await server.set({'release': 2});
+      await server.publishRelease2();
       final after = AppRun(cacheDir: before.cacheDir);
       await after.launch(tester);
       await after.signIn(tester);
