@@ -4,19 +4,19 @@ import 'package:test/test.dart';
 import 'package:trama_core/renderer.dart';
 import 'package:trama_core/testing.dart';
 
-const _servico = ServiceSpec('beneficios');
-const _outro = ServiceSpec('cartoes');
+const _service = ServiceSpec('benefits');
+const _other = ServiceSpec('cards');
 
-final class _SemTextoFixo implements TramaValidator {
+final class _NoFixedText implements TramaValidator {
   @override
   List<TramaIssue> validate(TramaDocument document, TramaCatalog catalog) => [
     for (final node in document.root.children)
       if (node.props['text'] case TramaConstant(:final String value))
-        TramaIssue('fixed-text', 'root', 'texto fixo "$value"'),
+        TramaIssue('fixed-text', 'root', 'fixed text "$value"'),
   ];
 }
 
-final class _Inverte implements TramaCodec {
+final class _Reverses implements TramaCodec {
   @override
   List<int> encode(Object? value) =>
       utf8.encode(jsonEncode(value)).reversed.toList();
@@ -42,42 +42,42 @@ Map<String, Object?> _doc(Map<String, Object?> root) => {
 
 void main() {
   group('TramaCodec', () {
-    test('JsonTramaCodec vai e volta em UTF-8', () {
+    test('JsonTramaCodec round trips in UTF-8', () {
       const codec = JsonTramaCodec();
-      final bytes = codec.encode({'nome': 'ação', 'n': 1});
-      expect(utf8.decode(bytes), '{"nome":"ação","n":1}');
-      expect(codec.decode(bytes), {'nome': 'ação', 'n': 1});
+      final bytes = codec.encode({'name': 'ação', 'n': 1});
+      expect(utf8.decode(bytes), '{"name":"ação","n":1}');
+      expect(codec.decode(bytes), {'name': 'ação', 'n': 1});
     });
 
-    test('o registro usa o JSON por padrão e aceita um codec só', () {
+    test('the registry uses JSON by default and accepts only one codec', () {
       final registry = TramaRegistry<void>();
       expect(registry.freeze().codec, isA<JsonTramaCodec>());
-      final codec = _Inverte();
+      final codec = _Reverses();
       registry.codec(codec);
       expect(registry.freeze().codec, same(codec));
-      expect(() => registry.codec(_Inverte()), throwsStateError);
+      expect(() => registry.codec(_Reverses()), throwsStateError);
       registry.codec(const JsonTramaCodec(), override: true);
       expect(registry.freeze().codec, isA<JsonTramaCodec>());
     });
   });
 
   group('MemoryStorage', () {
-    test('read, write, delete e keys por prefixo', () async {
+    test('read, write, delete and keys by prefix', () async {
       final storage = MemoryStorage({
         'a/1': [1],
       });
       expect(await storage.read('a/1'), [1]);
-      expect(await storage.read('nada'), isNull);
+      expect(await storage.read('nothing'), isNull);
       await storage.write('a/2', [2]);
       await storage.write('b/1', [3]);
       expect(await storage.keys(prefix: 'a/'), ['a/1', 'a/2']);
       expect(await storage.keys(), hasLength(3));
       await storage.delete('a/1');
-      await storage.delete('nada');
+      await storage.delete('nothing');
       expect(await storage.keys(prefix: 'a/'), ['a/2']);
     });
 
-    test('guarda uma cópia imutável', () async {
+    test('keeps an immutable copy', () async {
       final storage = MemoryStorage();
       final bytes = [1, 2];
       await storage.write('k', bytes);
@@ -89,18 +89,18 @@ void main() {
 
   group('StorageCache', () {
     test(
-      'manifesto por namespace e arquivo por hash sobre o storage',
+      'manifest by namespace and file by hash on top of the storage',
       () async {
         final storage = MemoryStorage();
         final cache = StorageCache(storage);
         const codec = JsonTramaCodec();
-        await cache.writeManifest('exemplo', codec.encode({'format': 1}));
+        await cache.writeManifest('example', codec.encode({'format': 1}));
         await cache.writeFile('abc', [1, 2, 3]);
         await cache.writeFile('def', [4]);
-        expect(codec.decode((await cache.readManifest('exemplo'))!), {
+        expect(codec.decode((await cache.readManifest('example'))!), {
           'format': 1,
         });
-        expect(await cache.readManifest('outro'), isNull);
+        expect(await cache.readManifest('other'), isNull);
         expect(await cache.readFile('abc'), [1, 2, 3]);
         expect(await cache.files(), unorderedEquals(['abc', 'def']));
         await cache.deleteFile('abc');
@@ -109,14 +109,14 @@ void main() {
         expect(
           storage.entries.keys,
           unorderedEquals([
-            'trama.cache/manifest/exemplo',
+            'trama.cache/manifest/example',
             'trama.cache/file/def',
           ]),
         );
       },
     );
 
-    test('dois caches com prefixos diferentes não se misturam', () async {
+    test('two caches with different prefixes do not mix', () async {
       final storage = MemoryStorage();
       final a = StorageCache(storage, prefix: 'a/');
       final b = StorageCache(storage, prefix: 'b/');
@@ -127,7 +127,7 @@ void main() {
   });
 
   group('MapSource', () {
-    test('bytes, texto e JSON; registra as leituras', () async {
+    test('bytes, text and JSON; records the reads', () async {
       final source = MapSource.json({
         'ns/home.json': {'sdui': 1},
       });
@@ -145,45 +145,48 @@ void main() {
       expect((await text.read(const SourceRequest('b'))).bytes, [1]);
     });
 
-    test('caminho inexistente lança SourceNotFound', () async {
+    test('a nonexistent path throws SourceNotFound', () async {
       final source = MapSource(const {});
       await expectLater(
-        source.read(const SourceRequest('nada')),
-        throwsA(isA<SourceNotFound>().having((e) => e.path, 'path', 'nada')),
+        source.read(const SourceRequest('nothing')),
+        throwsA(isA<SourceNotFound>().having((e) => e.path, 'path', 'nothing')),
       );
     });
   });
 
-  group('pipeline de fonte', () {
-    test('ordem, metadados que chegam à fonte e saída alterada', () async {
-      final log = <String>[];
-      final source = MapSource.text({'m.json': '{}', 'espelho/m.json': '[]'});
-      final registry = TramaRegistry<void>()
-        ..sourceMiddleware(
-          SourceMiddleware.of((request, next) async {
-            log.add('cdn');
-            final response = await next(
-              request.copyWith(metadata: {'x-cdn': '1'}),
-            );
-            return response.copyWith(metadata: {'from': 'cdn'});
-          }),
-        )
-        ..sourceMiddleware(
-          SourceMiddleware.of((request, next) {
-            log.add('espelho');
-            return next(request.copyWith(path: 'espelho/${request.path}'));
-          }),
-        );
-      final pipeline = registry.freeze().source(source);
-      final response = await pipeline(const SourceRequest('m.json'));
-      expect(utf8.decode(response.bytes), '[]');
-      expect(response.metadata, {'from': 'cdn'});
-      expect(log, ['cdn', 'espelho']);
-      expect(source.reads.single.metadata, {'x-cdn': '1'});
-      expect(source.reads.single.path, 'espelho/m.json');
-    });
+  group('source pipeline', () {
+    test(
+      'order, metadata that reaches the source and a changed output',
+      () async {
+        final log = <String>[];
+        final source = MapSource.text({'m.json': '{}', 'mirror/m.json': '[]'});
+        final registry = TramaRegistry<void>()
+          ..sourceMiddleware(
+            SourceMiddleware.of((request, next) async {
+              log.add('cdn');
+              final response = await next(
+                request.copyWith(metadata: {'x-cdn': '1'}),
+              );
+              return response.copyWith(metadata: {'from': 'cdn'});
+            }),
+          )
+          ..sourceMiddleware(
+            SourceMiddleware.of((request, next) {
+              log.add('mirror');
+              return next(request.copyWith(path: 'mirror/${request.path}'));
+            }),
+          );
+        final pipeline = registry.freeze().source(source);
+        final response = await pipeline(const SourceRequest('m.json'));
+        expect(utf8.decode(response.bytes), '[]');
+        expect(response.metadata, {'from': 'cdn'});
+        expect(log, ['cdn', 'mirror']);
+        expect(source.reads.single.metadata, {'x-cdn': '1'});
+        expect(source.reads.single.path, 'mirror/m.json');
+      },
+    );
 
-    test('curto-circuito (mock), retentativa e exceção', () async {
+    test('short circuit (mock), retry and exception', () async {
       final source = MapSource.text({'b': 'x'});
       var tries = 0;
       final mocked =
@@ -217,84 +220,90 @@ void main() {
       final plain = TramaRegistry<void>().freeze().source(source);
       expect(plain.isEmpty, isTrue);
       await expectLater(
-        plain(const SourceRequest('nada')),
+        plain(const SourceRequest('nothing')),
         throwsA(isA<SourceNotFound>()),
       );
     });
   });
 
-  group('pipeline de documento', () {
+  group('document pipeline', () {
     final bytes = const JsonTramaCodec().encode({
       'sdui': 1,
       'id': 'ns/a',
       'root': {'type': 'box'},
     });
 
-    test('sem middleware decodifica com o codec do registro', () async {
-      final snapshot = TramaRegistry<void>().freeze();
-      expect(snapshot.documents.isEmpty, isTrue);
-      final document = await snapshot.documents(
-        DocumentRequest('ns/a.json', bytes: bytes),
-      );
-      expect(document.id, 'ns/a');
-      final inverted = (TramaRegistry<void>()..codec(_Inverte())).freeze();
-      final other = await inverted.documents(
-        DocumentRequest(
-          'x',
-          bytes: _Inverte().encode({
-            'sdui': 1,
-            'id': 'ns/b',
-            'root': {'type': 'box'},
-          }),
-        ),
-      );
-      expect(other.id, 'ns/b');
-    });
+    test(
+      'without middleware it decodes with the codec of the registry',
+      () async {
+        final snapshot = TramaRegistry<void>().freeze();
+        expect(snapshot.documents.isEmpty, isTrue);
+        final document = await snapshot.documents(
+          DocumentRequest('ns/a.json', bytes: bytes),
+        );
+        expect(document.id, 'ns/a');
+        final inverted = (TramaRegistry<void>()..codec(_Reverses())).freeze();
+        final other = await inverted.documents(
+          DocumentRequest(
+            'x',
+            bytes: _Reverses().encode({
+              'sdui': 1,
+              'id': 'ns/b',
+              'root': {'type': 'box'},
+            }),
+          ),
+        );
+        expect(other.id, 'ns/b');
+      },
+    );
 
-    test('altera bytes, injeta JSON migrado e altera o documento', () async {
-      final log = <String>[];
-      final snapshot =
-          (TramaRegistry<void>()
-                ..documentMiddleware(
-                  DocumentMiddleware.of((request, next) async {
-                    log.add('assinatura');
-                    final document = await next(request);
-                    return document.id == 'ns/a' ? document : document;
-                  }),
-                )
-                ..documentMiddleware(
-                  DocumentMiddleware.of((request, next) {
-                    log.add('decifra');
-                    return next(
-                      request.withBytes(request.bytes.reversed.toList()),
-                    );
-                  }),
-                )
-                ..documentMiddleware(
-                  DocumentMiddleware.of((request, next) {
-                    log.add('migra');
-                    final json =
-                        const JsonTramaCodec().decode(request.bytes)!
-                            as Map<String, Object?>;
-                    return next(
-                      request.withJson({...json, 'id': 'ns/migrado'}),
-                    );
-                  }),
-                ))
-              .freeze();
-      final document = await snapshot.documents(
-        DocumentRequest('a', bytes: bytes.reversed.toList()),
-      );
-      expect(document.id, 'ns/migrado');
-      expect(log, ['assinatura', 'decifra', 'migra']);
-    });
+    test(
+      'changes bytes, injects migrated JSON and changes the document',
+      () async {
+        final log = <String>[];
+        final snapshot =
+            (TramaRegistry<void>()
+                  ..documentMiddleware(
+                    DocumentMiddleware.of((request, next) async {
+                      log.add('signature');
+                      final document = await next(request);
+                      return document.id == 'ns/a' ? document : document;
+                    }),
+                  )
+                  ..documentMiddleware(
+                    DocumentMiddleware.of((request, next) {
+                      log.add('decrypts');
+                      return next(
+                        request.withBytes(request.bytes.reversed.toList()),
+                      );
+                    }),
+                  )
+                  ..documentMiddleware(
+                    DocumentMiddleware.of((request, next) {
+                      log.add('migrates');
+                      final json =
+                          const JsonTramaCodec().decode(request.bytes)!
+                              as Map<String, Object?>;
+                      return next(
+                        request.withJson({...json, 'id': 'ns/migrated'}),
+                      );
+                    }),
+                  ))
+                .freeze();
+        final document = await snapshot.documents(
+          DocumentRequest('a', bytes: bytes.reversed.toList()),
+        );
+        expect(document.id, 'ns/migrated');
+        expect(log, ['signature', 'decrypts', 'migrates']);
+      },
+    );
 
-    test('rejeição por exceção e documento vazio', () async {
+    test('rejection by exception and an empty document', () async {
       final snapshot =
           (TramaRegistry<void>()..documentMiddleware(
                 DocumentMiddleware.of(
                   (request, next) =>
-                      throw const FormatException('assinatura inválida'),
+                      throw const FormatException('invalid signature'),
                 ),
               ))
               .freeze();
@@ -304,16 +313,16 @@ void main() {
       );
       await expectLater(
         TramaRegistry<void>().freeze().documents(
-          DocumentRequest('vazio', bytes: utf8.encode('null')),
+          DocumentRequest('empty', bytes: utf8.encode('null')),
         ),
         throwsA(isA<TramaFormatException>()),
       );
     });
 
-    test('curto-circuito: documento empacotado sem decodificar', () async {
+    test('short circuit: a bundled document without decoding', () async {
       final fallback = TramaDocument.parse({
         'sdui': 1,
-        'id': 'ns/padrao',
+        'id': 'ns/default',
         'root': {'type': 'box'},
       });
       final snapshot =
@@ -328,145 +337,145 @@ void main() {
     });
   });
 
-  group('pipeline de serviço', () {
-    test('sem middleware nem observador o serviço é o mesmo (fora das '
-        'ferramentas, que observam em debug e profile)', () {
+  group('service pipeline', () {
+    test('without middleware or observer the service is the same (outside the '
+        'tools, which observe in debug and profile)', () {
       final service = FakeService();
-      final snapshot = (TramaRegistry<void>()..service(_servico, service))
+      final snapshot = (TramaRegistry<void>()..service(_service, service))
           .freeze();
       expect(
-        snapshot.services['beneficios'],
+        snapshot.services['benefits'],
         TramaTools.available ? isNot(same(service)) : same(service),
       );
     });
 
     test(
-      'globais por fora, depois os do serviço; service preenchido',
+      'globals outside, then those of the service; service filled in',
       () async {
         final log = <String>[];
-        final beneficios = FakeService()
-          ..replyJson('GET', '/saldo', 200, {'valor': 1});
-        final cartoes = FakeService();
+        final benefits = FakeService()
+          ..replyJson('GET', '/balance', 200, {'value': 1});
+        final cards = FakeService();
         final snapshot =
             (TramaRegistry<void>()
-                  ..service(_servico, beneficios)
-                  ..service(_outro, cartoes)
+                  ..service(_service, benefits)
+                  ..service(_other, cards)
                   ..serviceMiddleware(
                     _header('x-token', 'abc', log),
-                    service: 'beneficios',
+                    service: 'benefits',
                   )
                   ..serviceMiddleware(_header('x-app', '1', log)))
                 .freeze();
-        final response = await snapshot.services['beneficios']!.send(
-          const TramaRequest(method: 'GET', path: '/saldo'),
+        final response = await snapshot.services['benefits']!.send(
+          const TramaRequest(method: 'GET', path: '/balance'),
         );
-        expect(response.body, {'valor': 1});
+        expect(response.body, {'value': 1});
         expect(log, ['x-app', 'x-token']);
-        final sent = beneficios.requests.single;
-        expect(sent.service, 'beneficios');
+        final sent = benefits.requests.single;
+        expect(sent.service, 'benefits');
         expect(sent.headers, {'x-app': '1', 'x-token': 'abc'});
-        await snapshot.services['cartoes']!.send(
+        await snapshot.services['cards']!.send(
           const TramaRequest(method: 'GET', path: '/x'),
         );
-        expect(cartoes.requests.single.headers, {'x-app': '1'});
-        expect(cartoes.requests.single.service, 'cartoes');
+        expect(cards.requests.single.headers, {'x-app': '1'});
+        expect(cards.requests.single.service, 'cards');
       },
     );
 
-    test('retentativa com refresh de token e saída alterada', () async {
+    test('retry with a token refresh and a changed output', () async {
       final service = FakeService()
         ..replyJson('GET', '/a', 401)
         ..replyJson('GET', '/a', 200, 'ok');
       final snapshot =
           (TramaRegistry<void>()
-                ..service(_servico, service)
+                ..service(_service, service)
                 ..serviceMiddleware(
                   ServiceMiddleware.of((request, next) async {
                     final first = await next(request);
                     if (first.status != 401) return first;
                     final again = await next(
-                      request.copyWith(headers: {'authorization': 'novo'}),
+                      request.copyWith(headers: {'authorization': 'new'}),
                     );
                     return again.copyWith(headers: {'x-refreshed': 'sim'});
                   }),
-                  service: 'beneficios',
+                  service: 'benefits',
                 ))
               .freeze();
-      final response = await snapshot.services['beneficios']!.send(
+      final response = await snapshot.services['benefits']!.send(
         const TramaRequest(method: 'GET', path: '/a'),
       );
       expect(response.status, 200);
       expect(response.isSuccess, isTrue);
       expect(response.headers, {'x-refreshed': 'sim'});
       expect(service.requests, hasLength(2));
-      expect(service.requests.last.headers, {'authorization': 'novo'});
+      expect(service.requests.last.headers, {'authorization': 'new'});
     });
 
-    test('mock por curto-circuito e exceção de rede', () async {
+    test('mock by short circuit and a network exception', () async {
       final service = FakeService()
-        ..fail('GET', '/rede', StateError('sem rede'));
+        ..fail('GET', '/network', StateError('no network'));
       final snapshot =
           (TramaRegistry<void>()
-                ..service(_servico, service)
+                ..service(_service, service)
                 ..serviceMiddleware(
                   ServiceMiddleware.of(
                     (request, next) async => request.path == '/mock'
-                        ? const TramaResponse(200, body: 'falso')
+                        ? const TramaResponse(200, body: 'fake')
                         : next(request),
                   ),
                 ))
               .freeze();
-      final beneficios = snapshot.services['beneficios']!;
+      final benefits = snapshot.services['benefits']!;
       expect(
-        (await beneficios.send(
+        (await benefits.send(
           const TramaRequest(method: 'GET', path: '/mock'),
         )).body,
-        'falso',
+        'fake',
       );
       await expectLater(
-        beneficios.send(const TramaRequest(method: 'GET', path: '/rede')),
+        benefits.send(const TramaRequest(method: 'GET', path: '/network')),
         throwsStateError,
       );
       expect(
-        (await beneficios.send(
-          const TramaRequest(method: 'GET', path: '/outra'),
+        (await benefits.send(
+          const TramaRequest(method: 'GET', path: '/other'),
         )).status,
         404,
       );
-      expect(service.requests.map((r) => r.path), ['/rede', '/outra']);
+      expect(service.requests.map((r) => r.path), ['/network', '/other']);
     });
 
-    test('middleware para serviço não registrado falha no freeze', () {
+    test('middleware for an unregistered service fails at freeze', () {
       final registry = TramaRegistry<void>()
-        ..serviceMiddleware(_header('a', 'b'), service: 'fantasma');
+        ..serviceMiddleware(_header('a', 'b'), service: 'ghost');
       expect(
         registry.freeze,
         throwsA(
           isA<StateError>().having(
             (e) => e.message,
             'message',
-            contains('fantasma'),
+            contains('ghost'),
           ),
         ),
       );
     });
 
-    test('observadores veem pedido e resposta, inclusive a falha', () async {
+    test('observers see request and response, including the failure', () async {
       final recorder = RecordingObserver();
       final service = FakeService()
         ..replyJson('POST', '/a', 201)
         ..fail('GET', '/b', StateError('x'));
       final snapshot =
           (TramaRegistry<void>()
-                ..service(_servico, service)
+                ..service(_service, service)
                 ..observer(recorder))
               .freeze();
-      final beneficios = snapshot.services['beneficios']!;
-      await beneficios.send(
+      final benefits = snapshot.services['benefits']!;
+      await benefits.send(
         const TramaRequest(method: 'POST', path: '/a', body: {'v': 1}),
       );
       await expectLater(
-        beneficios.send(const TramaRequest(method: 'GET', path: '/b')),
+        benefits.send(const TramaRequest(method: 'GET', path: '/b')),
         throwsStateError,
       );
       expect(recorder.events.map((e) => e.runtimeType), [
@@ -477,7 +486,7 @@ void main() {
       ]);
       final responded = recorder.of<ServiceResponded>();
       expect(responded.first.response!.status, 201);
-      expect(responded.first.request.service, 'beneficios');
+      expect(responded.first.request.service, 'benefits');
       expect(responded.last.error, isA<StateError>());
     });
 
@@ -497,52 +506,55 @@ void main() {
     });
   });
 
-  group('pipeline de navegação', () {
-    test('abre tela e rota, fecha, com resultados programados', () async {
-      final navigator = FakeNavigator({'ns/detalhe': 'ok', '/perfil': 2});
-      final pipeline = TramaRegistry<void>().freeze().navigation(navigator);
-      expect(pipeline.isEmpty, !TramaTools.available);
-      expect(
-        await pipeline(Push(ScreenTarget(ScreenId.parse('ns/detalhe')))),
-        'ok',
-      );
-      expect(
-        await pipeline(const Push(RouteTarget('/perfil', arguments: 1))),
-        2,
-      );
-      expect(await pipeline(const Pop('fim')), isNull);
-      expect(navigator.requests, hasLength(3));
-      expect(navigator.popped, ['fim']);
-    });
+  group('navigation pipeline', () {
+    test(
+      'opens a screen and a route, closes, with programmed results',
+      () async {
+        final navigator = FakeNavigator({'ns/detail': 'ok', '/profile': 2});
+        final pipeline = TramaRegistry<void>().freeze().navigation(navigator);
+        expect(pipeline.isEmpty, !TramaTools.available);
+        expect(
+          await pipeline(Push(ScreenTarget(ScreenId.parse('ns/detail')))),
+          'ok',
+        );
+        expect(
+          await pipeline(const Push(RouteTarget('/profile', arguments: 1))),
+          2,
+        );
+        expect(await pipeline(const Pop('end')), isNull);
+        expect(navigator.requests, hasLength(3));
+        expect(navigator.popped, ['end']);
+      },
+    );
 
-    test('guarda de rota, reescrita de deep link, ordem e resultado', () async {
+    test('route guard, deep link rewrite, order and result', () async {
       final log = <String>[];
-      final navigator = FakeNavigator({'ns/novo': 'novo'});
+      final navigator = FakeNavigator({'ns/novo': 'new'});
       final pipeline =
           (TramaRegistry<void>()
                 ..navigationMiddleware(
                   NavigationMiddleware.of((request, next) async {
                     log.add('analytics');
-                    return {'resultado': await next(request)};
+                    return {'result': await next(request)};
                   }),
                 )
                 ..navigationMiddleware(
                   NavigationMiddleware.of((request, next) {
-                    log.add('guarda');
+                    log.add('guard');
                     if (request case Push(
                       target: RouteTarget(name: '/admin'),
                     )) {
-                      return Future.value('bloqueado');
+                      return Future.value('blocked');
                     }
                     return next(request);
                   }),
                 )
                 ..navigationMiddleware(
                   NavigationMiddleware.of((request, next) {
-                    log.add('reescreve');
+                    log.add('rewrites');
                     return next(switch (request) {
                       Push(target: ScreenTarget(:final id))
-                          when id.value == 'ns/velho' =>
+                          when id.value == 'ns/old' =>
                         request.copyWith(
                           target: ScreenTarget(ScreenId.parse('ns/novo')),
                         ),
@@ -552,17 +564,17 @@ void main() {
                 ))
               .freeze()
               .navigation(navigator);
-      expect(await pipeline(Push(ScreenTarget(ScreenId.parse('ns/velho')))), {
-        'resultado': 'novo',
+      expect(await pipeline(Push(ScreenTarget(ScreenId.parse('ns/old')))), {
+        'result': 'new',
       });
       expect(await pipeline(const Push(RouteTarget('/admin'))), {
-        'resultado': 'bloqueado',
+        'result': 'blocked',
       });
-      expect(log, ['analytics', 'guarda', 'reescreve', 'analytics', 'guarda']);
+      expect(log, ['analytics', 'guard', 'rewrites', 'analytics', 'guard']);
       expect(navigator.requests.single, isA<Push>());
     });
 
-    test('observadores veem Navigated com resultado e falha', () async {
+    test('observers see Navigated with result and failure', () async {
       final recorder = RecordingObserver();
       final pipeline =
           (TramaRegistry<void>()
@@ -570,7 +582,7 @@ void main() {
                 ..navigationMiddleware(
                   NavigationMiddleware.of(
                     (request, next) => request is Pop
-                        ? throw StateError('não pode fechar')
+                        ? throw StateError('cannot close')
                         : next(request),
                   ),
                 ))
@@ -584,13 +596,15 @@ void main() {
     });
   });
 
-  group('validadores', () {
-    final document = TramaDocument.parse(_doc({'type': 'text', 'text': 'Olá'}));
+  group('validators', () {
+    final document = TramaDocument.parse(
+      _doc({'type': 'text', 'text': 'Hello'}),
+    );
 
-    test('somam aos problemas do protocolo, na ordem', () {
+    test('add to the protocol issues, in order', () {
       final registry = TramaRegistry<void>()
         ..use(coreFunctions)
-        ..validator(_SemTextoFixo());
+        ..validator(_NoFixedText());
       final issues = registry.freeze().validate(document);
       expect(issues.map((i) => i.code), contains('fixed-text'));
       expect(issues.last.code, 'fixed-text');
@@ -598,13 +612,13 @@ void main() {
         tramaValidate(
           document,
           registry.catalog,
-          validators: [_SemTextoFixo(), _SemTextoFixo()],
+          validators: [_NoFixedText(), _NoFixedText()],
         ).where((i) => i.code == 'fixed-text'),
         hasLength(2),
       );
     });
 
-    test('sem validador extra, igual ao tramaValidate', () {
+    test('without an extra validator, the same as tramaValidate', () {
       final snapshot = TramaRegistry<void>().freeze();
       expect(
         snapshot.validate(document).map((i) => i.code),
@@ -614,34 +628,35 @@ void main() {
   });
 
   group('FakeService', () {
-    test('respostas em ordem, a última se repete, fallback próprio', () async {
+    test('answers in order, the last one repeats, own fallback', () async {
       final service =
           FakeService(fallback: (request) => const TramaResponse(500))
             ..replyJson('get', '/a', 200, 1)
             ..replyJson('GET', '/a', 200, 2)
-            ..answer('POST', '/eco', (r) => TramaResponse(200, body: r.body));
+            ..answer('POST', '/echo', (r) => TramaResponse(200, body: r.body));
       Future<Object?> get() async =>
           (await service.send(const TramaRequest(method: 'GET', path: '/a')))
               .body;
       expect([await get(), await get(), await get()], [1, 2, 2]);
       expect(
         (await service.send(
-          const TramaRequest(method: 'POST', path: '/eco', body: 'x'),
+          const TramaRequest(method: 'POST', path: '/echo', body: 'x'),
         )).body,
         'x',
       );
       expect(
-        (await service.send(const TramaRequest(method: 'GET', path: '/nada')))
-            .status,
+        (await service.send(
+          const TramaRequest(method: 'GET', path: '/nothing'),
+        )).status,
         500,
       );
       expect(service.requests, hasLength(5));
     });
   });
 
-  group('sessões filhas', () {
+  group('child sessions', () {
     test(
-      'dispose do pai descarta as filhas e roda o on.dispose delas',
+      'dispose of the parent disposes the children and runs their on.dispose',
       () async {
         final events = <TramaEvent>[];
         final parent = TramaSession(
@@ -656,10 +671,10 @@ void main() {
             'sdui': 1,
             'root': {'type': 'box'},
             'on': {
-              'dispose': {'do': 'emit', 'name': 'filho.saiu'},
+              'dispose': {'do': 'emit', 'name': 'child.left'},
             },
           }),
-          source: 'ns/parte',
+          source: 'ns/part',
         );
         final grandchild = child.child(
           TramaDocument.parse({
@@ -671,11 +686,11 @@ void main() {
         await Future<void>.delayed(Duration.zero);
         expect(child.isDisposed, isTrue);
         expect(grandchild.isDisposed, isTrue);
-        expect(events.single.name, 'filho.saiu');
+        expect(events.single.name, 'child.left');
       },
     );
 
-    test('filha descartada antes sai da lista do pai', () {
+    test('a child disposed earlier leaves the list of its parent', () {
       final parent = TramaSession(
         document: TramaDocument.parse({
           'sdui': 1,

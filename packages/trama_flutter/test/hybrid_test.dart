@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trama_flutter/trama_flutter.dart';
+import 'package:trama_core/renderer.dart'
+    show ComponentDefinition, RegistryDefinitions;
+import 'package:trama_flutter/src/component.dart' show TramaContext;
 
 import 'support/plain_widgets.dart';
 

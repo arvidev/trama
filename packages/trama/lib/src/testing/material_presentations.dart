@@ -32,40 +32,47 @@ import '../material_actions.dart';
 /// navigator.answer('dialog', (_) => true); // the user confirms
 /// navigator.answer('datePicker', (_) => '2026-12-24');
 /// ```
-void materialPresentations<B>(TramaRegistry<B> registry) {
-  ActionDefinition picker(ActionSpec spec, String type) =>
-      ActionDefinition(spec, (call) {
-        return call.ports.navigate(
-          Present(
-            Presentation(
-              type,
-              RouteTarget(spec.name, arguments: call.args),
-              options: call.args,
-              cancellation: call.cancellation,
-            ),
-            context: call.context,
-          ),
-        );
-      });
-  ActionDefinition nothing(ActionSpec spec) =>
-      ActionDefinition(spec, (_) => null);
-  registry
-    ..reserve(basicCatalog)
-    ..action(presentAction(MaterialActionSpecs.showDialog, 'dialog'))
-    ..action(
-      presentAction(MaterialActionSpecs.showAdaptiveDialog, 'adaptiveDialog'),
-    )
-    ..action(
-      presentAction(
-        MaterialActionSpecs.showModalBottomSheet,
-        'modalBottomSheet',
+void materialPresentations<B>(TramaRegistry<B> registry) => registry
+  ..reserve(basicCatalog)
+  ..handler(ShowDialog.fromJson, const PresentHandler('dialog'))
+  ..handler(ShowAdaptiveDialog.fromJson, const PresentHandler('adaptiveDialog'))
+  ..handler(
+    ShowModalBottomSheet.fromJson,
+    const PresentHandler('modalBottomSheet'),
+  )
+  ..handler(ShowSnackBar.fromJson, const _PresentArgs('snackBar'))
+  ..handler(HideCurrentSnackBar.fromJson, const _Nothing())
+  ..handler(RemoveCurrentSnackBar.fromJson, const _Nothing())
+  ..handler(ClearSnackBars.fromJson, const _Nothing())
+  ..handler(ShowDatePicker.fromJson, const _PresentArgs('datePicker'))
+  ..handler(ShowDateRangePicker.fromJson, const _PresentArgs('dateRangePicker'))
+  ..handler(ShowTimePicker.fromJson, const _PresentArgs('timePicker'));
+
+/// Sends a `Present` of [type] with the arguments of the step as the
+/// options and as the arguments of a route named after the action.
+final class _PresentArgs<A extends TramaAction> extends TramaActionHandler<A> {
+  const _PresentArgs(this.type);
+
+  final String type;
+
+  @override
+  Future<Object?> handle(A action, ActionCall call) => call.ports.navigate(
+    Present(
+      Presentation(
+        type,
+        RouteTarget(action.name, arguments: call.args),
+        options: call.args,
+        cancellation: call.cancellation,
       ),
-    )
-    ..action(picker(MaterialActionSpecs.showSnackBar, 'snackBar'))
-    ..action(nothing(MaterialActionSpecs.hideCurrentSnackBar))
-    ..action(nothing(MaterialActionSpecs.removeCurrentSnackBar))
-    ..action(nothing(MaterialActionSpecs.clearSnackBars))
-    ..action(picker(MaterialActionSpecs.showDatePicker, 'datePicker'))
-    ..action(picker(MaterialActionSpecs.showDateRangePicker, 'dateRangePicker'))
-    ..action(picker(MaterialActionSpecs.showTimePicker, 'timePicker'));
+      context: call.context,
+    ),
+  );
+}
+
+/// Does nothing.
+final class _Nothing<A extends TramaAction> extends TramaActionHandler<A> {
+  const _Nothing();
+
+  @override
+  Object? handle(A action, ActionCall call) => null;
 }

@@ -11,17 +11,17 @@ workspace:
   - packages/trama_components
   - packages/trama_cli
   - packages/trama_lint
-  - packages/trama_components/example
-  - packages/trama_flutter/example
-  - packages/trama_flutter/example/contracts
-  - packages/trama_flutter/example/screens
-  - packages/trama_flutter/example/screens_promo
-  - packages/trama_flutter/example/screens_journey
+  - examples/trama_only/app
+  - examples/trama_only/screens
+  - examples/counter_four_ways/app
+  - examples/counter_four_ways/contracts
+  - examples/counter_four_ways/screens
+  - examples/micro_apps
+  - examples/micro_apps/profile
+  - examples/micro_apps/wallet
   - integration/app
   - integration/contracts
   - integration/screens
   - integration/screens_legacy
   - integration/server
-  - tool/catalog_gen
-  - tool/template_gen
   - tool/version_sync

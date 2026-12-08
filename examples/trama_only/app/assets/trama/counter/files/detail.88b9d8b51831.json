@@ -1,0 +1,82 @@
+{
+  "id": "counter/detail",
+  "params": {
+    "count": {
+      "required": true,
+      "type": "integer"
+    },
+    "position": {
+      "required": true,
+      "type": "integer"
+    }
+  },
+  "root": {
+    "slots": {
+      "appBar": {
+        "slots": {
+          "title": {
+            "data": {
+              "$": "'Saved count #${params.position}'"
+            },
+            "type": "text"
+          }
+        },
+        "type": "appBar"
+      },
+      "body": {
+        "children": [
+          {
+            "children": [
+              {
+                "data": {
+                  "$": "params.count"
+                },
+                "id": "saved-count",
+                "style": {
+                  "fontSize": 64,
+                  "fontWeight": "bold"
+                },
+                "textAlign": "center",
+                "type": "text"
+              },
+              {
+                "data": {
+                  "$": "params.count > 9 ? 'A big one.' : 'A small one.'"
+                },
+                "textAlign": "center",
+                "type": "text"
+              },
+              {
+                "children": [
+                  {
+                    "data": "Restore this count",
+                    "type": "text"
+                  }
+                ],
+                "id": "restore",
+                "on": {
+                  "pressed": [
+                    {
+                      "do": "pop",
+                      "result": {
+                        "$": "params.count"
+                      }
+                    }
+                  ]
+                },
+                "type": "filledButton"
+              }
+            ],
+            "crossAxisAlignment": "stretch",
+            "spacing": 16,
+            "type": "column"
+          }
+        ],
+        "padding": 24,
+        "type": "padding"
+      }
+    },
+    "type": "scaffold"
+  },
+  "sdui": 1
+}

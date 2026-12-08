@@ -68,8 +68,8 @@ const diagnosticCodes = <DiagnosticCode>[
     source: _validation,
     meaning: 'the `type` of a node is not in the catalog.',
     fix:
-        'declare the ComponentSpec in the catalog of the screens package '
-        '(lib/catalog.dart), use a component of the basic catalog, or give '
+        'declare the ComponentSpec in the catalog of the module (its '
+        '`catalog` getter), use a component of the basic catalog, or give '
         'the node a `fallback` for apps that do not know it.',
   ),
   DiagnosticCode(
@@ -124,13 +124,6 @@ const diagnosticCodes = <DiagnosticCode>[
         'a form field inside a Form.',
   ),
   DiagnosticCode(
-    'unknown-icon',
-    severity: 'warning',
-    source: _validation,
-    meaning: 'a constant icon name of no registered icon set.',
-    fix: 'fix the name or register the icon set in the catalog.',
-  ),
-  DiagnosticCode(
     'node-arg',
     severity: 'error',
     source: _validation,
@@ -164,8 +157,12 @@ const diagnosticCodes = <DiagnosticCode>[
     'prop-type',
     severity: 'error',
     source: _validation,
-    meaning: 'a constant prop of the wrong type.',
-    fix: 'pass a value of the type of the spec (trama_catalog shows it).',
+    meaning:
+        'a constant prop of the wrong type, or an expression in a '
+        'configuration prop.',
+    fix:
+        'pass a value of the type of the spec (trama_catalog shows it); a '
+        'configuration prop (maxLines, clipBehavior...) takes a constant.',
   ),
   DiagnosticCode(
     'unknown-event',
@@ -222,8 +219,12 @@ const diagnosticCodes = <DiagnosticCode>[
     'arg-type',
     severity: 'error',
     source: _validation,
-    meaning: 'a constant argument of the wrong type.',
-    fix: 'pass a value of the type of the spec.',
+    meaning:
+        'a constant argument of the wrong type, or an expression in a '
+        'configuration argument.',
+    fix:
+        'pass a value of the type of the spec; a configuration argument '
+        'takes a constant.',
   ),
   DiagnosticCode(
     'unknown-function',
@@ -448,17 +449,19 @@ const diagnosticCodes = <DiagnosticCode>[
     'dsl',
     severity: 'error',
     source: _export,
-    meaning: 'the DSL threw while building the screen.',
+    meaning:
+        'the DSL threw while building the screen, or while the module '
+        'created its screens (an invalid id in a constructor).',
     fix: 'read the message: it names the call of the DSL that is wrong.',
   ),
   DiagnosticCode(
     'load',
     severity: 'error',
     source: _export,
-    meaning: 'the `screen` of the file could not be read.',
+    meaning: 'the `namespace` or the `screens` of a module threw.',
     fix:
-        'check the initialization of the variables of the file; a screen '
-        'that reads its own `screen` while being created fails.',
+        'check the module and the constructors and fields of its screens; '
+        'the message says what was thrown.',
   ),
   DiagnosticCode(
     'id',
@@ -471,17 +474,46 @@ const diagnosticCodes = <DiagnosticCode>[
     'duplicate-id',
     severity: 'error',
     source: _export,
-    meaning: 'two files declare the same screen id.',
+    meaning: 'two screens of a module have the same id.',
     fix: 'give each screen a unique id.',
   ),
   DiagnosticCode(
     'namespace',
     severity: 'error',
     source: _export,
-    meaning: 'screens of more than one namespace in one package.',
+    meaning:
+        'the namespace of a module is invalid, or a screen id does not start '
+        'with the namespace of the module that lists it.',
     fix:
-        'each screens package publishes one namespace: change the id or move '
-        'the screen to another package.',
+        'use a namespace of lowercase letters, digits and "_"; start the id '
+        'with "<namespace>/", or list the screen in the module of its '
+        'namespace.',
+  ),
+  DiagnosticCode(
+    'duplicate-namespace',
+    severity: 'error',
+    source: _export,
+    meaning: 'two modules of the package have the same namespace.',
+    fix:
+        'give each module its own namespace, or join their screens in one '
+        'module.',
+  ),
+  DiagnosticCode(
+    'no-screens',
+    severity: 'error',
+    source: _export,
+    meaning: 'a module lists no screen.',
+    fix: 'return its screens from `screens`, as `[HomeScreen()]`.',
+  ),
+  DiagnosticCode(
+    'unlisted-screen',
+    severity: 'error',
+    source: _export,
+    meaning:
+        'a class of lib/ extends Screen and no module lists it in `screens`.',
+    fix:
+        'add an instance of it to the `screens` of the module of its '
+        'namespace, or make the class abstract.',
   ),
   DiagnosticCode(
     'non-deterministic',
@@ -503,8 +535,8 @@ const diagnosticCodes = <DiagnosticCode>[
     'validator',
     severity: 'error',
     source: _export,
-    meaning: 'a TramaValidator of the catalog threw.',
-    fix: 'fix the validator in lib/catalog.dart.',
+    meaning: 'a TramaValidator of the module threw.',
+    fix: 'fix the validator in the `validators` of the module.',
   ),
   DiagnosticCode(
     'size',

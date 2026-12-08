@@ -1,18 +1,17 @@
 ---
 title: Primeiros passos
-description: Instale a CLI do trama, crie um projeto com trama create, rode com trama dev e entenda a primeira tela.
+description: Instale a CLI do trama, crie um projeto com trama create, rode com trama dev e leia a primeira tela linha por linha.
 ---
 
 # Primeiros passos
 
-Em cinco minutos você terá um app Flutter cuja tela inicial é escrita com o
-trama, rodando num dispositivo e mudando enquanto você salva.
+Em cinco minutos você terá um app Flutter cuja tela inicial é escrita com
+o trama, rodando em um dispositivo e mudando a cada vez que você salva.
 
 ## Requisitos {#requirements}
 
 - Flutter 3.50 ou mais novo (Dart 3.14 ou mais novo).
-- `~/.pub-cache/bin` no seu `PATH`, para o comando `trama` ativado
-  globalmente (o `dart pub global activate` avisa quando não está).
+- `~/.pub-cache/bin` no seu `PATH`, para o comando global `trama`.
 
 ## 1. Instale a CLI {#1-install-the-cli}
 
@@ -21,11 +20,11 @@ dart pub global activate trama_cli
 trama --help
 ```
 
-Dentro de um projeto, o `trama` global roda a versão do `trama_cli` do
-`pubspec.lock` do projeto quando ela difere da sua, então os comandos
-sempre combinam com os pacotes trama do projeto. Sem a ativação global,
-todo comando também roda como `dart run trama_cli:trama <comando>` a partir
-de um pacote que tenha o `trama_cli` nas `dev_dependencies`.
+Dentro de um projeto, o `trama` global executa a versão do `trama_cli`
+que está no `pubspec.lock` do projeto, então os comandos sempre
+combinam com os pacotes do projeto. Sem o comando global, rode
+`dart run trama_cli:trama <command>` a partir de um pacote que tenha o
+`trama_cli` em seus `dev_dependencies`.
 
 ## 2. Crie um projeto {#2-create-a-project}
 
@@ -33,143 +32,129 @@ de um pacote que tenha o `trama_cli` nas `dev_dependencies`.
 trama create shop
 ```
 
-Ele faz duas perguntas, que as opções respondem no lugar:
+Ele faz duas perguntas. As opções respondem no lugar delas:
 
 | Pergunta | Opção | Valores |
 |---|---|---|
-| O layout | `--layout` | `three`: três pacotes (app, contratos, telas) num pub workspace. `single`: um pacote Flutter |
-| O arquivo de CI | `--ci` | `github` (`.github/workflows/trama.yml`), `gitlab` (`.gitlab-ci.yml`) ou `none` |
-
-Sem um terminal interativo (um CI, um script), as duas opções são
-obrigatórias. `--org` e `--platforms` vão para o `flutter create`, e
-`--sample shop` adiciona uma mini loja: uma lista sobre uma API falsa, uma
-tela de produto, um formulário com guarda de saída e fragmentos trama
-dentro de uma página Flutter.
+| O layout | `--layout` | `three`: app, contratos e telas como três pacotes de um pub workspace. `single`: um único pacote Flutter |
+| O arquivo de CI | `--ci` | `github`, `gitlab` ou `none` |
 
 ```bash
-trama create shop --layout three --ci github --sample shop
+trama create shop --layout three --ci github
 ```
 
-O `trama create` roda `flutter create --empty`, escreve os arquivos do
-trama por cima, formata, roda `flutter pub get` e exporta as telas para os
-assets do app, então o primeiro `flutter run` já as abre, até offline.
+Outras opções: `--org` e `--platforms` vão para o `flutter create`;
+`--sample shop` adiciona uma loja pequena (uma lista sobre uma API
+falsa, uma tela de produto, um formulário e partes do trama dentro de uma
+página Flutter); `--publish` adiciona um script que envia as telas;
+`--skills` adiciona as [skills para agentes de IA](./tools/ai-agents.md).
+Todas estão na [referência da CLI](./tools/cli.md#trama-create).
 
-O nome do projeto é um nome de pacote Dart (letras minúsculas, dígitos e
-`_`). Ele também é o namespace das telas (`shop/home`) e, em lowerCamelCase,
-o namespace dos componentes, ações e serviços dos contratos (`myShop.badge`
-para `my_shop`).
+O `trama create` executa `flutter create --empty`, escreve os arquivos do
+trama, executa `flutter pub get` e exporta as telas para os assets do
+app, então o primeiro `flutter run` as abre até offline.
 
-### Três pacotes (`--layout three`) {#three-packages---layout-three}
+O nome do projeto é um nome de pacote Dart. Ele também é o namespace das
+telas (`shop/home`) e, em lowerCamelCase, o prefixo dos nomes dos seus
+componentes e ações (`shop.badge`, `shop.toast`).
+
+### Três pacotes {#three-packages}
 
 ```text
 shop/
   pubspec.yaml                  workspace: app, contracts, screens
-  analysis_options.yaml         trama_lint strict; cada pacote o inclui
-  README.md
-  .github/workflows/trama.yml   ou .gitlab-ci.yml, ou nada
+  analysis_options.yaml         trama_lint strict
   contracts/
-    lib/contracts.dart          shop.badge, shop.toast, shop.api e shopCatalog
-    lib/widgets.dart            ShopBadge(...) e toast(...) para a DSL
+    lib/contracts.dart          ShopBadge, ShowToast, shop.api and shopCatalog
+    lib/widgets.dart            what the screens import
   screens/
-    lib/catalog.dart            o catálogo contra o qual a exportação confere
-    lib/screens/home.dart       a primeira tela
-    test/home_test.dart         a tela numa TramaSession, sem Flutter
+    lib/home.dart               HomeScreen
+    lib/shop_module.dart        ShopModule: namespace, catalog, screens
+    test/home_test.dart         tests without Flutter
   app/
     lib/main.dart
-    lib/trama/host.dart         buildTrama(), a raiz de composição
-    lib/trama/badge.dart        o builder de shop.badge
-    lib/trama/toast.dart        a ação shop.toast, feita pelo app
-    assets/trama/shop/          a primeira exportação
+    lib/trama/host.dart         buildTrama(): the registry and the sources
+    lib/trama/badge.dart        ShopBadgeBuilder
+    lib/trama/toast.dart        ShowToastHandler
+    assets/trama/shop/          the first export
 ```
 
-### Um pacote (`--layout single`) {#one-package---layout-single}
+### Um pacote {#one-package}
 
 ```text
 shop/
-  pubspec.yaml                  o app Flutter
-  analysis_options.yaml
+  pubspec.yaml                  the Flutter app
   lib/main.dart
-  lib/trama/host.dart           buildTrama()
+  lib/trama/host.dart
   lib/trama/badge.dart
   lib/trama/toast.dart
   lib/trama/contracts/contracts.dart
   lib/trama/contracts/widgets.dart
-  lib/trama/catalog.dart        o catálogo contra o qual a exportação confere
-  lib/trama/screens/home.dart   a primeira tela
+  lib/trama/screens/home.dart
+  lib/trama/screens/shop_module.dart
   test/home_test.dart
-  assets/trama/shop/            a primeira exportação
+  assets/trama/shop/
 ```
 
-O `trama export` lê `lib/trama/screens/` quando o pacote não tem
-`lib/screens/`. Os contratos e as telas ficam dentro do app, mas ainda
-assim nunca importam o Flutter: a exportação os roda na Dart VM.
+Nenhuma pasta é especial: o `trama export` varre todo o `lib/` atrás de
+módulos. Os contratos e as telas nunca importam o Flutter, nem dentro do
+app, porque a exportação os executa na Dart VM.
 
-Escolha três pacotes quando as telas puderem um dia ser publicadas por um
-pipeline separado (ou por outro time), e um pacote para começar pequeno. Os
-dois layouts passam no `flutter analyze --fatal-warnings` com o preset
-strict do `trama_lint`, no `trama check` e no teste deles.
+Escolha três pacotes se outro time ou pipeline puder publicar as telas um
+dia. Escolha um pacote para começar pequeno.
 
-## 3. Rode com `trama dev` {#3-run-it-with-trama-dev}
+## 3. Rode {#3-run-it}
 
-Na raiz do projeto (ou dentro de `app/` ou `screens/`):
+Na raiz do projeto:
 
 ```bash
 cd shop
 trama dev
 ```
 
-O `trama dev`:
+O `trama dev` faz três coisas:
 
-1. exporta todos os pacotes de telas para o `assets/trama` do app, e de
-   novo a cada save (com um compilador residente, então um save leva bem
-   menos de um segundo);
-2. serve o `assets/trama` em `http://localhost:7357`, com os mesmos
-   caminhos da produção, e avisa o app do que mudou;
-3. roda `flutter run --dart-define=TRAMA_DEV_URL=http://<host>:<porta>` no
-   app, compartilhando o terminal: `r`, `R` e `q` vão para o Flutter.
+1. exporta as telas para o `assets/trama` do app, e de novo a cada
+   salvamento;
+2. serve essa pasta em `http://localhost:7357` e avisa o app do que
+   mudou;
+3. executa `flutter run` no app, no mesmo terminal (`r`, `R` e `q` vão
+   para o Flutter).
 
-Os argumentos depois de `--` vão para o `flutter run`, e `--port` muda a
-porta:
+Os argumentos depois de `--` vão para o `flutter run`:
 
 ```bash
 trama dev -- -d chrome
-trama dev --port 8080
 ```
-
-O app lê o servidor pelo `TramaDev.sourceOr` no `lib/trama/host.dart`,
-só em builds de debug. Como ele alcança o computador a partir de um
-emulador ou de um celular está na [referência da CLI](./reference/cli.md#trama-dev).
 
 ## 4. Edite e salve {#4-edit-and-save}
 
-Abra `screens/lib/screens/home.dart` (ou `lib/trama/screens/home.dart`),
-mude um texto e salve. O app mostra a mudança em cerca de um segundo e
-mantém o que você digitou no campo: as telas abertas carregam de novo e
-mantêm o estado quando a nova versão é compatível.
+Abra `screens/lib/home.dart` (ou `lib/trama/screens/home.dart`), mude um
+texto e salve. O app mostra a mudança em cerca de um segundo e mantém o
+que você digitou no campo.
 
-Uma tela com problema não é servida. O terminal lista o problema, e o app
-mantém a última versão boa sob um fino aviso amarelo até o próximo save
-corrigir.
+Uma tela com erro não é servida. O terminal mostra o erro, e o app
+mantém a última versão boa até o próximo salvamento corrigir.
 
-## 5. A primeira tela, explicada {#5-the-first-screen-explained}
+## 5. A primeira tela, linha por linha {#5-the-first-screen-line-by-line}
 
 ```dart
 import 'package:shop_contracts/widgets.dart';
 import 'package:trama/widgets.dart';
 
-/// What the field holds; the text and the button read it.
-final name = state('name', '');
+final class HomeScreen extends Screen {
+  HomeScreen() : super('shop/home');
 
-/// The steps listed below, each with the `id` that keys it.
-final steps = state('steps', [
-  {'id': 'run', 'text': 'Run trama dev at the root of the project'},
-  {'id': 'edit', 'text': 'Edit screens/lib/screens/home.dart'},
-  {'id': 'save', 'text': 'Save it: the app shows the change'},
-]);
+  late final name = state('name', '');
 
-final screen = Screen(
-  id: 'shop/home',
-  build: () => SingleChildScrollView(
+  late final steps = state('steps', [
+    {'id': 'run', 'text': 'Run trama dev at the root of the project'},
+    {'id': 'edit', 'text': 'Edit screens/lib/home.dart'},
+    {'id': 'save', 'text': 'Save it: the app shows the change'},
+  ]);
+
+  @override
+  Widget build() => SingleChildScrollView(
     padding: const .all(24),
     child: Column(
       crossAxisAlignment: .stretch,
@@ -181,7 +166,11 @@ final screen = Screen(
           decoration: const InputDecoration(labelText: 'Your name'),
         ),
         Text(
-          when(name.isEmpty, 'Hello!', 'Hello, $name!'),
+          when(
+            name.isEmpty,
+            const .literal('Hello!'),
+            .literal('Hello, $name!'),
+          ).asText,
           style: const TextStyle(fontSize: 24, fontWeight: .bold),
         ),
         Visibility(
@@ -195,83 +184,87 @@ final screen = Screen(
         ),
         FilledButton(
           key: const Key('greet'),
-          onPressed: toast('Hello, $name!'),
+          onPressed: ShowToast(message: 'Hello, $name!'),
           child: const Text('Say hello'),
         ),
       ],
     ),
-  ),
-);
+  );
+}
 ```
 
-- **`import 'package:trama/widgets.dart'`** é a DSL. As classes dela têm os
-  nomes e parâmetros do Flutter, mas constroem um documento, não widgets. O
-  arquivo nunca importa o Flutter.
-- **`state('name', '')`** declara uma chave do estado da tela com o valor
-  inicial. `name` é uma referência tipada (`StateRef<String>`): lê-la num
-  widget cria uma expressão que o app avalia no dispositivo.
-- **`Screen(id: 'shop/home', build: ...)`** é a tela. O id é
-  `<namespace>/<caminho do arquivo>`; o `final screen` de nível superior é
-  o que o `trama export` procura em cada arquivo de `lib/screens/`.
-- **`TextField(bind: name)`** lê e escreve o estado: digitar muda `name`, e
-  todo nó que lê `name` se reconstrói.
-- **`when(name.isEmpty, 'Hello!', 'Hello, $name!')`** é uma expressão. O
-  `$name` dentro de uma string Dart interpola a expressão, então o texto
-  acompanha o campo. `==` numa expressão não é permitido; use `.eq()`.
-- **`Visibility(visible: name.isNotEmpty, ...)`** mostra um nó apenas
-  enquanto a condição é verdadeira.
-- **`ShopBadge`** é um componente do seu app: o spec dele está nos
-  contratos, o builder em `app/lib/trama/badge.dart`.
-- **`ForEach(steps, ..., key: ...)`** repete um nó para cada item de uma
-  lista no estado; a chave mantém a identidade de cada linha quando a lista
-  muda.
-- **`onPressed: toast(...)`** executa uma ação do seu app, a `shop.toast`,
-  declarada nos contratos e feita por `app/lib/trama/toast.dart`.
+| Linha | O que faz |
+|---|---|
+| `import 'package:trama/widgets.dart'` | a DSL. Suas classes têm nomes do Flutter, mas montam um documento, não widgets |
+| `class HomeScreen extends Screen` | a tela. `super('shop/home')` é o seu id: `<namespace>/<nome>` |
+| `late final name = state('name', '')` | uma chave do estado da tela, com seu valor inicial. `name` é um `StateRef<String>` |
+| `TextField(bind: name)` | digitar escreve em `name`; todo nó que lê `name` é reconstruído |
+| `when(name.isEmpty, ..., ...).asText` | uma expressão, avaliada no dispositivo. `$name` dentro de uma string acompanha o estado |
+| `Visibility(visible: name.isNotEmpty, ...)` | o filho só existe enquanto a condição é verdadeira |
+| `ShopBadge(label: ...)` | um componente do seu app, declarado nos contratos e desenhado pelo `ShopBadgeBuilder` |
+| `ForEach(steps, ..., key: ...)` | um nó por item de uma lista; a chave mantém a identidade de cada linha |
+| `onPressed: ShowToast(...)` | uma ação do seu app, executada pelo `ShowToastHandler` |
 
-O JSON exportado está em `app/assets/trama/shop/files/home.<hash>.json`; o
-[guia do protocolo](./guides/protocol.md) explica cada chave.
+O módulo lista a tela:
+
+```dart
+import 'package:shop_contracts/contracts.dart';
+import 'package:trama/widgets.dart';
+
+import 'home.dart';
+
+final class ShopModule extends TramaModule {
+  @override
+  String get namespace => 'shop';
+
+  @override
+  TramaCatalog get catalog => shopCatalog;
+
+  @override
+  List<Screen> get screens => [HomeScreen()];
+}
+```
+
+Uma nova tela entra em `screens`. Uma classe `Screen` que nenhum módulo
+lista faz a exportação falhar com `unlisted-screen`. Mais em
+[Telas e módulos](./reference/screens-and-modules.md).
 
 ## 6. Sem o `trama dev` {#6-without-trama-dev}
 
-O `flutter run` sozinho mostra as telas da última exportação. Exporte-as
-para o app e rode de novo:
+O `flutter run` sozinho mostra as telas da última exportação. Para
+exportar à mão:
 
 ```bash
 cd screens
 trama export --out ../app/assets/trama
 ```
 
-No layout de pacote único, rode `trama export --out assets/trama` na raiz.
-Antes de um commit, confira se a exportação está em dia e rode os testes:
+Antes de um commit, confira se a exportação está atualizada e rode os
+testes:
 
 ```bash
 trama check --out ../app/assets/trama
 dart test
 ```
 
-O arquivo de CI gerado roda `dart analyze --fatal-warnings`,
-`flutter analyze --fatal-warnings`, `trama check`, os testes e, quando o app
-já tem arquivos em `capabilities/`, `trama export --check --capabilities ...
---require-compatible`.
+O arquivo de CI gerado roda o analyzer, o `trama check` e os testes.
 
-## 7. Publique as telas {#7-publish-the-screens}
+Para gerar o build de release do app, passe `--no-tree-shake-icons`:
 
-O app abre as telas de `assets/trama`. Para mudá-las sem uma nova versão do
-app, envie essa pasta para um CDN e, no `buildTrama()`, passe ao
-`TramaDev.sourceOr` um `TramaSource` que leia dele, no lugar do
-`AssetSource`; os assets continuam como `bundled`, a cópia que abre
-offline. Veja [Integrar a um app existente](./integrate.md#where-screens-come-from)
-para uma source por HTTP e o cache, e
-[Compatibilidade e versões](./guides/compatibility.md) para manter
-funcionando as versões antigas do app.
+```bash
+flutter build apk --no-tree-shake-icons
+```
+
+As telas enviam ícones como code points, então o Flutter não consegue
+reduzir a fonte de ícones. Sem a flag, os builds de Android, iOS e macOS
+param com um erro. Um build web não para: ele reduz a fonte em silêncio,
+e os ícones das telas aparecem como caixas vazias. Veja
+[Gerando o build do app](./reference/flutter-app.md#building-the-app).
 
 ## Próximos passos {#next-steps}
 
-- Construa um app inteiro, de um formulário à publicação:
-  [Construa um app do zero](./tutorials/index.md).
-- Adicione uma tela, um componente, uma ação ou um serviço:
-  [Na mão, passo a passo](./by-hand/index.md).
-- Aprenda a DSL: [Escrevendo telas](./guides/dsl.md),
-  [Ações](./guides/actions.md),
-  [Navegação e diálogos](./guides/navigation.md).
-- Ligue as regras de lint no seu editor: [Lint](./reference/lint.md).
+- Veja como uma tela vira um widget: [Contratos](./reference/contracts.md).
+- Aprenda a DSL: [Telas e módulos](./reference/screens-and-modules.md).
+- Adicione o trama a um app que você já tem:
+  [Integrando a um app existente](./integrate.md).
+- Publique as telas em uma CDN: [Publicar as telas](./guides/publishing.md).

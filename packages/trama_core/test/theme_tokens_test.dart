@@ -2,6 +2,8 @@ import 'package:test/test.dart';
 import 'package:trama/trama.dart';
 import 'package:trama/widgets.dart' as dsl;
 
+import 'support/inline_screen.dart';
+
 void main() {
   group('PropType.color semantic tokens', () {
     test('accepts hex colors and valid @tokens', () {
@@ -28,7 +30,7 @@ void main() {
 
   group('DSL Color.token and TextStyle.token', () {
     test('writes valid protocol JSON and passes basicCatalog validation', () {
-      final screen = dsl.Screen(
+      final screen = InlineScreen(
         id: 'demo/themed',
         build: () => const dsl.Container(
           decoration: dsl.BoxDecoration(

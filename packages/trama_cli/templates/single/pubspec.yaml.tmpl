@@ -1,0 +1,29 @@
+name: {{name}}
+description: "A Flutter app whose screens are written with trama."
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: {{sdk}}
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.11.1
+  trama: {{trama}}
+  trama_components: {{trama}}
+  trama_flutter: {{trama}}
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  test: ^1.25.0
+  trama_cli: {{trama}}
+  # analysis_options.yaml includes its strict preset.
+  trama_lint: {{trama}}
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/trama/{{namespace}}/
+    - assets/trama/{{namespace}}/files/

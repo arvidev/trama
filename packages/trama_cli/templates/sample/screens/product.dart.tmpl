@@ -1,0 +1,88 @@
+import '{{contracts}}/widgets.dart';
+import 'package:trama/widgets.dart';
+
+final id = param<String>('id');
+
+final class ProductScreen extends Screen {
+  ProductScreen() : super('{{namespace}}/product');
+
+  late final name = param<String>('name');
+  late final price = param<num>('price');
+  late final quantity = state('quantity', 1);
+  late final sending = state('sending', false);
+  late final failure = state<String?>('failure', null);
+  late final subtotal = DocFunction<num>(
+    'subtotal',
+    (Expr<num> unit, Expr<num> count) => unit * count,
+  );
+  late final added = local<HttpResult>('added');
+
+  @override
+  List<ParamRef<Object?>> get params => [id, name, price];
+
+  @override
+  Widget build() => Padding(
+    padding: const .all(24),
+    child: Column(
+      crossAxisAlignment: .stretch,
+      spacing: 16,
+      children: [
+        Text(
+          name.asText,
+          key: const Key('name'),
+          style: const TextStyle(fontSize: 24, fontWeight: .bold),
+        ),
+        Text(
+          'Subtotal: ${money(subtotal(price, quantity))}',
+          key: const Key('subtotal'),
+        ),
+        Row(
+          mainAxisAlignment: .center,
+          spacing: 16,
+          children: [
+            OutlinedButton(
+              key: const Key('less'),
+              enabled: quantity > const .literal(1),
+              onPressed: Do.set(quantity, quantity - const .literal(1)),
+              child: const Text('−'),
+            ),
+            Text('$quantity', key: const Key('quantity')),
+            FilledButton(
+              key: const Key('more'),
+              onPressed: Do.set(quantity, quantity + const .literal(1)),
+              child: const Text('+'),
+            ),
+          ],
+        ),
+        Visibility(
+          visible: failure.isNotNull,
+          child: Text(
+            failure.orElse(const .literal('')).asText,
+            key: const Key('failure'),
+            style: const TextStyle(color: Color(0xFFB00020)),
+          ),
+        ),
+        FilledButton(
+          key: const Key('add'),
+          enabled: sending.not(),
+          onPressed: Do.set(sending, const .literal(true))
+              .then(Do.set(failure, const .literal(null)))
+              .then(
+                Do.post(
+                  {{prefix}}Api,
+                  '/cart/$id',
+                  body: .literal({'quantity': quantity}),
+                  into: added,
+                ),
+              )
+              .onError(
+                (e) => Do.set(failure, .literal('Could not add: ${e.message}')),
+              )
+              .whenComplete(Do.set(sending, const .literal(false)))
+              .then(Do.when(added.ok, then: Do.pop(quantity))),
+          child: const Text('Add to cart'),
+        ),
+      ],
+    ),
+  );
+}

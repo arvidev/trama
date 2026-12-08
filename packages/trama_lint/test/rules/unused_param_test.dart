@@ -21,29 +21,58 @@ class UnusedParamTest extends TramaRuleTest {
     const code = r'''
 import 'package:trama/widgets.dart';
 
-final _id = param<String>('id');
+final class ProductScreen extends Screen {
+  ProductScreen() : super('shop/product');
 
-final screen = Screen(
-  id: 'shop/product',
-  params: [_id],
-  build: () => const Text('product'),
-);
+  late final productId = param<String>('id');
+
+  @override
+  List<ParamRef<Object?>> get params => [productId];
+
+  @override
+  Widget build() => const Text('product');
+}
 ''';
-    await assertDiagnostics(code, [lintAt(code, '_id')]);
+    await assertDiagnostics(code, [lintAt(code, 'productId')]);
   }
 
   Future<void> test_param_read() async {
     await assertNoDiagnostics(r'''
 import 'package:trama/widgets.dart';
 
+final class ProductScreen extends Screen {
+  ProductScreen() : super('shop/product');
+
+  late final productId = param<String>('id');
+
+  @override
+  List<ParamRef<Object?>> get params {
+    return [productId];
+  }
+
+  @override
+  Widget build() => Text('$productId');
+}
+''');
+  }
+
+  Future<void> test_top_level_private_param() async {
+    const code = r'''
+import 'package:trama/widgets.dart';
+
 final _id = param<String>('id');
 
-final screen = Screen(
-  id: 'shop/product',
-  params: [_id],
-  build: () => Text('$_id'),
-);
-''');
+final class ProductScreen extends Screen {
+  ProductScreen() : super('shop/product');
+
+  @override
+  List<ParamRef<Object?>> get params => [_id];
+
+  @override
+  Widget build() => const Text('product');
+}
+''';
+    await assertDiagnostics(code, [lintAt(code, '_id')]);
   }
 
   Future<void> test_fix_removes_the_param_and_its_entry() async {
@@ -51,25 +80,33 @@ final screen = Screen(
       r'''
 import 'package:trama/widgets.dart';
 
-final _id = param<String>('id');
-final _tab = param<int?>('tab');
+final class ProductScreen extends Screen {
+  ProductScreen() : super('shop/product');
 
-final screen = Screen(
-  id: 'shop/product',
-  params: [_id, _tab],
-  build: () => Text('$_tab'),
-);
+  late final productId = param<String>('id');
+  late final tab = param<int?>('tab');
+
+  @override
+  List<ParamRef<Object?>> get params => [productId, tab];
+
+  @override
+  Widget build() => Text('$tab');
+}
 ''',
       r'''
 import 'package:trama/widgets.dart';
 
-final _tab = param<int?>('tab');
+final class ProductScreen extends Screen {
+  ProductScreen() : super('shop/product');
 
-final screen = Screen(
-  id: 'shop/product',
-  params: [_tab],
-  build: () => Text('$_tab'),
-);
+  late final tab = param<int?>('tab');
+
+  @override
+  List<ParamRef<Object?>> get params => [tab];
+
+  @override
+  Widget build() => Text('$tab');
+}
 ''',
       RemoveUnusedDeclaration.new,
     );

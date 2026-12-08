@@ -26,7 +26,7 @@ jobs:
           flutter-version: "3.50.0"
           cache: true
       - run: flutter pub get
-      - run: dart format --output=none --set-exit-if-changed packages/trama_core packages/trama packages/trama_flutter packages/trama_components packages/trama_cli packages/trama_lint
+      - run: dart format --output=none --set-exit-if-changed packages/trama_core packages/trama packages/trama_flutter packages/trama_components packages/trama_cli packages/trama_lint examples
       # Every analysis_options.yaml includes the strict preset of trama_lint,
       # so this also runs its rules over the whole repository.
       - run: flutter analyze

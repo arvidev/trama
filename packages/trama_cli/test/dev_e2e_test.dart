@@ -133,7 +133,7 @@ void main() {
     expect(create.exitCode, 0, reason: '${create.out}\n${create.err}');
     stdout.writeln('trama create: ${watch.elapsed.inSeconds} s');
     root = p.join(parent.path, 'shop');
-    home = File(p.join(root, 'screens', 'lib', 'screens', 'home.dart'));
+    home = File(p.join(root, 'screens', 'lib', 'home.dart'));
     original = home.readAsStringSync();
     final main = File(p.join(root, 'app', 'lib', 'main.dart'));
     main.writeAsStringSync(
@@ -221,7 +221,18 @@ void main() {
           .replaceFirst(
             "child: const Text('Say hello'),\n        ),",
             "child: const Text('Say hello'),\n        ),\n"
-                "        Node(const ComponentSpec('shop.nope')),",
+                '        const _Nope(),',
+          )
+          .replaceFirst(
+            'final class HomeScreen',
+            'final class _Nope extends TramaWidget {\n'
+                '  const _Nope();\n'
+                '  @override\n'
+                "  String get type => 'shop.nope';\n"
+                '  @override\n'
+                '  void encode(NodeWriter w) {}\n'
+                '}\n\n'
+                'final class HomeScreen',
           ),
     );
     final warned = await probe.next(
@@ -300,6 +311,8 @@ void main() {
           'build',
           'web',
           '--$mode',
+          // The icons of the screens are code points: keep the whole font.
+          '--no-tree-shake-icons',
           '--dart-define=TRAMA_DEV_URL=http://localhost:7357',
         ], workingDirectory: app);
         expect(run.exitCode, 0, reason: '${run.stdout}\n${run.stderr}');

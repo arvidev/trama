@@ -132,7 +132,7 @@ final class ManifestEntry {
   final String id;
 
   /// The Dart source the screen was generated from, as
-  /// `lib/screens/home.dart`.
+  /// `lib/home.dart`.
   final String source;
 
   /// The screen parameters in the newest version, for whoever opens it and
@@ -228,7 +228,7 @@ final class CandidateChoice {
 ///  "screens": [{"candidates": [{"bytes": 1286, "file": "files/confirm.6cd831aed7ad.json",
 ///    "hash": "6cd8...", "requires": {...}}],
 ///   "id": "shop/confirm", "params": {"message": {"required": true, "type": "string"}},
-///   "source": "lib/screens/confirm.dart"}]}
+///   "source": "lib/confirm.dart"}]}
 /// ```
 ///
 /// Only the manifest is rewritten on each export; files are immutable, so

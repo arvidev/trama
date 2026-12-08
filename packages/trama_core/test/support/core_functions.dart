@@ -1,5 +1,5 @@
 import 'package:trama_core/trama.dart';
 
-/// As funções embutidas como o runtime as recebe do registro congelado.
+/// The built-in functions as the runtime gets them from the frozen registry.
 final Map<String, TramaFunction> coreFunctionMap =
     (TramaRegistry<void>()..use(coreFunctions)).freeze().functions;

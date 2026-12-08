@@ -3,8 +3,9 @@
 /// documents of the protocol.
 ///
 /// This library re-exports `package:trama_core/widgets.dart` (`Screen`,
-/// `Node`, `StatelessWidget`, `ForEach`, `Defer`, `Do`, expressions and
-/// values) and adds a class for each component, with the name and the
+/// `TramaModule`, `TramaWidget`, `TramaAction`, `StatelessWidget`,
+/// `ForEach`, `Defer`, `Do`, expressions and values) and adds a class for
+/// each component, with the name and the
 /// constructors of Flutter: the widgets without Material ([Align],
 /// [Column], [Container], [Stack], [Positioned], [Transform], [Wrap],
 /// [LayoutBuilder], [Text], [TextSpan], [Image], [Icon], [ListView],
@@ -25,8 +26,9 @@
 /// [InputDatePickerFormField]), [Checkbox], [Radio], [Slider], [Switch],
 /// [CalendarDatePicker], [Divider], the progress indicators and the others
 /// of the catalog), the
-/// enums of Flutter they take (such as [Clip]) and [Icons], every Material
-/// icon by name.
+/// enums of Flutter they take (such as [Clip]) and [Icons], the most used
+/// Material icons by the code points of their glyphs (any other glyph is
+/// `IconData(0xe5d5, fontFamily: 'MaterialIcons')`).
 ///
 /// The Material actions are members of `Do` ([MaterialDo]):
 /// `Do.showDialog`, `Do.showModalBottomSheet`, `Do.showSnackBar`,
@@ -43,29 +45,40 @@
 /// ```dart
 /// import 'package:trama/widgets.dart';
 ///
-/// final count = state('count', 0);
+/// final class CounterScreen extends Screen {
+///   CounterScreen() : super('shop/counter');
 ///
-/// final screen = Screen(
-///   id: 'shop/counter',
-///   build: () => Column(
+///   late final count = state('count', 0);
+///
+///   @override
+///   Widget build() => Column(
 ///     spacing: 12,
 ///     children: [
 ///       Text('Count: $count'),
 ///       FilledButton(
-///         onPressed: Do.set(count, count + 1),
+///         onPressed: Do.set(count, count + const .literal(1)),
 ///         child: const Text('+'),
 ///       ),
 ///     ],
-///   ),
-/// );
+///   );
+/// }
+///
+/// final class ShopModule extends TramaModule {
+///   @override
+///   String get namespace => 'shop';
+///
+///   @override
+///   List<Screen> get screens => [CounterScreen()];
+/// }
 /// ```
 ///
-/// A screens package depends on `trama` and runs `trama export`.
+/// A screens package depends on `trama` and runs `trama export`, which
+/// finds the modules anywhere in `lib/`.
 library;
 
 export 'package:trama_core/widgets.dart' hide Visibility;
 
-export 'src/catalog/enums.g.dart';
-export 'src/catalog/icons.g.dart' show Icons;
-export 'src/catalog/widgets.g.dart';
+export 'src/enums.dart';
+export 'src/icons.dart';
 export 'src/material_do.dart';
+export 'src/nodes/nodes.dart' hide basicNodes;

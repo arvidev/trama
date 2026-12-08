@@ -1,0 +1,128 @@
+import '{{contracts}}/widgets.dart';
+import 'package:trama/widgets.dart';
+
+import 'product.dart' as product;
+
+final products = state<List<Object?>>('products', []);
+final loading = state('loading', false);
+final failure = state<String?>('failure', null);
+final query = state('query', '');
+
+final load = NamedAction<List<Object?>>(
+  'load',
+  params: ['q'],
+  build: (p) {
+    final response = local<HttpResult>('response');
+    return Do.set(loading, const .literal(true))
+        .then(Do.set(failure, const .literal(null)))
+        .then(
+          Do.get(
+            {{prefix}}Api,
+            '/products',
+            query: {'q': p<String>('q')},
+            into: response,
+          ),
+        )
+        .onError(
+          (e) => Do.set(
+            failure,
+            when(
+              e.status.isNotNull,
+              .literal('Could not load products (${e.type} ${e.status})'),
+              .literal('Could not load products (${e.type})'),
+            ),
+          ),
+        )
+        .whenComplete(Do.set(loading, const .literal(false)))
+        .then(Do.returns(response.body.orElse(const .literal(<Object?>[]))));
+  },
+);
+
+final list = local<List<Object?>?>('list');
+
+final reload = Do.run(load, {'q': query}, list).then(Do.set(products, list));
+
+final class CatalogScreen extends Screen {
+  CatalogScreen() : super('{{namespace}}/catalog');
+
+  late final cart = state('cart', 0);
+  late final cartLabel = DocFunction<String>(
+    'cartLabel',
+    (Expr<num> n) => when(
+      n.eq(const .literal(0)),
+      const .literal('Your cart is empty'),
+      when(
+        n.eq(const .literal(1)),
+        const .literal('1 item in your cart'),
+        .literal('$n items in your cart'),
+      ),
+    ),
+  );
+  late final quantity = local<int?>('quantity');
+
+  @override
+  Action get onInit => reload;
+
+  @override
+  Map<String, Action> get on => {'refresh': reload.policy(.restart)};
+
+  @override
+  Widget build() => SingleChildScrollView(
+    padding: const .all(24),
+    child: Column(
+      crossAxisAlignment: .stretch,
+      spacing: 12,
+      children: [
+        Text(
+          cartLabel(cart).asText,
+          key: const Key('cart'),
+          style: const TextStyle(fontSize: 24, fontWeight: .bold),
+        ),
+        TextField(
+          key: const Key('search'),
+          bind: query,
+          decoration: const InputDecoration(labelText: 'Search'),
+          onChanged: reload.debounce(
+            const Duration(milliseconds: 300),
+            policy: .restart,
+          ),
+        ),
+        Visibility(visible: loading, child: const LinearProgressIndicator()),
+        Visibility(
+          visible: failure.isNotNull,
+          child: Text(
+            failure.orElse(const .literal('')).asText,
+            key: const Key('failure'),
+            style: const TextStyle(color: Color(0xFFB00020)),
+          ),
+        ),
+        ForEach(
+          products,
+          (item) => {{Prefix}}Card(
+            title: item['name'].asText,
+            subtitle: money(item['price'].cast()).asText,
+            onTap:
+                Do.push(
+                  product.ProductScreen(),
+                  params: {
+                    'id': item['id'],
+                    'name': item['name'],
+                    'price': item['price'],
+                  },
+                  into: quantity,
+                ).then(
+                  Do.when(
+                    quantity.isNotNull,
+                    then: Do.set(
+                      cart,
+                      cart + quantity,
+                    ).then(ShowToast(message: 'Added $quantity × ${item['name']}')),
+                  ),
+                ),
+          ),
+          key: (item) => item['id'],
+        ),
+      ],
+    ),
+  );
+}

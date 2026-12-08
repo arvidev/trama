@@ -9,13 +9,13 @@ import 'package:dart_mcp/client.dart';
 import 'package:path/path.dart' as p;
 import 'package:stream_channel/stream_channel.dart';
 import 'package:test/test.dart';
-import 'package:trama_cli/src/ai/skills.g.dart';
 import 'package:trama_cli/src/commands/mcp.dart';
 import 'package:trama_cli/src/context.dart';
 import 'package:trama_cli/src/mcp/authoring.dart';
 import 'package:trama_cli/src/mcp/docs.dart';
 import 'package:trama_cli/src/mcp/server.dart';
 import 'package:trama_cli/src/mcp/workspace.dart';
+import 'package:trama_cli/src/package_files.dart';
 
 import 'support.dart';
 
@@ -229,7 +229,7 @@ void main() {
         pages.any(
           (page) =>
               page == 'skills/trama-lists/SKILL.md' ||
-              page == 'docs/guides/forms-and-lists.md',
+              page == 'docs/reference/forms-and-lists.md',
         ),
         isTrue,
         reason: '$pages',
@@ -242,11 +242,90 @@ void main() {
       final missing = await connection.call('trama_docs', {'page': 'x.md'});
       expect(missing.isError, isTrue);
       final all = await connection.json('trama_docs');
-      expect(all['pages'], contains('skills/trama-mcp/SKILL.md'));
+      expect(
+        all['pages'],
+        containsAll([
+          'skills/trama-mcp/SKILL.md',
+          'docs/reference/forms-and-lists.md',
+          'docs/tools/cli.md',
+        ]),
+      );
+
+      final guide = await connection.json('trama_docs', {
+        'page': 'docs/reference/forms-and-lists.md',
+      });
+      expect(guide['text'], contains('title: Forms and lists'));
+    });
+
+    test('trama_docs without the files of trama_cli says why and the '
+        'other tools keep working', () async {
+      final connection = await _connect([
+        AuthoringToolset(
+          McpWorkspace(_context(cliRoot)),
+          docs: DocsIndex.packaged(
+            files: () =>
+                PackageFiles(p.join(cliRoot, 'test', 'no_such_package')),
+          ),
+        ),
+      ]);
+      final search = await connection.call('trama_docs', {'query': 'forms'});
+      expect(search.isError, isTrue);
+      expect(
+        _text(search),
+        allOf(contains('doc is missing'), contains('install it again')),
+      );
+      final unresolved = await _connect([
+        AuthoringToolset(
+          McpWorkspace(_context(cliRoot)),
+          docs: DocsIndex.packaged(
+            files: () => PackageFiles(packageRoot(resolve: (_) => null)),
+          ),
+        ),
+      ]);
+      final none = await unresolved.call('trama_docs', {'query': 'forms'});
+      expect(none.isError, isTrue);
+      expect(_text(none), contains('dart pub global activate trama_cli'));
+      final explain = await unresolved.call('trama_explain', {
+        'code': 'unknown-component',
+      });
+      expect(explain.isError, isNot(isTrue));
     });
   });
 
   group('the docs index', () {
+    test('reads the pages of the package: doc/ (the site, as docs/) and '
+        'skills/', () {
+      final index = DocsIndex.packaged();
+      List<String> files(String folder, String as) => [
+        for (final entity in Directory(
+          p.join(cliRoot, folder),
+        ).listSync(recursive: true))
+          if (entity is File &&
+              (entity.path.endsWith('.md') || entity.path.endsWith('.mdx')))
+            [
+              as,
+              ...p.split(
+                p.relative(entity.path, from: p.join(cliRoot, folder)),
+              ),
+            ].join('/'),
+      ];
+      expect(
+        index.pages.keys,
+        unorderedEquals([
+          ...files('doc', 'docs'),
+          ...files('skills', 'skills'),
+        ]),
+      );
+      expect(
+        index.pages['docs/tools/cli.md'],
+        File(p.join(cliRoot, 'doc', 'tools', 'cli.md')).readAsStringSync(),
+      );
+      expect(
+        index.search('trama create layout').map((section) => section.page),
+        contains('docs/tools/cli.md'),
+      );
+    });
+
     test('splits pages at headings outside code blocks', () {
       final index = DocsIndex({
         'a.md':
@@ -286,18 +365,27 @@ void main() {
       final package = (json['packages']! as List).single as Map;
       expect(package['name'], 'screens_ok');
       expect(package['out'], 'build/trama');
-      expect(package['screensFolder'], 'lib/screens');
+      expect(package.containsKey('screensFolder'), isFalse);
+      expect(package['modules'], [
+        {'class': 'OkModule', 'file': 'lib/ok_module.dart', 'namespace': 'ok'},
+      ]);
       expect(package['screens'], [
         {
-          'file': 'lib/screens/conta/perfil.dart',
-          'id': 'ok/conta/perfil',
-          'declaresScreen': true,
+          'class': 'ProfileScreen',
+          'file': 'lib/features/account/profile.dart',
+          'id': 'ok/account/profile',
           'exported': false,
         },
         {
-          'file': 'lib/screens/inicio.dart',
-          'id': 'ok/inicio',
-          'declaresScreen': true,
+          'class': 'HomeScreen',
+          'file': 'lib/features/home/home_screen.dart',
+          'id': 'ok/home',
+          'exported': false,
+        },
+        {
+          'class': '_AboutScreen',
+          'file': 'lib/ok_module.dart',
+          'id': 'ok/about',
           'exported': false,
         },
       ]);
@@ -414,24 +502,12 @@ void main() {
     });
   });
 
-  test('the embedded skills are the files of skills/', () {
-    final folder = Directory(p.join(cliRoot, 'skills'));
-    final files = {
-      for (final entity in folder.listSync(recursive: true))
-        if (entity is File && entity.path.endsWith('.md'))
-          p.split(p.relative(entity.path, from: folder.path)).join('/'): entity
-              .readAsStringSync(),
-    };
-    expect(
-      tramaSkills,
-      files,
-      reason: 'run: dart run tool/embed.dart in packages/trama_cli',
-    );
-  });
-
   test('every skill has a name, a description and a short body', () {
     final skills = {
-      for (final MapEntry(:key, :value) in tramaSkills.entries)
+      for (final MapEntry(:key, :value)
+          in PackageFiles.current()
+              .folder('skills', extensions: {'.md'})
+              .entries)
         if (key.endsWith('/SKILL.md')) key.split('/').first: value,
     };
     expect(skills.keys, hasLength(7));

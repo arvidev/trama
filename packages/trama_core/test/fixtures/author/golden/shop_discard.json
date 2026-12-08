@@ -1,0 +1,43 @@
+{
+  "sdui": 1,
+  "id": "shop/discard",
+  "root": {
+    "type": "row",
+    "children": [
+      {
+        "type": "textButton",
+        "on": {
+          "pressed": [
+            {
+              "do": "pop",
+              "result": false
+            }
+          ]
+        },
+        "children": [
+          {
+            "type": "text",
+            "data": "Continue"
+          }
+        ]
+      },
+      {
+        "type": "filledButton",
+        "on": {
+          "pressed": [
+            {
+              "do": "pop",
+              "result": true
+            }
+          ]
+        },
+        "children": [
+          {
+            "type": "text",
+            "data": "Discard"
+          }
+        ]
+      }
+    ]
+  }
+}

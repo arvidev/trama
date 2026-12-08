@@ -137,10 +137,11 @@ class _TramaNodeViewState extends State<TramaNodeView>
   final Map<Object, (Object, void Function(Object)?)> _kept = {};
 
   @override
-  Map<String, Object> get icons => controller.registry.icons;
+  Object? get feedPlaceholder => controller.registry.feedPlaceholder;
 
   @override
-  Object? get feedPlaceholder => controller.registry.feedPlaceholder;
+  ComponentDefinition<ComponentBuilder>? definitionOf(String type) =>
+      controller.registry.components[type];
 
   @override
   ActionContext actionContext(BuildContext context) => _actionContext(context);

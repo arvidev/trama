@@ -106,10 +106,16 @@ final class UseExprEquality extends ResolvedCorrectionProducer {
     final wrapped = receiver.precedence < Precedence.postfix
         ? '($receiverText)'
         : receiverText;
+    // The other side is a `Value`: an expression as it is, a constant as
+    // `.literal(x)`.
+    final argumentText = utils.getNodeText(argument);
+    final value = isCoreType(argument.staticType, 'Value')
+        ? argumentText
+        : '.literal($argumentText)';
     await builder.addDartFileEdit(file, (builder) {
       builder.addSimpleReplacement(
         range.node(node),
-        '$wrapped.$_method(${utils.getNodeText(argument)})',
+        '$wrapped.$_method($value)',
       );
     });
   }

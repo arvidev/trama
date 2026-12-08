@@ -1,0 +1,79 @@
+import 'package:material_ui/material_ui.dart';
+import '{{contracts}}/contracts.dart';
+import 'package:trama_components/material.dart';
+import 'package:trama_flutter/trama_flutter.dart';
+
+{{#sample}}
+import '../sample/api.dart';
+import '../sample/card.dart';
+import '../sample/dialogs.dart';
+{{/sample}}
+import 'badge.dart';
+import 'toast.dart';
+
+/// The composition root of the app: what the screens may use and where
+/// they come from. `trama capabilities` calls it to write what this build
+/// of the app opens.
+///
+/// The screens come from the export in `assets/trama`. Under `trama dev`
+/// (a debug build), `TramaDev.sourceOr` reads them from the computer
+/// instead, so a saved screen shows up in the running app; in release it
+/// is the `AssetSource` itself. To change the screens without a new app
+/// version, serve that folder from a CDN: pass a `TramaSource` that reads
+/// it to `TramaDev.sourceOr` in place of the `AssetSource`, and keep the
+/// assets as `bundled`, the copy that opens offline.
+TramaFlutter buildTrama({TramaService? api}) => TramaFlutter(
+  registry:
+      (TramaWidgets()
+            ..use(materialComponents)
+{{#sample}}
+            ..use({{prefix}}Widgets)
+            ..node({{Prefix}}Badge.fromJson, const {{Prefix}}BadgeBuilder())
+            ..handler(ShowToast.fromJson, const ShowToastHandler())
+            ..function(const FunctionDefinition(formatMoney, _money))
+            ..service({{prefix}}Api, api ?? {{Prefix}}Api())
+            ..serviceMiddleware(
+              AuthHeader(() => 'guest'),
+              service: {{prefix}}Api.name,
+            )
+            ..stateMiddleware(
+              PersistedState(MemoryStorage(), keys: ['checkoutDraft']),
+            ))
+{{/sample}}
+{{^sample}}
+            ..node({{Prefix}}Badge.fromJson, const {{Prefix}}BadgeBuilder())
+            ..handler(ShowToast.fromJson, const ShowToastHandler())
+            ..service({{prefix}}Api, api ?? const _NoBackend()))
+{{/sample}}
+          .freeze(),
+  remote: TramaDev.sourceOr(const AssetSource('assets/trama')),
+  bundled: const AssetSource('assets/trama'),
+{{#sample}}
+  onRoute: (settings) =>
+      settings.name == '/confirm' ? confirmRoute(settings) : null,
+{{/sample}}
+  pageRoute: (page, settings) => MaterialPageRoute(
+    settings: settings,
+    builder: (_) => Scaffold(appBar: AppBar(), body: SafeArea(child: page)),
+  ),
+);
+{{#sample}}
+
+/// The function `money` of the screens: a number as `$12.50`.
+Object? _money(List<Object?> args) {
+  final value = args.isNotEmpty && args.first is num ? args.first! as num : 0;
+  return '\$${value.toStringAsFixed(2)}';
+}
+{{/sample}}
+{{^sample}}
+
+/// `{{prefix}}.api` until the app has a backend: every request fails with 503.
+/// Pass your own `TramaService` to [buildTrama].
+final class _NoBackend implements TramaService {
+  const _NoBackend();
+
+  @override
+  Future<TramaResponse> send(TramaRequest request) async =>
+      const TramaResponse(503, body: {'message': '{{prefix}}.api has no backend'});
+}
+{{/sample}}

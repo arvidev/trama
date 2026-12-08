@@ -43,6 +43,11 @@ String _wrap(_N node, int min) {
     case _Param(:final ref):
       gen.checkParam(ref);
       return ('${Protocol.paramsRoot}.${ref.name}', _primaryLevel);
+    case _Compiled():
+      _fail(
+        'a value read from a document cannot be written into a screen; '
+        'decoded nodes only render',
+      );
     case _FunctionCall(:final function, :final args):
       final name = _defineFunction(function);
       return (
@@ -177,6 +182,8 @@ Object? _json(Object? value) {
     case _Wire():
       final expr = value._dynamic;
       return expr != null ? {r'$': _top(expr._node)} : _json(value._constant);
+    case _Literal(:final literal):
+      return _json(literal);
     case null || bool():
       return value;
     case num():
@@ -186,7 +193,9 @@ Object? _json(Object? value) {
     case Duration(:final inMilliseconds):
       return inMilliseconds;
     case String():
-      return _hasMarker(value) ? {r'$': _top(_interpolation(value))} : value;
+      final (text, whole) = _wholeText(value);
+      if (whole != null) return {r'$': _top(whole)};
+      return _hasMarker(text) ? {r'$': _top(_interpolation(text))} : text;
     case List<Object?>():
       return [for (final item in value) _json(item)];
     case Map<Object?, Object?>():

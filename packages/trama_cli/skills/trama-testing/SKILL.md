@@ -13,14 +13,14 @@ the app (`FakeService`, `FakeNavigator`, `RecordingObserver`,
 
 ```dart
 // screens/test/counter_test.dart
-import 'package:shop_screens/screens/counter.dart' as counter;
+import 'package:shop_screens/counter.dart';
 import 'package:test/test.dart';
 import 'package:trama/trama.dart';
 
 void main() {
   test('+1 adds one', () async {
     final session = TramaSession(
-      document: TramaDocument.parse(counter.screen.toJson()),
+      document: TramaDocument.parse(CounterScreen().toJson()),
     );
     await session.start();
 
@@ -37,10 +37,12 @@ void main() {
 
 ## Rules
 
-1. Open the JSON of the screen (`screen.toJson()`) in a `TramaSession`
+1. Open the JSON of the screen (`CounterScreen().toJson()`) in a `TramaSession`
    whose registry has what the screen uses: `coreFunctions`,
    `sdkActions` (fetch, navigation), the services as `FakeService`, the
-   actions of the app as `ActionDefinition`s that record their calls.
+   actions of the app as handlers that record their calls
+   (`..handler(ShowToast.fromJson, RecordToast(toasts))`, with
+   `RecordToast` a `TramaActionHandler<ShowToast>`).
 2. `session.start()` runs `onInit`; fire an event by finding the node by
    its `Key` and calling `session.handle(node.on['pressed']!, ...)`.
 3. Program answers before acting: `api.replyJson('GET', '/products',
@@ -48,13 +50,16 @@ void main() {
 4. Assert on the state (`session.read('loading')`), the requests
    (`api.requestsTo('GET', '/products')`), the navigation
    (`navigator.pushed`) and the errors (`onError:` of the session).
-5. Keep a test that plans the export of every screen and expects no
-   errors, so CI fails before the export does.
+5. Keep a test that plans the export of the module and expects no
+   diagnostics (`planModule(ShopModule())` of
+   `package:trama/export.dart`), so CI fails before the export does. To
+   export one screen alone, wrap it in a `TestModule('shop',
+   [CounterScreen()])` of `package:trama/testing.dart`.
 6. In the app, pump the real `buildTrama()` and swap only the service and
    the source (see `references/tests.md`).
 
 ## References
 
 - `references/tests.md`: a reusable `OpenedScreen` helper, HTTP and
-  navigation tests, the export test, tests in the app and of hybrid
-  pages.
+  navigation tests, the export test of the module, tests in the app and
+  of hybrid pages.

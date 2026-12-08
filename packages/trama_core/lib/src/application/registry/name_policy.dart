@@ -13,7 +13,7 @@ import '../../domain/protocol/protocol.dart';
 ///
 /// | Kind | Accepted |
 /// |---|---|
-/// | component, action, function | `namespace.name` (`shop.card`, `app.toast`), or a spec of [reserved] such as `textSpec` |
+/// | component, action, function | `namespace.name` (`shop.card`, `app.toast`), or a spec of [reserved] such as `specOf(Text.fromJson)` |
 /// | service | `name` or `namespace.name` (`cards`, `shop.orders`) |
 /// | action | never `set`, `if`, `run`, `return` or `emit` |
 ///

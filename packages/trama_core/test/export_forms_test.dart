@@ -6,6 +6,10 @@ import 'package:trama/export.dart';
 import 'package:trama/widgets.dart';
 import 'package:trama_core/trama.dart' show TramaDocument;
 
+import 'package:trama_core/testing.dart' show TestModule;
+
+import 'support/inline_screen.dart';
+
 Map<String, Object?> _document(List<Map<String, Object?>> fields) => {
   'sdui': 1,
   'id': 'shop/signup',
@@ -257,7 +261,7 @@ void main() {
 
     test('the validators the DSL writes are translated', () {
       final email = state('email', '');
-      final screen = Screen(
+      final screen = InlineScreen(
         id: 'shop/dsl',
         build: () => Form(
           key: const Key('signup'),
@@ -265,8 +269,12 @@ void main() {
             bind: email,
             validator: (value) => when(
               value.cast<String?>().trim().isEmpty,
-              'Enter the e-mail',
-              when(value.cast<String?>().contains('@'), null, 'Invalid'),
+              const .literal('Enter the e-mail'),
+              when(
+                value.cast<String?>().contains(const .literal('@')),
+                const .literal(null),
+                const .literal('Invalid'),
+              ),
             ),
           ),
         ),
@@ -291,25 +299,22 @@ void main() {
     tearDown(() => temp.deleteSync(recursive: true));
 
     final name = state('name', '');
-    final entries = [
-      ScreenEntry(
-        'lib/screens/signup.dart',
-        () => Screen(
-          id: 'shop/signup',
-          build: () => Form(
-            key: const Key('signup'),
-            child: TextFormField(
-              bind: name,
-              validator: (value) =>
-                  when(value.cast<String?>().isEmpty, 'Required', null),
+    List<Screen> entries() => [
+      InlineScreen(
+        id: 'shop/signup',
+        build: () => Form(
+          key: const Key('signup'),
+          child: TextFormField(
+            bind: name,
+            validator: (value) => when(
+              value.cast<String?>().isEmpty,
+              const .literal('Required'),
+              const .literal(null),
             ),
           ),
         ),
       ),
-      ScreenEntry(
-        'lib/screens/home.dart',
-        () => Screen(id: 'shop/home', build: () => const Text('Home')),
-      ),
+      InlineScreen(id: 'shop/home', build: () => const Text('Home')),
     ];
 
     Future<(int, String, String)> run(List<String> args) async {
@@ -317,7 +322,7 @@ void main() {
       final err = StringBuffer();
       final code = await runExport(
         ['--out', '${temp.path}/out', ...args],
-        entries,
+        [TestModule('shop', entries())],
         package: 'shop_screens',
         output: out,
         diagnostics: err,

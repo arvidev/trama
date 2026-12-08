@@ -27,7 +27,7 @@ set recordSources(bool value) => _recordSources = value;
 /// A screen generated with where its parts were written: the [json] of
 /// [Screen.toJson], the stack of each step by its JSON path (the
 /// `location` the runtime gives the step, as `root.on.tap[0]`), and the
-/// stack of the `Screen(...)` itself.
+/// stack of the screen constructor (the `super(id)` of its class).
 final class GeneratedScreen {
   GeneratedScreen._(this.json, this.steps, this.screen);
 
@@ -38,7 +38,7 @@ final class GeneratedScreen {
   /// [recordSources] was off when the actions were written.
   final Map<String, StackTrace> steps;
 
-  /// The stack of the `Screen(...)` constructor, or `null`.
+  /// The stack of the constructor of the screen, or `null`.
   final StackTrace? screen;
 }
 

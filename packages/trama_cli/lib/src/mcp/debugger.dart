@@ -548,7 +548,7 @@ final class DebuggerToolset extends McpToolset {
             'stop), "wholeApp" (stops the whole app in the Dart debugger) '
             'and "enabled". Answers each with hits, verified and error (a '
             'failing expression turns it off). An action breakpoint also '
-            'takes "location": "lib/screens/home.dart:42" (a line of the '
+            'takes "location": "lib/home/home_screen.dart:42" (a line of the '
             'DSL, from the project or the screens package): it becomes one '
             'breakpoint per step written there (ids <id>, <id>@2...), found '
             'in the source maps of the export. Answers carry "source", the '

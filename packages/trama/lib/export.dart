@@ -4,21 +4,23 @@
 /// `dart:io`; only the generated export script, tools and tests import it.
 ///
 /// It re-exports `package:trama_core/export.dart` with its own [runExport],
-/// which merges the catalog of the screens package with the [basicCatalog]
-/// instead of the core one. An [ExportPlanner] made by hand takes
-/// `base: basicCatalog` for the same result:
+/// which merges the catalog of each module with the [basicCatalog] instead
+/// of the core one, and adds [planModule], the same planning in memory.
+/// An [ExportPlanner] made by hand takes `base: basicCatalog` for the same
+/// result:
 ///
 /// ```dart
 /// final plan = ExportPlanner(
-///   catalog: catalog,
+///   ShopModule(),
 ///   base: basicCatalog,
 ///   package: 'shop_screens',
-/// ).plan([ScreenEntry('lib/screens/home.dart', () => home.screen)]);
+/// ).plan();
 /// ```
 library;
 
 import 'package:trama_core/export.dart' as core;
 import 'package:trama_core/trama.dart';
+import 'package:trama_core/widgets.dart' show TramaModule;
 
 import 'src/catalog.dart';
 
@@ -27,39 +29,62 @@ export 'package:trama_core/export.dart' hide runExport;
 export 'src/catalog.dart' show basicCatalog;
 
 /// The `runExport` of `package:trama_core/export.dart` over the
-/// [basicCatalog]: exports [entries] as [args] say and returns the exit
-/// code (0 success, 1 output out of date with `--check`, 2 invalid screen,
-/// 3 an app version lost a screen with `--require-compatible`, 64 usage
-/// error). [catalog] is the catalog of the screens package.
+/// [basicCatalog]: exports the screens of [modules] as [args] say and
+/// returns the exit code (0 success, 1 output out of date with `--check`,
+/// 2 invalid screen, 3 an app version lost a screen with
+/// `--require-compatible`, 64 usage error). [declared] are the classes
+/// `trama export` found in `lib/` (see [core.DeclaredClass]).
 ///
 /// ```dart
 /// import 'dart:io';
 ///
-/// import 'package:shop_screens/catalog.dart' as catalog;
-/// import 'package:shop_screens/screens/home.dart' as home;
+/// import 'package:shop_screens/shop_module.dart' as i0;
 /// import 'package:trama/export.dart';
 ///
 /// Future<void> main(List<String> args) async {
-///   exitCode = await runExport(args, [
-///     ScreenEntry('lib/screens/home.dart', () => home.screen),
-///   ], package: 'shop_screens', catalog: catalog.catalog);
+///   exitCode = await runExport(args, [i0.ShopModule()], declared: [
+///     DeclaredClass.module('lib/shop_module.dart', 'ShopModule',
+///         type: i0.ShopModule),
+///   ], package: 'shop_screens');
 /// }
 /// ```
 Future<int> runExport(
   List<String> args,
-  List<core.ScreenEntry> entries, {
-  TramaCatalog? catalog,
-  List<TramaValidator> validators = const [],
+  List<TramaModule> modules, {
+  List<core.DeclaredClass> declared = const [],
   String? package,
   StringSink? output,
   StringSink? diagnostics,
 }) => core.runExport(
   args,
-  entries,
-  catalog: catalog,
+  modules,
+  declared: declared,
   base: basicCatalog,
-  validators: validators,
   package: package,
   output: output,
   diagnostics: diagnostics,
 );
+
+/// Plans the export of [module] over the [basicCatalog], in memory, as
+/// `trama export` does: every screen generated, validated and hashed. For
+/// tests of a screens package:
+///
+/// ```dart
+/// final plan = planModule(ShopModule());
+/// expect(plan.diagnostics, isEmpty);
+///
+/// // One screen alone, with the TestModule of package:trama/testing.dart:
+/// final one = planModule(TestModule('shop', [CounterScreen()]));
+/// ```
+core.ExportPlan planModule(
+  TramaModule module, {
+  List<core.DeclaredClass> declared = const [],
+  String? package,
+  Manifest? previous,
+  bool sourceMaps = false,
+}) => core.ExportPlanner(
+  module,
+  base: basicCatalog,
+  declared: declared,
+  package: package,
+).plan(previous: previous, sourceMaps: sourceMaps);

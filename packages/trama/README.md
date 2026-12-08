@@ -30,49 +30,81 @@ dart pub add --dev trama_cli
 
 | Library | For |
 |---|---|
-| `package:trama/widgets.dart` | screens and contracts: the DSL, the DSL class of each component, `Icons` |
-| `package:trama/trama.dart` | contracts, apps and servers: `package:trama_core/trama.dart` plus the `basicCatalog` and the spec of each component (`textSpec`, `filledButtonSpec`...) |
-| `package:trama/export.dart` | the export script and tools, validating against the `basicCatalog` |
-| `package:trama/testing.dart` | tests: `FakeService`, `FakeNavigator`, `RecordingObserver`, `MemoryStorage`, `MapSource` |
+| `package:trama/widgets.dart` | screens and contracts: the DSL (`Screen`, `TramaModule`, `Do`...), the DSL class of each component, `Icons` |
+| `package:trama/trama.dart` | contracts, apps and servers: `package:trama_core/trama.dart` plus the `basicCatalog` with the spec of each component (`basicCatalog.components['text']!`, or `specOf(Text.fromJson)`) |
+| `package:trama/export.dart` | the export script and tools, validating against the `basicCatalog`; `planModule` plans the export of a module in memory, for tests |
+| `package:trama/testing.dart` | tests: `FakeService`, `FakeNavigator`, `RecordingObserver`, `MemoryStorage`, `MapSource`, `TestModule` |
 
 ## Writing a screen
 
+A screen is a class that extends `Screen`; a module lists the screens of
+one namespace. Both may live in any folder of `lib/`.
+
 ```dart
-// lib/screens/counter.dart
+// lib/counter/counter_screen.dart
 import 'package:trama/widgets.dart';
 
-final count = state('count', 0);
+final class CounterScreen extends Screen {
+  CounterScreen() : super('demo/counter');
 
-final screen = Screen(
-  id: 'demo/counter',
-  build: () => Column(
+  late final count = state('count', 0);
+
+  @override
+  Widget build() => Column(
     spacing: 12,
     children: [
       Text('Count: $count'),
       FilledButton(
-        onPressed: Do.set(count, count + 1),
+        onPressed: Do.set(count, count + const .literal(1)),
         child: const Text('+'),
       ),
     ],
-  ),
-);
+  );
+}
+```
+
+```dart
+// lib/demo_module.dart
+import 'package:trama/widgets.dart';
+
+import 'counter/counter_screen.dart';
+
+final class DemoModule extends TramaModule {
+  @override
+  String get namespace => 'demo';
+
+  @override
+  List<Screen> get screens => [CounterScreen()];
+}
 ```
 
 ```bash
 dart run trama_cli:trama export --out build/trama
 ```
 
-The export validates every screen against the `basicCatalog` merged with
-the `lib/catalog.dart` of the package, and writes a `manifest.json` plus
-one file per screen, named by its hash.
+The export scans the whole `lib/` for the classes that extend
+`TramaModule`, validates every screen they list against the
+`basicCatalog` merged with the `catalog` of the module, and writes
+`<out>/<namespace>/manifest.json` plus one file per screen, named by its
+hash. A class that extends `Screen` and that no module lists fails the
+export (`unlisted-screen`).
+
+In tests, `planModule(DemoModule())` (`package:trama/export.dart`) plans
+the same export in memory:
+
+```dart
+final plan = planModule(DemoModule());
+expect(plan.diagnostics, isEmpty);
+```
 
 ## Learn more
 
 - [Getting started](https://trama.arvidev.com/docs/getting-started/)
-- [Writing screens](https://trama.arvidev.com/docs/guides/dsl/),
-  [Actions](https://trama.arvidev.com/docs/guides/actions/),
-  [Navigation and dialogs](https://trama.arvidev.com/docs/guides/navigation/),
-  [Forms and lists](https://trama.arvidev.com/docs/guides/forms-and-lists/)
+- [Contracts](https://trama.arvidev.com/docs/reference/contracts/): how a class of the screens becomes a widget of the app
+- [Screens and modules](https://trama.arvidev.com/docs/reference/screens-and-modules/),
+  [Actions](https://trama.arvidev.com/docs/reference/actions/),
+  [Navigation and dialogs](https://trama.arvidev.com/docs/reference/navigation/),
+  [Forms and lists](https://trama.arvidev.com/docs/reference/forms-and-lists/)
 - [Components reference](https://trama.arvidev.com/docs/reference/components/)
 - [API reference](https://trama.arvidev.com/api/trama/)
 

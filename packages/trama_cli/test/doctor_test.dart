@@ -205,16 +205,19 @@ void main() {
     expect(run.out, contains('[info] assets: no pubspec.yaml here'));
   });
 
-  test('the example app declares every exported folder', () async {
-    final run = await trama(
-      p.join(packagesRoot, 'trama_flutter', 'example'),
-      ['doctor'],
-    );
-    expect(
-      run.stdout,
-      contains(
-        '[ok] assets: 5 folders of exported screens declared in pubspec.yaml',
-      ),
-    );
-  });
+  test(
+    'the base app of the micro-apps declares every exported folder',
+    () async {
+      final run = await trama(
+        p.join(repositoryRoot, 'examples', 'micro_apps'),
+        ['doctor'],
+      );
+      expect(
+        run.stdout,
+        contains(
+          '[ok] assets: 3 folders of exported screens declared in pubspec.yaml',
+        ),
+      );
+    },
+  );
 }

@@ -4,10 +4,17 @@ import 'package:material_ui/material_ui.dart';
 
 import 'support/material_harness.dart';
 
-Map<String, Object?> _icon(String name) => {'type': 'icon', 'icon': name};
+Map<String, Object?> _icon(IconData icon) => {
+  'type': 'icon',
+  'icon': {
+    'codePoint': icon.codePoint,
+    'fontFamily': icon.fontFamily,
+    if (icon.matchTextDirection) 'matchTextDirection': true,
+  },
+};
 
 void main() {
-  testWidgets('checkbox: props novas, tristate e foco', (tester) async {
+  testWidgets('checkbox: new props, tristate and focus', (tester) async {
     final s = await show(
       tester,
       {
@@ -15,8 +22,8 @@ void main() {
         'children': [
           {
             'type': 'checkbox',
-            'id': 'aceite',
-            'bind': 'aceite',
+            'id': 'accept',
+            'bind': 'accept',
             'tristate': true,
             'fillColor': {'default': '#FF0000FF', 'selected': '#FF00FF00'},
             'isError': true,
@@ -30,13 +37,13 @@ void main() {
           {
             'type': 'textButton',
             'on': {
-              'pressed': [method('aceite', 'requestFocus')],
+              'pressed': [method('accept', 'requestFocus')],
             },
-            'children': [label('focar')],
+            'children': [label('focus')],
           },
         ],
       },
-      state: {'aceite': null},
+      state: {'accept': null},
     );
     final box = one<Checkbox>(tester);
     expect(box.value, isNull);
@@ -55,13 +62,13 @@ void main() {
     expect(box.markInsets, const EdgeInsets.all(2));
     await tester.tap(find.byType(Checkbox));
     await tester.pump();
-    expect(s.read('aceite'), isFalse);
-    await tester.tap(find.text('focar'));
+    expect(s.read('accept'), isFalse);
+    await tester.tap(find.text('focus'));
     await tester.pump();
     expect(one<Checkbox>(tester).focusNode!.hasFocus, isTrue);
   });
 
-  testWidgets('checkboxListTile e switchListTile: bind, slots e enabled', (
+  testWidgets('checkboxListTile and switchListTile: bind, slots and enabled', (
     tester,
   ) async {
     final s = await show(
@@ -71,41 +78,50 @@ void main() {
         'children': [
           {
             'type': 'checkboxListTile',
-            'bind': 'termos',
+            'bind': 'terms',
             'controlAffinity': 'leading',
             'tileColor': '#FFEEEEEE',
-            'checkboxSemanticLabel': 'Aceito',
+            'checkboxSemanticLabel': 'Accept',
             'on': {
               'changed': [emit('changed', expr('event'))],
             },
             'slots': {
-              'title': label('Aceito os termos'),
-              'subtitle': label('Leia antes'),
-              'secondary': _icon('info'),
+              'title': label('I accept the terms'),
+              'subtitle': label('Read first'),
+              'secondary': _icon(Icons.info),
             },
           },
           {
             'type': 'switchListTile',
-            'bind': 'avisos',
+            'bind': 'alerts',
             'dense': true,
-            'thumbIcon': {'default': 'close', 'selected': 'check'},
-            'slots': {'title': label('Avisos')},
+            'thumbIcon': {
+              'default': {
+                'codePoint': Icons.close.codePoint,
+                'fontFamily': 'MaterialIcons',
+              },
+              'selected': {
+                'codePoint': Icons.check.codePoint,
+                'fontFamily': 'MaterialIcons',
+              },
+            },
+            'slots': {'title': label('Alerts')},
           },
           {
             'type': 'switchListTile',
-            'bind': 'avisos',
+            'bind': 'alerts',
             'enabled': false,
-            'slots': {'title': label('Travado')},
+            'slots': {'title': label('Locked')},
           },
         ],
       },
-      state: {'termos': false, 'avisos': true},
+      state: {'terms': false, 'alerts': true},
     );
     final tile = one<CheckboxListTile>(tester);
     expect(tile.controlAffinity, ListTileControlAffinity.leading);
     expect(tile.tileColor, const Color(0xFFEEEEEE));
-    expect(tile.checkboxSemanticLabel, 'Aceito');
-    expect(find.text('Leia antes'), findsOneWidget);
+    expect(tile.checkboxSemanticLabel, 'Accept');
+    expect(find.text('Read first'), findsOneWidget);
     expect(find.byIcon(Icons.info), findsOneWidget);
     final switches = tester
         .widgetList<SwitchListTile>(find.byType(SwitchListTile))
@@ -118,49 +134,49 @@ void main() {
     expect(switches[0].thumbIcon!.resolve({})!.icon, Icons.close);
     expect(switches[1].onChanged, isNull);
 
-    await tester.tap(find.text('Aceito os termos'));
-    await tester.tap(find.text('Avisos'));
+    await tester.tap(find.text('I accept the terms'));
+    await tester.tap(find.text('Alerts'));
     await tester.pump();
-    expect(s.read('termos'), isTrue);
+    expect(s.read('terms'), isTrue);
     expect(s.data('changed'), [true]);
-    expect(s.read('avisos'), isFalse);
+    expect(s.read('alerts'), isFalse);
   });
 
-  testWidgets('radio e radioListTile: o radioGroup acima guarda o valor', (
+  testWidgets('radio and radioListTile: the radioGroup above holds the value', (
     tester,
   ) async {
     final s = await show(
       tester,
       {
         'type': 'radioGroup',
-        'bind': 'plano',
+        'bind': 'plan',
         'children': [
           {
             'type': 'column',
             'children': [
               {
                 'type': 'radio',
-                'value': 'mensal',
+                'value': 'monthly',
                 'toggleable': true,
                 'activeColor': '#FF00FF00',
                 'innerRadius': 4,
               },
               {
                 'type': 'radioListTile',
-                'value': 'anual',
+                'value': 'yearly',
                 'radioScaleFactor': 1.2,
-                'slots': {'title': label('Anual')},
+                'slots': {'title': label('Yearly')},
               },
               {
                 'type': 'radio',
-                'value': 'vitalicio',
+                'value': 'lifetime',
                 'enabled': false,
               },
             ],
           },
         ],
       },
-      state: {'plano': 'mensal'},
+      state: {'plan': 'monthly'},
     );
     final radios = tester
         .widgetList<Radio<Object?>>(find.byType(Radio<Object?>))
@@ -170,17 +186,17 @@ void main() {
     expect(radios.first.innerRadius!.resolve({}), 4);
     expect(radios.last.enabled, isFalse);
     expect(one<RadioListTile<Object?>>(tester).radioScaleFactor, 1.2);
-    await tester.tap(find.text('Anual'));
+    await tester.tap(find.text('Yearly'));
     await tester.pump();
-    expect(s.read('plano'), 'anual');
+    expect(s.read('plan'), 'yearly');
   });
 
-  test('radio fora de um radioGroup é recusado', () {
+  test('radio outside a radioGroup is rejected', () {
     final screen = Shown({'type': 'radio', 'value': 'a'});
     expect(screen.issues.map((issue) => issue.code), ['ancestor']);
   });
 
-  testWidgets('slider: bind, limites, divisões e eventos', (tester) async {
+  testWidgets('slider: bind, limits, divisions and events', (tester) async {
     final s = await show(
       tester,
       {
@@ -218,7 +234,7 @@ void main() {
     expect(s.data('end'), [5]);
   });
 
-  testWidgets('switch: props novas, imagem e erro de imagem', (tester) async {
+  testWidgets('switch: new props, image and image error', (tester) async {
     final s = await show(tester, {
       'type': 'switch',
       'value': true,
@@ -229,8 +245,8 @@ void main() {
       'dragStartBehavior': 'down',
       'padding': [4, 0],
       'on': {
-        'activeThumbImageError': [emit('erro', expr('event'))],
-        'inactiveThumbImageError': [emit('erro', expr('event'))],
+        'activeThumbImageError': [emit('error', expr('event'))],
+        'inactiveThumbImageError': [emit('error', expr('event'))],
       },
     });
     final control = one<Switch>(tester);
@@ -246,23 +262,23 @@ void main() {
     expect(control.dragStartBehavior, DragStartBehavior.down);
     expect(control.padding, const EdgeInsets.symmetric(horizontal: 4));
     await tester.pumpAndSettle();
-    expect(s.data('erro'), isNotEmpty);
+    expect(s.data('error'), isNotEmpty);
   });
 
-  testWidgets('calendarDatePicker: bind ISO, dateChanged e modelos', (
+  testWidgets('calendarDatePicker: ISO bind, dateChanged and models', (
     tester,
   ) async {
     final s = await show(
       tester,
       {
         'type': 'calendarDatePicker',
-        'bind': 'dia',
+        'bind': 'date',
         'firstDate': '2026-12-01',
         'lastDate': '2026-12-31',
         'currentDate': '2026-12-05',
         'on': {
-          'dateChanged': [emit('dia', expr('event'))],
-          'displayedMonthChanged': [emit('mes', expr('event'))],
+          'dateChanged': [emit('date', expr('event'))],
+          'displayedMonthChanged': [emit('month', expr('event'))],
         },
         'slots': {
           'weekday': {
@@ -277,7 +293,7 @@ void main() {
           },
         },
       },
-      state: {'dia': '2026-12-04'},
+      state: {'date': '2026-12-04'},
     );
     final picker = one<CalendarDatePicker>(tester);
     expect(picker.initialDate, DateTime(2026, 12, 4));
@@ -288,23 +304,23 @@ void main() {
     expect(find.text('d7'), findsOneWidget);
     await tester.tap(find.text('10'));
     await tester.pump();
-    expect(s.read('dia'), '2026-12-10');
-    expect(s.data('dia'), ['2026-12-10']);
+    expect(s.read('date'), '2026-12-10');
+    expect(s.data('date'), ['2026-12-10']);
   });
 
-  testWidgets('calendarDatePicker: selectableDayPredicate com a local day', (
+  testWidgets('calendarDatePicker: selectableDayPredicate with the day local', (
     tester,
   ) async {
     final s = await show(
       tester,
       {
         'type': 'calendarDatePicker',
-        'bind': 'dia',
+        'bind': 'date',
         'firstDate': '2026-12-01',
         'lastDate': '2026-12-31',
-        'selectableDayPredicate': expr('day != bloqueado'),
+        'selectableDayPredicate': expr('day != blocked'),
       },
-      state: {'dia': '2026-12-25', 'bloqueado': '2026-12-25'},
+      state: {'date': '2026-12-25', 'blocked': '2026-12-25'},
     );
     final picker = one<CalendarDatePicker>(tester);
     expect(picker.selectableDayPredicate!(DateTime(2026, 12, 25)), isFalse);
@@ -312,13 +328,13 @@ void main() {
     expect(picker.initialDate, isNull);
     await tester.tap(find.text('25'));
     await tester.pump();
-    expect(s.read('dia'), '2026-12-25');
+    expect(s.read('date'), '2026-12-25');
     await tester.tap(find.text('24'));
     await tester.pump();
-    expect(s.read('dia'), '2026-12-24');
+    expect(s.read('date'), '2026-12-24');
   });
 
-  testWidgets('slider: semanticFormatterCallback com a local value', (
+  testWidgets('slider: semanticFormatterCallback with the value local', (
     tester,
   ) async {
     await show(
@@ -327,11 +343,11 @@ void main() {
         'type': 'slider',
         'bind': 'volume',
         'max': 100,
-        'semanticFormatterCallback': expr("value + ' por cento'"),
+        'semanticFormatterCallback': expr("value + ' percent'"),
       },
       state: {'volume': 40},
     );
     final slider = one<Slider>(tester);
-    expect(slider.semanticFormatterCallback!(40), '40 por cento');
+    expect(slider.semanticFormatterCallback!(40), '40 percent');
   });
 }

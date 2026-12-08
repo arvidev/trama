@@ -1,0 +1,147 @@
+{
+  "id": "wallet/balance",
+  "root": {
+    "slots": {
+      "appBar": {
+        "slots": {
+          "title": {
+            "data": "Wallet",
+            "type": "text"
+          }
+        },
+        "type": "appBar"
+      },
+      "body": {
+        "children": [
+          {
+            "children": [
+              {
+                "slots": {
+                  "leading": {
+                    "icon": {
+                      "codePoint": 57409,
+                      "fontFamily": "MaterialIcons"
+                    },
+                    "type": "icon"
+                  },
+                  "subtitle": {
+                    "data": {
+                      "$": "'\\$${balance}'"
+                    },
+                    "id": "balance",
+                    "type": "text"
+                  },
+                  "title": {
+                    "data": "Balance",
+                    "type": "text"
+                  }
+                },
+                "type": "listTile"
+              }
+            ],
+            "type": "card"
+          },
+          {
+            "enabled": {
+              "$": "balance > 0"
+            },
+            "id": "send",
+            "on": {
+              "tap": [
+                {
+                  "as": "sent",
+                  "do": "push",
+                  "params": {
+                    "balance": {
+                      "$": "balance"
+                    }
+                  },
+                  "screen": "payments/send"
+                },
+                {
+                  "do": "if",
+                  "then": [
+                    {
+                      "do": "set",
+                      "path": "balance",
+                      "value": {
+                        "$": "balance - sent"
+                      }
+                    },
+                    {
+                      "do": "set",
+                      "path": "receipts",
+                      "value": {
+                        "$": "append(receipts, 'Payment ${len(receipts) + 1}: sent \\$${sent}')"
+                      }
+                    }
+                  ],
+                  "when": "sent != null"
+                }
+              ]
+            },
+            "slots": {
+              "leading": {
+                "icon": {
+                  "codePoint": 58737,
+                  "fontFamily": "MaterialIcons",
+                  "matchTextDirection": true
+                },
+                "type": "icon"
+              },
+              "title": {
+                "data": "Send money",
+                "type": "text"
+              }
+            },
+            "type": "listTile"
+          },
+          {
+            "id": "activity",
+            "on": {
+              "tap": [
+                {
+                  "do": "push",
+                  "params": {
+                    "receipts": {
+                      "$": "receipts"
+                    }
+                  },
+                  "screen": "wallet/activity"
+                }
+              ]
+            },
+            "slots": {
+              "leading": {
+                "icon": {
+                  "codePoint": 58637,
+                  "fontFamily": "MaterialIcons"
+                },
+                "type": "icon"
+              },
+              "subtitle": {
+                "data": {
+                  "$": "'${len(receipts)} payments'"
+                },
+                "type": "text"
+              },
+              "title": {
+                "data": "Activity",
+                "type": "text"
+              }
+            },
+            "type": "listTile"
+          }
+        ],
+        "padding": 16,
+        "type": "listView"
+      }
+    },
+    "type": "scaffold"
+  },
+  "sdui": 1,
+  "state": {
+    "balance": 120,
+    "receipts": []
+  }
+}

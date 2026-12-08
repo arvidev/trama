@@ -19,16 +19,21 @@ typedef NavigationPipelineOf = Pipeline<NavigationRequest, Object?> Function(
 /// and so can the actions of the host.
 ///
 /// ```dart
-/// final sync = ActionDefinition(syncSpec, (call) async {
-///   final response = await call.ports.service('shop.orders')!.send(
-///     TramaRequest(
-///       method: 'POST',
-///       path: '/sync',
-///       cancellation: call.cancellation,
-///     ),
-///   );
-///   return response.status;
-/// });
+/// final class SyncHandler extends TramaActionHandler<Sync> {
+///   const SyncHandler();
+///
+///   @override
+///   Future<Object?> handle(Sync action, ActionCall call) async {
+///     final response = await call.ports.service('shop.orders')!.send(
+///       TramaRequest(
+///         method: 'POST',
+///         path: '/sync',
+///         cancellation: call.cancellation,
+///       ),
+///     );
+///     return response.status;
+///   }
+/// }
 /// ```
 final class ActionPorts {
   /// Creates the ports. Without [navigation], requests go straight to the

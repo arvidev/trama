@@ -1,6 +1,6 @@
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 import 'package:trama_lint/src/assists/remove_node.dart';
-import 'package:trama_lint/src/rules/component_outside_contract.dart';
+import 'package:trama_lint/src/rules/app_name_needs_namespace.dart';
 
 import '../support.dart';
 
@@ -14,7 +14,7 @@ void main() {
 class RemoveNodeTest extends TramaAssistTest {
   @override
   void setUp() {
-    rule = ComponentOutsideContract();
+    rule = AppNameNeedsNamespace();
     super.setUp();
   }
 

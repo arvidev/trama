@@ -27,7 +27,7 @@ final class AvoidExprNullComparison extends AnalysisRule {
         name: 'avoid_expr_null_comparison',
         description:
             '`== null` and `!= null` on an `Expr` are constants at '
-            'generation time; use `.eq(null)` and `.neq(null)`.',
+            'generation time; use `.isNull` and `.isNotNull`.',
       );
 
   /// The diagnostic of the rule.
@@ -96,8 +96,8 @@ final class _Visitor extends SimpleAstVisitor<void> {
   }
 }
 
-/// Replaces `a == null` with `a.eq(null)` and `a != null` with
-/// `a.neq(null)`.
+/// Replaces `a == null` with `a.isNull` and `a != null` with
+/// `a.isNotNull`.
 final class UseExprNullComparison extends ResolvedCorrectionProducer {
   /// Creates the fix for [context].
   UseExprNullComparison({required super.context});
@@ -105,10 +105,10 @@ final class UseExprNullComparison extends ResolvedCorrectionProducer {
   static const _kind = FixKind(
     'trama_lint.fix.useExprNullComparison',
     DartFixKindPriority.standard,
-    "Use '.{0}(null)'",
+    "Use '.{0}'",
   );
 
-  String _method = 'eq';
+  String _method = 'isNull';
 
   @override
   CorrectionApplicability get applicability =>
@@ -126,13 +126,13 @@ final class UseExprNullComparison extends ResolvedCorrectionProducer {
     if (node is! BinaryExpression) return;
     final receiver = _exprComparedWithNull(node);
     if (receiver == null) return;
-    _method = node.operator.type == TokenType.EQ_EQ ? 'eq' : 'neq';
+    _method = node.operator.type == TokenType.EQ_EQ ? 'isNull' : 'isNotNull';
     final receiverText = utils.getNodeText(receiver);
     final wrapped = receiver.precedence < Precedence.postfix
         ? '($receiverText)'
         : receiverText;
     await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(range.node(node), '$wrapped.$_method(null)');
+      builder.addSimpleReplacement(range.node(node), '$wrapped.$_method');
     });
   }
 }

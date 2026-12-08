@@ -30,11 +30,11 @@ final class _SlowStorage implements TramaStorage {
 
 final class _FailingStorage implements TramaStorage {
   @override
-  Future<List<int>?> read(String key) async => throw StateError('disco lento');
+  Future<List<int>?> read(String key) async => throw StateError('slow disk');
 
   @override
   Future<void> write(String key, List<int> value) async =>
-      throw StateError('disco cheio');
+      throw StateError('disk full');
 
   @override
   Future<void> delete(String key) async {}
@@ -57,272 +57,275 @@ List<int> _json(Object? value) => utf8.encode(jsonEncode(value));
 Object? _decode(List<int>? bytes) =>
     bytes == null ? null : jsonDecode(utf8.decode(bytes));
 
-Map<String, Object?> _carrinho = {
-  'id': 'ns/loja',
-  'state': {'carrinho': <Object?>[], 'busca': '', 'visto': false},
+Map<String, Object?> _cart = {
+  'id': 'ns/shop',
+  'state': {'cart': <Object?>[], 'search': '', 'seen': false},
   'on': {
     'init': {
       'do': 'set',
-      'path': 'visto',
-      'value': {r'$': 'len(carrinho) > 0'},
+      'path': 'seen',
+      'value': {r'$': 'len(cart) > 0'},
     },
   },
   'actions': {
     'add': {
       'do': 'set',
-      'path': 'carrinho',
-      'value': {r'$': 'carrinho + [event]'},
+      'path': 'cart',
+      'value': {r'$': 'cart + [event]'},
     },
   },
 };
 
 TestScreen _open(TramaStorage storage, {PersistedState? persisted}) =>
     TestScreen(
-      _carrinho,
+      _cart,
       setup: (r) => r.stateMiddleware(
-        persisted ?? PersistedState(storage, keys: ['carrinho']),
+        persisted ?? PersistedState(storage, keys: ['cart']),
       ),
     );
 
 void main() {
-  test('restaura ao abrir e o init já vê o valor', () async {
+  test('restores on open and init already sees the value', () async {
     final storage = MemoryStorage({
-      'trama.state/carrinho': _json(['a']),
-      'trama.state/busca': _json('não persistida'),
+      'trama.state/cart': _json(['a']),
+      'trama.state/search': _json('not persisted'),
     });
-    final tela = _open(storage);
-    expect(tela.read('carrinho'), isEmpty);
-    await tela.session.start();
-    expect(tela.read('carrinho'), ['a']);
-    expect(tela.read('visto'), true);
-    expect(tela.read('busca'), '');
+    final screen = _open(storage);
+    expect(screen.read('cart'), isEmpty);
+    await screen.session.start();
+    expect(screen.read('cart'), ['a']);
+    expect(screen.read('seen'), true);
+    expect(screen.read('search'), '');
   });
 
-  test('grava a cada escrita só as chaves persistidas', () async {
+  test('writes only the persisted keys on each write', () async {
     final storage = MemoryStorage();
-    final persisted = PersistedState(storage, keys: ['carrinho']);
-    final tela = _open(storage, persisted: persisted);
-    await tela.session.start();
-    await tela.run('add', {'event': 'x'});
-    await tela.run('add', {'event': 'y'});
-    tela.session.write('busca', 'nada');
+    final persisted = PersistedState(storage, keys: ['cart']);
+    final screen = _open(storage, persisted: persisted);
+    await screen.session.start();
+    await screen.run('add', {'event': 'x'});
+    await screen.run('add', {'event': 'y'});
+    screen.session.write('search', 'nothing');
     await persisted.flush();
     await Future<void>.delayed(Duration.zero);
     await persisted.flush();
-    expect(_decode(storage.entries['trama.state/carrinho']), ['x', 'y']);
-    expect(storage.entries.keys, ['trama.state/carrinho']);
+    expect(_decode(storage.entries['trama.state/cart']), ['x', 'y']);
+    expect(storage.entries.keys, ['trama.state/cart']);
   });
 
-  test('escrita aninhada grava o valor inteiro da chave', () async {
+  test('a nested write stores the whole value of the key', () async {
     final storage = MemoryStorage();
-    final persisted = PersistedState(storage, keys: ['carrinho']);
-    final tela = _open(storage, persisted: persisted);
-    tela.session.write('carrinho', ['a', 'b']);
-    tela.session.write('carrinho[1]', 'B');
+    final persisted = PersistedState(storage, keys: ['cart']);
+    final screen = _open(storage, persisted: persisted);
+    screen.session.write('cart', ['a', 'b']);
+    screen.session.write('cart[1]', 'B');
     await Future<void>.delayed(Duration.zero);
     await persisted.flush();
-    expect(_decode(storage.entries['trama.state/carrinho']), ['a', 'B']);
+    expect(_decode(storage.entries['trama.state/cart']), ['a', 'B']);
   });
 
-  test('outra sessão abre com o que a primeira gravou', () async {
+  test('another session opens with what the first one wrote', () async {
     final storage = MemoryStorage();
-    final persisted = PersistedState(storage, keys: ['carrinho']);
-    final primeira = _open(storage, persisted: persisted);
-    await primeira.run('add', {'event': 1});
-    primeira.session.dispose();
+    final persisted = PersistedState(storage, keys: ['cart']);
+    final first = _open(storage, persisted: persisted);
+    await first.run('add', {'event': 1});
+    first.session.dispose();
     await Future<void>.delayed(Duration.zero);
     await persisted.flush();
-    final segunda = _open(storage, persisted: persisted);
-    await segunda.session.ready;
-    expect(segunda.read('carrinho'), [1]);
+    final second = _open(storage, persisted: persisted);
+    await second.session.ready;
+    expect(second.read('cart'), [1]);
   });
 
   test(
-    'escrita do usuário antes da leitura chegar vence a restauração',
+    'a user write before the read arrives wins over the restore',
     () async {
       final storage = _SlowStorage(
         MemoryStorage({
-          'trama.state/carrinho': _json(['antigo']),
+          'trama.state/cart': _json(['old']),
         }),
       );
-      final tela = _open(storage);
-      tela.session.write('carrinho', ['novo']);
+      final screen = _open(storage);
+      screen.session.write('cart', ['new']);
       storage.release.complete();
-      await tela.session.ready;
-      expect(tela.read('carrinho'), ['novo']);
+      await screen.session.ready;
+      expect(screen.read('cart'), ['new']);
     },
   );
 
-  test('a tela é notificada quando o valor restaurado chega', () async {
+  test('the screen is notified when the restored value arrives', () async {
     final storage = _SlowStorage(
       MemoryStorage({
-        'trama.state/carrinho': _json(['a']),
+        'trama.state/cart': _json(['a']),
       }),
     );
-    final tela = _open(storage);
+    final screen = _open(storage);
     var notified = 0;
-    tela.session.subscribe(const [
-      ['state', 'carrinho'],
+    screen.session.subscribe(const [
+      ['state', 'cart'],
     ], () => notified++);
-    final started = tela.session.start();
+    final started = screen.session.start();
     await Future<void>.delayed(Duration.zero);
-    expect(tela.read('visto'), false);
+    expect(screen.read('seen'), false);
     storage.release.complete();
     await started;
     expect(notified, 1);
-    expect(tela.read('visto'), true);
+    expect(screen.read('seen'), true);
   });
 
   test(
-    'null apaga a chave; estado inteiro grava as chaves persistidas',
+    'null deletes the key; a whole-state write stores the persisted keys',
     () async {
       final storage = MemoryStorage({
-        'trama.state/carrinho': _json(['a']),
+        'trama.state/cart': _json(['a']),
       });
-      final persisted = PersistedState(storage, keys: ['carrinho']);
-      final tela = _open(storage, persisted: persisted);
-      await tela.session.ready;
-      tela.session.write('carrinho', null);
+      final persisted = PersistedState(storage, keys: ['cart']);
+      final screen = _open(storage, persisted: persisted);
+      await screen.session.ready;
+      screen.session.write('cart', null);
       await Future<void>.delayed(Duration.zero);
       await persisted.flush();
       expect(storage.entries, isEmpty);
-      tela.session.write('state', {
-        'carrinho': ['z'],
-        'busca': '',
-        'visto': false,
+      screen.session.write('state', {
+        'cart': ['z'],
+        'search': '',
+        'seen': false,
       });
       await Future<void>.delayed(Duration.zero);
       await persisted.flush();
-      expect(_decode(storage.entries['trama.state/carrinho']), ['z']);
+      expect(_decode(storage.entries['trama.state/cart']), ['z']);
     },
   );
 
-  test('chave que o documento não declara não é restaurada', () async {
-    final storage = MemoryStorage({'trama.state/outra': _json(1)});
-    final tela = TestScreen(
-      _carrinho,
+  test('a key the document does not declare is not restored', () async {
+    final storage = MemoryStorage({'trama.state/other': _json(1)});
+    final screen = TestScreen(
+      _cart,
       setup: (r) => r.stateMiddleware(
-        PersistedState(storage, keys: ['carrinho', 'outra']),
+        PersistedState(storage, keys: ['cart', 'other']),
       ),
     );
-    await tela.session.ready;
-    expect(tela.read('outra'), isNull);
+    await screen.session.ready;
+    expect(screen.read('other'), isNull);
   });
 
-  test('veto de outro middleware não é gravado', () async {
+  test('a veto from another middleware is not written', () async {
     final storage = MemoryStorage();
-    final persisted = PersistedState(storage, keys: ['carrinho']);
-    final tela = TestScreen(
-      _carrinho,
+    final persisted = PersistedState(storage, keys: ['cart']);
+    final screen = TestScreen(
+      _cart,
       setup: (r) => r
         ..stateMiddleware(persisted)
         ..stateMiddleware(StateMiddleware.of((w, next) => StateWrite.veto)),
     );
-    tela.session.write('carrinho', ['x']);
+    screen.session.write('cart', ['x']);
     await Future<void>.delayed(Duration.zero);
     await persisted.flush();
     expect(storage.entries, isEmpty);
   });
 
-  test('falha de leitura é relatada e não bloqueia o start', () async {
-    final tela = _open(_FailingStorage());
-    await tela.session.start();
-    expect(tela.read('visto'), false);
-    expect(tela.errors.single.kind, ErrorKind.extension);
-    expect(tela.errors.single.message, contains('disco lento'));
+  test('a read failure is reported and does not block start', () async {
+    final screen = _open(_FailingStorage());
+    await screen.session.start();
+    expect(screen.read('seen'), false);
+    expect(screen.errors.single.kind, ErrorKind.extension);
+    expect(screen.errors.single.message, contains('slow disk'));
   });
 
-  test('falha de gravação vai para onError do PersistedState', () async {
+  test('a write failure goes to the onError of PersistedState', () async {
     final failures = <Object>[];
     final persisted = PersistedState(
       _FailingStorage(),
-      keys: ['carrinho'],
+      keys: ['cart'],
       onError: (error, _) => failures.add(error),
     );
-    final tela = TestScreen(
-      _carrinho,
+    final screen = TestScreen(
+      _cart,
       setup: (r) => r.stateMiddleware(persisted),
     );
-    await tela.session.ready;
-    tela.session.write('carrinho', ['x']);
+    await screen.session.ready;
+    screen.session.write('cart', ['x']);
     await Future<void>.delayed(Duration.zero);
     await persisted.flush();
     expect(failures.single, isA<StateError>());
   });
 
-  test('codec e prefixo próprios', () async {
+  test('own codec and prefix', () async {
     final storage = MemoryStorage();
     final persisted = PersistedState(
       storage,
-      keys: ['carrinho'],
-      prefix: 'usuario1/',
+      keys: ['cart'],
+      prefix: 'user1/',
     );
-    final tela = _open(storage, persisted: persisted);
-    tela.session.write('carrinho', [1]);
+    final screen = _open(storage, persisted: persisted);
+    screen.session.write('cart', [1]);
     await Future<void>.delayed(Duration.zero);
     await persisted.flush();
-    expect(storage.entries.keys, ['usuario1/carrinho']);
+    expect(storage.entries.keys, ['user1/cart']);
   });
 
   group('SessionHook', () {
-    test('sem gancho, ready completa na hora e start roda o init', () async {
-      final tela = TestScreen(_carrinho);
-      await tela.session.ready;
-      await tela.session.start();
-      expect(tela.read('visto'), false);
-    });
+    test(
+      'without a hook, ready completes at once and start runs init',
+      () async {
+        final screen = TestScreen(_cart);
+        await screen.session.ready;
+        await screen.session.start();
+        expect(screen.read('seen'), false);
+      },
+    );
 
-    test('o gancho vê tela, declarações, leitura e escrita', () async {
+    test('the hook sees the screen, declarations, reads and writes', () async {
       final seen = <Object?>[];
-      final tela = TestScreen(
-        _carrinho,
+      final screen = TestScreen(
+        _cart,
         setup: (r) => r.sessionHook(
           _Hook((session) async {
             seen
               ..add(session.screen)
-              ..add(session.declares('carrinho'))
-              ..add(session.declares('nada'))
-              ..add(session.read('busca'));
+              ..add(session.declares('cart'))
+              ..add(session.declares('nothing'))
+              ..add(session.read('search'));
             await Future<void>.delayed(Duration.zero);
             seen
-              ..add(session.written('busca'))
-              ..add(session.restore('busca', 'restaurada'))
-              ..add(session.restore('carrinho', ['r']));
+              ..add(session.written('search'))
+              ..add(session.restore('search', 'restored'))
+              ..add(session.restore('cart', ['r']));
           }),
         ),
       );
-      tela.session.write('busca', 'digitada');
-      await tela.session.start();
-      expect(seen, ['ns/loja', true, false, '', true, false, true]);
-      expect(tela.read('busca'), 'digitada');
-      expect(tela.read('carrinho'), ['r']);
-      expect(tela.read('visto'), true);
+      screen.session.write('search', 'typed');
+      await screen.session.start();
+      expect(seen, ['ns/shop', true, false, '', true, false, true]);
+      expect(screen.read('search'), 'typed');
+      expect(screen.read('cart'), ['r']);
+      expect(screen.read('seen'), true);
     });
 
-    test('restauração depois do dispose é ignorada', () async {
+    test('a restore after dispose is ignored', () async {
       final gate = Completer<void>();
       bool? restored;
-      final tela = TestScreen(
-        _carrinho,
+      final screen = TestScreen(
+        _cart,
         setup: (r) => r.sessionHook(
           _Hook((session) async {
             await gate.future;
-            restored = session.restore('busca', 'x');
+            restored = session.restore('search', 'x');
           }),
         ),
       );
-      tela.session.dispose();
+      screen.session.dispose();
       gate.complete();
-      await tela.session.ready;
+      await screen.session.ready;
       expect(restored, isFalse);
     });
 
-    test('a restauração não passa pelos middlewares de estado', () async {
+    test('the restore does not go through the state middlewares', () async {
       final writes = <String>[];
-      final tela = TestScreen(
-        _carrinho,
+      final screen = TestScreen(
+        _cart,
         setup: (r) => r
-          ..sessionHook(_Hook((session) => session.restore('busca', 'r')))
+          ..sessionHook(_Hook((session) => session.restore('search', 'r')))
           ..stateMiddleware(
             StateMiddleware.of((write, next) {
               writes.add(write.path);
@@ -330,8 +333,8 @@ void main() {
             }),
           ),
       );
-      await tela.session.ready;
-      expect(tela.read('busca'), 'r');
+      await screen.session.ready;
+      expect(screen.read('search'), 'r');
       expect(writes, isEmpty);
     });
   });

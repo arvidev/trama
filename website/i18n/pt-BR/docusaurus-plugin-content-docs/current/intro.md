@@ -1,141 +1,178 @@
 ---
-title: Introdução
-description: O que é Server-Driven UI, o que é o trama e quando usar.
+title: O que é o trama
+description: O que é o trama, o problema que ele resolve e como as peças se encaixam, do pacote de telas até o app que as renderiza.
 ---
 
-# Introdução
+# O que é o trama
 
-O trama é um SDK leve de **Server-Driven UI** para Flutter. Uma tela do seu
-app vira **dado**: um documento JSON com seus componentes, estado, ações e
-navegação. Você escreve a tela em Dart, com os nomes de widget do Flutter
-que já conhece; um passo de exportação a transforma em JSON versionado no
-seu CDN; o app baixa o arquivo, confere se consegue abri-lo e o renderiza
-com **os próprios widgets**. Publicar uma nova versão de uma tela é um
-deploy de arquivos, não uma publicação nas lojas.
+O trama é um SDK de Server-Driven UI para Flutter. Você escreve uma tela
+em Dart, com os nomes dos widgets do Flutter. O `trama export` a
+transforma em um arquivo JSON. Seu app baixa esse arquivo e o desenha com
+os próprios widgets.
+
+Para mudar a tela, você exporta de novo e envia o arquivo. O app pega a
+nova versão no próximo carregamento, sem release nas lojas.
+
+## O problema {#the-problem}
+
+Em um app Flutter, cada tela é compilada dentro do binário. Para mudar um
+texto, reordenar uma seção ou testar uma nova etapa do checkout, você
+gera uma nova versão, espera a revisão da loja e espera as pessoas
+atualizarem. Alguns usuários ficam em versões antigas por meses.
+
+O trama tira parte da interface do binário. O app leva o que sabe
+desenhar (seus componentes) e fazer (suas ações). As telas viajam como
+dados e usam só esse vocabulário. O app continua sendo um app Flutter
+normal: mantém sua navegação, seu cliente HTTP, seus tokens e seu design
+system.
+
+## O fluxo {#the-flow}
+
+```text
+ screens package (Dart)       trama export            files                      Flutter app
+┌───────────────────────┐   ┌───────────────┐   ┌─────────────────────────┐   ┌───────────────────────┐
+│ class HomeScreen      │   │ runs build()  │   │ shop/manifest.json      │   │ reads the manifest    │
+│   extends Screen      │──►│ on the Dart VM│──►│ shop/files/             │──►│ picks a version it    │
+│ class ShopModule      │   │ checks every  │   │   home.3f9a1c.json      │   │ can open              │
+│   extends TramaModule │   │ screen        │   │   cart.b2e04d.json      │   │ draws it with its own │
+└───────────────────────┘   └───────────────┘   └─────────────────────────┘   │ widgets               │
+                                                  (assets, CDN or server)     └───────────────────────┘
+```
+
+1. **O pacote de telas** guarda classes Dart. Cada tela estende `Screen`
+   e devolve seus widgets em `build()`. Um `TramaModule` lista as telas de
+   um namespace.
+2. **O `trama export`** executa cada `build()` na Dart VM, valida cada
+   tela contra o que o app suporta e escreve o JSON.
+3. **Os arquivos** são um `manifest.json` por namespace mais um arquivo
+   por tela, nomeado pelo seu hash. Eles ficam nos assets do app, em uma
+   CDN ou atrás do seu próprio servidor.
+4. **O app** lê o manifest, escolhe a versão mais nova da tela que
+   consegue abrir e a desenha. Quando o estado muda, só os nós que o leem
+   são reconstruídos.
+
+Aqui está uma tela inteira e o que a exportação escreve para ela:
 
 ```dart
 import 'package:trama/widgets.dart';
 
-final count = state('count', 0);
+final class CounterScreen extends Screen {
+  CounterScreen() : super('demo/counter');
 
-final screen = Screen(
-  id: 'demo/counter',
-  build: () => Column(children: [
-    Text('$count taps'),
-    FilledButton(onPressed: Do.set(count, count + 1), child: const Text('+')),
-  ]),
-);
+  late final count = state('count', 0);
+
+  @override
+  Widget build() => Column(
+    children: [
+      Text('$count taps'),
+      FilledButton(
+        onPressed: count.set(count + const .literal(1)),
+        child: const Text('+'),
+      ),
+    ],
+  );
+}
+
+final class DemoModule extends TramaModule {
+  @override
+  String get namespace => 'demo';
+
+  @override
+  List<Screen> get screens => [CounterScreen()];
+}
 ```
 
-## O que é Server-Driven UI {#what-server-driven-ui-is}
-
-Num app Flutter comum, toda tela é compilada dentro do binário. Para mudar
-um texto, reordenar uma seção ou testar um fluxo novo, você gera uma nova
-versão, envia para as lojas e espera as pessoas atualizarem.
-
-Com Server-Driven UI (SDUI), parte da interface é descrita por dados que o
-app busca em tempo de execução. O app leva um vocabulário (os componentes
-que sabe desenhar, as ações que sabe executar) e o servidor manda
-documentos escritos nesse vocabulário. O app continua nativo: desenha
-widgets de verdade e mantém sua navegação, seu cliente HTTP e seus
-segredos. Só a descrição da tela viaja.
-
-## O que é o trama {#what-trama-is}
-
-O trama é essa ideia com nomes do Flutter e ferramentas Dart de ponta a
-ponta:
-
-- **As telas são escritas em Dart.** O `package:trama/widgets.dart` tem
-  classes com nomes do Flutter (`Column`, `Text`, `FilledButton`,
-  `ListView`...) e os mesmos parâmetros. Estado, parâmetros e expressões são
-  valores Dart tipados, e os eventos recebem ações escritas como código
-  (`Do.set`, `Do.get`, `Do.push`). O analyzer, a sua IDE e as regras do
-  `trama_lint` funcionam sobre elas.
-- **As telas são exportadas para JSON.** O `trama export` roda as telas na
-  Dart VM, confere cada uma contra os contratos do app e grava um
-  `manifest.json` mais um arquivo imutável por tela, nomeado pelo hash.
-- **O app renderiza.** O `trama_flutter` carrega uma tela (memória, CDN,
-  cache e, por fim, a cópia embarcada no app), escolhe a versão mais nova
-  que o app consegue abrir e a monta com os builders que o app registrou.
-  Cada nó se reconstrói só quando o estado que ele lê muda.
-- **Os contratos mantêm os dois lados honestos.** Todo componente, ação,
-  função e serviço tem um spec (`ComponentSpec`, `ActionSpec`,
-  `FunctionSpec`, `ServiceSpec`) compartilhado entre as telas e o app. Cada
-  tela exportada lista o que exige, então um app antigo nunca abre uma tela
-  que não sabe desenhar.
-
-```mermaid
-flowchart LR
-  A["pacote de telas<br/>(DSL em Dart)"] -->|trama export| B["manifest.json<br/>files/*.json"]
-  B -->|upload| C[CDN]
-  C -->|baixa, confere, guarda em cache| D["App Flutter<br/>(seus widgets)"]
-  E["pacote de contratos<br/>(specs)"] --> A
-  E --> D
+```json
+{"sdui": 1, "id": "demo/counter", "state": {"count": 0},
+ "root": {"type": "column", "children": [
+   {"type": "text", "data": {"$": "'${count} taps'"}},
+   {"type": "filledButton",
+    "on": {"pressed": [{"do": "set", "path": "count", "value": {"$": "count + 1"}}]},
+    "children": [{"type": "text", "data": "+"}]}]}}
 ```
 
-## Escrever trama comparado a escrever Flutter {#writing-trama-compared-to-writing-flutter}
+O código Dart nunca roda no celular. O celular recebe o JSON: nós, o
+estado, expressões como `count + 1` e os passos de cada evento.
 
-Uma tela trama se lê como um método `build` do Flutter, e quase tudo o que
-você sabe continua valendo. As diferenças vêm de um fato: a tela roda no
-dispositivo como dado, não como Dart compilado.
+## Como as peças se encaixam {#how-the-pieces-fit}
+
+Um projeto que usa o trama tem três partes. Elas podem ser três pacotes
+ou pastas de um único app Flutter.
+
+| Parte | Linguagem | O que guarda | Quem usa |
+|---|---|---|---|
+| **Contratos** | Dart puro | uma classe por componente ou ação que seu app adiciona (`Rating`, `ShowToast`), os serviços e as funções, e um `TramaCatalog` que os lista | as telas e o app |
+| **Telas** | Dart puro | as classes `Screen` e seu `TramaModule` | `trama export` |
+| **App** | Flutter | um builder por componente, um handler por ação, os serviços e o lugar onde as telas são exibidas | seus usuários |
+
+Os contratos são o elo. Uma tela escreve `Rating(stars: stars)`. A
+exportação confere que `Rating` está no catálogo. O app registra
+`registry.node(Rating.fromJson, const RatingBuilder())`, então um nó do
+tipo `shop.rating` vira o widget que `RatingBuilder` devolve. A página
+[Contratos](./reference/contracts.md) mostra o caminho inteiro.
+
+Os seis pacotes do trama se dividem da mesma forma:
+
+| Pacote | Lado |
+|---|---|
+| `trama_core` | núcleo em Dart puro: protocolo, expressões, validação, carregamento, a sessão que executa uma tela |
+| `trama` | a DSL (`Text`, `Column`, `FilledButton`...) e a exportação |
+| `trama_flutter` | o renderer do app |
+| `trama_components` | os builders Flutter dos componentes embutidos |
+| `trama_cli` | o comando `trama` |
+| `trama_lint` | regras de lint para o analyzer |
+
+[Pacotes](./packages.md) diz o que cada um faz e quando você depende
+dele.
+
+## O que muda em relação ao Flutter puro {#what-changes-from-plain-flutter}
+
+Uma tela do trama se lê como um método `build`. As diferenças vêm de um
+fato: a tela roda no dispositivo como dado, não como Dart compilado.
 
 | | Flutter | trama |
 |---|---|---|
-| Widgets | qualquer widget, qualquer construtor | os componentes do catálogo mais os que o seu app registra, com os nomes e parâmetros do Flutter |
-| Estado | `StatefulWidget`, `setState`, a sua biblioteca de estado | `state('name', initial)`, escrito com `Do.set` ou vinculado a um campo com `bind:` |
-| Lógica | qualquer código Dart | expressões: uma linguagem pequena e sem efeitos colaterais (`count + 1`, `items.where(...)`, `when(a, b, c)`), mais funções e ações que o app fornece |
-| Eventos | callbacks | uma `Action`: `Do.set`, `Do.get`, `Do.push`, encadeada com `then`, `onError`, `whenComplete` |
-| HTTP | qualquer cliente | `Do.get(api, '/path')` num serviço que o app registra; a tela nunca vê um host nem um token |
-| Navegação | `Navigator.push`, rotas | os mesmos nomes (`Do.push`, `Do.pop`, `Do.pushNamed`), para telas trama ou para rotas do app |
-| Versão | build, revisão das lojas, atualização | `trama export`, enviar os arquivos |
+| Widgets | qualquer widget | os componentes embutidos mais os que seu app registra, com os nomes e parâmetros do Flutter |
+| Estado | `StatefulWidget`, `setState`, uma biblioteca de estado | `state('name', initial)`, escrito por ações ou ligado a um campo com `bind:` |
+| Lógica | qualquer código Dart | expressões (`count + 1`, `items.where(...)`, `when(c, a, b)`) mais funções e ações do app |
+| Eventos | callbacks | uma `Action`: `count.set(...)`, `Do.get(...)`, `Do.push(...)`, encadeadas com `then` e `onError` |
+| HTTP | qualquer cliente | `Do.get(api, '/path')` em um serviço que o app registra; a tela nunca vê um host nem um token |
+| Release | build, revisão, atualização | `trama export`, enviar os arquivos |
 
-O que a linguagem de expressões não consegue fazer (formatar dinheiro, ler
-um sensor, um widget customizado pesado) continua no Flutter e é exposto às
-telas por um contrato: um componente, uma ação, uma função ou um serviço.
+O que as expressões não conseguem fazer (formatar dinheiro, ler um
+sensor, desenhar um gráfico) fica no Flutter e chega às telas por um
+contrato.
 
 ## Quando usar {#when-to-use-it}
 
-Use o trama quando uma parte do app precisa mudar **sem uma publicação nas
-lojas**: onboarding, seções da home, campanhas, formulários, páginas de
-pedido e de conta, passos de checkout, fluxos de ajuda. O servidor (ou um
-CDN) decide o que cada pessoa vê, enquanto o app mantém os componentes, a
-navegação, o cliente HTTP e todos os segredos.
+Use o trama nas partes de um app que mudam com frequência: onboarding,
+seções da home, campanhas, formulários, páginas de conta, etapas do
+checkout, fluxos de ajuda. A maioria dos apps mistura os dois: telas do
+trama abrem páginas Flutter, páginas Flutter abrem telas do trama, e
+cada lado pode conter partes do outro. Veja
+[Integrando a um app existente](./integrate.md).
 
-A maioria dos apps mistura os dois mundos. Telas trama abrem páginas
-Flutter e páginas Flutter abrem telas trama, com resultados voltando nos
-dois sentidos; uma página Flutter pode conter fragmentos trama e uma tela
-trama pode conter widgets Flutter. Veja
-[Integrar a um app existente](./integrate.md).
+Não use para jogos, animações personalizadas pesadas ou lógica que exija
+a linguagem Dart inteira. As expressões são uma linguagem pequena; o que
+for maior que isso pertence a um componente ou a uma ação do app.
 
-Ele não serve para jogos, animações pesadas em canvas customizado nem
-lógica que precisa da linguagem Dart completa: as expressões são uma
-linguagem pequena, e qualquer coisa maior pertence a um componente ou a
-uma ação do app.
+## Exemplos {#examples}
 
-## Princípios {#design-principles}
+O repositório tem três projetos de exemplo:
 
-- **Lançar sem lançar versão.** Mude textos, layouts, fluxos e ofertas no
-  servidor; todo app instalado pega a mudança no próximo carregamento.
-- **Seu design system, não um genérico.** As telas nomeiam componentes
-  (`shop.card`, `filledButton`); o app decide em quais widgets eles viram.
-- **Seguro por contrato.** A exportação confere as telas contra os
-  contratos, e cada tela exportada lista o que exige; um app antigo abre
-  uma versão mais velha e compatível ou a cópia embarcada nele.
-- **Nativo onde importa.** O HTTP passa por serviços que o app registra; a
-  navegação passa pelo `Navigator` do app.
-- **Pequeno e explícito.** Sem geração de código em tempo de execução, sem
-  `eval`, sem estado global. Middlewares e portas em cada etapa
-  (carregamento, decodificação, ações, estado, HTTP, navegação) deixam o
-  app plugar o que precisa.
+| Exemplo | Mostra |
+|---|---|
+| [`examples/trama_only`](https://github.com/arvidev/trama/tree/main/examples/trama_only) | um app cujas telas são todas escritas com o trama |
+| [`examples/counter_four_ways`](https://github.com/arvidev/trama/tree/main/examples/counter_four_ways) | um contador compartilhado em quatro telas idênticas: só Flutter, só trama, Flutter com trama dentro e trama com Flutter dentro |
+| [`examples/micro_apps`](https://github.com/arvidev/trama/tree/main/examples/micro_apps) | um app base que hospeda micro-apps, cada um com seus próprios módulos |
 
-## Para onde ir agora {#where-to-go-next}
+## Para onde ir depois {#where-to-go-next}
 
 | Quero | Leia |
 |---|---|
-| saber o que cada pacote faz | [Pacotes](./packages.md) |
-| rodar um primeiro projeto em cinco minutos | [Primeiros passos](./getting-started.md) |
-| construir um app inteiro, passo a passo | [Construa um app do zero](./tutorials/index.md) |
-| adicionar o trama a um app que já tenho | [Integrar a um app existente](./integrate.md) |
-| adicionar uma tela, componente, ação ou serviço na mão | [Na mão, passo a passo](./by-hand/index.md) |
-| aprender a DSL | [Escrevendo telas](./guides/dsl.md) e [Ações](./guides/actions.md) |
-| conhecer todos os comandos e regras de lint | [CLI](./reference/cli.md) e [Lint](./reference/lint.md) |
+| rodar um projeto em cinco minutos | [Primeiros passos](./getting-started.md) |
+| saber de qual pacote depender | [Pacotes](./packages.md) |
+| entender como uma tela chega a um widget real | [Contratos](./reference/contracts.md) |
+| adicionar o trama a um app que já tenho | [Integrando a um app existente](./integrate.md) |
+| aprender a DSL | [Telas e módulos](./reference/screens-and-modules.md) |
+| seguir uma receita curta | [Adicionar uma tela](./guides/add-a-screen.md) |

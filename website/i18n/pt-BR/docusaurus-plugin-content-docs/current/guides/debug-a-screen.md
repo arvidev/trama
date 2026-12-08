@@ -5,7 +5,7 @@ description: Um passeio pela aba do DevTools num app híbrido, o Tramarket, de u
 
 # Depurar uma tela
 
-Este guia segue um app de verdade pela [aba trama do DevTools](./devtools.md):
+Este guia segue um app de verdade pela [aba trama do DevTools](../tools/devtools.md):
 o **Tramarket**, o app de referência do repositório
 ([`integration/`](https://github.com/arvidev/trama/tree/main/integration)).
 Ele é híbrido dos jeitos que tornam a depuração interessante:
@@ -25,7 +25,7 @@ Ele é híbrido dos jeitos que tornam a depuração interessante:
 
 ```bash
 cd integration
-./run.sh up                       # exporta as telas e sobe o servidor na :8790
+./run.sh up                       # exports the screens and starts the server on :8790
 cd app && fvm flutter run --dart-define=MARKET_SERVER=http://localhost:8790
 ```
 
@@ -153,8 +153,8 @@ breakpoints. Em release ele não existe.
 
 ## Para onde ir {#where-next}
 
-- [DevTools](./devtools.md): todo painel e toda opção de breakpoint.
-- [Depurar no VS Code](./debugging-vscode.md): os mesmos breakpoints nas
+- [DevTools](../tools/devtools.md): todo painel e toda opção de breakpoint.
+- [Depurar no VS Code](../tools/vscode.md): os mesmos breakpoints nas
   linhas da DSL da tela.
-- [Agentes de IA](./ai-agents.md): o servidor MCP lê e pausa o app rodando
+- [Agentes de IA](../tools/ai-agents.md): o servidor MCP lê e pausa o app rodando
   pelo mesmo canal.

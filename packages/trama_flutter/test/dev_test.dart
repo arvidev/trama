@@ -51,7 +51,7 @@ Map<String, List<int>> _export(String namespace, Map<String, Object?> docs) {
         },
       ],
       'id': '$namespace/$key',
-      'source': 'lib/screens/$key.dart',
+      'source': 'lib/$key.dart',
     });
   }
   files['$namespace/manifest.json'] = _bytes({
@@ -357,7 +357,7 @@ void main() {
             'severity': 'error',
             'code': 'unknown-component',
             'message': 'unknown component "x"',
-            'source': 'lib/screens/home.dart',
+            'source': 'lib/home.dart',
             'screen': 'dev/home',
           },
         ],

@@ -16,8 +16,7 @@ import '../domain/contract/specs.dart';
 ///  "actions": {"shop.pay": {"version": 1,
 ///    "args": {"amount": {"type": "number", "required": true}}}},
 ///  "functions": {"upper": {"version": 1, "minArgs": 1, "maxArgs": 1}},
-///  "services": {"shop.api": {"version": 1}},
-///  "icons": ["add"]}
+///  "services": {"shop.api": {"version": 1}}}
 /// ```
 ///
 /// Prop types are written as `Prop.toJson` writes them. Keys of a spec
@@ -62,7 +61,6 @@ Map<String, Object?> describeCatalog(TramaCatalog catalog) {
             'timeoutMs': timeout.inMilliseconds,
         },
     },
-    'icons': sorted(catalog.icons),
   };
 }
 

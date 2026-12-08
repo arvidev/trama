@@ -32,7 +32,7 @@ final class ResultAfterOnError extends AnalysisRule {
     "This step reads '{0}', which is null when the request fails: its "
         'onError lets the sequence go on.',
     correctionMessage:
-        "Try guarding the step with 'Do.when({0}.neq(null), "
+        "Try guarding the step with 'Do.when({0}.isNotNull, "
         "then: ...)'.",
     severity: DiagnosticSeverity.INFO,
   );
@@ -267,7 +267,7 @@ final class _Writes extends RecursiveAstVisitor<void> {
   }
 }
 
-/// Wraps the step in `Do.when(<target>.neq(null), then: ...)`.
+/// Wraps the step in `Do.when(<target>.isNotNull, then: ...)`.
 final class GuardResult extends ResolvedCorrectionProducer {
   /// Creates the fix for [context].
   GuardResult({required super.context});
@@ -275,7 +275,7 @@ final class GuardResult extends ResolvedCorrectionProducer {
   static const _kind = FixKind(
     'trama_lint.fix.guardResult',
     DartFixKindPriority.standard,
-    "Wrap in 'Do.when({0}.neq(null), ...)'",
+    "Wrap in 'Do.when({0}.isNotNull, ...)'",
   );
 
   String _target = '';
@@ -303,7 +303,7 @@ final class GuardResult extends ResolvedCorrectionProducer {
       builder
         ..addSimpleInsertion(
           step.offset,
-          '${prefix}Do.when($_target.neq(null), then: ',
+          '${prefix}Do.when($_target.isNotNull, then: ',
         )
         ..addSimpleInsertion(step.end, ')');
     });

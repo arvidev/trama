@@ -12,9 +12,9 @@ TramaSession _session() => TramaSession(
     'state': {'n': 0, 'total': 0},
     'root': {'type': 'box'},
     'actions': {
-      'soma': [
+      'sum': [
         {
-          'do': 'app.dobro',
+          'do': 'app.double',
           'v': {r'$': 'n'},
           'as': 'r',
         },
@@ -26,12 +26,12 @@ TramaSession _session() => TramaSession(
       ],
     },
   }),
-  actions: {
-    'app.dobro': ActionDefinition(
-      const ActionSpec('app.dobro'),
+  actions: tramaActions({
+    'app.double': ActionDefinition(
+      const ActionSpec('app.double'),
       (call) => (call['v']! as num) * 2,
     ),
-  },
+  }),
 );
 
 Future<void> main() async {
@@ -41,16 +41,16 @@ Future<void> main() async {
     ['state', 'n'],
   ], () => notified++);
 
-  _report('write de estado com uma assinatura', _writes, () {
+  _report('state write with one subscription', _writes, () {
     for (var i = 0; i < _writes; i++) {
       session.write('n', i);
     }
   });
-  if (notified == 0) throw StateError('ninguém foi notificado');
+  if (notified == 0) throw StateError('nobody was notified');
 
-  await _reportAsync('run de ação nomeada (call + set)', _runs, () async {
+  await _reportAsync('named action run (call + set)', _runs, () async {
     for (var i = 0; i < _runs; i++) {
-      await session.run('soma');
+      await session.run('sum');
     }
   });
 }
@@ -85,9 +85,9 @@ void _print(String name, int count, List<int> times) {
   times.sort();
   final median = times[times.length ~/ 2];
   stdout.writeln(
-    '$name: $count vezes; '
-    'mediana ${(median / 1000).toStringAsFixed(1)} ms '
-    '(${(median * 1000 / count).toStringAsFixed(0)} ns/vez), '
-    'melhor ${(times.first / 1000).toStringAsFixed(1)} ms',
+    '$name: $count runs; '
+    'median ${(median / 1000).toStringAsFixed(1)} ms '
+    '(${(median * 1000 / count).toStringAsFixed(0)} ns/run), '
+    'best ${(times.first / 1000).toStringAsFixed(1)} ms',
   );
 }

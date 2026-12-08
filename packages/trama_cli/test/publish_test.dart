@@ -8,7 +8,6 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:trama_cli/src/create/project.dart';
 import 'package:trama_cli/src/create/publish.dart';
-import 'package:trama_cli/src/create/templates.dart';
 
 import 'support.dart';
 
@@ -163,14 +162,14 @@ void main() {
         }
         script = p.join(root, 'trama_publish.sh');
         File(script).writeAsStringSync(
-          publishScript(
+          projectFiles(
             Project(
               name: 'shop',
               layout: Layout.three,
               ci: Ci.none,
               publish: publish,
             ),
-          ),
+          )[publishScriptPath]!,
         );
         environment = {
           'PATH': '${bin.path}:${Platform.environment['PATH']}',
@@ -348,35 +347,34 @@ void main() {
           'npm install --global firebase-tools',
         ),
       ]) {
-        final project = Project(
-          name: 'shop',
-          layout: Layout.three,
-          ci: Ci.github,
-          publish: publish,
+        Map<String, String> files(Ci ci) => projectFiles(
+          Project(name: 'shop', layout: Layout.three, ci: ci, publish: publish),
         );
-        expect(githubWorkflow(project), contains(github));
-        expect(gitlabCi(project), contains(gitlab));
+        expect(
+          files(Ci.github)['.github/workflows/trama.yml'],
+          contains(github),
+        );
+        expect(files(Ci.gitlab)['.gitlab-ci.yml'], contains(gitlab));
       }
     });
 
     test('the site shows the script that trama create writes', () {
-      final page = File(
-        p.join(repositoryRoot, 'website', 'docs', 'guides', 'publishing.md'),
-      );
-      if (!page.existsSync()) return markTestSkipped('no website/ here');
+      final page = File(p.join(cliRoot, 'doc', 'guides', 'publishing.md'));
       expect(
         page.readAsStringSync(),
         contains(
-          publishScript(
+          projectFiles(
             const Project(
               name: 'shop',
               layout: Layout.three,
               ci: Ci.none,
               publish: Publish.s3,
             ),
-          ).trim(),
+          )[publishScriptPath]!.trim(),
         ),
-        reason: 'copy publishScriptTemplate (shop, s3) into the page',
+        reason:
+            'copy templates/publish/trama_publish.sh.tmpl (shop, s3) into '
+            'the page',
       );
     });
   });

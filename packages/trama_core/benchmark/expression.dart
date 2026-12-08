@@ -21,15 +21,15 @@ void main() {
   final expr = TramaExpr.parse('a.b[i] + f(x)');
   final scope = TramaSession.rootScope.child({'i': 3, 'x': 2});
   if (session.evaluate(expr, scope) != 7) {
-    throw StateError('resultado inesperado');
+    throw StateError('unexpected result');
   }
 
-  _report('a.b[i] + f(x), sem tracker', () {
+  _report('a.b[i] + f(x), without tracker', () {
     for (var i = 0; i < _iterations; i++) {
       session.evaluate(expr, scope);
     }
   });
-  _report('a.b[i] + f(x), com tracker por avaliação', () {
+  _report('a.b[i] + f(x), with a tracker per evaluation', () {
     for (var i = 0; i < _iterations; i++) {
       session.evaluate(expr, scope, tracker: Tracker());
     }
@@ -47,9 +47,9 @@ void _report(String name, void Function() body) {
   times.sort();
   final median = times[times.length ~/ 2];
   stdout.writeln(
-    '$name: $_iterations avaliações; '
-    'mediana ${(median / 1000).toStringAsFixed(1)} ms '
-    '(${(median * 1000 / _iterations).toStringAsFixed(1)} ns/avaliação), '
-    'melhor ${(times.first / 1000).toStringAsFixed(1)} ms',
+    '$name: $_iterations evaluations; '
+    'median ${(median / 1000).toStringAsFixed(1)} ms '
+    '(${(median * 1000 / _iterations).toStringAsFixed(1)} ns/evaluation), '
+    'best ${(times.first / 1000).toStringAsFixed(1)} ms',
   );
 }

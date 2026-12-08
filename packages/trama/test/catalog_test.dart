@@ -42,6 +42,12 @@ const _withoutMaterial = [
   'sliverList',
   'sliverPadding',
   'sliverToBoxAdapter',
+  'sliverFillRemaining',
+  'sliverFixedExtentList',
+  'sliverMainAxisGroup',
+  'sliverSafeArea',
+  'sliverVisibility',
+  'pinnedHeaderSliver',
   'animatedContainer',
   'animatedCrossFade',
   'animatedOpacity',
@@ -144,7 +150,7 @@ const _feedSlots = {
 
 void main() {
   group('basicCatalog', () {
-    test('tem os componentes com os nomes do Flutter', () {
+    test('has the components with Flutter names', () {
       expect(
         basicCatalog.components.keys,
         unorderedEquals([
@@ -167,14 +173,14 @@ void main() {
       }
     });
 
-    test('nomes sem ponto e versão 1', () {
+    test('names have no dot and version 1', () {
       for (final spec in basicCatalog.components.values) {
         expect(spec.name, isNot(contains('.')));
         expect(spec.version, 1);
       }
     });
 
-    test('cada spec de função embutida tem implementação e aridade', () {
+    test('every built-in function spec has an implementation and arity', () {
       expect([
         for (final d in coreFunctionDefinitions) d.spec,
       ], orderedEquals(coreFunctionSpecs));
@@ -184,30 +190,52 @@ void main() {
       }
     });
 
-    test('todos os ícones do Material entram no catálogo', () {
-      expect(materialIconNames.length, greaterThan(8000));
-      expect(basicCatalog.icons, containsAll(['refresh', 'arrow_back']));
-      expect(basicCatalog.icons, contains('shopping_cart'));
-      expect(basicCatalog.icons, isNot(contains('cart')));
+    test('an icon is the code point of its glyph', () {
+      expect(
+        basicCatalog.components['icon']!.props['icon']!.type,
+        PropType.icon,
+      );
+      expect(
+        PropType.icon.accepts({
+          'codePoint': 0xe5d5,
+          'fontFamily': 'MaterialIcons',
+        }),
+        isTrue,
+      );
+      expect(PropType.icon.accepts('refresh'), isFalse);
     });
 
-    test('props, eventos e slots com os nomes do Flutter', () {
-      expect(columnSpec.props.keys, contains('mainAxisAlignment'));
+    test('props, events and slots with Flutter names', () {
       expect(
-        (columnSpec.props['mainAxisAlignment']!.type as OneOfType).values,
+        basicCatalog.components['column']!.props.keys,
+        contains('mainAxisAlignment'),
+      );
+      expect(
+        (basicCatalog.components['column']!.props['mainAxisAlignment']!.type
+                as OneOfType)
+            .values,
         contains('spaceBetween'),
       );
-      expect(textSpec.props['data']!.required, isTrue);
-      expect(textSpec.props['style']!.type, same(PropType.textStyle));
-      expect(containerSpec.props['decoration']!.type, PropType.boxDecoration);
-      expect(filledButtonSpec.events, {
+      expect(basicCatalog.components['text']!.props['data']!.required, isTrue);
+      expect(
+        basicCatalog.components['text']!.props['style']!.type,
+        same(PropType.textStyle),
+      );
+      expect(
+        basicCatalog.components['container']!.props['decoration']!.type,
+        PropType.boxDecoration,
+      );
+      expect(basicCatalog.components['filledButton']!.events, {
         'pressed',
         'longPress',
         'hover',
         'focusChange',
       });
-      expect(filledButtonSpec.props.keys, contains('enabled'));
-      expect(textFieldSpec.events, {
+      expect(
+        basicCatalog.components['filledButton']!.props.keys,
+        contains('enabled'),
+      );
+      expect(basicCatalog.components['textField']!.events, {
         'changed',
         'submitted',
         'editingComplete',
@@ -215,50 +243,83 @@ void main() {
         'tapOutside',
         'tapUpOutside',
       });
-      expect(textFieldSpec.bind, PropType.string);
-      expect(textFieldSpec.slots, containsAll(['prefixIcon', 'suffixIcon']));
-      expect(checkboxSpec.bind, PropType.boolean);
-      expect(checkboxSpec.props['value']!.required, isFalse);
-      expect(iconSpec.props['icon']!.type, PropType.icon);
+      expect(basicCatalog.components['textField']!.bind, PropType.string);
+      expect(
+        basicCatalog.components['textField']!.slots,
+        containsAll(['prefixIcon', 'suffixIcon']),
+      );
+      expect(basicCatalog.components['checkbox']!.bind, PropType.boolean);
+      expect(
+        basicCatalog.components['checkbox']!.props['value']!.required,
+        isFalse,
+      );
     });
 
-    test('construtores nomeados viram variantes', () {
-      expect(filledButtonSpec.variants.keys, [
+    test('named constructors become variants', () {
+      expect(basicCatalog.components['filledButton']!.variants.keys, [
         'icon',
         'tonal',
         'tonalIcon',
       ]);
       expect(
-        filledButtonSpec.variants['icon']!.keys,
+        basicCatalog.components['filledButton']!.variants['icon']!.keys,
         contains('iconAlignment'),
       );
-      expect(imageSpec.variants['network']!['src']!.required, isTrue);
-      expect(imageSpec.variants['asset']!['name']!.required, isTrue);
-      expect(sizedBoxSpec.variants.keys, containsAll(['expand', 'square']));
-      expect(sizedBoxSpec.variants['square']!.keys, ['dimension']);
+      expect(
+        basicCatalog.components['image']!.variants['network']!['src']!.required,
+        isTrue,
+      );
+      expect(
+        basicCatalog.components['image']!.variants['asset']!['name']!.required,
+        isTrue,
+      );
+      expect(
+        basicCatalog.components['sizedBox']!.variants.keys,
+        containsAll(['expand', 'square']),
+      );
+      expect(basicCatalog.components['sizedBox']!.variants['square']!.keys, [
+        'dimension',
+      ]);
     });
 
-    test('builders viram slots com locais; métodos e regras de pai', () {
-      expect(imageSpec.locals['error'], {'error', 'stackTrace'});
-      expect(imageSpec.locals['loading'], {'loadingProgress'});
-      expect(listViewSpec.locals['separator'], {'index'});
-      expect(listViewSpec.methods.keys, ['animateTo', 'jumpTo']);
+    test('builders become slots with locals; methods and parent rules', () {
+      expect(basicCatalog.components['image']!.locals['error'], {
+        'error',
+        'stackTrace',
+      });
+      expect(basicCatalog.components['image']!.locals['loading'], {
+        'loadingProgress',
+      });
+      expect(basicCatalog.components['listView']!.locals['separator'], {
+        'index',
+      });
+      expect(basicCatalog.components['listView']!.methods.keys, [
+        'animateTo',
+        'jumpTo',
+      ]);
       expect(
-        listViewSpec.methods['animateTo']!.args['curve']!.type,
+        basicCatalog
+            .components['listView']!
+            .methods['animateTo']!
+            .args['curve']!
+            .type,
         PropType.curve,
       );
-      expect(singleChildScrollViewSpec.methods.keys, ['animateTo', 'jumpTo']);
-      expect(textFieldSpec.methods.keys, [
+      expect(basicCatalog.components['singleChildScrollView']!.methods.keys, [
+        'animateTo',
+        'jumpTo',
+      ]);
+      expect(basicCatalog.components['textField']!.methods.keys, [
         'requestFocus',
         'unfocus',
         'animateTo',
         'jumpTo',
       ]);
-      expect(expandedSpec.parent, {'row', 'column'});
-      expect(expandedSpec.children, ChildPolicy.one);
+      expect(basicCatalog.components['expanded']!.parent, {'row', 'column'});
+      expect(basicCatalog.components['expanded']!.children, ChildPolicy.one);
     });
 
-    test('um documento com nomes do Flutter passa na validação', () {
+    test('a document with Flutter names passes validation', () {
       final document = TramaDocument.parse({
         'sdui': 1,
         'state': {'email': ''},
@@ -273,7 +334,10 @@ void main() {
               'keyboardType': 'emailAddress',
               'decoration': {'labelText': 'E-mail'},
               'slots': {
-                'prefixIcon': {'type': 'icon', 'icon': 'mail'},
+                'prefixIcon': {
+                  'type': 'icon',
+                  'icon': {'codePoint': 58307, 'fontFamily': 'MaterialIcons'},
+                },
               },
             },
             {
@@ -291,7 +355,14 @@ void main() {
                         ],
                       },
                       'slots': {
-                        'icon': {'type': 'icon', 'icon': 'send'},
+                        'icon': {
+                          'type': 'icon',
+                          'icon': {
+                            'codePoint': 58737,
+                            'fontFamily': 'MaterialIcons',
+                            'matchTextDirection': true,
+                          },
+                        },
                         'label': {'type': 'text', 'data': 'Send'},
                       },
                     },
@@ -305,176 +376,362 @@ void main() {
       expect(tramaValidate(document, basicCatalog), isEmpty);
     });
 
-    test('bloco 2: props completas, variantes, eventos e regras', () {
-      expect(_withoutMaterial, hasLength(50));
-      expect(textSpec.variants.keys, ['rich']);
-      expect(textSpec.slots, {'textSpan'});
-      expect(textSpec.props.keys, containsAll(['strutStyle', 'textScaler']));
-      expect(textSpec.props.keys, isNot(contains('textScaleFactor')));
-      expect(textSpanSpec.events, {'enter', 'exit', 'tap'});
-      expect(textSpanSpec.childTypes, {'textSpan'});
-      expect(containerSpec.props['transform']!.type, PropType.matrix4);
-      expect(positionedSpec.variants.keys, [
+    test('block 2: full props, variants, events and rules', () {
+      expect(_withoutMaterial, hasLength(56));
+      expect(basicCatalog.components['text']!.variants.keys, ['rich']);
+      expect(basicCatalog.components['text']!.slots, {'textSpan'});
+      expect(
+        basicCatalog.components['text']!.props.keys,
+        containsAll(['strutStyle', 'textScaler']),
+      );
+      expect(
+        basicCatalog.components['text']!.props.keys,
+        isNot(contains('textScaleFactor')),
+      );
+      expect(basicCatalog.components['textSpan']!.events, {
+        'enter',
+        'exit',
+        'tap',
+      });
+      expect(basicCatalog.components['textSpan']!.childTypes, {'textSpan'});
+      expect(
+        basicCatalog.components['container']!.props['transform']!.type,
+        PropType.matrix4,
+      );
+      expect(basicCatalog.components['positioned']!.variants.keys, [
         'fromRect',
         'fromRelativeRect',
         'fill',
         'directional',
       ]);
-      expect(positionedSpec.variants['fromRect']!['rect']!.type, PropType.rect);
       expect(
-        positionedSpec.variants['fromRelativeRect']!['rect']!.type,
+        basicCatalog
+            .components['positioned']!
+            .variants['fromRect']!['rect']!
+            .type,
+        PropType.rect,
+      );
+      expect(
+        basicCatalog
+            .components['positioned']!
+            .variants['fromRelativeRect']!['rect']!
+            .type,
         PropType.relativeRect,
       );
-      expect(positionedSpec.parent, {'stack', 'indexedStack'});
-      expect(flexibleSpec.parent, {'row', 'column'});
-      expect(spacerSpec.parent, {'row', 'column'});
-      expect(transformSpec.variants.keys, [
+      expect(basicCatalog.components['positioned']!.parent, {
+        'stack',
+        'indexedStack',
+      });
+      expect(basicCatalog.components['flexible']!.parent, {'row', 'column'});
+      expect(basicCatalog.components['spacer']!.parent, {'row', 'column'});
+      expect(basicCatalog.components['transform']!.variants.keys, [
         'rotate',
         'translate',
         'scale',
         'flip',
       ]);
-      expect(imageSpec.variants.keys, ['network', 'file', 'asset', 'memory']);
-      expect(imageSpec.variants['memory']!['bytes']!.type, PropType.bytes);
-      expect(imageSpec.variants['network']!['headers']!.type, PropType.map);
-      expect(layoutBuilderSpec.locals, {
+      expect(basicCatalog.components['image']!.variants.keys, [
+        'network',
+        'file',
+        'asset',
+        'memory',
+      ]);
+      expect(
+        basicCatalog.components['image']!.variants['memory']!['bytes']!.type,
+        PropType.bytes,
+      );
+      expect(
+        basicCatalog.components['image']!.variants['network']!['headers']!.type,
+        PropType.map,
+      );
+      expect(basicCatalog.components['layoutBuilder']!.locals, {
         'children': {'constraints'},
       });
-      expect(layoutBuilderSpec.children, ChildPolicy.one);
-      expect(gridViewSpec.props['gridDelegate']!.required, isTrue);
-      expect(gridViewSpec.props['gridDelegate']!.type, PropType.gridDelegate);
       expect(
-        gridViewSpec.variants['count']!['crossAxisCount']!.required,
+        basicCatalog.components['layoutBuilder']!.children,
+        ChildPolicy.one,
+      );
+      expect(
+        basicCatalog.components['gridView']!.props['gridDelegate']!.required,
         isTrue,
       );
-      expect(listViewSpec.props['physics']!.type, PropType.scrollPhysics);
-      expect(listViewSpec.slots, {'prototypeItem', 'separator', ..._feedSlots});
-      expect(pageViewSpec.bind, PropType.integer);
-      expect(pageViewSpec.events, {'pageChanged', 'endReached'});
-      expect(pageViewSpec.methods.keys, [
+      expect(
+        basicCatalog.components['gridView']!.props['gridDelegate']!.type,
+        PropType.gridDelegate,
+      );
+      expect(
+        basicCatalog
+            .components['gridView']!
+            .variants['count']!['crossAxisCount']!
+            .required,
+        isTrue,
+      );
+      expect(
+        basicCatalog.components['listView']!.props['physics']!.type,
+        PropType.scrollPhysics,
+      );
+      expect(basicCatalog.components['listView']!.slots, {
+        'prototypeItem',
+        'separator',
+        ..._feedSlots,
+      });
+      expect(basicCatalog.components['pageView']!.bind, PropType.integer);
+      expect(basicCatalog.components['pageView']!.events, {
+        'pageChanged',
+        'endReached',
+      });
+      expect(basicCatalog.components['pageView']!.methods.keys, [
         'animateToPage',
         'jumpToPage',
         'nextPage',
         'previousPage',
       ]);
-      expect(customScrollViewSpec.methods.keys, ['animateTo', 'jumpTo']);
-      expect(sliverListSpec.locals['separator'], {'index'});
-      expect(sliverPaddingSpec.children, ChildPolicy.one);
-      expect(dismissibleSpec.events, {
+      expect(basicCatalog.components['customScrollView']!.methods.keys, [
+        'animateTo',
+        'jumpTo',
+      ]);
+      expect(basicCatalog.components['sliverList']!.locals['separator'], {
+        'index',
+      });
+      expect(
+        basicCatalog.components['sliverPadding']!.children,
+        ChildPolicy.one,
+      );
+      expect(basicCatalog.components['dismissible']!.events, {
         'confirmDismiss',
         'resize',
         'update',
         'dismissed',
       });
-      expect(dismissibleSpec.answers, {'confirmDismiss'});
-      expect(dismissibleSpec.slots, {'background', 'secondaryBackground'});
-      expect(animatedCrossFadeSpec.slots, {'firstChild', 'secondChild'});
-      expect(animatedContainerSpec.events, {'end'});
-      expect(animatedContainerSpec.props['duration']!.required, isTrue);
-      expect(animatedSwitcherSpec.children, ChildPolicy.many);
-      expect(heroSpec.props['tag']!.required, isTrue);
-      expect(gestureDetectorSpec.events, hasLength(58));
-      expect(popScopeSpec.events, {'popInvokedWithResult'});
-      expect(semanticsSpec.events, containsAll(['tap', 'setText', 'focus']));
-      expect(semanticsSpec.props.keys, containsAll(['onTapHint', 'role']));
-      expect(semanticsSpec.variants, isEmpty);
-      expect(radioGroupSpec.bind, PropType.any);
-      expect(visibilitySpec.variants.keys, ['maintain']);
-      expect(visibilitySpec.slots, {'replacement'});
+      expect(basicCatalog.components['dismissible']!.answers, {
+        'confirmDismiss',
+      });
+      expect(basicCatalog.components['dismissible']!.slots, {
+        'background',
+        'secondaryBackground',
+      });
+      expect(basicCatalog.components['animatedCrossFade']!.slots, {
+        'firstChild',
+        'secondChild',
+      });
+      expect(basicCatalog.components['animatedContainer']!.events, {'end'});
+      expect(
+        basicCatalog
+            .components['animatedContainer']!
+            .props['duration']!
+            .required,
+        isTrue,
+      );
+      expect(
+        basicCatalog.components['animatedSwitcher']!.children,
+        ChildPolicy.many,
+      );
+      expect(basicCatalog.components['hero']!.props['tag']!.required, isTrue);
+      expect(basicCatalog.components['gestureDetector']!.events, hasLength(58));
+      expect(basicCatalog.components['popScope']!.events, {
+        'popInvokedWithResult',
+      });
+      expect(
+        basicCatalog.components['semantics']!.events,
+        containsAll(['tap', 'setText', 'focus']),
+      );
+      expect(
+        basicCatalog.components['semantics']!.props.keys,
+        containsAll(['onTapHint', 'role']),
+      );
+      expect(basicCatalog.components['semantics']!.variants, isEmpty);
+      expect(basicCatalog.components['radioGroup']!.bind, PropType.any);
+      expect(basicCatalog.components['visibility']!.variants.keys, [
+        'maintain',
+      ]);
+      expect(basicCatalog.components['visibility']!.slots, {'replacement'});
     });
 
-    test('bloco 5: barras, superfícies, diálogos e progresso', () {
+    test('block 5: bars, surfaces, dialogs and progress', () {
       expect(_block5, hasLength(35));
-      expect(scaffoldSpec.slots, containsAll(['appBar', 'body', 'drawer']));
-      expect(scaffoldSpec.listSlots, {'persistentFooterButtons'});
-      expect(scaffoldSpec.events, {'drawerChanged', 'endDrawerChanged'});
-      expect(scaffoldSpec.methods.keys, [
+      expect(
+        basicCatalog.components['scaffold']!.slots,
+        containsAll(['appBar', 'body', 'drawer']),
+      );
+      expect(basicCatalog.components['scaffold']!.listSlots, {
+        'persistentFooterButtons',
+      });
+      expect(basicCatalog.components['scaffold']!.events, {
+        'drawerChanged',
+        'endDrawerChanged',
+      });
+      expect(basicCatalog.components['scaffold']!.methods.keys, [
         'openDrawer',
         'openEndDrawer',
         'closeDrawer',
         'closeEndDrawer',
       ]);
       expect(
-        scaffoldSpec.props['floatingActionButtonLocation']!.type.accepts(
-          'centerDocked',
-        ),
+        basicCatalog
+            .components['scaffold']!
+            .props['floatingActionButtonLocation']!
+            .type
+            .accepts(
+              'centerDocked',
+            ),
         isTrue,
       );
-      expect(appBarSpec.listSlots, {'actions'});
-      expect(appBarSpec.slots, containsAll(['leading', 'title', 'bottom']));
-      expect(appBarSpec.props['iconTheme']!.type, PropType.iconTheme);
+      expect(basicCatalog.components['appBar']!.listSlots, {'actions'});
       expect(
-        appBarSpec.props['systemOverlayStyle']!.type,
+        basicCatalog.components['appBar']!.slots,
+        containsAll(['leading', 'title', 'bottom']),
+      );
+      expect(
+        basicCatalog.components['appBar']!.props['iconTheme']!.type,
+        PropType.iconTheme,
+      );
+      expect(
+        basicCatalog.components['appBar']!.props['systemOverlayStyle']!.type,
         PropType.systemUiOverlayStyle,
       );
-      expect(sliverAppBarSpec.variants.keys, ['medium', 'large']);
-      expect(sliverAppBarSpec.events, {'stretchTrigger'});
-      expect(bottomAppBarSpec.props['shape']!.type.accepts('x'), isFalse);
-      expect(bottomNavigationBarSpec.bind, PropType.integer);
-      expect(bottomNavigationBarSpec.listSlots, {'items'});
-      expect(bottomNavigationBarItemSpec.slots, {'icon', 'activeIcon'});
-      expect(navigationBarSpec.listSlots, {'destinations'});
-      expect(navigationBarSpec.events, {'destinationSelected'});
-      expect(navigationDestinationSpec.ancestor, {'navigationBar'});
-      expect(navigationDrawerSpec.bind, PropType.integer);
-      expect(navigationDrawerDestinationSpec.parent, {'navigationDrawer'});
-      expect(defaultTabControllerSpec.methods.keys, ['animateTo']);
-      expect(tabBarSpec.variants.keys, ['secondary']);
-      expect(tabBarSpec.listSlots, {'tabs'});
-      expect(tabBarSpec.events, {'tap', 'hover', 'focusChange'});
-      expect(tabBarSpec.bind, PropType.integer);
-      expect(tabBarViewSpec.methods.keys, ['animateTo']);
-      expect(cardSpec.variants.keys, ['filled', 'outlined']);
-      expect(expansionTileSpec.bind, PropType.boolean);
-      expect(expansionTileSpec.methods.keys, ['expand', 'collapse']);
+      expect(basicCatalog.components['sliverAppBar']!.variants.keys, [
+        'medium',
+        'large',
+      ]);
+      expect(basicCatalog.components['sliverAppBar']!.events, {
+        'stretchTrigger',
+      });
       expect(
-        expansionTileSpec.props['expansionAnimationStyle']!.type,
+        basicCatalog.components['bottomAppBar']!.props['shape']!.type.accepts(
+          'x',
+        ),
+        isFalse,
+      );
+      expect(
+        basicCatalog.components['bottomNavigationBar']!.bind,
+        PropType.integer,
+      );
+      expect(basicCatalog.components['bottomNavigationBar']!.listSlots, {
+        'items',
+      });
+      expect(basicCatalog.components['bottomNavigationBarItem']!.slots, {
+        'icon',
+        'activeIcon',
+      });
+      expect(basicCatalog.components['navigationBar']!.listSlots, {
+        'destinations',
+      });
+      expect(basicCatalog.components['navigationBar']!.events, {
+        'destinationSelected',
+      });
+      expect(basicCatalog.components['navigationDestination']!.ancestor, {
+        'navigationBar',
+      });
+      expect(
+        basicCatalog.components['navigationDrawer']!.bind,
+        PropType.integer,
+      );
+      expect(basicCatalog.components['navigationDrawerDestination']!.parent, {
+        'navigationDrawer',
+      });
+      expect(basicCatalog.components['defaultTabController']!.methods.keys, [
+        'animateTo',
+      ]);
+      expect(basicCatalog.components['tabBar']!.variants.keys, ['secondary']);
+      expect(basicCatalog.components['tabBar']!.listSlots, {'tabs'});
+      expect(basicCatalog.components['tabBar']!.events, {
+        'tap',
+        'hover',
+        'focusChange',
+      });
+      expect(basicCatalog.components['tabBar']!.bind, PropType.integer);
+      expect(basicCatalog.components['tabBarView']!.methods.keys, [
+        'animateTo',
+      ]);
+      expect(basicCatalog.components['card']!.variants.keys, [
+        'filled',
+        'outlined',
+      ]);
+      expect(basicCatalog.components['expansionTile']!.bind, PropType.boolean);
+      expect(basicCatalog.components['expansionTile']!.methods.keys, [
+        'expand',
+        'collapse',
+      ]);
+      expect(
+        basicCatalog
+            .components['expansionTile']!
+            .props['expansionAnimationStyle']!
+            .type,
         PropType.animationStyle,
       );
       expect(
-        listTileSpec.props['visualDensity']!.type.accepts('compact'),
+        basicCatalog.components['listTile']!.props['visualDensity']!.type
+            .accepts('compact'),
         isTrue,
       );
-      expect(listTileSpec.methods.keys, ['requestFocus', 'unfocus']);
-      expect(inkWellSpec.events, hasLength(17));
-      expect(selectableTextSpec.variants.keys, ['rich']);
-      expect(selectableTextSpec.slots, {'textSpan'});
-      expect(tooltipSpec.slots, {'richMessage'});
-      expect(alertDialogSpec.listSlots, {'actions'});
-      expect(dialogSpec.variants.keys, ['fullscreen']);
-      expect(snackBarSpec.slots, {'content', 'action'});
-      expect(snackBarActionSpec.props['label']!.required, isTrue);
-      expect(refreshIndicatorSpec.variants.keys, ['adaptive', 'noSpinner']);
-      expect(refreshIndicatorSpec.methods.keys, ['show']);
-      expect(circularProgressIndicatorSpec.props.keys, contains('trackGap'));
+      expect(basicCatalog.components['listTile']!.methods.keys, [
+        'requestFocus',
+        'unfocus',
+      ]);
+      expect(basicCatalog.components['inkWell']!.events, hasLength(17));
+      expect(basicCatalog.components['selectableText']!.variants.keys, [
+        'rich',
+      ]);
+      expect(basicCatalog.components['selectableText']!.slots, {'textSpan'});
+      expect(basicCatalog.components['tooltip']!.slots, {'richMessage'});
+      expect(basicCatalog.components['alertDialog']!.listSlots, {'actions'});
+      expect(basicCatalog.components['dialog']!.variants.keys, ['fullscreen']);
+      expect(basicCatalog.components['snackBar']!.slots, {'content', 'action'});
+      expect(
+        basicCatalog.components['snackBarAction']!.props['label']!.required,
+        isTrue,
+      );
+      expect(basicCatalog.components['refreshIndicator']!.variants.keys, [
+        'adaptive',
+        'noSpinner',
+      ]);
+      expect(basicCatalog.components['refreshIndicator']!.methods.keys, [
+        'show',
+      ]);
+      expect(
+        basicCatalog.components['circularProgressIndicator']!.props.keys,
+        contains('trackGap'),
+      );
     });
 
-    test('variante adaptive com as props do construtor adaptive', () {
+    test('adaptive variant with the props of the adaptive constructor', () {
       expect(
-        switchSpec.variants['adaptive']!.keys,
+        basicCatalog.components['switch']!.variants['adaptive']!.keys,
         contains('applyCupertinoTheme'),
       );
-      expect(switchSpec.props.keys, isNot(contains('applyCupertinoTheme')));
-      expect(sliderSpec.variants['adaptive']!.keys, isNot(contains('padding')));
-      expect(sliderSpec.props.keys, contains('padding'));
       expect(
-        circularProgressIndicatorSpec.variants['adaptive']!.keys,
+        basicCatalog.components['switch']!.props.keys,
+        isNot(contains('applyCupertinoTheme')),
+      );
+      expect(
+        basicCatalog.components['slider']!.variants['adaptive']!.keys,
+        isNot(contains('padding')),
+      );
+      expect(
+        basicCatalog.components['slider']!.props.keys,
+        contains('padding'),
+      );
+      expect(
+        basicCatalog
+            .components['circularProgressIndicator']!
+            .variants['adaptive']!
+            .keys,
         isNot(contains('color')),
       );
       expect(
-        radioSpec.variants['adaptive']!.keys,
+        basicCatalog.components['radio']!.variants['adaptive']!.keys,
         contains('useCupertinoCheckmarkStyle'),
       );
       expect(
-        alertDialogSpec.variants['adaptive']!.keys,
+        basicCatalog.components['alertDialog']!.variants['adaptive']!.keys,
         containsAll(['insetAnimationDuration', 'insetAnimationCurve']),
       );
       for (final spec in [
-        checkboxSpec,
-        checkboxListTileSpec,
-        radioListTileSpec,
-        switchListTileSpec,
-        refreshIndicatorSpec,
+        basicCatalog.components['checkbox']!,
+        basicCatalog.components['checkboxListTile']!,
+        basicCatalog.components['radioListTile']!,
+        basicCatalog.components['switchListTile']!,
+        basicCatalog.components['refreshIndicator']!,
       ]) {
         expect(spec.variants.keys, contains('adaptive'), reason: spec.name);
       }
@@ -500,7 +757,7 @@ void main() {
       );
     });
 
-    test('selectableDayPredicate das ações lê a local day', () {
+    test('selectableDayPredicate of the actions reads the local day', () {
       expect(MaterialActionSpecs.showDatePicker.locals, {
         'selectableDayPredicate': {'day'},
       });
@@ -537,7 +794,7 @@ void main() {
       );
     });
 
-    test('bloco 5: ações do Material com os nomes do Flutter', () {
+    test('block 5: Material actions with Flutter names', () {
       expect(materialActionSpecs.map((spec) => spec.name), [
         'showDialog',
         'showAdaptiveDialog',
@@ -597,125 +854,217 @@ void main() {
       expect(tramaValidate(document, basicCatalog), isEmpty);
     });
 
-    test('bloco 6: botões, chips, seleção e campos', () {
+    test('block 6: buttons, chips, selection and fields', () {
       expect(_block6, hasLength(27));
       for (final type in [..._block6, ..._block6Config]) {
         expect(basicCatalog.components[type], isNotNull, reason: type);
       }
-      expect(elevatedButtonSpec.variants.keys, ['icon']);
-      expect(elevatedButtonSpec.props.keys, contains('isSelected'));
-      expect(floatingActionButtonSpec.variants.keys, [
+      expect(basicCatalog.components['elevatedButton']!.variants.keys, [
+        'icon',
+      ]);
+      expect(
+        basicCatalog.components['elevatedButton']!.props.keys,
+        contains('isSelected'),
+      );
+      expect(basicCatalog.components['floatingActionButton']!.variants.keys, [
         'small',
         'large',
         'extended',
       ]);
       expect(
-        floatingActionButtonSpec.variants['extended']!.keys,
+        basicCatalog
+            .components['floatingActionButton']!
+            .variants['extended']!
+            .keys,
         contains('extendedTextStyle'),
       );
-      expect(iconButtonSpec.variants.keys, [
+      expect(basicCatalog.components['iconButton']!.variants.keys, [
         'filled',
         'filledTonal',
         'outlined',
       ]);
-      expect(iconButtonSpec.slots, {'icon', 'selectedIcon'});
-      expect(textButtonSpec.props.keys, contains('isSemanticButton'));
-      expect(popupMenuButtonSpec.listSlots, {'items'});
-      expect(popupMenuButtonSpec.bind, PropType.any);
-      expect(popupMenuButtonSpec.events, {'opened', 'selected', 'canceled'});
-      expect(popupMenuButtonSpec.methods.keys, ['showButtonMenu']);
-      expect(popupMenuItemSpec.events, {'tap'});
-      expect(segmentedButtonSpec.listSlots, {'segments'});
-      expect(segmentedButtonSpec.bind, PropType.list);
-      expect(buttonSegmentSpec.props['value']!.required, isTrue);
-      expect(choiceChipSpec.bind, PropType.boolean);
-      expect(filterChipSpec.events, {'selected', 'deleted'});
-      expect(inputChipSpec.events, {'selected', 'deleted', 'pressed'});
+      expect(basicCatalog.components['iconButton']!.slots, {
+        'icon',
+        'selectedIcon',
+      });
       expect(
-        chipSpec.props['chipAnimationStyle']!.type,
+        basicCatalog.components['textButton']!.props.keys,
+        contains('isSemanticButton'),
+      );
+      expect(basicCatalog.components['popupMenuButton']!.listSlots, {'items'});
+      expect(basicCatalog.components['popupMenuButton']!.bind, PropType.any);
+      expect(basicCatalog.components['popupMenuButton']!.events, {
+        'opened',
+        'selected',
+        'canceled',
+      });
+      expect(basicCatalog.components['popupMenuButton']!.methods.keys, [
+        'showButtonMenu',
+      ]);
+      expect(basicCatalog.components['popupMenuItem']!.events, {'tap'});
+      expect(basicCatalog.components['segmentedButton']!.listSlots, {
+        'segments',
+      });
+      expect(basicCatalog.components['segmentedButton']!.bind, PropType.list);
+      expect(
+        basicCatalog.components['buttonSegment']!.props['value']!.required,
+        isTrue,
+      );
+      expect(basicCatalog.components['choiceChip']!.bind, PropType.boolean);
+      expect(basicCatalog.components['filterChip']!.events, {
+        'selected',
+        'deleted',
+      });
+      expect(basicCatalog.components['inputChip']!.events, {
+        'selected',
+        'deleted',
+        'pressed',
+      });
+      expect(
+        basicCatalog.components['chip']!.props['chipAnimationStyle']!.type,
         PropType.chipAnimationStyle,
       );
-      expect(calendarDatePickerSpec.bind, PropType.dateTime);
-      expect(calendarDatePickerSpec.locals, {
+      expect(
+        basicCatalog.components['calendarDatePicker']!.bind,
+        PropType.dateTime,
+      );
+      expect(basicCatalog.components['calendarDatePicker']!.locals, {
         'day': {'details'},
         'weekday': {'details'},
         'selectableDayPredicate': {'day'},
       });
-      expect(radioSpec.ancestor, {'radioGroup'});
-      expect(radioListTileSpec.ancestor, {'radioGroup'});
-      expect(sliderSpec.bind, PropType.number);
-      expect(sliderSpec.events, {'changed', 'changeStart', 'changeEnd'});
-      expect(switchSpec.props['thumbIcon']!.type, isA<StatesType>());
-      expect(switchListTileSpec.slots, {'title', 'subtitle', 'secondary'});
-      expect(dropdownButtonSpec.listSlots, {'items', 'selectedItems'});
-      expect(dropdownMenuItemSpec.parent, contains('dropdownButton'));
-      expect(dropdownMenuSpec.listSlots, {'dropdownMenuEntries'});
+      expect(basicCatalog.components['radio']!.ancestor, {'radioGroup'});
+      expect(basicCatalog.components['radioListTile']!.ancestor, {
+        'radioGroup',
+      });
+      expect(basicCatalog.components['slider']!.bind, PropType.number);
+      expect(basicCatalog.components['slider']!.events, {
+        'changed',
+        'changeStart',
+        'changeEnd',
+      });
       expect(
-        dropdownMenuSpec.props['menuStyle']!.type,
+        basicCatalog.components['switch']!.props['thumbIcon']!.type,
+        isA<StatesType>(),
+      );
+      expect(basicCatalog.components['switchListTile']!.slots, {
+        'title',
+        'subtitle',
+        'secondary',
+      });
+      expect(basicCatalog.components['dropdownButton']!.listSlots, {
+        'items',
+        'selectedItems',
+      });
+      expect(
+        basicCatalog.components['dropdownMenuItem']!.parent,
+        contains('dropdownButton'),
+      );
+      expect(basicCatalog.components['dropdownMenu']!.listSlots, {
+        'dropdownMenuEntries',
+      });
+      expect(
+        basicCatalog.components['dropdownMenu']!.props['menuStyle']!.type,
         PropType.menuStyle,
       );
       expect(
-        dropdownMenuSpec.props['inputDecorationTheme']!.type,
+        basicCatalog
+            .components['dropdownMenu']!
+            .props['inputDecorationTheme']!
+            .type,
         PropType.inputDecoration,
       );
-      expect(dropdownMenuSpec.methods.keys, containsAll(['open', 'close']));
       expect(
-        textFieldSpec.props['inputFormatters']!.type,
+        basicCatalog.components['dropdownMenu']!.methods.keys,
+        containsAll(['open', 'close']),
+      );
+      expect(
+        basicCatalog.components['textField']!.props['inputFormatters']!.type,
         PropType.textInputFormatters,
       );
-      expect(textFieldSpec.props.keys, contains('autofillHints'));
+      expect(
+        basicCatalog.components['textField']!.props.keys,
+        contains('autofillHints'),
+      );
     });
 
-    test('bloco 7: formulários com a API do Flutter', () {
+    test('block 7: forms with the Flutter API', () {
       for (final type in _block7) {
         expect(basicCatalog.components[type], isNotNull, reason: type);
       }
-      expect(formSpec.methods.keys, [
+      expect(basicCatalog.components['form']!.methods.keys, [
         'validate',
         'save',
         'reset',
         'clearError',
       ]);
-      expect(formSpec.events, {'popInvokedWithResult', 'changed'});
-      expect((formSpec.props['autovalidateMode']!.type as OneOfType).values, [
-        'disabled',
-        'always',
-        'onUserInteraction',
-        'onUnfocus',
-        'onUserInteractionIfError',
-      ]);
-      expect(formFieldSpec.locals, {
+      expect(basicCatalog.components['form']!.events, {
+        'popInvokedWithResult',
+        'changed',
+      });
+      expect(
+        (basicCatalog.components['form']!.props['autovalidateMode']!.type
+                as OneOfType)
+            .values,
+        [
+          'disabled',
+          'always',
+          'onUserInteraction',
+          'onUnfocus',
+          'onUserInteractionIfError',
+        ],
+      );
+      expect(basicCatalog.components['formField']!.locals, {
         'children': {'field'},
         'validator': {'value'},
       });
-      expect(formFieldSpec.methods.keys, contains('didChange'));
-      expect(formFieldSpec.events, {'saved', 'reset'});
-      expect(formFieldSpec.bind, PropType.any);
-      expect(textFormFieldSpec.bind, PropType.string);
-      expect(textFormFieldSpec.locals['error'], {'errorText'});
-      expect(textFormFieldSpec.locals['validator'], {'value'});
       expect(
-        textFormFieldSpec.methods.keys,
+        basicCatalog.components['formField']!.methods.keys,
+        contains('didChange'),
+      );
+      expect(basicCatalog.components['formField']!.events, {'saved', 'reset'});
+      expect(basicCatalog.components['formField']!.bind, PropType.any);
+      expect(basicCatalog.components['textFormField']!.bind, PropType.string);
+      expect(basicCatalog.components['textFormField']!.locals['error'], {
+        'errorText',
+      });
+      expect(basicCatalog.components['textFormField']!.locals['validator'], {
+        'value',
+      });
+      expect(
+        basicCatalog.components['textFormField']!.methods.keys,
         containsAll(['requestFocus', 'validate', 'save', 'reset']),
       );
-      expect(textFormFieldSpec.events, contains('fieldSubmitted'));
-      expect(dropdownButtonFormFieldSpec.listSlots, {'items', 'selectedItems'});
-      expect(dropdownMenuItemSpec.parent, {
+      expect(
+        basicCatalog.components['textFormField']!.events,
+        contains('fieldSubmitted'),
+      );
+      expect(basicCatalog.components['dropdownButtonFormField']!.listSlots, {
+        'items',
+        'selectedItems',
+      });
+      expect(basicCatalog.components['dropdownMenuItem']!.parent, {
         'dropdownButton',
         'dropdownButtonFormField',
       });
-      expect(dropdownMenuFormFieldSpec.methods.keys, containsAll(['open']));
-      expect(inputDatePickerFormFieldSpec.bind, PropType.dateTime);
-      expect(inputDatePickerFormFieldSpec.events, {
+      expect(
+        basicCatalog.components['dropdownMenuFormField']!.methods.keys,
+        containsAll(['open']),
+      );
+      expect(
+        basicCatalog.components['inputDatePickerFormField']!.bind,
+        PropType.dateTime,
+      );
+      expect(basicCatalog.components['inputDatePickerFormField']!.events, {
         'dateSubmitted',
         'dateSaved',
       });
     });
 
-    test('o validator lê o local value e o estado', () {
+    test('the validator reads the local value and the state', () {
       final document = TramaDocument.parse({
         'sdui': 1,
-        'state': {'senha': ''},
+        'state': {'password': ''},
         'root': {
           'type': 'form',
           'id': 'f',
@@ -725,7 +1074,7 @@ void main() {
               'children': [
                 {
                   'type': 'textFormField',
-                  'validator': {r'$': "value == senha ? null : 'x'"},
+                  'validator': {r'$': "value == password ? null : 'x'"},
                 },
                 {
                   'type': 'textFormField',
@@ -764,9 +1113,15 @@ void main() {
       );
     });
 
-    test('a expressão de uma prop com locais lê os locais', () {
-      expect(sliderSpec.locals['semanticFormatterCallback'], {'value'});
-      expect(dropdownMenuSpec.locals['filterCallback'], {'entries', 'filter'});
+    test('the expression of a prop with locals reads the locals', () {
+      expect(
+        basicCatalog.components['slider']!.locals['semanticFormatterCallback'],
+        {'value'},
+      );
+      expect(
+        basicCatalog.components['dropdownMenu']!.locals['filterCallback'],
+        {'entries', 'filter'},
+      );
       final document = TramaDocument.parse({
         'sdui': 1,
         'root': {
@@ -777,13 +1132,91 @@ void main() {
           'currentDate': {r'$': 'day'},
         },
       });
+      // `day` is a local of the predicate only; `currentDate` is
+      // configuration, so an expression in it is reported as well.
       expect(
-        tramaValidate(document, basicCatalog).map((issue) => issue.path),
-        ['root.currentDate'],
+        tramaValidate(
+          document,
+          basicCatalog,
+        ).map((issue) => (issue.code, issue.path)).toSet(),
+        {
+          ('unknown-identifier', 'root.currentDate'),
+          ('prop-type', 'root.currentDate'),
+        },
       );
     });
 
-    test('ações de data e hora do Material', () {
+    test('an expression in a configuration prop is reported, not read as '
+        'null', () {
+      final document = TramaDocument.parse({
+        'sdui': 1,
+        'state': {'lines': 2},
+        'root': {
+          'type': 'column',
+          'children': [
+            {
+              'type': 'text',
+              'data': 'a',
+              'maxLines': {r'$': 'lines'},
+            },
+            {
+              'type': 'text',
+              'data': 'b',
+              'maxLines': 2,
+              'softWrap': {r'$': 'lines > 1'},
+            },
+            {
+              'type': 'checkbox',
+              'value': {r'$': 'lines > 1'},
+            },
+          ],
+        },
+      });
+      final issues = tramaValidate(document, basicCatalog);
+      expect(
+        issues.map((issue) => (issue.code, issue.path)),
+        [
+          ('prop-type', 'root.children[0].maxLines'),
+          ('prop-type', 'root.children[1].softWrap'),
+        ],
+      );
+      expect(issues.first.message, contains('is configuration'));
+      expect(issues.first.severity, Severity.error);
+      final text = basicCatalog.components['text']!.props;
+      expect(text['maxLines']!.config, isTrue);
+      expect(text['data']!.config, isFalse);
+    });
+
+    test('a configuration argument of an action takes a constant', () {
+      final document = TramaDocument.parse({
+        'sdui': 1,
+        'state': {'dismissible': true},
+        'root': {
+          'type': 'filledButton',
+          'children': [
+            {'type': 'text', 'data': 'Open'},
+          ],
+          'on': {
+            'pressed': [
+              {
+                'do': 'showDialog',
+                'route': '/help',
+                'barrierDismissible': {r'$': 'dismissible'},
+              },
+            ],
+          },
+        },
+      });
+      expect(
+        tramaValidate(
+          document,
+          basicCatalog,
+        ).map((issue) => (issue.code, issue.path)),
+        [('arg-type', 'root.on.pressed[0].barrierDismissible')],
+      );
+    });
+
+    test('Material date and time actions', () {
       expect(
         MaterialActionSpecs.showDatePicker.args['firstDate']!.required,
         isTrue,
@@ -827,36 +1260,47 @@ void main() {
       );
     });
 
-    test('paginação: os roláveis de itens aceitam feed, endReached e os '
-        'slots de estado', () {
-      for (final spec in [
-        listViewSpec,
-        gridViewSpec,
-        pageViewSpec,
-        sliverListSpec,
-        sliverGridSpec,
-      ]) {
-        expect(spec.props['feed']!.type, PropType.string, reason: spec.name);
-        expect(spec.props['endReachedThreshold']!.type, PropType.integer);
-        expect(spec.events, contains('endReached'));
-        expect(spec.slots, containsAll(_feedSlots));
-        for (final props in spec.variants.values) {
-          expect(props.keys, contains('feed'), reason: spec.name);
+    test(
+      'pagination: item scrollables take feed, endReached and the state slots',
+      () {
+        for (final spec in [
+          basicCatalog.components['listView']!,
+          basicCatalog.components['gridView']!,
+          basicCatalog.components['pageView']!,
+          basicCatalog.components['sliverList']!,
+          basicCatalog.components['sliverGrid']!,
+        ]) {
+          expect(spec.props['feed']!.type, PropType.string, reason: spec.name);
+          expect(spec.props['endReachedThreshold']!.type, PropType.integer);
+          expect(spec.events, contains('endReached'));
+          expect(spec.slots, containsAll(_feedSlots));
+          for (final props in spec.variants.values) {
+            expect(props.keys, contains('feed'), reason: spec.name);
+          }
         }
-      }
-      // The slivers of customScrollView are built at once: it takes the
-      // feed, the event and the slots, without endReachedThreshold.
-      expect(customScrollViewSpec.props['feed']!.type, PropType.string);
-      expect(
-        customScrollViewSpec.props,
-        isNot(contains('endReachedThreshold')),
-      );
-      expect(customScrollViewSpec.events, contains('endReached'));
-      expect(customScrollViewSpec.slots, containsAll(_feedSlots));
-      expect(basicCatalog.actions.keys, containsAll(['loadMore', 'refresh']));
-    });
+        // The slivers of customScrollView are built at once: it takes the
+        // feed, the event and the slots, without endReachedThreshold.
+        expect(
+          basicCatalog.components['customScrollView']!.props['feed']!.type,
+          PropType.string,
+        );
+        expect(
+          basicCatalog.components['customScrollView']!.props,
+          isNot(contains('endReachedThreshold')),
+        );
+        expect(
+          basicCatalog.components['customScrollView']!.events,
+          contains('endReached'),
+        );
+        expect(
+          basicCatalog.components['customScrollView']!.slots,
+          containsAll(_feedSlots),
+        );
+        expect(basicCatalog.actions.keys, containsAll(['loadMore', 'refresh']));
+      },
+    );
 
-    test('nomes antigos não existem mais', () {
+    test('old names no longer exist', () {
       for (final old in ['box', 'gap', 'scroll', 'list', 'button', 'tap']) {
         expect(basicCatalog.components[old], isNull, reason: old);
       }
@@ -866,7 +1310,7 @@ void main() {
       });
       expect(
         tramaValidate(document, basicCatalog).map((issue) => issue.code),
-        ['unknown-icon'],
+        ['prop-type'],
       );
     });
   });

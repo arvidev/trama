@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import '../commands/export.dart' show screensFolder;
 import '../pubspec.dart';
+import '../scan.dart';
 
 /// A package whose screens `trama dev` exports: its [root], its name and
 /// the folders whose `.dart` files change the export.
@@ -21,9 +21,9 @@ final class DevScreens {
   /// The package name, as the `package` of its manifest.
   final String name;
 
-  /// The folders watched for changes: the folder of the screens and their
-  /// catalog, and the `lib` of every dependency given by path (the
-  /// contracts).
+  /// The folders watched for changes: the `lib` of the package (where its
+  /// modules and screens are, in any folder) and the `lib` of every
+  /// dependency given by path (the contracts).
   final List<String> watched;
 }
 
@@ -46,16 +46,18 @@ final class DevProject {
   /// out. The first rule that fits wins:
   ///
   /// 1. `app/` and `screens/` in [directory]: three packages, from the root.
-  /// 2. [directory] is a Flutter app with `lib/trama/screens/`: one package.
+  /// 2. [directory] is a Flutter app whose `lib/` declares a `TramaModule`:
+  ///    one package.
   /// 3. [directory] is a Flutter app and `../screens/` a screens package:
   ///    three packages, from `app/`.
   /// 4. [directory] is a screens package and `../app/` a Flutter app: three
   ///    packages, from `screens/`.
   /// 5. [directory] is a Flutter app with screens packages in its own
-  ///    folders (as the example of the repository).
+  ///    folders (as `examples/micro_apps` of the repository).
   ///
-  /// A screens package has a `pubspec.yaml` and `lib/screens/`. Throws a
-  /// [FormatException] that says what was looked for when nothing fits.
+  /// A screens package has a `pubspec.yaml` and a class of `lib/` (in any
+  /// folder) that extends `TramaModule`. Throws a [FormatException] that
+  /// says what was looked for when nothing fits.
   static DevProject find(String directory) {
     final root = p.normalize(p.absolute(directory));
     final app = p.join(root, 'app');
@@ -64,7 +66,7 @@ final class DevProject {
       return DevProject(app: app, screens: [_screens(screens)]);
     }
     if (_isApp(root)) {
-      if (Directory(p.join(root, 'lib', 'trama', 'screens')).existsSync()) {
+      if (hasModules(root)) {
         return DevProject(app: root, screens: [_screens(root)]);
       }
       final sibling = p.join(p.dirname(root), 'screens');
@@ -85,8 +87,8 @@ final class DevProject {
     }
     throw const FormatException(
       'no trama project here; run trama dev at the root of a project made '
-      'by trama create (app/ and screens/, or one Flutter package with '
-      'lib/trama/screens/), in its app/ or in its screens/',
+      'by trama create (app/ and screens/, or one Flutter package whose lib/ '
+      'declares a TramaModule), in its app/ or in its screens/',
     );
   }
 
@@ -103,16 +105,20 @@ final class DevProject {
 
   static bool _isScreens(String directory) =>
       File(p.join(directory, 'pubspec.yaml')).existsSync() &&
-      Directory(p.join(directory, 'lib', 'screens')).existsSync();
+      hasModules(directory);
+
+  /// Whether a class of the `lib/` of the package at [directory] extends
+  /// `TramaModule` (see [scanPackage]).
+  static bool hasModules(String directory) =>
+      scanPackage(directory).classes.any((found) => found.isModule);
 
   static DevScreens _screens(String root) {
     final pubspec = Pubspec.read(root)!;
-    final folder = screensFolder(root);
     return DevScreens(
       root: root,
       name: pubspec.name,
       watched: [
-        p.join(root, p.dirname(folder)),
+        p.join(root, 'lib'),
         for (final path in pubspec.paths)
           if (Directory(p.join(root, path, 'lib')).existsSync())
             p.normalize(p.join(root, path, 'lib')),

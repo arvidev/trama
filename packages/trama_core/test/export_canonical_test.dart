@@ -4,21 +4,21 @@ import 'package:test/test.dart';
 import 'package:trama_core/export.dart';
 
 void main() {
-  test('ordena as chaves recursivamente e indenta com 2 espaços', () {
+  test('sorts keys recursively and indents with 2 spaces', () {
     final text = canonicalJson({
       'b': 1,
       'a': {
         'z': [
           {'y': true, 'x': null},
         ],
-        'm': 'texto',
+        'm': 'text',
       },
     });
     expect(
       text,
       '{\n'
       '  "a": {\n'
-      '    "m": "texto",\n'
+      '    "m": "text",\n'
       '    "z": [\n'
       '      {\n'
       '        "x": null,\n'
@@ -31,13 +31,13 @@ void main() {
     );
   });
 
-  test('termina com uma quebra de linha', () {
+  test('ends with a line break', () {
     expect(canonicalJson(1), '1\n');
     expect(canonicalJson(<String, Object?>{}), '{}\n');
     expect(canonicalJson(<Object?>[]), '[]\n');
   });
 
-  test('ordem por unidade de código UTF-16', () {
+  test('orders by UTF-16 code unit', () {
     final text = canonicalJson({'b': 1, 'B': 2, 'á': 3, 'a': 4, '_': 5});
     expect((jsonDecode(text) as Map<String, Object?>).keys, [
       'B',
@@ -48,7 +48,7 @@ void main() {
     ]);
   });
 
-  test('a ordem de inserção não muda a saída', () {
+  test('insertion order does not change the output', () {
     final a = canonicalJson({
       'x': 1,
       'y': 2,
@@ -62,14 +62,14 @@ void main() {
     expect(a, b);
   });
 
-  test('números como o jsonEncode', () {
+  test('numbers like jsonEncode', () {
     expect(
       canonicalJson([1, 1.5, -0.25, 1e3]),
       '[\n  1,\n  1.5,\n  -0.25,\n  1000.0\n]\n',
     );
   });
 
-  test('rejeita NaN e infinito com o caminho', () {
+  test('rejects NaN and infinity with the path', () {
     expect(
       () => canonicalJson({
         'a': [1, double.nan],
@@ -80,12 +80,12 @@ void main() {
     expect(() => canonicalJson(double.negativeInfinity), throwsArgumentError);
   });
 
-  test('rejeita chaves que não são texto e valores fora do JSON', () {
+  test('rejects non-string keys and values outside JSON', () {
     expect(() => canonicalJson({1: 'a'}), throwsArgumentError);
     expect(() => canonicalJson({'a': DateTime(2020)}), throwsArgumentError);
   });
 
-  test('escapa texto como o jsonEncode e preserva UTF-8', () {
+  test('escapes text like jsonEncode and preserves UTF-8', () {
     expect(canonicalJson('Olá "mundo"\n'), '"Olá \\"mundo\\"\\n"\n');
   });
 }

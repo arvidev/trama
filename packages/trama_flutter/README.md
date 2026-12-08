@@ -57,16 +57,41 @@ void main() {
 (`assets/trama/demo/` and `assets/trama/demo/files/`). In production,
 `remote` is your CDN and the assets are the offline fallback.
 
+## Building the app
+
+Icons travel in the screens as code points (`{"codePoint": 58727,
+"fontFamily": "MaterialIcons"}`) and the app builds each `IconData` from
+them, so the app keeps the whole icon font. Build with
+`--no-tree-shake-icons`:
+
+```bash
+flutter build apk --no-tree-shake-icons
+flutter build ios --no-tree-shake-icons
+flutter build web --no-tree-shake-icons
+```
+
+Without the flag, `flutter build` for Android, iOS and macOS stops with:
+
+```text
+This application cannot tree shake icons fonts. It has non-constant instances of IconData.
+Avoid non-constant invocations of IconData or try to build again with --no-tree-shake-icons.
+```
+
+`flutter build web` does not stop: it trims the font to the icons of the
+app's own code, and the icons of the screens show as empty boxes. A
+release build that shows no icons is this flag missing.
+
 ## Learn more
 
-- [Integrate into an existing app](https://trama.arvidev.com/docs/integrate/): the composition
+- [Contracts](https://trama.arvidev.com/docs/reference/contracts/): `registry.node(X.fromJson, XBuilder())` and what happens when a component is missing
+- [Integrating into an existing app](https://trama.arvidev.com/docs/integrate/): the composition
   root, opening screens from Flutter, fragments, `hostSlot`, shared state,
   navigation
-- [The Flutter app](https://trama.arvidev.com/docs/guides/flutter-app/): how the renderer
+- [The Flutter app](https://trama.arvidev.com/docs/reference/flutter-app/): how the renderer
   works, loading and cache, middlewares, errors, performance
-- [Components](https://trama.arvidev.com/docs/guides/components/): `TramaContext`, builders,
-  theme tokens
-- [Testing](https://trama.arvidev.com/docs/guides/testing/)
+- [Components](https://trama.arvidev.com/docs/reference/components/): node classes, builders
+  (`TramaBuilder`, `TramaBuildScope`), theme tokens
+- [Testing](https://trama.arvidev.com/docs/reference/testing/)
 - [API reference](https://trama.arvidev.com/api/trama_flutter/)
 
 ## The packages of trama

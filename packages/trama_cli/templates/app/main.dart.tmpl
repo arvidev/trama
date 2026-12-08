@@ -1,0 +1,74 @@
+{{#sample}}
+import 'dart:async';
+
+{{/sample}}
+import 'package:material_ui/material_ui.dart';
+import 'package:trama_flutter/trama_flutter.dart';
+
+{{#sample}}
+import 'sample/cart_page.dart';
+{{/sample}}
+import 'trama/host.dart';
+
+void main() => runApp(App(trama: buildTrama()));
+
+/// The app of {{name}}.
+class App extends StatelessWidget {
+  /// The app over [trama], the composition root of `lib/trama/host.dart`.
+  const App({super.key, required this.trama});
+
+  /// What the screens use and where they come from.
+  final TramaFlutter trama;
+
+  @override
+  Widget build(BuildContext context) => TramaScope(
+    trama: trama,
+{{#sample}}
+    child: MaterialApp(title: '{{name}}', home: const SamplePage()),
+  );
+}
+
+/// The first page: what the screens and the sample show.
+class SamplePage extends StatelessWidget {
+  /// The page.
+  const SamplePage({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('{{name}}')),
+    body: ListView(
+      children: [
+        ListTile(
+          title: const Text('Home'),
+          subtitle: const Text('State, a bound field and an action of the app'),
+          onTap: () => unawaited(openTramaScreen(context, '{{namespace}}/home')),
+        ),
+        ListTile(
+          title: const Text('Catalog'),
+          subtitle: const Text('A list from a fake API and a product screen'),
+          onTap: () => unawaited(openTramaScreen(context, '{{namespace}}/catalog')),
+        ),
+        ListTile(
+          title: const Text('Checkout'),
+          subtitle: const Text('A form with an exit guard'),
+          onTap: () => unawaited(openTramaScreen(context, '{{namespace}}/checkout_form')),
+        ),
+        ListTile(
+          title: const Text('Hybrid cart'),
+          subtitle: const Text('trama fragments inside a Flutter page'),
+          onTap: () => unawaited(Navigator.of(context).push(CartPage.route())),
+        ),
+      ],
+    ),
+  );
+}
+{{/sample}}
+{{^sample}}
+    child: MaterialApp(title: '{{name}}', home: Scaffold(
+        appBar: AppBar(title: const Text('{{name}}')),
+        body: const SafeArea(child: TramaScreen('{{namespace}}/home')),
+      ),
+    ),
+  );
+}
+{{/sample}}

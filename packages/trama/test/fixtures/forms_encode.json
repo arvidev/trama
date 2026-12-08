@@ -1,0 +1,1390 @@
+{
+  "RadioGroup": {
+    "type": "radioGroup",
+    "bind": "choice",
+    "groupValue": "monthly",
+    "on": {
+      "changed": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 1
+        }
+      ]
+    },
+    "children": [
+      {
+        "type": "column",
+        "children": [
+          {
+            "type": "text",
+            "data": "plans"
+          }
+        ]
+      }
+    ]
+  },
+  "Form": {
+    "type": "form",
+    "id": "signup",
+    "canPop": true,
+    "autovalidateMode": "onUserInteraction",
+    "on": {
+      "popInvokedWithResult": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 2
+        }
+      ],
+      "changed": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 3
+        }
+      ]
+    },
+    "children": [
+      {
+        "type": "text",
+        "data": "fields"
+      }
+    ]
+  },
+  "FormField": {
+    "type": "formField",
+    "id": "terms",
+    "bind": "done",
+    "forceErrorText": "Server says no",
+    "initialValue": false,
+    "enabled": true,
+    "autovalidateMode": "always",
+    "validator": {
+      "$": "value == true ? null : 'Accept the terms'"
+    },
+    "on": {
+      "saved": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 4
+        }
+      ],
+      "reset": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 5
+        }
+      ]
+    },
+    "children": [
+      {
+        "type": "checkbox",
+        "bind": "done",
+        "isError": {
+          "$": "field.hasError"
+        }
+      }
+    ]
+  },
+  "CalendarDatePicker": {
+    "type": "calendarDatePicker",
+    "bind": "day",
+    "initialDate": "2026-03-04",
+    "firstDate": "2026-01-01",
+    "lastDate": "2026-12-31",
+    "currentDate": "2026-03-04",
+    "initialCalendarMode": "year",
+    "selectableDayPredicate": {
+      "$": "day != '2026-03-05'"
+    },
+    "on": {
+      "dateChanged": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 6
+        }
+      ],
+      "displayedMonthChanged": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 7
+        }
+      ]
+    },
+    "slots": {
+      "day": {
+        "type": "text",
+        "data": {
+          "$": "'${details.day}'"
+        }
+      },
+      "weekday": {
+        "type": "text",
+        "data": {
+          "$": "'${details.weekday}'"
+        }
+      }
+    }
+  },
+  "Checkbox": {
+    "type": "checkbox",
+    "bind": "done",
+    "value": true,
+    "tristate": false,
+    "activeColor": "#112233",
+    "fillColor": {
+      "default": "#0000FF",
+      "selected": "#00FF00"
+    },
+    "checkColor": "#223344",
+    "focusColor": "#334455",
+    "hoverColor": "#445566",
+    "overlayColor": {
+      "default": "#0000FF",
+      "selected": "#00FF00"
+    },
+    "splashRadius": 12,
+    "materialTapTargetSize": "shrinkWrap",
+    "visualDensity": "compact",
+    "autofocus": false,
+    "shape": {
+      "type": "circle"
+    },
+    "side": {
+      "width": 2
+    },
+    "isError": {
+      "$": "done"
+    },
+    "semanticLabel": {
+      "$": "'Accept ${name}'"
+    },
+    "markInsets": 2,
+    "enabled": true,
+    "on": {
+      "changed": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 8
+        }
+      ]
+    }
+  },
+  "Checkbox.adaptive": {
+    "type": "checkbox",
+    "variant": "adaptive",
+    "bind": "done",
+    "tristate": true,
+    "fillColor": {
+      "default": "#0000FF",
+      "selected": "#00FF00"
+    },
+    "visualDensity": "standard",
+    "semanticLabel": "Adaptive",
+    "enabled": {
+      "$": "done"
+    },
+    "on": {
+      "changed": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 9
+        }
+      ]
+    }
+  },
+  "CheckboxListTile": {
+    "type": "checkboxListTile",
+    "bind": "done",
+    "value": false,
+    "activeColor": "#112233",
+    "fillColor": {
+      "default": "#0000FF",
+      "selected": "#00FF00"
+    },
+    "checkColor": "#223344",
+    "hoverColor": "#445566",
+    "overlayColor": {
+      "default": "#0000FF",
+      "selected": "#00FF00"
+    },
+    "splashRadius": 14,
+    "materialTapTargetSize": "padded",
+    "visualDensity": "comfortable",
+    "autofocus": true,
+    "shape": {
+      "type": "stadium"
+    },
+    "side": {
+      "width": 1
+    },
+    "isError": false,
+    "enabled": {
+      "$": "done"
+    },
+    "tileColor": "#556677",
+    "isThreeLine": false,
+    "dense": true,
+    "selected": {
+      "$": "done"
+    },
+    "controlAffinity": "leading",
+    "contentPadding": 8,
+    "tristate": false,
+    "checkboxShape": {
+      "type": "circle"
+    },
+    "selectedTileColor": "#667788",
+    "enableFeedback": true,
+    "horizontalTitleGap": 4,
+    "minVerticalPadding": 2,
+    "minLeadingWidth": 20,
+    "minTileHeight": 48,
+    "checkboxSemanticLabel": {
+      "$": "'Check ${name}'"
+    },
+    "checkboxScaleFactor": 1.5,
+    "titleAlignment": "center",
+    "internalAddSemanticForOnTap": false,
+    "on": {
+      "changed": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 10
+        }
+      ],
+      "focusChange": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 11
+        }
+      ]
+    },
+    "slots": {
+      "title": {
+        "type": "text",
+        "data": "Title"
+      },
+      "subtitle": {
+        "type": "text",
+        "data": "Subtitle"
+      },
+      "secondary": {
+        "type": "text",
+        "data": "S"
+      }
+    }
+  },
+  "CheckboxListTile.adaptive": {
+    "type": "checkboxListTile",
+    "variant": "adaptive",
+    "bind": "done",
+    "tristate": true,
+    "slots": {
+      "title": {
+        "type": "text",
+        "data": "Adaptive"
+      }
+    }
+  },
+  "Radio": {
+    "type": "radioGroup",
+    "bind": "choice",
+    "children": [
+      {
+        "type": "radio",
+        "value": "monthly",
+        "toggleable": true,
+        "activeColor": "#112233",
+        "fillColor": {
+          "default": "#0000FF",
+          "selected": "#00FF00"
+        },
+        "focusColor": "#223344",
+        "hoverColor": "#334455",
+        "overlayColor": {
+          "default": "#0000FF",
+          "selected": "#00FF00"
+        },
+        "splashRadius": 10,
+        "materialTapTargetSize": "shrinkWrap",
+        "visualDensity": "compact",
+        "autofocus": false,
+        "enabled": {
+          "$": "done"
+        },
+        "backgroundColor": {
+          "default": "#0000FF",
+          "selected": "#00FF00"
+        },
+        "side": {
+          "width": 2
+        },
+        "innerRadius": {
+          "default": 4,
+          "selected": 6
+        }
+      }
+    ]
+  },
+  "Radio.adaptive": {
+    "type": "radioGroup",
+    "bind": "choice",
+    "children": [
+      {
+        "type": "radio",
+        "variant": "adaptive",
+        "value": {
+          "$": "name"
+        },
+        "toggleable": false,
+        "enabled": true,
+        "innerRadius": 5,
+        "useCupertinoCheckmarkStyle": true
+      }
+    ]
+  },
+  "RadioListTile": {
+    "type": "radioGroup",
+    "bind": "choice",
+    "children": [
+      {
+        "type": "radioListTile",
+        "value": "yearly",
+        "toggleable": false,
+        "activeColor": "#112233",
+        "fillColor": {
+          "default": "#0000FF",
+          "selected": "#00FF00"
+        },
+        "hoverColor": "#223344",
+        "overlayColor": {
+          "default": "#0000FF",
+          "selected": "#00FF00"
+        },
+        "splashRadius": 16,
+        "materialTapTargetSize": "padded",
+        "isThreeLine": true,
+        "dense": false,
+        "selected": {
+          "$": "done"
+        },
+        "controlAffinity": "trailing",
+        "autofocus": true,
+        "contentPadding": 6,
+        "shape": {
+          "type": "stadium"
+        },
+        "tileColor": "#334455",
+        "selectedTileColor": "#445566",
+        "visualDensity": "adaptivePlatformDensity",
+        "enableFeedback": false,
+        "horizontalTitleGap": 8,
+        "minVerticalPadding": 4,
+        "minLeadingWidth": 24,
+        "minTileHeight": 56,
+        "radioScaleFactor": 1.2,
+        "titleAlignment": "top",
+        "enabled": true,
+        "internalAddSemanticForOnTap": true,
+        "radioBackgroundColor": {
+          "default": "#0000FF",
+          "selected": "#00FF00"
+        },
+        "radioSide": {
+          "width": 3
+        },
+        "radioInnerRadius": {
+          "default": 3
+        },
+        "on": {
+          "focusChange": [
+            {
+              "do": "set",
+              "path": "count",
+              "value": 12
+            }
+          ]
+        },
+        "slots": {
+          "title": {
+            "type": "text",
+            "data": "Yearly"
+          },
+          "subtitle": {
+            "type": "text",
+            "data": {
+              "$": "'Save ${name}'"
+            }
+          },
+          "secondary": {
+            "type": "text",
+            "data": "S"
+          }
+        }
+      }
+    ]
+  },
+  "RadioListTile.adaptive": {
+    "type": "radioGroup",
+    "bind": "choice",
+    "children": [
+      {
+        "type": "radioListTile",
+        "variant": "adaptive",
+        "value": "weekly",
+        "radioScaleFactor": 1,
+        "useCupertinoCheckmarkStyle": true,
+        "slots": {
+          "title": {
+            "type": "text",
+            "data": "Weekly"
+          }
+        }
+      }
+    ]
+  },
+  "Slider": {
+    "type": "slider",
+    "bind": "level",
+    "value": 0.4,
+    "secondaryTrackValue": 0.8,
+    "min": 0,
+    "max": 1,
+    "divisions": 10,
+    "label": {
+      "$": "'Level ${level}'"
+    },
+    "activeColor": "#112233",
+    "inactiveColor": "#223344",
+    "secondaryActiveColor": "#334455",
+    "thumbColor": "#445566",
+    "overlayColor": {
+      "default": "#0000FF",
+      "selected": "#00FF00"
+    },
+    "autofocus": false,
+    "allowedInteraction": "tapOnly",
+    "padding": 4,
+    "showValueIndicator": "always",
+    "semanticFormatterCallback": {
+      "$": "'${value} units'"
+    },
+    "enabled": {
+      "$": "done"
+    },
+    "on": {
+      "changed": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 13
+        }
+      ],
+      "changeStart": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 14
+        }
+      ],
+      "changeEnd": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 15
+        }
+      ]
+    }
+  },
+  "Slider.adaptive": {
+    "type": "slider",
+    "variant": "adaptive",
+    "bind": "level",
+    "min": 0,
+    "max": 100,
+    "divisions": 4,
+    "showValueIndicator": "never",
+    "semanticFormatterCallback": {
+      "$": "'${value}%'"
+    }
+  },
+  "Switch": {
+    "type": "switch",
+    "bind": "done",
+    "value": true,
+    "activeThumbColor": "#112233",
+    "activeTrackColor": "#223344",
+    "inactiveThumbColor": "#334455",
+    "inactiveTrackColor": "#445566",
+    "activeThumbImage": "https://cdn.example.com/on.png",
+    "inactiveThumbImage": "images/off.png",
+    "thumbColor": {
+      "default": "#0000FF",
+      "selected": "#00FF00"
+    },
+    "trackColor": {
+      "default": "#0000FF",
+      "selected": "#00FF00"
+    },
+    "trackOutlineColor": {
+      "default": "#0000FF",
+      "selected": "#00FF00"
+    },
+    "trackOutlineWidth": {
+      "default": 1,
+      "selected": 2
+    },
+    "thumbIcon": {
+      "default": {
+        "codePoint": 57706,
+        "fontFamily": "MaterialIcons"
+      },
+      "selected": {
+        "codePoint": 57686,
+        "fontFamily": "MaterialIcons"
+      }
+    },
+    "materialTapTargetSize": "shrinkWrap",
+    "dragStartBehavior": "down",
+    "focusColor": "#556677",
+    "hoverColor": "#667788",
+    "overlayColor": {
+      "default": "#0000FF",
+      "selected": "#00FF00"
+    },
+    "splashRadius": 18,
+    "autofocus": true,
+    "padding": 3,
+    "enabled": {
+      "$": "done"
+    },
+    "on": {
+      "changed": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 16
+        }
+      ],
+      "activeThumbImageError": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 17
+        }
+      ],
+      "inactiveThumbImageError": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 18
+        }
+      ],
+      "focusChange": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 19
+        }
+      ]
+    }
+  },
+  "Switch.adaptive": {
+    "type": "switch",
+    "variant": "adaptive",
+    "bind": "done",
+    "padding": 1,
+    "applyCupertinoTheme": true,
+    "on": {
+      "changed": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 20
+        }
+      ]
+    }
+  },
+  "SwitchListTile": {
+    "type": "switchListTile",
+    "bind": "done",
+    "value": false,
+    "activeThumbColor": "#112233",
+    "activeTrackColor": "#223344",
+    "inactiveThumbColor": "#334455",
+    "inactiveTrackColor": "#445566",
+    "activeThumbImage": "images/on.png",
+    "inactiveThumbImage": "images/off.png",
+    "thumbColor": {
+      "default": "#0000FF",
+      "selected": "#00FF00"
+    },
+    "trackColor": {
+      "default": "#0000FF",
+      "selected": "#00FF00"
+    },
+    "trackOutlineColor": {
+      "default": "#0000FF",
+      "selected": "#00FF00"
+    },
+    "thumbIcon": {
+      "selected": {
+        "codePoint": 57686,
+        "fontFamily": "MaterialIcons"
+      }
+    },
+    "materialTapTargetSize": "padded",
+    "dragStartBehavior": "start",
+    "overlayColor": {
+      "default": "#0000FF",
+      "selected": "#00FF00"
+    },
+    "splashRadius": 20,
+    "autofocus": false,
+    "tileColor": "#556677",
+    "isThreeLine": false,
+    "dense": true,
+    "contentPadding": 5,
+    "selected": {
+      "$": "done"
+    },
+    "controlAffinity": "platform",
+    "shape": {
+      "type": "stadium"
+    },
+    "selectedTileColor": "#667788",
+    "visualDensity": "standard",
+    "enableFeedback": true,
+    "horizontalTitleGap": 6,
+    "minVerticalPadding": 3,
+    "minLeadingWidth": 22,
+    "minTileHeight": 52,
+    "hoverColor": "#778899",
+    "internalAddSemanticForOnTap": false,
+    "enabled": true,
+    "on": {
+      "changed": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 21
+        }
+      ],
+      "activeThumbImageError": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 22
+        }
+      ],
+      "inactiveThumbImageError": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 23
+        }
+      ],
+      "focusChange": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 24
+        }
+      ]
+    },
+    "slots": {
+      "title": {
+        "type": "text",
+        "data": "Notifications"
+      },
+      "subtitle": {
+        "type": "text",
+        "data": {
+          "$": "'For ${name}'"
+        }
+      },
+      "secondary": {
+        "type": "text",
+        "data": "S"
+      }
+    }
+  },
+  "SwitchListTile.adaptive": {
+    "type": "switchListTile",
+    "variant": "adaptive",
+    "bind": "done",
+    "applyCupertinoTheme": false,
+    "slots": {
+      "title": {
+        "type": "text",
+        "data": "Adaptive"
+      }
+    }
+  },
+  "DropdownButton": {
+    "type": "dropdownButton",
+    "bind": "choice",
+    "value": "S",
+    "elevation": 4,
+    "style": {
+      "fontSize": 14
+    },
+    "iconDisabledColor": "#112233",
+    "iconEnabledColor": "#223344",
+    "iconSize": 20,
+    "isDense": true,
+    "isExpanded": false,
+    "itemHeight": 52,
+    "menuWidth": 200,
+    "focusColor": "#334455",
+    "autofocus": false,
+    "dropdownColor": "#445566",
+    "menuMaxHeight": 300,
+    "enableFeedback": true,
+    "alignment": "centerLeft",
+    "borderRadius": 8,
+    "padding": 4,
+    "barrierDismissible": false,
+    "enabled": {
+      "$": "done"
+    },
+    "on": {
+      "changed": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 26
+        }
+      ],
+      "tap": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 27
+        }
+      ]
+    },
+    "slots": {
+      "hint": {
+        "type": "text",
+        "data": "Size"
+      },
+      "disabledHint": {
+        "type": "text",
+        "data": "No size"
+      },
+      "underline": {
+        "type": "text",
+        "data": "_"
+      },
+      "icon": {
+        "type": "text",
+        "data": "v"
+      },
+      "items": [
+        {
+          "type": "dropdownMenuItem",
+          "value": "S",
+          "enabled": {
+            "$": "done"
+          },
+          "alignment": "center",
+          "on": {
+            "tap": [
+              {
+                "do": "set",
+                "path": "count",
+                "value": 25
+              }
+            ]
+          },
+          "children": [
+            {
+              "type": "text",
+              "data": "Small"
+            }
+          ]
+        },
+        {
+          "type": "dropdownMenuItem",
+          "value": "M",
+          "children": [
+            {
+              "type": "text",
+              "data": "Medium"
+            }
+          ]
+        }
+      ],
+      "selectedItems": [
+        {
+          "type": "text",
+          "data": "S"
+        },
+        {
+          "type": "text",
+          "data": "M"
+        }
+      ]
+    }
+  },
+  "DropdownMenuItem": {
+    "type": "dropdownButton",
+    "slots": {
+      "items": [
+        {
+          "type": "dropdownMenuItem",
+          "value": {
+            "$": "name"
+          },
+          "enabled": true,
+          "alignment": "centerRight",
+          "on": {
+            "tap": [
+              {
+                "do": "set",
+                "path": "count",
+                "value": 28
+              }
+            ]
+          },
+          "children": [
+            {
+              "type": "text",
+              "data": {
+                "$": "'Name ${name}'"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "DropdownMenu": {
+    "type": "dropdownMenu",
+    "bind": "choice",
+    "enabled": {
+      "$": "done"
+    },
+    "width": 240,
+    "menuHeight": 300,
+    "showTrailingIcon": true,
+    "hintText": "Pick one",
+    "helperText": {
+      "$": "'Help ${name}'"
+    },
+    "errorText": "Error",
+    "enableFilter": true,
+    "enableSearch": false,
+    "keyboardType": "text",
+    "textStyle": {
+      "fontSize": 13
+    },
+    "textAlign": "center",
+    "inputDecorationTheme": {
+      "filled": true
+    },
+    "menuStyle": {
+      "elevation": 4
+    },
+    "initialSelection": "blue",
+    "requestFocusOnTap": true,
+    "selectOnly": false,
+    "expandedInsets": 2,
+    "alignmentOffset": [
+      4,
+      8
+    ],
+    "inputFormatters": [
+      {
+        "type": "digitsOnly"
+      }
+    ],
+    "closeBehavior": "self",
+    "maxLines": 2,
+    "textInputAction": "done",
+    "cursorHeight": 18,
+    "scrollPadding": 10,
+    "filterCallback": {
+      "$": "entries"
+    },
+    "searchCallback": {
+      "$": "query == '' ? null : 0"
+    },
+    "on": {
+      "selected": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 29
+        }
+      ]
+    },
+    "slots": {
+      "leadingIcon": {
+        "type": "text",
+        "data": "L"
+      },
+      "trailingIcon": {
+        "type": "text",
+        "data": "T"
+      },
+      "label": {
+        "type": "text",
+        "data": "Color"
+      },
+      "selectedTrailingIcon": {
+        "type": "text",
+        "data": "ST"
+      },
+      "dropdownMenuEntries": [
+        {
+          "type": "dropdownMenuEntry",
+          "value": "blue",
+          "label": "Blue"
+        },
+        {
+          "type": "dropdownMenuEntry",
+          "value": "red",
+          "label": {
+            "$": "'Red ${name}'"
+          },
+          "enabled": {
+            "$": "done"
+          },
+          "style": {
+            "backgroundColor": "#000000"
+          },
+          "slots": {
+            "labelWidget": {
+              "type": "text",
+              "data": "Red"
+            },
+            "leadingIcon": {
+              "type": "text",
+              "data": "l"
+            },
+            "trailingIcon": {
+              "type": "text",
+              "data": "t"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "TextField": {
+    "type": "textField",
+    "id": "email",
+    "bind": "name",
+    "decoration": {
+      "labelText": "E-mail",
+      "errorText": {
+        "$": "contains(name, '@') ? null : 'Invalid'"
+      }
+    },
+    "keyboardType": "emailAddress",
+    "textInputAction": "next",
+    "textCapitalization": "words",
+    "style": {
+      "fontSize": 15
+    },
+    "strutStyle": {
+      "height": 1.2
+    },
+    "textAlign": "end",
+    "textAlignVertical": "center",
+    "textDirection": "ltr",
+    "readOnly": false,
+    "showCursor": true,
+    "autofocus": true,
+    "obscuringCharacter": "*",
+    "obscureText": false,
+    "autocorrect": true,
+    "smartDashesType": "disabled",
+    "smartQuotesType": "enabled",
+    "enableSuggestions": true,
+    "maxLines": 3,
+    "minLines": 1,
+    "expands": false,
+    "maxLength": 80,
+    "maxLengthEnforcement": "enforced",
+    "inputFormatters": [
+      {
+        "type": "deny",
+        "pattern": " "
+      }
+    ],
+    "enabled": true,
+    "ignorePointers": false,
+    "cursorWidth": 2,
+    "cursorHeight": 18,
+    "cursorRadius": 1,
+    "cursorOpacityAnimates": true,
+    "cursorColor": "#112233",
+    "cursorErrorColor": "#223344",
+    "selectionHeightStyle": "max",
+    "selectionWidthStyle": "tight",
+    "keyboardAppearance": "dark",
+    "scrollPadding": 12,
+    "dragStartBehavior": "down",
+    "enableInteractiveSelection": true,
+    "selectAllOnFocus": false,
+    "onTapAlwaysCalled": true,
+    "scrollPhysics": "bouncing",
+    "autofillHints": [
+      "email"
+    ],
+    "clipBehavior": "antiAlias",
+    "stylusHandwritingEnabled": false,
+    "enableIMEPersonalizedLearning": true,
+    "enableInlinePrediction": false,
+    "canRequestFocus": true,
+    "hintLocales": [
+      "pt-BR"
+    ],
+    "on": {
+      "changed": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 30
+        }
+      ],
+      "editingComplete": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 31
+        }
+      ],
+      "submitted": [
+        {
+          "do": "unfocus",
+          "target": "email"
+        }
+      ],
+      "tap": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 32
+        }
+      ],
+      "tapOutside": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 33
+        }
+      ],
+      "tapUpOutside": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 34
+        }
+      ]
+    },
+    "slots": {
+      "label": {
+        "type": "text",
+        "data": "Label"
+      },
+      "prefixIcon": {
+        "type": "text",
+        "data": "@"
+      },
+      "error": {
+        "type": "text",
+        "data": "Error"
+      },
+      "counter": {
+        "type": "text",
+        "data": "0"
+      }
+    }
+  },
+  "DropdownButtonFormField": {
+    "type": "dropdownButtonFormField",
+    "id": "size",
+    "bind": "choice",
+    "initialValue": "M",
+    "elevation": 2,
+    "style": {
+      "fontSize": 12
+    },
+    "iconDisabledColor": "#112233",
+    "iconEnabledColor": "#223344",
+    "iconSize": 22,
+    "isDense": false,
+    "isExpanded": true,
+    "itemHeight": 60,
+    "focusColor": "#334455",
+    "autofocus": true,
+    "dropdownColor": "#445566",
+    "decoration": {
+      "labelText": "Size"
+    },
+    "forceErrorText": "Taken",
+    "enabled": {
+      "$": "done"
+    },
+    "autovalidateMode": "onUnfocus",
+    "menuMaxHeight": 240,
+    "enableFeedback": false,
+    "alignment": "center",
+    "borderRadius": 6,
+    "padding": 3,
+    "barrierDismissible": true,
+    "isVerticallyExpanded": false,
+    "validator": {
+      "$": "value == null ? 'Choose a size' : null"
+    },
+    "on": {
+      "changed": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 35
+        }
+      ],
+      "tap": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 36
+        }
+      ],
+      "saved": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 37
+        }
+      ]
+    },
+    "slots": {
+      "icon": {
+        "type": "text",
+        "data": "v"
+      },
+      "label": {
+        "type": "text",
+        "data": "Label"
+      },
+      "suffixIcon": {
+        "type": "text",
+        "data": "?"
+      },
+      "helper": {
+        "type": "text",
+        "data": "Help"
+      },
+      "error": {
+        "type": "text",
+        "data": {
+          "$": "'! ${errorText}'"
+        }
+      },
+      "hint": {
+        "type": "text",
+        "data": "Size"
+      },
+      "disabledHint": {
+        "type": "text",
+        "data": "No size"
+      },
+      "items": [
+        {
+          "type": "dropdownMenuItem",
+          "value": "M",
+          "children": [
+            {
+              "type": "text",
+              "data": "Medium"
+            }
+          ]
+        }
+      ],
+      "selectedItems": [
+        {
+          "type": "text",
+          "data": "M"
+        }
+      ]
+    }
+  },
+  "DropdownButtonFormField.error": {
+    "type": "dropdownButtonFormField",
+    "bind": "choice",
+    "decoration": {},
+    "slots": {
+      "prefix": {
+        "type": "text",
+        "data": "#"
+      },
+      "error": {
+        "type": "text",
+        "data": "Always"
+      },
+      "items": [
+        {
+          "type": "dropdownMenuItem",
+          "value": "L",
+          "children": [
+            {
+              "type": "text",
+              "data": "Large"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "DropdownMenuFormField": {
+    "type": "dropdownMenuFormField",
+    "id": "color",
+    "bind": "choice",
+    "enabled": true,
+    "width": 220,
+    "menuHeight": 280,
+    "showTrailingIcon": false,
+    "hintText": "Pick",
+    "helperText": "Help",
+    "enableFilter": false,
+    "enableSearch": true,
+    "keyboardType": "name",
+    "scrollPadding": 9,
+    "textStyle": {
+      "fontSize": 11
+    },
+    "textAlign": "start",
+    "inputDecorationTheme": {
+      "isDense": true
+    },
+    "menuStyle": {
+      "elevation": 2
+    },
+    "initialSelection": "red",
+    "requestFocusOnTap": false,
+    "selectOnly": true,
+    "expandedInsets": 1,
+    "alignmentOffset": [
+      2,
+      2
+    ],
+    "inputFormatters": [
+      {
+        "type": "digitsOnly"
+      }
+    ],
+    "closeBehavior": "none",
+    "maxLines": 1,
+    "textInputAction": "go",
+    "cursorHeight": 16,
+    "autovalidateMode": "disabled",
+    "forceErrorText": {
+      "$": "name"
+    },
+    "filterCallback": {
+      "$": "entries"
+    },
+    "searchCallback": 1,
+    "validator": {
+      "$": "value == null ? 'Choose a color' : null"
+    },
+    "on": {
+      "selected": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 38
+        }
+      ],
+      "saved": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 39
+        }
+      ]
+    },
+    "slots": {
+      "leadingIcon": {
+        "type": "text",
+        "data": "L"
+      },
+      "trailingIcon": {
+        "type": "text",
+        "data": "T"
+      },
+      "label": {
+        "type": "text",
+        "data": "Color"
+      },
+      "selectedTrailingIcon": {
+        "type": "text",
+        "data": "ST"
+      },
+      "error": {
+        "type": "text",
+        "data": {
+          "$": "'${errorText}'"
+        }
+      },
+      "dropdownMenuEntries": [
+        {
+          "type": "dropdownMenuEntry",
+          "value": "red",
+          "label": "Red"
+        }
+      ]
+    }
+  },
+  "InputDatePickerFormField": {
+    "type": "inputDatePickerFormField",
+    "bind": "day",
+    "initialDate": "2026-02-03",
+    "firstDate": "1900-01-01",
+    "lastDate": "2026-12-31",
+    "errorFormatText": "Bad format",
+    "errorInvalidText": "Out of range",
+    "fieldHintText": "yyyy-mm-dd",
+    "fieldLabelText": {
+      "$": "'Birth ${name}'"
+    },
+    "keyboardType": "datetime",
+    "autofocus": true,
+    "acceptEmptyDate": false,
+    "selectableDayPredicate": {
+      "$": "day != '2026-02-04'"
+    },
+    "on": {
+      "dateSubmitted": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 40
+        }
+      ],
+      "dateSaved": [
+        {
+          "do": "set",
+          "path": "count",
+          "value": 41
+        }
+      ]
+    }
+  }
+}

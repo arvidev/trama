@@ -5,7 +5,7 @@ void main() {
   const root = Scope.root();
 
   group('lookup', () {
-    test('procura do mais interno para o mais externo', () {
+    test('searches from the innermost to the outermost', () {
       final scope = root.child({'a': 1}).child({'b': 2}).child({'c': 3});
       expect(scope.lookup('a'), 1);
       expect(scope.lookup('b'), 2);
@@ -13,54 +13,54 @@ void main() {
       expect(scope.has('a'), true);
     });
 
-    test('nome ausente', () {
+    test('missing name', () {
       final scope = root.child({'a': 1});
       expect(scope.lookup('x'), isNull);
       expect(scope.has('x'), false);
       expect(root.has('a'), false);
     });
 
-    test('valor null conta como definido', () {
+    test('a null value counts as defined', () {
       final scope = root.child({'a': null});
       expect(scope.has('a'), true);
       expect(scope.lookup('a'), isNull);
     });
   });
 
-  group('sombreamento', () {
-    test('o mais interno vence', () {
-      final outer = root.child({'a': 1, 'b': 'fora'});
+  group('shadowing', () {
+    test('the innermost wins', () {
+      final outer = root.child({'a': 1, 'b': 'outer'});
       final inner = outer.child({'a': 2});
       expect(inner.lookup('a'), 2);
-      expect(inner.lookup('b'), 'fora');
+      expect(inner.lookup('b'), 'outer');
       expect(outer.lookup('a'), 1);
     });
 
-    test('null sombreia valor de fora', () {
+    test('null shadows an outer value', () {
       final scope = root.child({'a': 1}).child({'a': null});
       expect(scope.lookup('a'), isNull);
     });
   });
 
   group('alias', () {
-    test('devolve o caminho de origem', () {
+    test('returns the source path', () {
       final scope = root.child(
-        {'produto': 'x'},
+        {'product': 'x'},
         aliases: {
-          'produto': ['state', 'itens', 0],
+          'product': ['state', 'items', 0],
         },
       );
-      expect(scope.alias('produto'), ['state', 'itens', 0]);
-      expect(scope.child({'outro': 1}).alias('produto'), ['state', 'itens', 0]);
+      expect(scope.alias('product'), ['state', 'items', 0]);
+      expect(scope.child({'other': 1}).alias('product'), ['state', 'items', 0]);
     });
 
-    test('variável sem alias não tem caminho', () {
+    test('a variable without an alias has no path', () {
       final scope = root.child({'a': 1});
       expect(scope.alias('a'), isNull);
-      expect(scope.alias('ausente'), isNull);
+      expect(scope.alias('absent'), isNull);
     });
 
-    test('sombreamento sem alias esconde o alias de fora', () {
+    test('shadowing without an alias hides the outer alias', () {
       final scope = root
           .child(
             {'p': 'x'},
@@ -72,29 +72,29 @@ void main() {
       expect(scope.alias('p'), isNull);
     });
 
-    test('caminho com alias é resolvido pela sessão', () {
+    test('a path with an alias is resolved by the session', () {
       final session = TramaSession(
         document: TramaDocument.parse(<String, Object?>{
           'sdui': 1,
           'state': <String, Object?>{
-            'itens': [
-              {'nome': 'a'},
+            'items': [
+              {'name': 'a'},
             ],
           },
           'root': <String, Object?>{'type': 'box'},
         }),
       );
       final scope = root.child(
-        {'produto': session.read('itens[0]')},
+        {'product': session.read('items[0]')},
         aliases: {
-          'produto': ['state', 'itens', 0],
+          'product': ['state', 'items', 0],
         },
       );
-      expect(session.path(TramaExpr.parse('produto.nome'), scope), [
+      expect(session.path(TramaExpr.parse('product.name'), scope), [
         'state',
-        'itens',
+        'items',
         0,
-        'nome',
+        'name',
       ]);
       expect(
         () => session.path(TramaExpr.parse('x'), root.child({'x': 1})),
@@ -103,25 +103,24 @@ void main() {
     });
   });
 
-  group('igualdade', () {
-    test('mesmos valores primitivos são iguais', () {
+  group('equality', () {
+    test('the same primitive values are equal', () {
       final a = root.child({'n': 1, 's': 'x', 'b': true, 'z': null});
       final b = root.child({'n': 1, 's': 'x', 'b': true, 'z': null});
       expect(a == b, true);
       expect(a.hashCode, b.hashCode);
     });
 
-    test('mesma instância de lista ou mapa é igual', () {
-      final lista = [1, 2];
-      final mapa = {'a': 1};
+    test('the same list or map instance is equal', () {
+      final list = [1, 2];
+      final map = {'a': 1};
       expect(
-        root.child({'l': lista, 'm': mapa}) ==
-            root.child({'l': lista, 'm': mapa}),
+        root.child({'l': list, 'm': map}) == root.child({'l': list, 'm': map}),
         true,
       );
     });
 
-    test('listas e mapas iguais mas diferentes instâncias não são iguais', () {
+    test('equal lists and maps in different instances are not equal', () {
       expect(
         root.child({
               'l': [1, 2],
@@ -142,13 +141,13 @@ void main() {
       );
     });
 
-    test('valores ou nomes diferentes não são iguais', () {
+    test('different values or names are not equal', () {
       expect(root.child({'a': 1}) == root.child({'a': 2}), false);
       expect(root.child({'a': 1}) == root.child({'b': 1}), false);
       expect(root.child({'a': 1}) == root.child({'a': 1, 'b': 2}), false);
     });
 
-    test('pais diferentes não são iguais', () {
+    test('different parents are not equal', () {
       final p1 = root.child({
         'x': [1],
       });
@@ -159,7 +158,7 @@ void main() {
       expect(p1.child({'a': 1}) == p1.child({'a': 1}), true);
     });
 
-    test('aliases fazem parte da igualdade', () {
+    test('aliases are part of equality', () {
       final a = root.child(
         {'p': 1},
         aliases: {
@@ -183,7 +182,7 @@ void main() {
       expect(a == root.child({'p': 1}), false);
     });
 
-    test('raízes são iguais', () {
+    test('roots are equal', () {
       expect(const Scope.root() == root, true);
     });
   });

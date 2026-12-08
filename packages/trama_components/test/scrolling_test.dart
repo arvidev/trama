@@ -13,7 +13,7 @@ Map<String, Object?> _item(String prefix) => {
 };
 
 void main() {
-  testWidgets('gridView: count, extent e gridDelegate, preguiçosa', (
+  testWidgets('gridView: count, extent and gridDelegate, lazy', (
     tester,
   ) async {
     await plain(
@@ -91,7 +91,7 @@ void main() {
     expect(find.text('count 59'), findsNothing);
   });
 
-  testWidgets('listView: physics, prototypeItem e cache', (tester) async {
+  testWidgets('listView: physics, prototypeItem and cache', (tester) async {
     await plain(
       tester,
       {
@@ -126,7 +126,7 @@ void main() {
     );
   });
 
-  testWidgets('pageView: bind, pageChanged e os métodos de página', (
+  testWidgets('pageView: bind, pageChanged and the page methods', (
     tester,
   ) async {
     final screen = await plain(
@@ -209,7 +209,7 @@ void main() {
     expect(screen.errors, isEmpty);
   });
 
-  testWidgets('customScrollView com slivers, separator e center', (
+  testWidgets('customScrollView with slivers, separator and center', (
     tester,
   ) async {
     final screen = await plain(
@@ -275,7 +275,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('sliverList list e sliverGrid com gridDelegate', (tester) async {
+  testWidgets('sliverList list and sliverGrid with gridDelegate', (
+    tester,
+  ) async {
     await plain(
       tester,
       {
@@ -308,7 +310,7 @@ void main() {
     );
   });
 
-  testWidgets('dismissible: confirmDismiss responde e dismissed remove', (
+  testWidgets('dismissible: confirmDismiss answers and dismissed removes', (
     tester,
   ) async {
     final screen = await plain(
@@ -372,8 +374,8 @@ void main() {
     expect(screen.errors, isEmpty);
   });
 
-  testWidgets('customScrollView: endReached sem feed quando o fim da '
-      'rolagem chega perto', (tester) async {
+  testWidgets('customScrollView: endReached without a feed when the end of the '
+      'scroll is near', (tester) async {
     final screen = await plain(
       tester,
       {

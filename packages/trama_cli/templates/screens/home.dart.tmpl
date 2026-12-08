@@ -1,0 +1,55 @@
+import '{{contracts}}/widgets.dart';
+import 'package:trama/widgets.dart';
+
+/// The first screen.
+final class HomeScreen extends Screen {
+  HomeScreen() : super('{{namespace}}/home');
+
+  /// What the field holds; the text and the button read it.
+  late final name = state('name', '');
+
+  /// The steps listed below, each with the `id` that keys it.
+  late final steps = state('steps', [
+    {'id': 'run', 'text': 'Run trama dev at the root of the project'},
+    {'id': 'edit', 'text': 'Edit {{home}}'},
+    {'id': 'save', 'text': 'Save it: the app shows the change'},
+  ]);
+
+  @override
+  Widget build() => SingleChildScrollView(
+    padding: const .all(24),
+    child: Column(
+      crossAxisAlignment: .stretch,
+      spacing: 16,
+      children: [
+        TextField(
+          key: const Key('name'),
+          bind: name,
+          decoration: const InputDecoration(labelText: 'Your name'),
+        ),
+        Text(
+          when(
+            name.isEmpty,
+            const .literal('Hello!'),
+            .literal('Hello, $name!'),
+          ).asText,
+          style: const TextStyle(fontSize: 24, fontWeight: .bold),
+        ),
+        Visibility(
+          visible: name.isNotEmpty,
+          child: const {{Prefix}}Badge(label: 'New here'),
+        ),
+        ForEach(
+          steps,
+          (step) => Text('${step['text']}'),
+          key: (step) => step['id'],
+        ),
+        FilledButton(
+          key: const Key('greet'),
+          onPressed: ShowToast(message: 'Hello, $name!'),
+          child: const Text('Say hello'),
+        ),
+      ],
+    ),
+  );
+}

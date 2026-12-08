@@ -292,7 +292,7 @@ final class ActionCancelled extends ActionObservation {
   String get _details => '$name cancelled after ${_ms(duration)}';
 }
 
-/// The state changed at [path] (as `carrinho.itens[0]`; empty for the whole
+/// The state changed at [path] (as `cart.items[0]`; empty for the whole
 /// state), after the state middlewares.
 final class StateChanged extends TramaObservation {
   /// Creates the event.

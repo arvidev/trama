@@ -8,11 +8,15 @@ import 'package:trama_core/src/export/semantic.dart';
 import 'package:trama_core/trama.dart'
     show Severity, TramaDocument, TramaIssue, coreCatalog;
 
+import 'package:trama_core/testing.dart' show TestModule;
+
+import 'support/inline_screen.dart';
+
 List<TramaIssue> _issues(
   Map<String, Object?> json, {
-  Set<String>? screens = const {'loja/home', 'loja/produto'},
+  Set<String>? screens = const {'shop/home', 'shop/product'},
 }) => semanticIssues(
-  TramaDocument.parse({'sdui': 1, 'id': 'loja/home', ...json}),
+  TramaDocument.parse({'sdui': 1, 'id': 'shop/home', ...json}),
   coreCatalog,
   screens: screens,
 );
@@ -27,44 +31,44 @@ Map<String, Object?> _button(List<Object?> steps) => {
   'on': {'tap': steps},
 };
 
-final class _Selo extends StatelessWidget {
-  const _Selo() : super();
+final class _Badge extends StatelessWidget {
+  const _Badge() : super();
 
   @override
-  Widget build(BuildContext context) => const Text('novo', key: Key('selo'));
+  Widget build(BuildContext context) => const Text('new', key: Key('badge'));
 }
 
 void main() {
   group('duplicate-node-id', () {
-    test('id num nó com for, dentro dele e num template usado duas vezes', () {
+    test('id on a node with for, inside it and in a template used twice', () {
       final issues = _issues({
-        'state': {'itens': <Object?>[]},
+        'state': {'items': <Object?>[]},
         'templates': {
           'card': {
             'type': 'hostSlot',
             'name': 'card',
             'children': [
-              {'type': 'hostSlot', 'name': 't', 'id': 'titulo'},
+              {'type': 'hostSlot', 'name': 't', 'id': 'title'},
             ],
           },
         },
         'root': {
           'type': 'hostSlot',
-          'name': 'raiz',
+          'name': 'root',
           'on': {
             'tap': [
-              {'do': 'scrollTo', 'target': 'linha'},
+              {'do': 'scrollTo', 'target': 'row'},
             ],
           },
           'children': [
             {
               'type': 'hostSlot',
-              'name': 'lista',
-              'id': 'lista',
+              'name': 'list',
+              'id': 'list',
               // Without key: a keyed item with its own id is allowed.
-              'for': {'each': 'itens'},
+              'for': {'each': 'items'},
               'children': [
-                {'type': 'hostSlot', 'name': 'l', 'id': 'linha'},
+                {'type': 'hostSlot', 'name': 'l', 'id': 'row'},
               ],
             },
             {'use': 'card'},
@@ -89,15 +93,15 @@ void main() {
       expect(issues[2].message, contains('the template "card"'));
     });
 
-    test('template usado uma vez, ou dentro de for, e ids fora de for', () {
+    test('template used once, or inside for, and ids outside for', () {
       final once = _issues({
         'templates': {
           'card': {'type': 'hostSlot', 'name': 'c', 'id': 'card'},
         },
         'root': {
           'type': 'hostSlot',
-          'name': 'raiz',
-          'id': 'raiz',
+          'name': 'root',
+          'id': 'root',
           'children': [
             {'use': 'card'},
           ],
@@ -106,17 +110,17 @@ void main() {
       expect(once, isEmpty);
 
       final repeated = _issues({
-        'state': {'itens': <Object?>[]},
+        'state': {'items': <Object?>[]},
         'templates': {
           'card': {'type': 'hostSlot', 'name': 'c', 'id': 'card'},
         },
         'root': {
           'type': 'hostSlot',
-          'name': 'raiz',
+          'name': 'root',
           'children': [
             {
               'use': 'card',
-              'for': {'each': 'itens', 'key': 'item'},
+              'for': {'each': 'items', 'key': 'item'},
             },
           ],
         },
@@ -126,23 +130,22 @@ void main() {
       ]);
     });
 
-    test('a mesma Key duas vezes no JSON gerado é erro da exportação', () {
-      final plan = ExportPlanner().plan([
-        ScreenEntry(
-          'lib/screens/home.dart',
-          () => Screen(
-            id: 'loja/home',
-            build: () => const Column(children: [_Selo(), _Selo()]),
+    test('the same Key twice in the generated JSON is an export error', () {
+      final plan = ExportPlanner(
+        TestModule('shop', [
+          InlineScreen(
+            id: 'shop/home',
+            build: () => const Column(children: [_Badge(), _Badge()]),
           ),
-        ),
-      ]);
+        ]),
+      ).plan();
       final issue = plan.errors.single;
       expect(issue.code, 'duplicate-node-id');
       expect(issue.path, 'root.children[1].id');
       expect(
         issue.message,
         contains(
-          '"selo" is used by two nodes, at root.children[0].id and '
+          '"badge" is used by two nodes, at root.children[0].id and '
           'root.children[1].id',
         ),
       );
@@ -150,11 +153,11 @@ void main() {
   });
 
   group('duplicate-item-key', () {
-    Map<String, Object?> lista(String each, String key) => {
-      'state': {'itens': <Object?>[], 'fixo': 'a'},
+    Map<String, Object?> list(String each, String key) => {
+      'state': {'items': <Object?>[], 'fixed': 'a'},
       'root': {
         'type': 'hostSlot',
-        'name': 'raiz',
+        'name': 'root',
         'children': [
           {
             'type': 'hostSlot',
@@ -165,39 +168,42 @@ void main() {
       },
     };
 
-    test('chave que não usa o item: aviso, ou erro com lista constante', () {
-      expect(_found(_issues(lista('itens', "'x'"))), [
-        ('duplicate-item-key', Severity.warning, 'root.children[0].for.key'),
-      ]);
-      expect(_found(_issues(lista('itens', 'fixo'))), [
-        ('duplicate-item-key', Severity.warning, 'root.children[0].for.key'),
-      ]);
-      final certain = _issues(lista('[1, 2, 3]', "'x'"));
-      expect(_found(certain), [
-        ('duplicate-item-key', Severity.error, 'root.children[0].for.key'),
-      ]);
-      expect(certain.single.message, contains('the list has 3 items'));
-    });
+    test(
+      'a key that ignores the item: warning, or error with a constant list',
+      () {
+        expect(_found(_issues(list('items', "'x'"))), [
+          ('duplicate-item-key', Severity.warning, 'root.children[0].for.key'),
+        ]);
+        expect(_found(_issues(list('items', 'fixed'))), [
+          ('duplicate-item-key', Severity.warning, 'root.children[0].for.key'),
+        ]);
+        final certain = _issues(list('[1, 2, 3]', "'x'"));
+        expect(_found(certain), [
+          ('duplicate-item-key', Severity.error, 'root.children[0].for.key'),
+        ]);
+        expect(certain.single.message, contains('the list has 3 items'));
+      },
+    );
 
-    test('chave do item ou do índice não avisa', () {
-      expect(_issues(lista('itens', 'item.id')), isEmpty);
-      expect(_issues(lista('itens', "'linha-' + index")), isEmpty);
+    test('a key from the item or the index does not warn', () {
+      expect(_issues(list('items', 'item.id')), isEmpty);
+      expect(_issues(list('items', "'row-' + index")), isEmpty);
     });
   });
 
   group('unknown-screen', () {
-    test('screen do namespace que não é exportada é erro; until é aviso', () {
+    test('a screen of the namespace that is not exported is an error; until is a warning', () {
       final issues = _issues({
         'root': _button([
-          {'do': 'push', 'screen': 'loja/carrinho'},
-          {'do': 'pushReplacement', 'screen': 'loja/produto'},
-          {'do': 'popAndPush', 'screen': 'loja/fim'},
+          {'do': 'push', 'screen': 'shop/cart'},
+          {'do': 'pushReplacement', 'screen': 'shop/product'},
+          {'do': 'popAndPush', 'screen': 'shop/end'},
           {
             'do': 'pushAndRemoveUntil',
-            'screen': 'loja/home',
-            'until': 'loja/x',
+            'screen': 'shop/home',
+            'until': 'shop/x',
           },
-          {'do': 'popUntil', 'until': 'loja/home'},
+          {'do': 'popUntil', 'until': 'shop/home'},
         ]),
       });
       expect(_found(issues), [
@@ -207,39 +213,42 @@ void main() {
       ]);
       expect(
         issues.first.message,
-        contains('exported: loja/home, loja/produto'),
+        contains('exported: shop/home, shop/product'),
       );
     });
 
-    test('outro namespace, route, first, expressão e sem lista não contam', () {
-      final json = {
-        'state': {'alvo': 'loja/x'},
-        'root': _button([
-          {'do': 'push', 'screen': 'conta/perfil'},
-          {'do': 'push', 'route': '/loja/x'},
-          {'do': 'popUntil', 'until': 'first'},
-          {'do': 'popUntil', 'until': '/carrinho'},
-          {
-            'do': 'push',
-            'screen': {r'$': 'alvo'},
-          },
-        ]),
-      };
-      expect(_issues(json), isEmpty);
-      expect(
-        _issues({
+    test(
+      'another namespace, route, first, an expression and no list do not count',
+      () {
+        final json = {
+          'state': {'target': 'shop/x'},
           'root': _button([
-            {'do': 'push', 'screen': 'loja/x'},
+            {'do': 'push', 'screen': 'account/profile'},
+            {'do': 'push', 'route': '/shop/x'},
+            {'do': 'popUntil', 'until': 'first'},
+            {'do': 'popUntil', 'until': '/cart'},
+            {
+              'do': 'push',
+              'screen': {r'$': 'target'},
+            },
           ]),
-        }, screens: null),
-        isEmpty,
-      );
-    });
+        };
+        expect(_issues(json), isEmpty);
+        expect(
+          _issues({
+            'root': _button([
+              {'do': 'push', 'screen': 'shop/x'},
+            ]),
+          }, screens: null),
+          isEmpty,
+        );
+      },
+    );
   });
 
   group('runExport', () {
     late Directory temp;
-    setUp(() => temp = Directory.systemTemp.createTempSync('trama_sem_'));
+    setUp(() => temp = Directory.systemTemp.createTempSync('trama_semantic_'));
     tearDown(() => temp.deleteSync(recursive: true));
 
     Future<(int, String, Map<String, Object?>)> export(
@@ -250,7 +259,16 @@ void main() {
       final report = '${temp.path}/report.json';
       final code = await runExport(
         ['--out', '${temp.path}/out', '--report', report, ...args],
-        [ScreenEntry('lib/screens/home.dart', () => screen)],
+        [
+          TestModule(screen.id.split('/').first, [screen]),
+        ],
+        declared: [
+          DeclaredClass.screen(
+            'lib/shop/home.dart',
+            'InlineScreen',
+            type: InlineScreen,
+          ),
+        ],
         output: StringBuffer(),
         diagnostics: errors,
       );
@@ -261,14 +279,14 @@ void main() {
       );
     }
 
-    final v1 = Screen(id: 'loja/home', build: () => const Text('oi'));
-    final v2 = Screen(
-      id: 'loja/home',
-      build: () => FilledButton(onPressed: Do.pop(), child: const Text('oi')),
+    final v1 = InlineScreen(id: 'shop/home', build: () => const Text('hi'));
+    final v2 = InlineScreen(
+      id: 'shop/home',
+      build: () => FilledButton(onPressed: Do.pop(), child: const Text('hi')),
     );
 
     test(
-      'requires-grew avisa no --check e some com o candidato guardado',
+      'requires-grew warns on --check and goes away with the kept candidate',
       () async {
         final (first, _, written) = await export(v1, []);
         expect(first, 0);
@@ -285,15 +303,15 @@ void main() {
             contains('component filledButton v1'),
             contains('action pop v1'),
           ),
-          'source': 'lib/screens/home.dart',
-          'screen': 'loja/home',
+          'source': 'lib/shop/home.dart',
+          'screen': 'shop/home',
         });
         expect(
           [for (final p in problems.skip(1)) (p! as Map)['code']],
           everyElement('out-of-date'),
         );
 
-        final previous = '${temp.path}/out/loja/manifest.json';
+        final previous = '${temp.path}/out/shop/manifest.json';
         final (kept, keptErrors, keptReport) = await export(v2, [
           '--previous',
           previous,
@@ -304,11 +322,11 @@ void main() {
       },
     );
 
-    test('--report traz erros de diagnóstico e de uso', () async {
-      final broken = Screen(
-        id: 'loja/home',
+    test('--report carries diagnostic and usage errors', () async {
+      final broken = InlineScreen(
+        id: 'shop/home',
         build: () => FilledButton(
-          onPressed: Do.push('loja/sumida'),
+          onPressed: Do.push(const .id('shop/vanished')),
           child: const Text('x'),
         ),
       );
@@ -319,16 +337,16 @@ void main() {
         {
           'severity': 'error',
           'code': 'unknown-screen',
-          'message': contains('"loja/sumida"'),
-          'source': 'lib/screens/home.dart',
-          'screen': 'loja/home',
+          'message': contains('"shop/vanished"'),
+          'source': 'lib/shop/home.dart',
+          'screen': 'shop/home',
           'path': 'root.on.pressed[0].screen',
         },
       ]);
 
       final (usage, _, usageReport) = await export(v1, [
         '--previous',
-        '${temp.path}/nada.json',
+        '${temp.path}/missing.json',
       ]);
       expect(usage, 64);
       expect(usageReport['problems'], [

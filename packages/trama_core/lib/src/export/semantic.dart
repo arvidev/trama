@@ -193,7 +193,8 @@ void _navigation(
             '"${step.name}" opens "$target", a screen of "$namespace" this '
                 'package does not export (a screen that leaves the package '
                 'leaves the manifest too); exported: ${known.join(', ')}. Fix '
-                'the id, or create lib/screens/<name>.dart with that id',
+                'the id, or create a screen with that id and list it in the '
+                '`screens` of the module',
           ),
         );
       }

@@ -6,11 +6,11 @@ import 'package:trama_core/trama.dart';
 import 'package:trama_core/widgets.dart' show Screen;
 
 import 'fixtures/author/catalog.dart';
-import 'fixtures/author/contador.dart' as contador;
+import 'fixtures/author/counter.dart' as counter;
 import 'fixtures/author/harness.dart';
 import 'fixtures/author/home.dart' as home;
-import 'fixtures/author/ofertas.dart' as ofertas;
-import 'fixtures/author/tarefas.dart' as tarefas;
+import 'fixtures/author/offers.dart' as offers;
+import 'fixtures/author/tasks.dart' as tasks;
 
 final _update = Platform.environment['TRAMA_UPDATE_GOLDENS'] == '1';
 
@@ -25,164 +25,164 @@ void _golden(String name, Screen screen) {
   expect(
     file.existsSync(),
     isTrue,
-    reason: 'golden ausente; rode com TRAMA_UPDATE_GOLDENS=1 para gravar',
+    reason: 'golden missing; run with TRAMA_UPDATE_GOLDENS=1 to record it',
   );
   expect(
     text,
     file.readAsStringSync(),
-    reason: 'JSON gerado mudou; confira o diff e regrave com TRAMA_UPDATE_GOLDENS=1',
+    reason: 'generated JSON changed; check the diff and rerecord with TRAMA_UPDATE_GOLDENS=1',
   );
 }
 
 void main() {
   final screens = {
-    'home': home.screen,
-    'contador': contador.screen,
-    'tarefas': tarefas.screen,
-    'ofertas': ofertas.screen,
+    'home': home.HomeScreen(),
+    'counter': counter.CounterScreen(),
+    'tasks': tasks.TasksScreen(),
+    'offers': offers.OffersScreen(),
   };
 
-  group('as quatro telas do exemplo', () {
+  group('the four screens of the example', () {
     screens.forEach((name, screen) {
-      test('$name: parse, validação, golden e determinismo', () {
+      test('$name: parse, validation, golden and determinism', () {
         final json = screen.toJson();
         expect(jsonEncode(screen.toJson()), jsonEncode(json));
         final document = TramaDocument.parse(
           jsonDecode(jsonEncode(json)) as Object,
         );
-        expect(tramaValidate(document, catalogo), isEmpty);
+        expect(tramaValidate(document, catalog), isEmpty);
         _golden(name, screen);
       });
     });
 
-    test('ids das telas', () {
+    test('screen ids', () {
       expect(
         [for (final s in screens.values) s.id],
         [
-          'exemplo/home',
-          'exemplo/contador',
-          'exemplo/tarefas',
-          'ofertas/destaque',
+          'example/home',
+          'example/counter',
+          'example/tasks',
+          'offers/featured',
         ],
       );
     });
   });
 
-  group('comportamento no TramaRuntime', () {
-    test('contador soma, não fica negativo e mostra o aviso', () async {
-      final tela = Tela.of(contador.screen);
-      expect(tela.text('rotulo'), '0 cliques');
-      expect(tela.text('valor'), r'Valor: R$ 0,00');
-      expect(tela.prop(tela.byId('menos'), 'enabled'), isFalse);
+  group('behavior in the TramaRuntime', () {
+    test('counter adds, does not go negative and shows the notice', () async {
+      final harness = Harness.of(counter.CounterScreen());
+      expect(harness.text('label'), '0 clicks');
+      expect(harness.text('value'), r'Value: R$ 0,00');
+      expect(harness.prop(harness.byId('minus'), 'enabled'), isFalse);
 
-      await tela.fire(tela.byId('menos'), 'tap');
-      expect(tela.read('contador'), 0);
+      await harness.fire(harness.byId('minus'), 'tap');
+      expect(harness.read('counter'), 0);
 
-      await tela.fire(tela.byId('mais'), 'tap');
-      expect(tela.text('rotulo'), '1 clique');
-      expect(tela.text('valor'), r'Valor: R$ 1,50');
-      expect(tela.has('aviso'), isFalse);
+      await harness.fire(harness.byId('plus'), 'tap');
+      expect(harness.text('label'), '1 click');
+      expect(harness.text('value'), r'Value: R$ 1,50');
+      expect(harness.has('notice'), isFalse);
 
-      await tela.fire(tela.byId('mais'), 'tap');
-      await tela.fire(tela.byId('mais'), 'tap');
-      expect(tela.text('rotulo'), '3 cliques');
-      expect(tela.has('aviso'), isTrue);
+      await harness.fire(harness.byId('plus'), 'tap');
+      await harness.fire(harness.byId('plus'), 'tap');
+      expect(harness.text('label'), '3 clicks');
+      expect(harness.has('notice'), isTrue);
 
-      await tela.fire(tela.byId('menos'), 'tap');
-      expect(tela.read('contador'), 2);
-      expect(tela.has('aviso'), isFalse);
-      expect(tela.errors, isEmpty);
+      await harness.fire(harness.byId('minus'), 'tap');
+      expect(harness.read('counter'), 2);
+      expect(harness.has('notice'), isFalse);
+      expect(harness.errors, isEmpty);
     });
 
-    test('tarefas adiciona, não adiciona vazia, marca e remove', () async {
-      final tela = Tela.of(tarefas.screen);
-      expect(tela.text('resumo'), '2 pendente(s)');
+    test('tasks adds, does not add an empty one, checks and removes', () async {
+      final harness = Harness.of(tasks.TasksScreen());
+      expect(harness.text('summary'), '2 pending');
 
-      await tela.fire(tela.byId('adicionar'), 'tap');
-      expect(tela.toasts, ['Digite um título']);
-      expect((tela.read('tarefas')! as List).length, 3);
+      await harness.fire(harness.byId('add'), 'tap');
+      expect(harness.toasts, ['Enter a title']);
+      expect((harness.read('tasks')! as List).length, 3);
 
-      tela.write(tela.byId('nova'), '  Escrever testes ');
-      await tela.fire(tela.byId('nova'), 'submit');
-      final lista = tela.read('tarefas')! as List;
-      expect(lista.length, 4);
-      expect(lista.last, {
+      harness.write(harness.byId('draft'), '  Write tests ');
+      await harness.fire(harness.byId('draft'), 'submit');
+      final list = harness.read('tasks')! as List;
+      expect(list.length, 4);
+      expect(list.last, {
         'id': 4,
-        'titulo': 'Escrever testes',
-        'feita': false,
+        'title': 'Write tests',
+        'done': false,
       });
-      expect(tela.read('nova'), '');
-      expect(tela.read('proximoId'), 5);
-      expect(tela.text('resumo'), '3 pendente(s)');
+      expect(harness.read('draft'), '');
+      expect(harness.read('nextId'), 5);
+      expect(harness.text('summary'), '3 pending');
 
-      final caixas = tela.all((node) => node.type == 'checkbox');
-      expect(caixas, hasLength(4));
-      tela.write(caixas[1], true);
-      expect(tela.read('tarefas[1].feita'), isTrue);
-      expect(tela.text('resumo'), '2 pendente(s)');
+      final boxes = harness.all((node) => node.type == 'checkbox');
+      expect(boxes, hasLength(4));
+      harness.write(boxes[1], true);
+      expect(harness.read('tasks[1].done'), isTrue);
+      expect(harness.text('summary'), '2 pending');
 
-      final lixeiras = tela.all((node) => node.type == 'gestureDetector');
-      await tela.fire(lixeiras[2], 'tap');
+      final bins = harness.all((node) => node.type == 'gestureDetector');
+      await harness.fire(bins[2], 'tap');
       expect(
-        [for (final t in tela.read('tarefas')! as List) (t as Map)['id']],
+        [for (final t in harness.read('tasks')! as List) (t as Map)['id']],
         [1, 2, 4],
       );
 
-      for (final caixa in tela.all((node) => node.type == 'checkbox')) {
-        tela.write(caixa, true);
+      for (final box in harness.all((node) => node.type == 'checkbox')) {
+        harness.write(box, true);
       }
-      expect(tela.text('resumo'), 'Tudo feito');
+      expect(harness.text('summary'), 'All done');
       for (var i = 0; i < 3; i++) {
-        await tela.fire(
-          tela.all((node) => node.type == 'gestureDetector').first,
+        await harness.fire(
+          harness.all((node) => node.type == 'gestureDetector').first,
           'tap',
         );
       }
-      expect(tela.text('resumo'), 'Nenhuma tarefa');
-      expect(tela.errors, isEmpty);
+      expect(harness.text('summary'), 'No tasks');
+      expect(harness.errors, isEmpty);
     });
 
-    test('ofertas alterna e recalcula o resumo', () {
-      final tela = Tela.of(ofertas.screen);
-      expect(tela.text('resumo'), '1 de 2 ativa(s)');
-      final caixas = tela.all((node) => node.type == 'container');
+    test('offers toggles and recalculates the summary', () {
+      final harness = Harness.of(offers.OffersScreen());
+      expect(harness.text('summary'), '1 of 2 active');
+      final boxes = harness.all((node) => node.type == 'container');
       expect(
         [
-          for (final c in caixas)
-            (tela.prop(c, 'decoration')! as Map)['color'] ??
-                tela.prop(c, 'color'),
+          for (final c in boxes)
+            (harness.prop(c, 'decoration')! as Map)['color'] ??
+                harness.prop(c, 'color'),
         ],
         ['#F5F5F5', '#E8F5E9'],
       );
-      final chaves = tela.all((node) => node.type == 'switch');
-      tela.write(chaves[0], true);
-      expect(tela.read('ofertas[0].ativa'), isTrue);
-      expect(tela.text('resumo'), '2 de 2 ativa(s)');
-      tela.write(chaves[1], false);
-      tela.write(chaves[0], false);
-      expect(tela.text('resumo'), '0 de 2 ativa(s)');
-      expect(tela.errors, isEmpty);
+      final switches = harness.all((node) => node.type == 'switch');
+      harness.write(switches[0], true);
+      expect(harness.read('offers[0].active'), isTrue);
+      expect(harness.text('summary'), '2 of 2 active');
+      harness.write(switches[1], false);
+      harness.write(switches[0], false);
+      expect(harness.text('summary'), '0 of 2 active');
+      expect(harness.errors, isEmpty);
     });
 
-    test('home saúda pelo env e navega pelo cartão', () async {
-      final anonima = Tela.of(home.screen);
-      expect(anonima.text('saudacao'), 'Olá, visitante');
-      final tela = Tela.of(
-        home.screen,
+    test('home greets from the env and navigates through the card', () async {
+      final anonymous = Harness.of(home.HomeScreen());
+      expect(anonymous.text('greeting'), 'Hello, visitor');
+      final harness = Harness.of(
+        home.HomeScreen(),
         env: {
-          'usuario': {'nome': 'Ana'},
+          'user': {'name': 'Ana'},
         },
       );
-      expect(tela.text('saudacao'), 'Olá, Ana');
-      final cartoes = tela.all((node) => node.type == 'exemplo.cartao');
+      expect(harness.text('greeting'), 'Hello, Ana');
+      final cards = harness.all((node) => node.type == 'example.card');
       expect(
-        [for (final c in cartoes) tela.prop(c, 'titulo')],
-        ['Contador', 'Tarefas'],
+        [for (final c in cards) harness.prop(c, 'title')],
+        ['Counter', 'Tasks'],
       );
-      await tela.fire(cartoes[1], 'tap');
-      expect(tela.navigations, ['exemplo/tarefas']);
-      expect(tela.prop(tela.byId('ofertas'), 'source'), 'ofertas/destaque');
-      expect(tela.errors, isEmpty);
+      await harness.fire(cards[1], 'tap');
+      expect(harness.navigations, ['example/tasks']);
+      expect(harness.prop(harness.byId('offers'), 'source'), 'offers/featured');
+      expect(harness.errors, isEmpty);
     });
   });
 }

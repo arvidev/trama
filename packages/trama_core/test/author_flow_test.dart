@@ -6,10 +6,10 @@ import 'package:trama_core/renderer.dart';
 import 'package:trama_core/testing.dart';
 import 'package:trama_core/widgets.dart' show Screen;
 
-import 'fixtures/author/loja/api.dart';
-import 'fixtures/author/loja/descartar.dart' as descartar;
-import 'fixtures/author/loja/produto.dart' as produto;
-import 'fixtures/author/loja/produtos.dart' as produtos;
+import 'fixtures/author/shop/api.dart';
+import 'fixtures/author/shop/discard.dart' as discard;
+import 'fixtures/author/shop/product.dart' as product;
+import 'fixtures/author/shop/products.dart' as products;
 import 'support/core_functions.dart';
 
 final _update = Platform.environment['TRAMA_UPDATE_GOLDENS'] == '1';
@@ -22,7 +22,7 @@ void _golden(String name, Screen screen) {
     file.writeAsStringSync(text);
     return;
   }
-  expect(file.existsSync(), isTrue, reason: 'rode com TRAMA_UPDATE_GOLDENS=1');
+  expect(file.existsSync(), isTrue, reason: 'run with TRAMA_UPDATE_GOLDENS=1');
   expect(text, file.readAsStringSync());
 }
 
@@ -30,17 +30,17 @@ TramaDocument _parse(Screen screen) =>
     TramaDocument.parse(jsonDecode(jsonEncode(screen.toJson())) as Object);
 
 final _screens = {
-  'loja_produtos': produtos.screen,
-  'loja_produto': produto.screen,
-  'loja_descartar': descartar.screen,
+  'shop_products': products.ProductsScreen(),
+  'shop_product': product.ProductScreen(),
+  'shop_discard': discard.DiscardScreen(),
 };
 
 Map<String, Map<String, Prop>> get _params => {
   for (final screen in _screens.values) screen.id: _parse(screen).params,
 };
 
-final class _Loja {
-  _Loja(Screen screen, {Map<String, Object?> params = const {}})
+final class _Shop {
+  _Shop(Screen screen, {Map<String, Object?> params = const {}})
     : service = FakeService(),
       navigator = FakeNavigator() {
     final registry = TramaRegistry<void>()
@@ -84,114 +84,129 @@ final class _Loja {
 }
 
 void main() {
-  group('loja: telas com DocFunction, params, fetch, open e close', () {
+  group('shop: screens with DocFunction, params, fetch, open and close', () {
     _screens.forEach((name, screen) {
-      test('$name: golden, ida e volta pelo DocumentCodec e validação', () {
-        expect(jsonEncode(screen.toJson()), jsonEncode(screen.toJson()));
-        expect(
-          tramaValidate(_parse(screen), catalogoLoja, screens: _params),
-          isEmpty,
-        );
-        _golden(name, screen);
-      });
+      test(
+        '$name: golden, round trip through the DocumentCodec and validation',
+        () {
+          expect(jsonEncode(screen.toJson()), jsonEncode(screen.toJson()));
+          expect(
+            tramaValidate(_parse(screen), shopCatalog, screens: _params),
+            isEmpty,
+          );
+          _golden(name, screen);
+        },
+      );
     });
 
-    test('requisitos listam o serviço do fetch', () {
-      final requires = requirementsOf(_parse(produtos.screen), catalogoLoja);
-      expect(requires.services, {'loja.api': 1});
+    test('requirements list the service of the fetch', () {
+      final requires = requirementsOf(
+        _parse(products.ProductsScreen()),
+        shopCatalog,
+      );
+      expect(requires.services, {'shop.api': 1});
       expect(
-        requirementsOf(_parse(descartar.screen), catalogoLoja).services,
+        requirementsOf(
+          _parse(discard.DiscardScreen()),
+          shopCatalog,
+        ).services,
         isEmpty,
       );
     });
 
-    test('produto: params, DocFunction, guarda de saída e close', () async {
-      final loja = _Loja(produto.screen, params: {'id': 'p1', 'preco': 2.5});
-      expect(loja.text('titulo'), 'Produto p1');
-      expect(loja.text('subtotal'), 2.5);
-      expect(loja.session.canPop(), isTrue);
+    test('product: params, DocFunction, exit guard and close', () async {
+      final shop = _Shop(
+        product.ProductScreen(),
+        params: {'id': 'p1', 'price': 2.5},
+      );
+      expect(shop.text('title'), 'Product p1');
+      expect(shop.text('subtotal'), 2.5);
+      expect(shop.session.canPop(), isTrue);
 
-      await loja.tap('mais');
-      expect(loja.text('subtotal'), 5);
-      expect(loja.session.canPop(), isFalse);
+      await shop.tap('plus');
+      expect(shop.text('subtotal'), 5);
+      expect(shop.session.canPop(), isFalse);
 
-      loja.navigator.results['loja/descartar'] = false;
+      shop.navigator.results['shop/discard'] = false;
       expect(
-        await loja.session.requestPop(context: loja.navigator.context),
+        await shop.session.requestPop(context: shop.navigator.context),
         isFalse,
       );
-      loja.navigator.results['loja/descartar'] = true;
+      shop.navigator.results['shop/discard'] = true;
       expect(
-        await loja.session.requestPop(context: loja.navigator.context),
+        await shop.session.requestPop(context: shop.navigator.context),
         isTrue,
       );
 
-      loja.service.replyJson('POST', '/carrinho/p1', 201, {'ok': true});
-      await loja.tap('adicionar');
-      final request = loja.service.requests.single;
-      expect(request.body, {'quantidade': 2});
-      expect(loja.navigator.popped, [2]);
-      expect(loja.errors, isEmpty);
+      shop.service.replyJson('POST', '/cart/p1', 201, {'ok': true});
+      await shop.tap('add');
+      final request = shop.service.requests.single;
+      expect(request.body, {'quantity': 2});
+      expect(shop.navigator.popped, [2]);
+      expect(shop.errors, isEmpty);
     });
 
-    test('produto exige o parâmetro id', () {
-      expect(() => _Loja(produto.screen), throwsArgumentError);
+    test('product requires the id parameter', () {
+      expect(() => _Shop(product.ProductScreen()), throwsArgumentError);
     });
 
     test(
-      'produtos: NamedAction com Return, fetch e push com resultado',
+      'products: NamedAction with Return, fetch and push with a result',
       () async {
-        final loja = _Loja(produtos.screen);
-        loja.service.replyJson('GET', '/produtos', 200, [
-          {'id': 'p1', 'nome': 'Café'},
+        final shop = _Shop(products.ProductsScreen());
+        shop.service.replyJson('GET', '/products', 200, [
+          {'id': 'p1', 'name': 'Coffee'},
         ]);
-        await loja.session.start(context: loja.navigator.context);
-        expect(loja.session.read('produtos'), [
-          {'id': 'p1', 'nome': 'Café'},
+        await shop.session.start(context: shop.navigator.context);
+        expect(shop.session.read('products'), [
+          {'id': 'p1', 'name': 'Coffee'},
         ]);
-        expect(loja.service.requests.single.query, {'pagina': '1'});
-        expect(loja.session.read('carregando'), isFalse);
-        expect(loja.text('carrinho'), '0 itens');
+        expect(shop.service.requests.single.query, {'page': '1'});
+        expect(shop.session.read('loading'), isFalse);
+        expect(shop.text('cart'), '0 items');
 
-        loja.navigator.results['loja/produto'] = 3;
-        final cartao = loja.session.document.root.children[2];
-        await loja.session.handle(
-          cartao.on['tap']!,
+        shop.navigator.results['shop/product'] = 3;
+        final card = shop.session.document.root.children[2];
+        await shop.session.handle(
+          card.on['tap']!,
           TramaSession.rootScope.child({
-            '_1': {'id': 'p1', 'nome': 'Café'},
+            '_1': {'id': 'p1', 'name': 'Coffee'},
             '_2': 0,
           }),
-          context: loja.navigator.context,
+          context: shop.navigator.context,
         );
-        final aberta =
-            (loja.navigator.requests.single as Push).target as ScreenTarget;
-        expect(aberta.id.value, 'loja/produto');
-        expect(aberta.params, {'id': 'p1'});
-        expect(loja.session.read('carrinho'), 3);
-        expect(loja.text('carrinho'), '3 itens');
-        expect(loja.errors, isEmpty);
+        final opened =
+            (shop.navigator.requests.single as Push).target as ScreenTarget;
+        expect(opened.id.value, 'shop/product');
+        expect(opened.params, {'id': 'p1'});
+        expect(shop.session.read('cart'), 3);
+        expect(shop.text('cart'), '3 items');
+        expect(shop.errors, isEmpty);
       },
     );
 
-    test('produtos: erro HTTP cai no onError e o finally roda', () async {
-      final loja = _Loja(produtos.screen);
-      loja.service.replyJson('GET', '/produtos', 500, {'erro': 'x'});
-      await loja.session.start(context: loja.navigator.context);
-      expect(loja.session.read('erro'), isNotNull);
-      expect(loja.session.read('carregando'), isFalse);
-    });
+    test(
+      'products: an HTTP error goes to onError and the finally runs',
+      () async {
+        final shop = _Shop(products.ProductsScreen());
+        shop.service.replyJson('GET', '/products', 500, {'error': 'x'});
+        await shop.session.start(context: shop.navigator.context);
+        expect(shop.session.read('errorText'), isNotNull);
+        expect(shop.session.read('loading'), isFalse);
+      },
+    );
 
-    test('produtos: dispatch de refresh usa policy restart', () async {
-      final document = _parse(produtos.screen);
+    test('products: dispatching refresh uses the restart policy', () async {
+      final document = _parse(products.ProductsScreen());
       expect(document.on['refresh']!.policy, EventPolicy.restart);
-      final loja = _Loja(produtos.screen);
-      loja.service.replyJson('GET', '/produtos', 200, [
-        {'id': 'p2', 'nome': 'Chá'},
+      final shop = _Shop(products.ProductsScreen());
+      shop.service.replyJson('GET', '/products', 200, [
+        {'id': 'p2', 'name': 'Tea'},
       ]);
-      await loja.session.dispatch('refresh');
-      expect((loja.session.read('produtos')! as List).single, {
+      await shop.session.dispatch('refresh');
+      expect((shop.session.read('products')! as List).single, {
         'id': 'p2',
-        'nome': 'Chá',
+        'name': 'Tea',
       });
     });
   });

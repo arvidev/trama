@@ -1,0 +1,82 @@
+{
+  "manifest": 1,
+  "namespace": "counter",
+  "package": "counter_four_ways_screens",
+  "screens": [
+    {
+      "candidates": [
+        {
+          "bytes": 778,
+          "file": "files/fragment.d138e5051708.json",
+          "hash": "d138e5051708f8db23892b559cd2e6439283033f48dfcc3ea0244d05f9484704",
+          "requires": {
+            "actions": {},
+            "components": {
+              "column": 1,
+              "filledButton": 1,
+              "text": 1
+            },
+            "expr": 1,
+            "functions": {},
+            "sdui": 1,
+            "services": {}
+          }
+        }
+      ],
+      "id": "counter/fragment",
+      "source": "lib/fragment/counter_fragment.dart"
+    },
+    {
+      "candidates": [
+        {
+          "bytes": 1801,
+          "file": "files/trama_only.47251cead9c2.json",
+          "hash": "47251cead9c22afc3608206230bb0b98a8b9115c84163769b18fe2a82165faa2",
+          "requires": {
+            "actions": {},
+            "components": {
+              "appBar": 1,
+              "center": 1,
+              "column": 1,
+              "filledButton": 1,
+              "scaffold": 1,
+              "text": 1
+            },
+            "expr": 1,
+            "functions": {},
+            "sdui": 1,
+            "services": {}
+          }
+        }
+      ],
+      "id": "counter/trama_only",
+      "source": "lib/trama_only/trama_only_screen.dart"
+    },
+    {
+      "candidates": [
+        {
+          "bytes": 1206,
+          "file": "files/trama_with_flutter.58c8147bb91d.json",
+          "hash": "58c8147bb91d869215ea095efd40dbd1c75bc349b274fef686978661e49bf288",
+          "requires": {
+            "actions": {},
+            "components": {
+              "appBar": 1,
+              "center": 1,
+              "column": 1,
+              "counter.panel": 1,
+              "scaffold": 1,
+              "text": 1
+            },
+            "expr": 1,
+            "functions": {},
+            "sdui": 1,
+            "services": {}
+          }
+        }
+      ],
+      "id": "counter/trama_with_flutter",
+      "source": "lib/trama_with_flutter/trama_with_flutter_screen.dart"
+    }
+  ]
+}

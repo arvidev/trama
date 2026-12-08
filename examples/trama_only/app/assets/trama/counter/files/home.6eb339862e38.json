@@ -1,0 +1,172 @@
+{
+  "id": "counter/home",
+  "root": {
+    "slots": {
+      "appBar": {
+        "slots": {
+          "actions": [
+            {
+              "id": "open-saved",
+              "on": {
+                "pressed": [
+                  {
+                    "as": "restored",
+                    "do": "push",
+                    "params": {
+                      "counts": {
+                        "$": "saved"
+                      }
+                    },
+                    "screen": "counter/saved"
+                  },
+                  {
+                    "do": "if",
+                    "then": [
+                      {
+                        "do": "set",
+                        "path": "count",
+                        "value": {
+                          "$": "restored"
+                        }
+                      }
+                    ],
+                    "when": "restored != null"
+                  }
+                ]
+              },
+              "slots": {
+                "icon": {
+                  "icon": {
+                    "codePoint": 58132,
+                    "fontFamily": "MaterialIcons"
+                  },
+                  "type": "icon"
+                }
+              },
+              "tooltip": "Saved counts",
+              "type": "iconButton"
+            }
+          ],
+          "title": {
+            "data": "Counter",
+            "type": "text"
+          }
+        },
+        "type": "appBar"
+      },
+      "body": {
+        "children": [
+          {
+            "children": [
+              {
+                "data": {
+                  "$": "count"
+                },
+                "id": "count",
+                "style": {
+                  "fontSize": 64,
+                  "fontWeight": "bold"
+                },
+                "type": "text"
+              },
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "icon": {
+                          "codePoint": 58646,
+                          "fontFamily": "MaterialIcons"
+                        },
+                        "type": "icon"
+                      }
+                    ],
+                    "enabled": {
+                      "$": "count > 0"
+                    },
+                    "id": "decrement",
+                    "on": {
+                      "pressed": [
+                        {
+                          "do": "set",
+                          "path": "count",
+                          "value": {
+                            "$": "count - 1"
+                          }
+                        }
+                      ]
+                    },
+                    "type": "outlinedButton"
+                  },
+                  {
+                    "children": [
+                      {
+                        "icon": {
+                          "codePoint": 57415,
+                          "fontFamily": "MaterialIcons"
+                        },
+                        "type": "icon"
+                      }
+                    ],
+                    "id": "increment",
+                    "on": {
+                      "pressed": [
+                        {
+                          "do": "set",
+                          "path": "count",
+                          "value": {
+                            "$": "count + 1"
+                          }
+                        }
+                      ]
+                    },
+                    "type": "filledButton"
+                  }
+                ],
+                "mainAxisSize": "min",
+                "spacing": 16,
+                "type": "row"
+              },
+              {
+                "children": [
+                  {
+                    "data": {
+                      "$": "'Save ${count} (${len(saved)} saved)'"
+                    },
+                    "type": "text"
+                  }
+                ],
+                "enabled": {
+                  "$": "!any(saved, _1 => _1 == count)"
+                },
+                "id": "save",
+                "on": {
+                  "pressed": [
+                    {
+                      "do": "set",
+                      "path": "saved",
+                      "value": {
+                        "$": "append(saved, count)"
+                      }
+                    }
+                  ]
+                },
+                "type": "textButton"
+              }
+            ],
+            "mainAxisSize": "min",
+            "spacing": 24,
+            "type": "column"
+          }
+        ],
+        "type": "center"
+      }
+    },
+    "type": "scaffold"
+  },
+  "sdui": 1,
+  "state": {
+    "count": 0,
+    "saved": []
+  }
+}

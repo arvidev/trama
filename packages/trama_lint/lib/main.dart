@@ -11,14 +11,12 @@ library;
 import 'package:analysis_server_plugin/plugin.dart';
 import 'package:analysis_server_plugin/registry.dart';
 
-import 'src/assists/create_component_spec.dart';
 import 'src/assists/extract_named_action.dart';
 import 'src/assists/remove_node.dart';
 import 'src/assists/wrap_node.dart';
 import 'src/rules/app_name_needs_namespace.dart';
 import 'src/rules/avoid_expr_equality.dart';
 import 'src/rules/avoid_expr_null_comparison.dart';
-import 'src/rules/component_outside_contract.dart';
 import 'src/rules/dsl_import_needs_prefix.dart';
 import 'src/rules/duplicate_node_key.dart';
 import 'src/rules/input_action_without_debounce.dart';
@@ -56,7 +54,6 @@ final class TramaLintPlugin extends Plugin {
       ..registerWarningRule(ScreenIdMismatch())
       ..registerWarningRule(DslImportNeedsPrefix())
       ..registerWarningRule(InputActionWithoutDebounce())
-      ..registerWarningRule(ComponentOutsideContract())
       ..registerWarningRule(ResultAfterOnError())
       ..registerFixForRule(AvoidExprEquality.code, UseExprEquality.new)
       ..registerFixForRule(
@@ -83,7 +80,6 @@ final class TramaLintPlugin extends Plugin {
       ..registerAssist(WrapWithGestureDetector.new)
       ..registerAssist(WrapWithForEach.new)
       ..registerAssist(RemoveNodeKeepChild.new)
-      ..registerAssist(ExtractNamedAction.new)
-      ..registerAssist(CreateComponentSpec.new);
+      ..registerAssist(ExtractNamedAction.new);
   }
 }

@@ -15,46 +15,88 @@ import 'package:trama_core/trama.dart'
         TramaValidator;
 import 'package:trama/widgets.dart';
 
-import 'fixtures/author/loja/api.dart';
-import 'fixtures/author/loja/descartar.dart' as descartar;
-import 'fixtures/author/loja/produto.dart' as produto;
-import 'fixtures/author/loja/produtos.dart' as produtos;
+import 'fixtures/author/shop/api.dart';
+import 'fixtures/author/shop/discard.dart' as discard;
+import 'fixtures/author/shop/product.dart' as product;
+import 'fixtures/author/shop/products.dart' as products;
 
-final _loja = [
-  ScreenEntry('lib/screens/produtos.dart', () => produtos.screen),
-  ScreenEntry('lib/screens/produto.dart', () => produto.screen),
-  ScreenEntry('lib/screens/descartar.dart', () => descartar.screen),
+import 'package:trama_core/testing.dart' show TestModule;
+
+import 'support/inline_screen.dart';
+
+List<Screen> _storeScreens() => [
+  products.ProductsScreen(),
+  product.ProductScreen(),
+  discard.DiscardScreen(),
 ];
 
-ExportPlanner _planner({List<TramaValidator> validators = const []}) =>
-    ExportPlanner(
-      catalog: catalogoLoja,
-      validators: validators,
-      package: 'loja',
-    );
+final _declared = [
+  DeclaredClass.screen(
+    'lib/shop/products.dart',
+    'ProductsScreen',
+    type: products.ProductsScreen,
+  ),
+  DeclaredClass.screen(
+    'lib/shop/product.dart',
+    'ProductScreen',
+    type: product.ProductScreen,
+  ),
+  DeclaredClass.screen(
+    'lib/shop/discard.dart',
+    'DiscardScreen',
+    type: discard.DiscardScreen,
+  ),
+  DeclaredClass.module('lib/shop/module.dart', '_Module', type: _Module),
+];
 
-Screen _texto(String id, String text) =>
-    Screen(id: id, build: () => Text(text));
+/// A module of "shop" whose screens come from [screens], called by the
+/// export: what it throws becomes a diagnostic of the module.
+final class _Module extends TramaModule {
+  _Module(this._screens, {this.validators = const []});
 
-ScreenEntry _entry(Screen screen) =>
-    ScreenEntry('lib/screens/${screen.id.split('/').last}.dart', () => screen);
+  final List<Screen> Function() _screens;
 
-final class _SemTexto implements TramaValidator {
-  const _SemTexto(this.proibido, {this.severity = Severity.error});
+  @override
+  String get namespace => 'shop';
 
-  final String proibido;
+  @override
+  final List<TramaValidator> validators;
+
+  @override
+  TramaCatalog get catalog => shopCatalog;
+
+  @override
+  List<Screen> get screens => _screens();
+}
+
+ExportPlanner _planner(
+  List<Screen> screens, {
+  List<TramaValidator> validators = const [],
+}) => ExportPlanner(
+  _Module(() => screens, validators: validators),
+  declared: _declared,
+  package: 'shop',
+);
+
+Screen _textScreen(String id, String text) =>
+    InlineScreen(id: id, build: () => Text(text));
+
+final class _NoText implements TramaValidator {
+  const _NoText(this.forbidden, {this.severity = Severity.error});
+
+  final String forbidden;
   final Severity severity;
 
   @override
   List<TramaIssue> validate(TramaDocument document, TramaCatalog catalog) {
     final found = <TramaIssue>[];
     document.root.visit((node) {
-      if (node.id == proibido && node.props.containsKey('data')) {
+      if (node.id == forbidden && node.props.containsKey('data')) {
         found.add(
           TramaIssue(
-            'sem-texto',
+            'no-text',
             node.location,
-            'o nó "$proibido" não pode ter texto fixo',
+            'node "$forbidden" must not have fixed text',
             severity: severity,
           ),
         );
@@ -64,32 +106,32 @@ final class _SemTexto implements TramaValidator {
   }
 }
 
-final class _Quebrado implements TramaValidator {
-  const _Quebrado();
+final class _Broken implements TramaValidator {
+  const _Broken();
 
   @override
   List<TramaIssue> validate(TramaDocument document, TramaCatalog catalog) =>
-      throw StateError('falhou');
+      throw StateError('failed');
 }
 
 void main() {
   group('ExportPlanner', () {
-    test('plano puro: manifesto, arquivos e nenhum diagnóstico', () {
-      final plan = _planner().plan(_loja);
+    test('pure plan: manifest, files and no diagnostics', () {
+      final plan = _planner(_storeScreens()).plan();
       expect(plan.hasErrors, isFalse, reason: '${plan.diagnostics}');
       expect(plan.diagnostics, isEmpty);
-      expect(plan.namespace, 'loja');
+      expect(plan.namespace, 'shop');
       final manifest = plan.manifest!;
-      expect(manifest.package, 'loja');
+      expect(manifest.package, 'shop');
       expect(manifest.screens.map((s) => s.id), [
-        'loja/descartar',
-        'loja/produto',
-        'loja/produtos',
+        'shop/discard',
+        'shop/product',
+        'shop/products',
       ]);
-      expect(manifest.entry('loja/produto')!.params.keys, ['id', 'preco']);
+      expect(manifest.entry('shop/product')!.params.keys, ['id', 'price']);
       expect(
-        manifest.entry('loja/produtos')!.candidates.single.requires.services,
-        {'loja.api': 1},
+        manifest.entry('shop/products')!.candidates.single.requires.services,
+        {'shop.api': 1},
       );
       expect(plan.files.keys, hasLength(4));
       expect(plan.files.keys.last, 'manifest.json');
@@ -104,14 +146,14 @@ void main() {
       );
     });
 
-    test('tela sai com o sdui do SDK e o expr mínimo', () {
-      final guarda = Screen(
-        id: 'loja/guarda',
-        canPop: false,
-        onPopRequest: Do.returns(true),
+    test('screen exports with the SDK sdui and the minimal expr', () {
+      final guard = InlineScreen(
+        id: 'shop/guard',
+        canPop: const .literal(false),
+        onPopRequest: Do.returns(const .literal(true)),
         build: () => const Text('x'),
       );
-      final plan = _planner().plan([..._loja, _entry(guarda)]);
+      final plan = _planner([..._storeScreens(), guard]).plan();
       expect(plan.hasErrors, isFalse, reason: '${plan.diagnostics}');
       expect(plan.screens, hasLength(4));
       for (final screen in plan.screens) {
@@ -127,40 +169,43 @@ void main() {
       }
     });
 
-    test('screens: confere push entre telas do pacote', () {
-      final ruim = Screen(
-        id: 'loja/atalho',
+    test('screens: checks push between screens of the package', () {
+      final bad = InlineScreen(
+        id: 'shop/shortcut',
         build: () => FilledButton(
-          onPressed: Do.push('loja/produto', params: {'cor': 1}),
+          onPressed: Do.push(
+            const .id('shop/product'),
+            params: {'color': const .literal(1)},
+          ),
           child: const Text('x'),
         ),
       );
-      final plan = _planner().plan([..._loja, _entry(ruim)]);
+      final plan = _planner([..._storeScreens(), bad]).plan();
       final codes = {for (final d in plan.diagnostics) d.code: d};
       expect(codes['screen-missing-param']!.isError, isTrue);
-      expect(codes['screen-missing-param']!.screen, 'loja/atalho');
+      expect(codes['screen-missing-param']!.screen, 'shop/shortcut');
       expect(codes['screen-unknown-param']!.severity, Severity.warning);
       expect(plan.manifest, isNull);
       expect(plan.files, isEmpty);
     });
 
     test(
-      'screens: os params do --previous valem para telas fora do pacote',
+      'screens: the --previous params apply to screens outside the package',
       () {
         final previous = Manifest.parse({
           'manifest': 1,
-          'namespace': 'loja',
-          'package': 'loja',
+          'namespace': 'shop',
+          'package': 'shop',
           'screens': [
             {
-              'id': 'loja/antiga',
-              'source': 'lib/screens/antiga.dart',
+              'id': 'shop/old',
+              'source': 'lib/old.dart',
               'params': {
-                'codigo': {'type': 'integer', 'required': true},
+                'code': {'type': 'integer', 'required': true},
               },
               'candidates': [
                 {
-                  'file': 'files/antiga.000000000000.json',
+                  'file': 'files/old.000000000000.json',
                   'hash': '0' * 64,
                   'bytes': 10,
                   'requires': {
@@ -175,85 +220,190 @@ void main() {
             },
           ],
         });
-        final abre = Screen(
-          id: 'loja/abre',
+        final opens = InlineScreen(
+          id: 'shop/opens',
           build: () => FilledButton(
-            onPressed: Do.push('loja/antiga', params: {'codigo': 'x'}),
+            onPressed: Do.push(
+              const .id('shop/old'),
+              params: {'code': const .literal('x')},
+            ),
             child: const Text('x'),
           ),
         );
-        final plan = _planner().plan([_entry(abre)], previous: previous);
+        final plan = _planner([opens]).plan(previous: previous);
         expect(plan.errors.map((issue) => issue.code), [
           'screen-param-type',
           'unknown-screen',
         ]);
-        final semPrevious = _planner().plan([_entry(abre)]);
-        expect(semPrevious.diagnostics.map((issue) => issue.code), [
+        final withoutPrevious = _planner([opens]).plan();
+        expect(withoutPrevious.diagnostics.map((issue) => issue.code), [
           'unknown-screen',
         ]);
       },
     );
 
-    test('validadores extras: erro, aviso e exceção', () {
-      final tela = Screen(
-        id: 'loja/aviso',
-        build: () => const Text('fixo', key: Key('titulo')),
+    test('extra validators: error, warning and exception', () {
+      final screen = InlineScreen(
+        id: 'shop/warning',
+        build: () => const Text('fixed', key: Key('title')),
       );
-      final erro = _planner(validators: [const _SemTexto('titulo')])
-          .plan([_entry(tela)]);
-      expect(erro.errors.single.code, 'sem-texto');
-      expect(erro.errors.single.format(), contains('error sem-texto at root'));
-      expect(erro.manifest, isNull);
+      final errorPlan = _planner(
+        [
+          screen,
+        ],
+        validators: [const _NoText('title')],
+      ).plan();
+      expect(errorPlan.errors.single.code, 'no-text');
+      expect(
+        errorPlan.errors.single.format(),
+        contains('error no-text at root'),
+      );
+      expect(errorPlan.manifest, isNull);
 
-      final aviso = _planner(
-        validators: [const _SemTexto('titulo', severity: Severity.warning)],
-      ).plan([_entry(tela)]);
-      expect(aviso.hasErrors, isFalse);
-      expect(aviso.warnings.single.code, 'sem-texto');
-      expect(aviso.manifest, isNotNull);
+      final warningPlan = _planner(
+        [screen],
+        validators: [const _NoText('title', severity: Severity.warning)],
+      ).plan();
+      expect(warningPlan.hasErrors, isFalse);
+      expect(warningPlan.warnings.single.code, 'no-text');
+      expect(warningPlan.manifest, isNotNull);
 
-      final quebrado = _planner(validators: [const _Quebrado()])
-          .plan([_entry(tela)]);
-      expect(quebrado.errors.single.code, 'validator');
-      expect(quebrado.errors.single.message, contains('_Quebrado failed'));
+      final brokenPlan = _planner(
+        [
+          screen,
+        ],
+        validators: [const _Broken()],
+      ).plan();
+      expect(brokenPlan.errors.single.code, 'validator');
+      expect(brokenPlan.errors.single.message, contains('_Broken failed'));
     });
 
-    test('erros da DSL, de carga e de id viram diagnósticos', () {
-      final plan = _planner().plan([
-        ScreenEntry('lib/screens/a.dart', () => throw StateError('boom')),
-        ScreenEntry(
-          'lib/screens/b.dart',
-          () => Screen(id: 'loja/b', build: () => Text(raw<String>('1 +'))),
+    test('DSL and id errors become diagnostics', () {
+      final plan = _planner([
+        InlineScreen(
+          id: 'shop/b',
+          build: () => Text(raw<String>('1 +').asText),
         ),
-        _entry(_texto('loja/c', 'c')),
-        ScreenEntry('lib/screens/c2.dart', () => _texto('loja/c', 'd')),
-      ]);
+        _textScreen('shop/c', 'c'),
+        _textScreen('shop/c', 'd'),
+      ]).plan();
       expect(
         [for (final d in plan.errors) d.code],
-        ['load', 'dsl', 'duplicate-id'],
+        ['dsl', 'duplicate-id'],
       );
+      expect(plan.errors.last.message, contains('also used by InlineScreen'));
     });
 
-    test('aviso de tela grande', () {
+    test('a module that throws becomes a diagnostic of the module file', () {
+      final load = ExportPlanner(
+        _Module(() => throw StateError('boom')),
+        declared: _declared,
+      ).plan();
+      expect(load.errors.single.code, 'load');
+      expect(load.errors.single.source, 'lib/shop/module.dart');
+      expect(load.errors.single.message, contains('_Module'));
+      expect(load.namespace, 'shop');
+      expect(load.manifest, isNull);
+
+      final id = ExportPlanner(
+        _Module(() => [_textScreen('Shop/x', 'x')]),
+        declared: _declared,
+      ).plan();
+      expect(id.errors.single.code, 'dsl');
+      expect(id.errors.single.message, contains('invalid screen id'));
+    });
+
+    test('id outside the namespace, invalid namespace and empty module', () {
+      final outside = _planner([
+        ..._storeScreens(),
+        _textScreen('other/x', 'x'),
+      ]).plan();
+      expect(outside.errors.single.code, 'namespace');
+      expect(outside.errors.single.screen, 'other/x');
+      expect(outside.errors.single.message, contains('"shop/x"'));
+      expect(outside.errors.single.message, contains('namespace "other"'));
+
+      final invalid = ExportPlanner(
+        TestModule('Shop', [_textScreen('a/b', 'x')]),
+      ).plan();
+      expect(invalid.errors.single.code, 'namespace');
+      expect(invalid.errors.single.source, 'TestModule');
+
+      final empty = ExportPlanner(TestModule('shop', [])).plan();
+      expect(empty.errors.single.code, 'no-screens');
+      expect(empty.namespace, 'shop');
+    });
+
+    test('source: the file of the declared class, or the class name', () {
+      final plan = _planner([
+        ..._storeScreens(),
+        _textScreen('shop/loose', 'x'),
+      ]).plan();
+      expect(
+        {for (final s in plan.screens) s.id: s.source},
+        {
+          'shop/products': 'lib/shop/products.dart',
+          'shop/product': 'lib/shop/product.dart',
+          'shop/discard': 'lib/shop/discard.dart',
+          'shop/loose': 'InlineScreen',
+        },
+      );
+      expect(plan.screenTypes, [
+        products.ProductsScreen,
+        product.ProductScreen,
+        discard.DiscardScreen,
+        InlineScreen,
+      ]);
+    });
+
+    test('unlistedScreens points at the screens no module lists', () {
+      final plan = _planner([product.ProductScreen()]).plan();
+      final loose = unlistedScreens(
+        [
+          ..._declared,
+          DeclaredClass.screen('lib/private.dart', '_Private'),
+          DeclaredClass.screen('lib/inline.dart', 'InlineScreen'),
+        ],
+        [plan],
+      );
+      expect(
+        [for (final d in loose) d.source],
+        [
+          'lib/shop/products.dart',
+          'lib/shop/discard.dart',
+          'lib/private.dart',
+          'lib/inline.dart',
+        ],
+      );
+      expect(loose.first.code, 'unlisted-screen');
+      expect(loose.first.message, contains('ProductsScreen()'));
+      final all = unlistedScreens(_declared, [
+        _planner(_storeScreens()).plan(),
+      ]);
+      expect(all, isEmpty);
+    });
+
+    test('warning for a large screen', () {
       final plan = ExportPlanner(
+        TestModule('shop', [_textScreen('shop/large', 'x' * 200)]),
         base: basicCatalog,
         sizeWarning: 100,
-      ).plan([_entry(_texto('loja/grande', 'x' * 200))]);
+      ).plan();
       expect(plan.warnings.single.code, 'size');
       expect(plan.manifest, isNotNull);
     });
 
-    test('--previous de outro namespace lança ArgumentError', () {
-      final outro = Manifest(namespace: 'outro', package: 'outro', screens: []);
+    test('--previous from another namespace throws ArgumentError', () {
+      final other = Manifest(namespace: 'other', package: 'other', screens: []);
       expect(
-        () => _planner().plan(_loja, previous: outro),
+        () => _planner(_storeScreens()).plan(previous: other),
         throwsArgumentError,
       );
     });
   });
 
-  group('aviso de subárvore repetida', () {
-    Widget bloco(String titulo) => Container(
+  group('repeated subtree warning', () {
+    Widget block(String title) => Container(
       padding: const .all(16),
       decoration: const BoxDecoration(
         color: Color(0xFFEEEEEE),
@@ -262,53 +412,59 @@ void main() {
       ),
       child: Column(
         children: [
-          Text(titulo, style: const TextStyle(fontSize: 20, fontWeight: .bold)),
-          const Text('Uma descrição longa o bastante para pesar no JSON.'),
-          const Text('Mais uma linha de texto fixo que se repete.'),
+          Text(title, style: const TextStyle(fontSize: 20, fontWeight: .bold)),
+          const Text('A description long enough to weigh on the JSON.'),
+          const Text('Another line of fixed text that repeats.'),
         ],
       ),
     );
 
-    test('sugere ForEach para nós repetidos, só a repetição mais externa', () {
-      final tela = Screen(
-        id: 'loja/repetida',
-        build: () =>
-            Column(children: [bloco('Igual'), bloco('Igual'), bloco('Outro')]),
-      );
-      final plan = _planner().plan([_entry(tela)]);
-      final warning = plan.warnings.single;
-      expect(warning.code, 'repeated-subtree');
-      expect(warning.path, 'root.children[0]');
-      expect(warning.message, contains('appears 2 times'));
-      expect(warning.message, contains('root.children[1]'));
-      expect(warning.message, contains('ForEach'));
-      expect(plan.manifest, isNotNull);
-    });
+    test(
+      'suggests ForEach for repeated nodes, only the outermost repetition',
+      () {
+        final screen = InlineScreen(
+          id: 'shop/repeated',
+          build: () =>
+              Column(children: [block('Same'), block('Same'), block('Other')]),
+        );
+        final plan = _planner([screen]).plan();
+        final warning = plan.warnings.single;
+        expect(warning.code, 'repeated-subtree');
+        expect(warning.path, 'root.children[0]');
+        expect(warning.message, contains('appears 2 times'));
+        expect(warning.message, contains('root.children[1]'));
+        expect(warning.message, contains('ForEach'));
+        expect(plan.manifest, isNotNull);
+      },
+    );
 
-    test('ações e expressões repetidas sugerem NamedAction e DocFunction', () {
-      final passos = [
-        for (var i = 0; i < 6; i++)
-          {
-            'do': 'set',
-            'path': 'contador',
-            'value': {r'$': 'contador + $i * 1000000'},
-          },
-      ];
-      final expressao = {r'$': 'a' * 320};
-      final found = repeatedSubtrees({
-        'actions': {'a': passos, 'b': passos},
-        'root': {'x': expressao, 'y': expressao},
-      });
-      expect(found.map((r) => r.kind), [
-        SubtreeKind.actions,
-        SubtreeKind.expression,
-      ]);
-      expect(found.first.paths, ['actions.a', 'actions.b']);
-      expect(found.first.kind.hint, contains('NamedAction'));
-      expect(found.last.kind.hint, contains('DocFunction'));
-    });
+    test(
+      'repeated actions and expressions suggest NamedAction and DocFunction',
+      () {
+        final steps = [
+          for (var i = 0; i < 6; i++)
+            {
+              'do': 'set',
+              'path': 'counter',
+              'value': {r'$': 'counter + $i * 1000000'},
+            },
+        ];
+        final expression = {r'$': 'a' * 320};
+        final found = repeatedSubtrees({
+          'actions': {'a': steps, 'b': steps},
+          'root': {'x': expression, 'y': expression},
+        });
+        expect(found.map((r) => r.kind), [
+          SubtreeKind.actions,
+          SubtreeKind.expression,
+        ]);
+        expect(found.first.paths, ['actions.a', 'actions.b']);
+        expect(found.first.kind.hint, contains('NamedAction'));
+        expect(found.last.kind.hint, contains('DocFunction'));
+      },
+    );
 
-    test('abaixo do limite ou uma só vez não avisa', () {
+    test('below the limit or only once does not warn', () {
       expect(
         repeatedSubtrees({
           'a': {'b': 1},
@@ -327,177 +483,182 @@ void main() {
   });
 
   group('ExportOutput', () {
-    test('grava em memória, confere e apaga o que só o anterior listava', () {
-      final output = MemoryExportOutput();
-      final plan = _planner().plan(_loja);
-      final first = writeExport(plan, output, 'out/loja');
-      expect(first.refused, isNull);
-      expect(first.written, 4);
-      expect(output.list(), plan.files.keys.toSet());
-      expect(checkExport(plan, output).upToDate, isTrue);
+    test(
+      'writes to memory, checks and deletes what only the previous one listed',
+      () {
+        final output = MemoryExportOutput();
+        final plan = _planner(_storeScreens()).plan();
+        final first = writeExport(plan, output, 'out/shop');
+        expect(first.refused, isNull);
+        expect(first.written, 4);
+        expect(output.list(), plan.files.keys.toSet());
+        expect(checkExport(plan, output).upToDate, isTrue);
 
-      final again = writeExport(plan, output, 'out/loja');
-      expect(again.written, 0);
+        final again = writeExport(plan, output, 'out/shop');
+        expect(again.written, 0);
 
-      final mudou = _planner().plan([
-        _loja.first,
-        _loja[1],
-        ScreenEntry(
-          'lib/screens/descartar.dart',
-          () => _texto('loja/descartar', 'outro'),
-        ),
-      ]);
-      final check = checkExport(mudou, output);
-      expect(check.upToDate, isFalse);
-      expect(
-        check.differences.where((d) => d.endsWith('(missing)')),
-        hasLength(1),
-      );
-      expect(
-        check.differences.where((d) => d.endsWith('(left over)')),
-        hasLength(1),
-      );
-      expect(check.differences, contains('manifest.json (different)'));
+        final changedPlan = _planner([
+          _storeScreens()[0],
+          _storeScreens()[1],
+          _textScreen('shop/discard', 'other'),
+        ]).plan();
+        final check = checkExport(changedPlan, output);
+        expect(check.upToDate, isFalse);
+        expect(
+          check.differences.where((d) => d.endsWith('(missing)')),
+          hasLength(1),
+        );
+        expect(
+          check.differences.where((d) => d.endsWith('(left over)')),
+          hasLength(1),
+        );
+        expect(check.differences, contains('manifest.json (different)'));
 
-      final escrito = writeExport(mudou, output, 'out/loja');
-      expect(escrito.removed, hasLength(1));
-      expect(escrito.written, 2);
-      expect(output.list(), mudou.files.keys.toSet());
-      expect(existingManifest(output)!.screens, hasLength(3));
-    });
+        final result = writeExport(changedPlan, output, 'out/shop');
+        expect(result.removed, hasLength(1));
+        expect(result.written, 2);
+        expect(output.list(), changedPlan.files.keys.toSet());
+        expect(existingManifest(output)!.screens, hasLength(3));
+      },
+    );
 
-    test('recusa pasta sem manifesto ou de outro namespace', () {
-      final plan = _planner().plan(_loja);
-      final suja = MemoryExportOutput({'leia-me.txt': utf8.encode('x')});
-      final recusa = writeExport(plan, suja, 'out/loja');
-      expect(recusa.refused, contains('is not empty'));
-      expect(suja.list(), {'leia-me.txt'});
+    test('refuses a folder without a manifest or from another namespace', () {
+      final plan = _planner(_storeScreens()).plan();
+      final dirty = MemoryExportOutput({'readme.txt': utf8.encode('x')});
+      final refusal = writeExport(plan, dirty, 'out/shop');
+      expect(refusal.refused, contains('is not empty'));
+      expect(dirty.list(), {'readme.txt'});
 
-      final outro = MemoryExportOutput({
+      final other = MemoryExportOutput({
         'manifest.json': utf8.encode(
           canonicalJson(
-            Manifest(namespace: 'outro', package: 'x', screens: []).toJson(),
+            Manifest(namespace: 'other', package: 'x', screens: []).toJson(),
           ),
         ),
       });
       expect(
-        writeExport(plan, outro, 'out/loja').refused,
-        contains('namespace "outro"'),
+        writeExport(plan, other, 'out/shop').refused,
+        contains('namespace "other"'),
       );
     });
 
-    test('FileSystemOutput grava, lista, lê e apaga pastas vazias', () async {
-      final temp = await Directory.systemTemp.createTemp('trama_output_');
-      addTearDown(() => temp.delete(recursive: true));
-      final output = FileSystemOutput(Directory('${temp.path}/loja'));
-      expect(output.list(), isEmpty);
-      output.write('files/a/b.json', [1, 2]);
-      output.write('manifest.json', [3]);
-      expect(output.list(), {'files/a/b.json', 'manifest.json'});
-      expect(output.read('files/a/b.json'), [1, 2]);
-      expect(output.read('nada.json'), isNull);
-      output.delete('files/a/b.json');
-      expect(Directory('${temp.path}/loja/files/a').existsSync(), isFalse);
-      expect(Directory('${temp.path}/loja/files').existsSync(), isTrue);
-    });
+    test(
+      'FileSystemOutput writes, lists, reads and deletes empty folders',
+      () async {
+        final temp = await Directory.systemTemp.createTemp('trama_output_');
+        addTearDown(() => temp.delete(recursive: true));
+        final output = FileSystemOutput(Directory('${temp.path}/shop'));
+        expect(output.list(), isEmpty);
+        output.write('files/a/b.json', [1, 2]);
+        output.write('manifest.json', [3]);
+        expect(output.list(), {'files/a/b.json', 'manifest.json'});
+        expect(output.read('files/a/b.json'), [1, 2]);
+        expect(output.read('none.json'), isNull);
+        output.delete('files/a/b.json');
+        expect(Directory('${temp.path}/shop/files/a').existsSync(), isFalse);
+        expect(Directory('${temp.path}/shop/files').existsSync(), isTrue);
+      },
+    );
   });
 
-  group('resumo', () {
-    test('telas novas, alteradas, removidas, requisitos e bytes', () {
-      final antes = _planner().plan([_loja[1], _loja[2]]).manifest!;
-      final antiga = _planner().plan([
-        _entry(_texto('loja/removida', 'x')),
-      ]).manifest!;
+  group('summary', () {
+    test('new, changed and removed screens, requirements and bytes', () {
+      final before = _planner([_storeScreens()[1], _storeScreens()[2]])
+          .plan()
+          .manifest!;
+      final old = _planner([
+        _textScreen('shop/removed', 'x'),
+      ]).plan().manifest!;
       final base = Manifest(
-        namespace: 'loja',
-        package: 'loja',
-        screens: [...antes.screens, ...antiga.screens],
+        namespace: 'shop',
+        package: 'shop',
+        screens: [...before.screens, ...old.screens],
       );
-      final agora = _planner().plan([
-        _loja[0],
-        _loja[1],
-        ScreenEntry(
-          'lib/screens/descartar.dart',
-          () => _texto('loja/descartar', 'mudou'),
-        ),
-      ]).manifest!;
-      final summary = summarize(agora, base);
-      expect(summary.added, ['loja/produtos']);
-      expect(summary.changed, ['loja/descartar']);
-      expect(summary.removed, ['loja/removida']);
+      final now = _planner([
+        _storeScreens()[0],
+        _storeScreens()[1],
+        _textScreen('shop/discard', 'changed'),
+      ]).plan().manifest!;
+      final summary = summarize(now, base);
+      expect(summary.added, ['shop/products']);
+      expect(summary.changed, ['shop/discard']);
+      expect(summary.removed, ['shop/removed']);
       expect(summary.unchanged, 1);
-      expect(summary.newRequirements, contains('component exemplo.cartao@1'));
-      expect(summary.newRequirements, isNot(contains('service loja.api@1')));
+      expect(summary.newRequirements, contains('component example.card@1'));
+      expect(summary.newRequirements, isNot(contains('service shop.api@1')));
       expect(
         summary.bytes,
-        agora.screens.fold(0, (s, e) => s + e.candidates.first.bytes),
+        now.screens.fold(0, (s, e) => s + e.candidates.first.bytes),
       );
       final lines = summary.lines();
       expect(
         lines.first,
         startsWith('trama: summary: 1 new, 1 changed, 1 removed, 1 unchanged'),
       );
-      expect(lines, contains(startsWith('  + loja/produtos (')));
-      expect(lines, contains(startsWith('  ~ loja/descartar (')));
-      expect(lines, contains('  - loja/removida'));
+      expect(lines, contains(startsWith('  + shop/products (')));
+      expect(lines, contains(startsWith('  ~ shop/discard (')));
+      expect(lines, contains('  - shop/removed'));
       final markdown = summary.markdown();
-      expect(markdown, contains('| `loja/produtos` | new |'));
-      expect(markdown, contains('| `loja/removida` | removed | |'));
-      expect(markdown, contains('- `component exemplo.cartao@1`'));
+      expect(markdown, contains('| `shop/products` | new |'));
+      expect(markdown, contains('| `shop/removed` | removed | |'));
+      expect(markdown, contains('- `component example.card@1`'));
     });
 
-    test('sem base, tudo é novo e não há delta', () {
-      final summary = summarize(_planner().plan(_loja).manifest!, null);
+    test('without a base, everything is new and there is no delta', () {
+      final summary = summarize(
+        _planner(_storeScreens()).plan().manifest!,
+        null,
+      );
       expect(summary.added, hasLength(3));
       expect(summary.hasBaseline, isFalse);
       expect(summary.lines().first, isNot(contains('(+')));
-      expect(summary.newRequirements, contains('service loja.api@1'));
+      expect(summary.newRequirements, contains('service shop.api@1'));
     });
   });
 
-  group('compatibilidade', () {
-    test('candidato por versão do app e o que falta', () {
-      final manifest = _planner().plan(_loja).manifest!;
-      final completo = Capabilities.of(catalogoLoja);
-      final semServico = Capabilities.of(
+  group('compatibility', () {
+    test('candidate per app version and what is missing', () {
+      final manifest = _planner(_storeScreens()).plan().manifest!;
+      final full = Capabilities.of(shopCatalog);
+      final withoutService = Capabilities.of(
         TramaCatalog(
-          components: [...catalogoLoja.components.values],
-          actions: [...catalogoLoja.actions.values],
-          functions: [...catalogoLoja.functions.values],
+          components: [...shopCatalog.components.values],
+          actions: [...shopCatalog.actions.values],
+          functions: [...shopCatalog.functions.values],
         ),
       );
       final apps = [
-        AppVersion('app-2', completo),
-        AppVersion('app-1', semServico),
+        AppVersion('app-2', full),
+        AppVersion('app-1', withoutService),
       ];
       final report = compatibility(manifest, apps);
-      expect(report['loja/produtos']!['app-2']!.index, 0);
-      expect(report['loja/produtos']!['app-1']!.opens, isFalse);
-      expect(report['loja/produtos']!['app-1']!.missing, [
-        'service loja.api v1',
+      expect(report['shop/products']!['app-2']!.index, 0);
+      expect(report['shop/products']!['app-1']!.opens, isFalse);
+      expect(report['shop/products']!['app-1']!.missing, [
+        'service shop.api v1',
       ]);
-      expect(report['loja/descartar']!['app-1']!.opens, isTrue);
+      expect(report['shop/discard']!['app-1']!.opens, isTrue);
       final lines = compatibilityLines(report, apps);
       expect(lines.first, 'trama: compatibility with 2 app versions:');
       expect(
         lines,
-        contains('    app-1: no candidate; missing service loja.api v1'),
+        contains('    app-1: no candidate; missing service shop.api v1'),
       );
       expect(lines.last, contains('2 screen/app pairs have no compatible'));
     });
 
-    test('categoria desconhecida no requires: nenhuma versão abre', () {
+    test('unknown category in requires: no version opens', () {
       final manifest = Manifest.parse({
         'manifest': 1,
-        'namespace': 'loja',
-        'package': 'loja',
+        'namespace': 'shop',
+        'package': 'shop',
         'screens': [
           {
-            'id': 'loja/nova',
-            'source': 'lib/screens/nova.dart',
+            'id': 'shop/new',
+            'source': 'lib/new.dart',
             'candidates': [
               {
-                'file': 'files/nova.000000000000.json',
+                'file': 'files/new.000000000000.json',
                 'hash': '0' * 64,
                 'bytes': 10,
                 'requires': {
@@ -506,7 +667,7 @@ void main() {
                   'components': <String, Object?>{},
                   'actions': <String, Object?>{},
                   'functions': <String, Object?>{},
-                  'templates': {'loja.card': 1},
+                  'templates': {'shop.card': 1},
                 },
               },
             ],
@@ -515,45 +676,42 @@ void main() {
       });
       final requires = manifest.screens.single.candidates.single.requires;
       expect(requirementLabels(requires), contains('unknown templates'));
-      final apps = [AppVersion('app', Capabilities.of(catalogoLoja))];
-      final cell = compatibility(manifest, apps)['loja/nova']!['app']!;
+      final apps = [AppVersion('app', Capabilities.of(shopCatalog))];
+      final cell = compatibility(manifest, apps)['shop/new']!['app']!;
       expect(cell.opens, isFalse);
       expect(cell.missing, ['unknown requirement templates']);
     });
 
-    test('app antigo abre o candidato anterior', () {
-      final v1 = _planner().plan([_entry(_texto('loja/a', 'x'))]).manifest!;
-      final v2 = _planner().plan([
-        ScreenEntry(
-          'lib/screens/a.dart',
-          () => Screen(
-            id: 'loja/a',
-            build: () => FilledButton(
-              // The request only makes the screen require the service.
-              // ignore: trama_lint/unhandled_request_error
-              onPressed: fetch(api, path: '/x'),
-              child: const Text('x'),
-            ),
+    test('an old app opens the previous candidate', () {
+      final v1 = _planner([_textScreen('shop/a', 'x')]).plan().manifest!;
+      final v2 = _planner([
+        InlineScreen(
+          id: 'shop/a',
+          build: () => FilledButton(
+            // The request only makes the screen require the service.
+            // ignore: trama_lint/unhandled_request_error
+            onPressed: fetch(api, path: '/x'),
+            child: const Text('x'),
           ),
         ),
-      ], previous: v1).manifest!;
-      final antigo = AppVersion(
-        'antigo',
-        Capabilities.of(TramaCatalog.merge([catalogoLoja])),
+      ]).plan(previous: v1).manifest!;
+      final oldApp = AppVersion(
+        'old-app',
+        Capabilities.of(TramaCatalog.merge([shopCatalog])),
       );
-      final semApi = AppVersion(
-        'sem-api',
+      final withoutApi = AppVersion(
+        'no-api',
         Capabilities(
-          components: {...antigo.capabilities.components},
-          functions: {...antigo.capabilities.functions},
+          components: {...oldApp.capabilities.components},
+          functions: {...oldApp.capabilities.functions},
         ),
       );
-      final report = compatibility(v2, [antigo, semApi]);
-      expect(report['loja/a']!['antigo']!.index, 0);
-      expect(report['loja/a']!['sem-api']!.index, 1);
+      final report = compatibility(v2, [oldApp, withoutApi]);
+      expect(report['shop/a']!['old-app']!.index, 0);
+      expect(report['shop/a']!['no-api']!.index, 1);
       expect(
-        compatibilityLines(report, [antigo, semApi]),
-        contains(contains('sem-api: older #1')),
+        compatibilityLines(report, [oldApp, withoutApi]),
+        contains(contains('no-api: older #1')),
       );
     });
   });
@@ -570,55 +728,60 @@ void main() {
       final err = StringBuffer();
       final code = await runExport(
         ['--out', '${temp.path}/out', ...args],
-        _loja,
-        catalog: catalogoLoja,
-        validators: const [_SemTexto('nada')],
-        package: 'loja',
+        [
+          _Module(_storeScreens, validators: const [_NoText('nothing')]),
+        ],
+        package: 'shop',
         output: out,
         diagnostics: err,
       );
       return (code, '$out', '$err');
     }
 
-    test('resumo no stdout, --summary em Markdown e --capabilities', () async {
-      final caps = File('${temp.path}/app-1.4.json')
-        ..writeAsStringSync(jsonEncode(Capabilities.of(catalogoLoja).toJson()));
-      final velho = File('${temp.path}/app-1.3.json')
+    test(
+      'summary on stdout, --summary in Markdown and --capabilities',
+      () async {
+        final caps = File('${temp.path}/app-1.4.json')
+          ..writeAsStringSync(
+            jsonEncode(Capabilities.of(shopCatalog).toJson()),
+          );
+        final stale = File('${temp.path}/app-1.3.json')
+          ..writeAsStringSync(jsonEncode(Capabilities().toJson()));
+        final (code, out, err) = await run([
+          '--capabilities',
+          '${caps.path},${stale.path}',
+          '--summary',
+          '${temp.path}/summary.md',
+        ]);
+        expect(code, 0, reason: err);
+        expect(out, contains('3 screens exported'));
+        expect(out, contains('trama: summary: 3 new, 0 changed, 0 removed'));
+        expect(out, contains('trama: compatibility with 2 app versions:'));
+        expect(out, contains('app-1.4: newest'));
+        expect(out, contains('app-1.3: no candidate; missing'));
+        final markdown = File('${temp.path}/summary.md').readAsStringSync();
+        expect(markdown, startsWith('### trama export'));
+
+        final (again, out2, _) = await run([]);
+        expect(again, 0);
+        expect(out2, contains('0 new, 0 changed, 0 removed, 3 unchanged'));
+
+        final (check, out3, _) = await run(['--check']);
+        expect(check, 0);
+        expect(out3, contains('output up to date'));
+      },
+    );
+
+    test('--capabilities with the same name in different folders', () async {
+      final fresh = File('${temp.path}/v2/app.json')
+        ..createSync(recursive: true)
+        ..writeAsStringSync(jsonEncode(Capabilities.of(shopCatalog).toJson()));
+      final stale = File('${temp.path}/v1/app.json')
+        ..createSync(recursive: true)
         ..writeAsStringSync(jsonEncode(Capabilities().toJson()));
       final (code, out, err) = await run([
         '--capabilities',
-        '${caps.path},${velho.path}',
-        '--summary',
-        '${temp.path}/resumo.md',
-      ]);
-      expect(code, 0, reason: err);
-      expect(out, contains('3 screens exported'));
-      expect(out, contains('trama: summary: 3 new, 0 changed, 0 removed'));
-      expect(out, contains('trama: compatibility with 2 app versions:'));
-      expect(out, contains('app-1.4: newest'));
-      expect(out, contains('app-1.3: no candidate; missing'));
-      final markdown = File('${temp.path}/resumo.md').readAsStringSync();
-      expect(markdown, startsWith('### trama export'));
-
-      final (again, out2, _) = await run([]);
-      expect(again, 0);
-      expect(out2, contains('0 new, 0 changed, 0 removed, 3 unchanged'));
-
-      final (check, out3, _) = await run(['--check']);
-      expect(check, 0);
-      expect(out3, contains('output up to date'));
-    });
-
-    test('--capabilities com o mesmo nome em pastas diferentes', () async {
-      final novo = File('${temp.path}/v2/app.json')
-        ..createSync(recursive: true)
-        ..writeAsStringSync(jsonEncode(Capabilities.of(catalogoLoja).toJson()));
-      final velho = File('${temp.path}/v1/app.json')
-        ..createSync(recursive: true)
-        ..writeAsStringSync(jsonEncode(Capabilities().toJson()));
-      final (code, out, err) = await run([
-        '--capabilities',
-        '${novo.path},${velho.path}',
+        '${fresh.path},${stale.path}',
       ]);
       expect(code, 0, reason: err);
       expect(out, contains('trama: compatibility with 2 app versions:'));
@@ -626,10 +789,8 @@ void main() {
       expect(out, contains('${temp.path}/v1/app: no candidate; missing'));
     });
 
-    test('compatibility recusa duas versões com o mesmo nome', () {
-      final manifest = _planner().plan([
-        _entry(_texto('loja/a', 'x')),
-      ]).manifest!;
+    test('compatibility refuses two versions with the same name', () {
+      final manifest = _planner([_textScreen('shop/a', 'x')]).plan().manifest!;
       expect(
         () => compatibility(manifest, [
           AppVersion('app', Capabilities()),
@@ -639,12 +800,12 @@ void main() {
       );
     });
 
-    test('--capabilities inválido ou ausente é erro de uso', () async {
-      final ruim = File('${temp.path}/ruim.json')..writeAsStringSync('[1]');
-      expect((await run(['--capabilities', ruim.path])).$1, 64);
+    test('--capabilities invalid or missing is a usage error', () async {
+      final bad = File('${temp.path}/bad.json')..writeAsStringSync('[1]');
+      expect((await run(['--capabilities', bad.path])).$1, 64);
       final (code, _, err) = await run([
         '--capabilities',
-        '${temp.path}/nada.json',
+        '${temp.path}/none.json',
       ]);
       expect(code, 64);
       expect(err, contains('does not exist'));

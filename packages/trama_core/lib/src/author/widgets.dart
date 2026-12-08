@@ -18,7 +18,7 @@ final class Key {
 /// A piece of a screen written with the DSL; generates one or more nodes.
 ///
 /// Do not extend it directly: extend [StatelessWidget] to compose other
-/// widgets, or return a [Node] for a component with a contract.
+/// widgets, or [TramaWidget] for a component with a contract.
 abstract class Widget {
   /// Base constructor; [key] becomes the `id` of the node.
   const Widget({this.key});
@@ -64,100 +64,14 @@ abstract class StatelessWidget extends Widget {
   Widget build(BuildContext context);
 }
 
-/// A primitive node: any component with a contract.
-///
-/// Every widget of the DSL ends in a `Node`. Design systems use it for
-/// their own components, usually behind a [StatelessWidget], so the props
-/// are typed in Dart:
-///
-/// ```dart
-/// const cardSpec = ComponentSpec(
-///   'shop.card',
-///   props: {'title': Prop(PropType.string, required: true)},
-///   events: {'tap'},
-/// );
-///
-/// final class ShopCard extends StatelessWidget {
-///   const ShopCard({super.key, required this.title, this.onTap});
-///
-///   final Object title;
-///   final Action? onTap;
-///
-///   @override
-///   Widget build(BuildContext context) => Node(
-///     cardSpec,
-///     key: key,
-///     props: {'title': title},
-///     on: {'tap': onTap},
-///   );
-/// }
-/// ```
-///
-/// The node is checked against [spec] right away: unknown or missing
-/// props, constant values of the wrong type, the variant, events, slots,
-/// children (and their types) and `bind` are an [AuthorException]; the
-/// parent and ancestor rules of the spec are checked when the tree
-/// around it is generated.
-final class Node extends Widget {
-  /// A node of the component of [spec], checked against it.
-  const Node(
-    this.spec, {
-    super.key,
-    this.variant,
-    this.props = const {},
-    this.on = const {},
-    this.children = const [],
-    this.slots = const {},
-    this.listSlots = const {},
-    this.bind,
-  });
-
-  /// The contract of the component.
-  final ComponentSpec spec;
-
-  /// The named constructor, written as `"variant"`, such as `tonal` for
-  /// `FilledButton.tonal`; `null` for the unnamed one.
-  final String? variant;
-
-  /// The slots that take a list of nodes, such as the `actions` of an
-  /// `AppBar`; `ForEach` and `Visibility` are welcome in them.
-  final Map<String, List<Widget>> listSlots;
-
-  /// The props; `null` values are left out.
-  final Map<String, Object?> props;
-
-  /// The action of each event, by event name; `null` and empty actions
-  /// are left out.
-  final Map<String, Action?> on;
-
-  /// The children.
-  final List<Widget> children;
-
-  /// The named slots, each with a single node. A slot filled by a builder
-  /// of Flutter takes a [BuilderTemplate].
-  final Map<String, Widget?> slots;
-
-  /// The state path the component reads and writes.
-  final Ref<Object?>? bind;
-}
-
 /// The widget of a builder of Flutter, such as the `errorBuilder` of an
 /// `Image` or the `builder` of a `LayoutBuilder`: a template that sees the
 /// parameters of the builder as local variables.
 ///
 /// The builder runs once at generation with an expression for each name in
 /// [names], the names the component declares (`ComponentSpec.locals`); on
-/// the device each local holds what Flutter passed to the builder. A DSL
-/// class wraps its builder in one, as `Image` does:
-///
-/// ```dart
-/// Node(imageSpec, slots: {
-///   'error': BuilderTemplate(
-///     ['error', 'stackTrace'],
-///     (locals) => Text('Failed: ${locals[0]}'),
-///   ),
-/// })
-/// ```
+/// the device each local holds what Flutter passed to the builder.
+/// `NodeWriter.template` writes one for a builder of Flutter.
 ///
 /// A [BuilderChild] inside it stands for the `child` the builder got.
 final class BuilderTemplate extends Widget {
@@ -181,7 +95,7 @@ final class BuilderTemplate extends Widget {
 /// CalendarDatePicker(
 ///   firstDate: '2026-01-01',
 ///   lastDate: '2026-12-31',
-///   selectableDayPredicate: (day) => day.neq('2026-12-25'),
+///   selectableDayPredicate: (day) => day.neq(const .literal('2026-12-25')),
 /// )
 /// ```
 ///
@@ -209,12 +123,15 @@ final class ExprTemplate {
 ///   replacement: const CircularProgressIndicator(),
 /// ))
 /// ```
-final class BuilderChild extends StatelessWidget {
+final class BuilderChild extends TramaWidget {
   /// The child of the builder.
   const BuilderChild({super.key});
 
   @override
-  Widget build(BuildContext context) => Node(builderChildSpec, key: key);
+  String get type => 'builderChild';
+
+  @override
+  void encode(NodeWriter w) {}
 }
 
 /// A component that some apps may not have yet, and what those apps show
@@ -261,7 +178,8 @@ final class Fallback extends Widget {
 /// )
 /// ```
 ///
-/// A constant `bool` keeps or drops the child at generation. With a
+/// `.literal(true)` or `.literal(false)` keeps or drops the child at
+/// generation. With a
 /// replacement it generates two nodes, so it cannot be the only child of a
 /// component that takes one child or be the root: wrap it in a `Column`.
 final class Visibility extends Widget {
@@ -273,8 +191,9 @@ final class Visibility extends Widget {
     this.replacement,
   });
 
-  /// An `Expr<bool>` or a constant `bool`.
-  final Object visible;
+  /// An `Expr<bool>`, or `.literal(true)` / `.literal(false)` to keep or
+  /// drop the child at generation.
+  final Value<bool> visible;
 
   /// The widget shown when [visible] is true.
   final Widget child;
@@ -309,7 +228,7 @@ final class ForEach<E extends Object?> extends Widget {
   ForEach(
     this.items,
     Widget Function(Ref<E> item) builder, {
-    Object? Function(Ref<E> item)? key,
+    Value<Object?> Function(Ref<E> item)? key,
   }) : _builder = ((item, _) => builder(item)),
        _key = key;
 
@@ -318,14 +237,14 @@ final class ForEach<E extends Object?> extends Widget {
   ForEach.indexed(
     this.items,
     Widget Function(Ref<E> item, Expr<int> index) builder, {
-    Object? Function(Ref<E> item)? key,
+    Value<Object?> Function(Ref<E> item)? key,
   }) : _builder = builder,
        _key = key;
 
   /// The list to repeat over.
   final Expr<List<E>?> items;
   final Widget Function(Ref<E> item, Expr<int> index) _builder;
-  final Object? Function(Ref<E> item)? _key;
+  final Value<Object?> Function(Ref<E> item)? _key;
 
   Widget _build(_N item, _N index) =>
       _builder(Ref<E>._(item), Expr<int>._(index));
@@ -333,67 +252,99 @@ final class ForEach<E extends Object?> extends Widget {
   Object? _keyOf(_N item) => _key?.call(Ref<E>._(item));
 }
 
-/// A complete screen. The state it uses is collected while generating;
-/// [state] only forces the inclusion of states that no node reads.
-///
-/// A file of `lib/screens/` declares one top-level `final screen`, which
-/// `trama export` finds and exports:
+/// The screen a navigation opens ([Do.push], [Do.pushReplacement],
+/// [Do.pushAndRemoveUntil], [Do.popAndPush], [Do.showGeneralDialog]): an
+/// instance of a [Screen] class of the same package (its `params` are
+/// checked at generation), or [ScreenTarget.id].
 ///
 /// ```dart
-/// final category = param<String?>('category');
-/// final query = state('query', '');
-/// final results = state<List<Object?>>('results', []);
+/// Do.push(ProductScreen(), params: {'id': item['id']})
+/// Do.push(.id('shop/picker'))
+/// Do.push(.id(entry['screen'].cast<String>().asText))
+/// ```
+sealed class ScreenTarget {
+  const ScreenTarget._();
+
+  /// The screen of the id [id] (`namespace/name`): a screen of another
+  /// package, or one chosen at run time. [id] is a text: a constant (checked
+  /// at generation), an interpolation (`'shop/${kind}'`) or an expression
+  /// as the whole text (`next.asText`).
+  const factory ScreenTarget.id(String id) = _ScreenId;
+}
+
+final class _ScreenId extends ScreenTarget {
+  const _ScreenId(this.id) : super._();
+
+  final String id;
+}
+
+/// A complete screen: a class that extends [Screen], with its id, its
+/// handles (state, parameters, actions) as fields and its root in [build].
+/// The state it uses is collected while generating; [extraState] only
+/// forces the inclusion of states that no node reads.
 ///
-/// final search = NamedAction<void>('search', build: (_) {
-///   final response = local<HttpResult>('response');
-///   return Do.get(api, '/search', query: {'q': query, 'c': category},
-///           into: response)
-///       .then(Do.set(results, response.body));
-/// });
+/// A [TramaModule] lists the screens of its namespace in
+/// [TramaModule.screens], which is how `trama export` finds and exports
+/// them; the file the class lives in does not matter:
 ///
-/// final screen = Screen(
-///   id: 'shop/search',
-///   params: [category],
-///   onInit: Do.run(search),
-///   on: {'refresh': Do.run(search).policy(.restart)},
-///   build: () => Column(children: [
+/// ```dart
+/// final class SearchScreen extends Screen {
+///   SearchScreen() : super('shop/search');
+///
+///   late final category = param<String?>('category');
+///   late final query = state('query', '');
+///   late final results = state<List<Object?>>('results', []);
+///
+///   late final search = NamedAction<void>('search', build: (_) {
+///     final response = local<HttpResult>('response');
+///     return Do.get(api, '/search', query: {'q': query, 'c': category},
+///             into: response)
+///         .then(Do.set(results, response.body));
+///   });
+///
+///   @override
+///   List<ParamRef<Object?>> get params => [category];
+///
+///   @override
+///   Action get onInit => Do.run(search);
+///
+///   @override
+///   Map<String, Action> get on => {
+///     'refresh': Do.run(search).policy(.restart),
+///   };
+///
+///   @override
+///   Widget build() => Column(children: [
 ///     TextField(
 ///       bind: query,
 ///       onChanged: Do.run(search)
 ///           .debounce(const Duration(milliseconds: 300), policy: .restart),
 ///     ),
 ///     ForEach(results, (item) => Text('${item['name']}')),
-///   ]),
-/// );
+///   ]);
+/// }
 /// ```
+///
+/// The handles are `late final` fields: each one is created once, the
+/// first time it is read, so they may refer to each other in any order.
+/// A field may not be called `id` (the id of the screen); a parameter
+/// named `id` gets another field name, as
+/// `late final productId = param<String>('id')`.
 ///
 /// Lifecycle on the device: the session opens with the `params` and the
 /// initial state, the root renders, `on.init` ([onInit]) runs, every write
 /// rebuilds what reads it, node events and [on] handlers run actions, and
 /// when the screen goes away the running sequences are cancelled and
 /// `on.dispose` runs.
-///
-/// Two screens that open each other need an explicit type,
-/// `final Screen screen = Screen(...)`, to break the inference cycle of
-/// Dart.
-final class Screen {
-  /// Declares the screen [id] (`namespace/name`); [build] returns its root.
+abstract class Screen extends ScreenTarget {
+  /// Declares the screen [id] (`namespace/name`, as `shop/home`; the name
+  /// may have `/`, as `shop/cart/summary`).
   ///
-  /// Throws [AuthorException] for an invalid id, a repeated parameter or
-  /// shared state, `popRequest` in [on] (use [onPopRequest]), `init` in
-  /// both [on] and [onInit], or a [canPop] that is not a `bool` or an
-  /// expression.
-  Screen({
-    required this.id,
-    this.params = const [],
-    this.state = const [],
-    this.shared = const [],
-    this.onInit,
-    this.on = const {},
-    this.canPop,
-    this.onPopRequest,
-    required this.build,
-  }) {
+  /// Throws [AuthorException] for an invalid id. The other options are
+  /// checked by [toJson]: a repeated parameter or shared state,
+  /// `popRequest` in [on] (use [onPopRequest]) or `init` in both [on] and
+  /// [onInit].
+  Screen(this.id) : super._() {
     _wrote(this);
     _plain(id, 'screen id');
     if (!ScreenId.isValid(id)) {
@@ -402,6 +353,68 @@ final class Screen {
         '(lowercase letters, digits, "_" and "-")',
       );
     }
+  }
+
+  /// The id of the screen, `namespace/name`, such as `shop/product` or
+  /// `shop/cart/summary`. The namespace is the folder of the export and of
+  /// the manifest: the [TramaModule.namespace] of the module that lists
+  /// the screen.
+  final String id;
+
+  /// What whoever opens the screen passes, read as `params.<name>`; created
+  /// with [param]. None by default.
+  List<ParamRef<Object?>> get params => const [];
+
+  /// States to include even if no node reads them. None by default: the
+  /// states the screen uses are collected while generating.
+  List<StateRef<Object?>> get extraState => const [];
+
+  /// States the page that shows the screen may share with other screens
+  /// (a `TramaSharedState` in Flutter), written as `"shared"`. They are
+  /// declared with [state] as usual, with their initial value, which they
+  /// keep when nothing is shared, so the screen works alone and in tests.
+  /// None by default.
+  ///
+  /// ```dart
+  /// late final cart = state<Map<String, Object?>>(
+  ///   'cart',
+  ///   {'items': [], 'total': 0},
+  /// );
+  ///
+  /// @override
+  /// List<StateRef<Object?>> get shared => [cart];
+  /// ```
+  List<StateRef<Object?>> get shared => const [];
+
+  /// The action of `on.init`, run when the screen starts, after the
+  /// persisted state is restored: load data, emit analytics. None by
+  /// default.
+  Action? get onInit => null;
+
+  /// Handlers of the document: `init`, `dispose` and the events the app
+  /// sends with `controller.dispatch(name, data)`, which read `event`.
+  /// None by default.
+  Map<String, Action> get on => const {};
+
+  /// Whether the user may leave the screen (back button): an `Expr<bool>`
+  /// over the state or `.literal(false)`. With only [onPopRequest], it is
+  /// `false`. `null` (the default) leaves it out.
+  Value<bool>? get canPop => null;
+
+  /// Runs when the user tries to leave and [canPop] is false; the screen
+  /// closes only if it ends with `Do.returns(const .literal(true))`. None by
+  /// default.
+  Action? get onPopRequest => null;
+
+  /// Builds the root widget; runs on every generation.
+  Widget build();
+
+  void _check(
+    List<ParamRef<Object?>> params,
+    List<StateRef<Object?>> shared,
+    Map<String, Action> on,
+    Action? onInit,
+  ) {
     final names = <String>{};
     for (final param in params) {
       if (!names.add(param.name)) {
@@ -415,68 +428,18 @@ final class Screen {
       }
     }
     for (final name in on.keys) {
-      _plain(name, 'event name of Screen(on:)');
+      _plain(name, 'event name of Screen.on');
       if (name == Protocol.popRequestEvent) {
         _fail(
-          'Screen(on: {"${Protocol.popRequestEvent}": ...}): use '
-          'Screen(onPopRequest: ...)',
+          'Screen.on: {"${Protocol.popRequestEvent}": ...}: use '
+          'Screen.onPopRequest',
         );
       }
       if (name == 'init' && onInit != null) {
-        _fail('Screen(on: {"init": ...}) and onInit: ...; use only one');
+        _fail('Screen.on: {"init": ...} and Screen.onInit; use only one');
       }
     }
-    final guard = canPop;
-    if (guard != null && guard is! bool && guard is! Expr<Object?>) {
-      _fail(
-        'Screen(canPop:) takes a bool or an Expr<bool>, not '
-        '${guard.runtimeType}',
-      );
-    }
   }
-
-  /// The id of the screen, `namespace/name`, such as `shop/product` or
-  /// `shop/cart/summary`. The namespace is the folder of the export and of
-  /// the manifest; every screen of one package shares it.
-  final String id;
-
-  /// What whoever opens the screen passes, read as `params.<name>`; created
-  /// with [param].
-  final List<ParamRef<Object?>> params;
-
-  /// States to include even if no node reads them.
-  final List<StateRef<Object?>> state;
-
-  /// States the page that shows the screen may share with other screens
-  /// (a `TramaSharedState` in Flutter), written as `"shared"`. They are
-  /// declared in `state` as usual, with their initial value, which they
-  /// keep when nothing is shared, so the screen works alone and in tests.
-  ///
-  /// ```dart
-  /// final cart = state<Map<String, Object?>>('cart', {'items': [], 'total': 0});
-  /// Screen(id: 'cart/summary', shared: [cart], build: ...)
-  /// ```
-  final List<StateRef<Object?>> shared;
-
-  /// The action of `on.init`, run when the screen starts, after the
-  /// persisted state is restored: load data, emit analytics.
-  final Action? onInit;
-
-  /// Handlers of the document: `init`, `dispose` and the events the app
-  /// sends with `controller.dispatch(name, data)`, which read `event`.
-  final Map<String, Action> on;
-
-  /// Whether the user may leave the screen (back button): `true`, `false`
-  /// or an `Expr<bool>` over the state. With only [onPopRequest], it is
-  /// `false`.
-  final Object? canPop;
-
-  /// Runs when the user tries to leave and [canPop] is false; the screen
-  /// closes only if it ends with `Do.returns(true)`.
-  final Action? onPopRequest;
-
-  /// Builds the root widget; runs on every generation.
-  final Widget Function() build;
 
   /// Generates the document of the screen: `{"sdui": 1, "id", "params",
   /// "state", "functions", "actions", "canPop", "shared", "sensitive", "on",
@@ -496,12 +459,22 @@ final class Screen {
   /// fails with an [AuthorException] on the first problem. The output is
   /// deterministic: the export calls it twice and compares. Pass it to
   /// `TramaDocument.parse` to run the screen in memory, without exporting.
+  ///
+  /// [params], [extraState], [shared], [onInit], [on], [canPop] and
+  /// [onPopRequest] are read once per generation.
   Map<String, Object?> toJson() => AuthoringContext._run(id, (gen) {
     gen.where.add('screen "$id"');
+    final params = this.params;
+    final shared = this.shared;
+    final on = this.on;
+    final onInit = this.onInit;
+    final canPop = this.canPop;
+    final onPopRequest = this.onPopRequest;
+    _check(params, shared, on, onInit);
     for (final param in params) {
       gen.params[param.name] = param;
     }
-    for (final ref in [...state, ...shared]) {
+    for (final ref in [...extraState, ...shared]) {
       gen.addState(ref);
     }
     final nodes = _emit(build());
@@ -540,11 +513,7 @@ final class Screen {
       if (json != null) handlers[Protocol.popRequestEvent] = json;
     }
     final guard = canPop;
-    final Object? canPopJson = switch (guard) {
-      null || bool() => guard,
-      Expr<Object?>() => {r'$': _top(guard._node)},
-      _ => null,
-    };
+    final canPopJson = guard == null ? null : _json(guard);
     gen.checkNames();
     final sensitive = [
       for (final name in gen.stateJson.keys)
@@ -711,8 +680,13 @@ const _context = BuildContext._();
 List<_JNode> _emit(Widget widget) {
   final List<_JNode> nodes;
   switch (widget) {
-    case Node():
-      nodes = [_nodeJson(widget)];
+    case TramaWidget():
+      nodes = [_typedNodeJson(widget)];
+    case NodeRef() || NodeTemplate() || NoWidget():
+      _fail(
+        'a node read from a document cannot be written into a screen; '
+        'decoded nodes only render',
+      );
     case Visibility():
       nodes = _visibility(widget);
     case ForEach<Object?>():
@@ -726,11 +700,11 @@ List<_JNode> _emit(Widget widget) {
     default:
       _fail(
         '${widget.runtimeType} extends Widget directly; extend StatelessWidget '
-        'or return a Node',
+        'or TramaWidget',
       );
   }
   final key = widget.key;
-  if (key != null && widget is! Node) {
+  if (key != null) {
     if (nodes.length != 1) {
       _fail(
         'Key("${key.value}") on ${widget.runtimeType}, which generated '
@@ -773,7 +747,10 @@ String _keyId(Key key) {
     ('!${value.$2 < _unaryLevel ? '(${value.$1})' : value.$1}', _unaryLevel);
 
 List<_JNode> _visibility(Visibility widget) {
-  final visible = widget.visible;
+  final visible = switch (widget.visible) {
+    _Literal(:final literal) => literal,
+    final other => other,
+  };
   if (visible is bool) {
     if (visible) return _emit(widget.child);
     final replacement = widget.replacement;
@@ -863,7 +840,7 @@ Object? _exprTemplate(ExprTemplate value) => _gen!.scoped(
   [for (final name in value.names) _BuilderKey(_plain(name, 'local'))],
   (bindings) => _json(
     value.builder([
-      for (final binding in bindings) Expr<Object?>._(_Bound(binding.key)),
+      for (final binding in bindings) Expr<Never>._(_Bound(binding.key)),
     ]),
   ),
 );
@@ -872,7 +849,7 @@ List<_JNode> _template(BuilderTemplate widget) => _gen!.scoped(
   [for (final name in widget.names) _BuilderKey(_plain(name, 'local'))],
   (bindings) => _emit(
     widget.builder([
-      for (final binding in bindings) Expr<Object?>._(_Bound(binding.key)),
+      for (final binding in bindings) Expr<Never>._(_Bound(binding.key)),
     ]),
   ),
 );
@@ -905,101 +882,4 @@ void _contract(List<TramaIssue> issues) {
               'ListView'
         : issue.message,
   );
-}
-
-_JNode _nodeJson(Node widget) {
-  final gen = _gen!;
-  final spec = widget.spec;
-  final type = spec.name;
-  final json = _JNode(type, spec)..variant = widget.variant;
-  final depth = gen.where.length;
-  final key = widget.key;
-  gen.where.add(key == null ? type : '$type#${key.value}');
-  try {
-    if (key != null) {
-      json.id = _keyId(key);
-      json.idKey = key;
-    }
-    widget.props.forEach((name, value) {
-      if (value == null) return;
-      json.props[name] = _json(value);
-    });
-
-    final bind = widget.bind;
-    if (bind != null) {
-      if (!bind._fits(spec.bind)) {
-        _fail(
-          'bind of "$type" expects ${jsonEncode(spec.bind!.toJson())} and got '
-          'a ${bind.runtimeType}',
-        );
-      }
-      json.bind = _path(bind, 'bind of "$type"');
-    }
-
-    widget.on.forEach((name, action) {
-      if (action == null) return;
-      _plain(name, 'event name');
-      final handler = gen.allowingReturn(
-        spec.answers.contains(name),
-        () => _handlerJson(action, [_eventKey]),
-      );
-      if (handler != null) json.on[name] = handler;
-    });
-
-    widget.slots.forEach((name, child) {
-      if (child == null) return;
-      final nodes = _emit(child);
-      if (nodes.length != 1 || nodes.single.repeat != null) {
-        _fail(
-          'the slot "$name" of "$type" takes a single node, without ForEach '
-          'or Visibility with replacement',
-        );
-      }
-      json.slots[name] = nodes.single;
-    });
-
-    widget.listSlots.forEach((name, items) {
-      json.listSlots[name] = [for (final item in items) ..._emit(item)];
-    });
-
-    for (final child in widget.children) {
-      json.children.addAll(_emit(child));
-    }
-    final children = json.children;
-    _contract(
-      ContractChecker.component(
-        spec,
-        NodeShape(
-          props: {
-            for (final MapEntry(:key, :value) in json.props.entries)
-              key: _hasExpression(value) ? ContractChecker.computed : value,
-          },
-          variant: json.variant,
-          events: json.on.keys,
-          slots: json.slots.keys,
-          listSlots: json.listSlots.keys,
-          children: children.length,
-          childTypes: [for (final child in children) child.type],
-          repeatedChild: children.any((c) => c.repeat != null),
-          bind: json.bind != null,
-        ),
-        type,
-      ),
-    );
-    for (final child in [
-      ...children,
-      ...json.slots.values,
-      for (final list in json.listSlots.values) ...list,
-    ]) {
-      for (final node in [child, ?child.fallback]) {
-        final childSpec = node.spec;
-        if (childSpec != null) {
-          _contract(ContractChecker.parentOf(childSpec, type, node.type));
-        }
-      }
-    }
-    return json;
-  } finally {
-    gen.where.length = depth;
-  }
 }

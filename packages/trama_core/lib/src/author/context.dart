@@ -180,6 +180,8 @@ Object? _signature(_N node, List<_Placeholder> allowed) {
       return ['index', sig(target), sig(index)];
     case _Call(:final name, :final args):
       return ['call', name, for (final arg in args) sig(arg)];
+    case _Compiled():
+      throw const _Unstable();
     case _FunctionCall(:final function, :final args):
       return [
         'function',
@@ -336,7 +338,8 @@ final class _Frame {
 /// created while a generation runs (as a server that builds screens per
 /// request does) is not shared: it lives as long as that object, so texts
 /// built from it keep working in other generations while the object is
-/// reachable (a top-level `final`, initialized lazily, always is), and the
+/// reachable (a `late final` field of the screen, created once, always is),
+/// and the
 /// table does not grow with the requests.
 ///
 /// Screen authors never create one: [Screen.toJson] does. It is public for
@@ -621,7 +624,7 @@ final class AuthoringContext {
     _fail(
       declared == null
           ? 'the parameter "${ref.name}" is not declared by the screen '
-                '"$screen"; add it to Screen(params: [...])'
+                '"$screen"; add it to the `params` of the screen'
           : 'the parameter "${ref.name}" is declared by the screen "$screen" '
                 'with another type (${jsonEncode(declared.prop.toJson())}); '
                 'use the same param(...) in both places',

@@ -8,7 +8,7 @@ import 'package:trama_core/export.dart';
 String _hash(String text) => sha256(utf8.encode(text));
 
 void main() {
-  test('vetores conhecidos', () {
+  test('known vectors', () {
     expect(
       _hash(''),
       'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
@@ -23,14 +23,14 @@ void main() {
     );
   });
 
-  test('um milhão de "a"', () {
+  test('one million "a" characters', () {
     expect(
       sha256(List.filled(1000000, 0x61)),
       'cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0',
     );
   });
 
-  test('mensagens na fronteira de bloco', () {
+  test('messages at the block boundary', () {
     const expected = {
       55: '9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318',
       56: 'b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a',
@@ -45,10 +45,10 @@ void main() {
     }
   });
 
-  test('confere com shasum -a 256', () async {
+  test('matches shasum -a 256', () async {
     final shasum = await _which('shasum');
     if (shasum == null) {
-      markTestSkipped('shasum não está disponível');
+      markTestSkipped('shasum is not available');
       return;
     }
     final directory = await Directory.systemTemp.createTemp('trama_sha_');

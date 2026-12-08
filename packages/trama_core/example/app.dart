@@ -7,7 +7,8 @@ import 'design_system.dart';
 /// The app side of the example: what a Flutter app does in its `main`,
 /// without Flutter.
 ///
-/// It registers the implementation of every contract of the design system,
+/// It declares the components of the design system (no builders: it
+/// renders to the console), registers the handler of every app action,
 /// the named service with a middleware, an observer and state persistence,
 /// and loads the screens from a "CDN" through a [TramaRepository].
 final class ShopApp {
@@ -18,14 +19,9 @@ final class ShopApp {
       ..use(coreFunctions)
       ..use(sdkActions)
       ..use(_basicComponents)
-      ..component(const ComponentDefinition(orderLine, null))
+      ..declare(OrderLine.fromJson)
       ..function(const FunctionDefinition(moneySpec, _money))
-      ..action(
-        ActionDefinition(toastSpec, (call) {
-          toasts.add(call.string('message')!);
-          return null;
-        }),
-      )
+      ..handler(ShowToast.fromJson, _ToastHandler(toasts))
       ..service(ordersApi, api)
       ..serviceMiddleware(
         Middleware.of(
@@ -101,6 +97,8 @@ final class ShopApp {
     );
   }
 
+  // A renderer of its own (the console): it registers the basic components
+  // and the core ones with the definitions renderers use, without builders.
   static void _basicComponents(TramaRegistry<void> registry) {
     registry.reserve(basicCatalog);
     for (final spec in basicComponentSpecs) {
@@ -218,4 +216,17 @@ final class ConsoleView {
 
   /// Stops listening to the state.
   void dispose() => _subscription?.cancel();
+}
+
+/// Records the messages of `shop.toast`.
+final class _ToastHandler extends TramaActionHandler<ShowToast> {
+  const _ToastHandler(this.toasts);
+
+  final List<String> toasts;
+
+  @override
+  Object? handle(ShowToast action, ActionCall call) {
+    toasts.add(action.message);
+    return null;
+  }
 }

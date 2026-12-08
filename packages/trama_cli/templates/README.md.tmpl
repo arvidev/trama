@@ -1,0 +1,117 @@
+# {{name}}
+
+A Flutter app whose screens are written in Dart with
+[trama](https://github.com/arvidev/trama) and exported as JSON.
+
+{{#three}}
+| Folder | What it holds |
+|---|---|
+| `app/` | The Flutter app. `lib/trama/host.dart` builds what the screens use (`buildTrama()`); `lib/trama/badge.dart` and `lib/trama/toast.dart` hold the builder of the component and the handler of the action of the contracts; `assets/trama/` holds the exported screens |
+| `contracts/` | What the screens may use from the app: `lib/contracts.dart` (the classes of the component and the action, and the catalog) and `lib/widgets.dart` (the DSL the screens import) |
+| `screens/` | The screens (classes that extend `Screen`) and the module that lists them, `lib/{{namespace}}_module.dart`, with their tests. `trama export` finds the module anywhere in `lib/` |
+{{/three}}
+{{^three}}
+| Folder | What it holds |
+|---|---|
+| `lib/trama/contracts/` | What the screens may use from the app: `contracts.dart` (the classes of the component and the action, and the catalog) and `widgets.dart` (the DSL the screens import) |
+| `lib/trama/screens/` | The screens (classes that extend `Screen`) and the module that lists them, `{{namespace}}_module.dart`. Like the contracts, they never import Flutter: `trama export` runs them on the Dart VM |
+| `lib/trama/` | `host.dart` builds what the screens use (`buildTrama()`); `badge.dart` and `toast.dart` hold the builder of the component and the handler of the action of the contracts |
+| `assets/trama/` | The exported screens |
+{{/three}}
+{{#sample}}
+
+The shop sample adds a catalog with a fake API, a product screen, a
+checkout form with an exit guard and a Flutter page with trama fragments
+(`{{sample_dir}}`).
+{{/sample}}
+
+## Run
+
+At the root of the project:
+
+```bash
+dart run trama_cli:trama dev
+```
+
+It exports the screens into `{{app_assets}}`, serves them to the
+app and runs `flutter run` (`r`, `R` and `q` work as usual). Arguments
+after `--` go to `flutter run`, as `dart run trama_cli:trama dev -- -d
+chrome`. With `dart pub global activate trama_cli`, `trama dev` is enough.
+
+## Edit a screen
+
+With `trama dev` running, change `{{home}}` and save: the
+app shows it in about a second and keeps what you typed. A screen with a
+problem is not served: the terminal lists the problem, and the app keeps
+the last good version under a yellow warning.
+
+Without `trama dev` (`{{#three}}cd app && {{/three}}flutter run`
+shows the screens of the last export), export them into the app and run it
+again:
+
+```bash
+{{#three}}
+cd screens
+{{/three}}
+dart run trama_cli:trama export --out {{assets}}
+```
+
+Before a commit, check that the export is up to date and run the tests{{#three}} (in `screens/`){{/three}}:
+
+```bash
+dart run trama_cli:trama check --out {{assets}}
+{{#three}}
+dart test
+{{/three}}
+{{^three}}
+flutter test
+{{/three}}
+```
+
+## Build the app
+
+The screens name their icons by code point, and the app builds each icon
+from it, so the app keeps the whole icon font. Build it with
+`--no-tree-shake-icons`{{#three}} (in `app/`){{/three}}:
+
+```bash
+{{#three}}
+cd app
+{{/three}}
+flutter build apk --no-tree-shake-icons
+flutter build ios --no-tree-shake-icons
+flutter build web --no-tree-shake-icons
+```
+
+Without the flag, `flutter build` for Android, iOS and macOS stops with:
+
+```text
+This application cannot tree shake icons fonts. It has non-constant instances of IconData.
+Avoid non-constant invocations of IconData or try to build again with --no-tree-shake-icons.
+```
+
+`flutter build web` does not stop: it trims the font to the icons of the
+app's own code, and the icons of the screens show as empty boxes. A
+release build that shows no icons is this flag missing.
+
+`flutter run` and `flutter test` do not tree shake the icons and take no
+flag.
+
+## Publish
+
+The app opens the screens of `{{app_assets}}`. To change them
+without a new app version, upload that folder to a CDN and, in
+`buildTrama()`, pass a `TramaSource` that reads it to `TramaDev.sourceOr`
+in place of the `AssetSource`; the assets stay as `bundled`, the copy that
+opens offline. Before each release,
+`dart run trama_cli:trama capabilities`{{#three}} (in `app/`){{/three}} writes what that build
+opens to `capabilities/<version>.json`; `trama export --capabilities`
+then tells which screens each released version still opens.
+{{#publish}}
+
+`scripts/trama_publish.sh` publishes the export to {{publish_label}}:
+the files first, `manifest.json` last, keeping the last 10 manifests.
+{{#ci}}The CI runs it on the main branch{{/ci}}{{^ci}}Run it after `trama export`{{/ci}}; its first lines list the
+settings. `sh scripts/trama_publish.sh rollback` puts the previous
+manifest back and `history` lists the kept ones.
+{{/publish}}

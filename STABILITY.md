@@ -120,7 +120,7 @@ and the export in CI keeps and guards them:
 ```
 
 Details and the server side are in the
-[compatibility strategies guide](https://trama.arvidev.com/docs/guides/compatibility/#compatibility-strategies).
+[compatibility strategies guide](https://trama.arvidev.com/docs/reference/compatibility/#compatibility-strategies).
 
 ## 7. Deprecation and migration
 

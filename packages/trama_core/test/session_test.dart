@@ -5,9 +5,9 @@ import 'package:trama_core/renderer.dart';
 
 import 'support/core_functions.dart';
 
-class _Contexto implements ActionContext {
-  const _Contexto(this.nome);
-  final String nome;
+class _Context implements ActionContext {
+  const _Context(this.name);
+  final String name;
 
   @override
   TramaNavigator? get navigator => null;
@@ -27,10 +27,10 @@ class _Harness {
       }),
       env: env,
       functions: coreFunctionMap,
-      actions: {
+      actions: tramaActions({
         for (final MapEntry(:key, :value) in actions.entries)
           key: ActionDefinition(ActionSpec(key), value),
-      },
+      }),
       onError: errors.add,
       onEvent: events.add,
     );
@@ -48,28 +48,28 @@ class _Harness {
 
 void main() {
   group('set', () {
-    test('escreve no estado avaliando o valor', () async {
+    test('writes to the state evaluating the value', () async {
       final h = _Harness({
-        'state': {'contador': 0},
+        'state': {'counter': 0},
         'actions': {
           'inc': {
             'do': 'set',
-            'path': 'contador',
-            'value': {r'$': 'contador + 1'},
+            'path': 'counter',
+            'value': {r'$': 'counter + 1'},
           },
         },
       });
       await h.run('inc');
       await h.run('inc');
-      expect(h.read('contador'), 2);
+      expect(h.read('counter'), 2);
       expect(h.errors, isEmpty);
     });
 
-    test('caminho composto e índice vindo de variável', () async {
+    test('a compound path and an index coming from a variable', () async {
       final h = _Harness({
         'state': {
           'user': {'name': 'A'},
-          'itens': [
+          'items': [
             {'n': 0},
             {'n': 0},
           ],
@@ -79,7 +79,7 @@ void main() {
             {'do': 'set', 'path': 'user.name', 'value': 'B'},
             {
               'do': 'set',
-              'path': 'itens[i].n',
+              'path': 'items[i].n',
               'value': {r'$': 'i * 10'},
             },
           ],
@@ -87,11 +87,11 @@ void main() {
       });
       await h.run('a', {'i': 1});
       expect(h.read('user.name'), 'B');
-      expect(h.read('itens[1].n'), 10);
-      expect(h.read('itens[0].n'), 0);
+      expect(h.read('items[1].n'), 10);
+      expect(h.read('items[0].n'), 0);
     });
 
-    test('valor composto com expressões em profundidade', () async {
+    test('a compound value with expressions in depth', () async {
       final h = _Harness({
         'state': {'x': 2},
         'actions': {
@@ -99,8 +99,8 @@ void main() {
             'do': 'set',
             'path': 'obj',
             'value': {
-              'fixo': 1,
-              'lista': [
+              'fixed': 1,
+              'list': [
                 {r'$': 'x'},
                 {r'$': 'x * 2'},
               ],
@@ -110,39 +110,39 @@ void main() {
       });
       await h.run('a');
       expect(h.read('obj'), {
-        'fixo': 1,
-        'lista': [2, 4],
+        'fixed': 1,
+        'list': [2, 4],
       });
     });
 
-    test('set em variável com alias escreve na origem', () async {
+    test('set on a variable with an alias writes to the origin', () async {
       final h = _Harness({
         'state': {
-          'itens': [
-            {'nome': 'a'},
+          'items': [
+            {'name': 'a'},
           ],
         },
         'actions': {
-          'a': {'do': 'set', 'path': 'produto.nome', 'value': 'b'},
+          'a': {'do': 'set', 'path': 'product.name', 'value': 'b'},
         },
       });
       final scope = TramaSession.rootScope.child(
-        {'produto': h.read('itens[0]')},
+        {'product': h.read('items[0]')},
         aliases: {
-          'produto': ['state', 'itens', 0],
+          'product': ['state', 'items', 0],
         },
       );
       await h.session.handle(
         EventHandler(h.session.document.actions['a']!),
         scope,
       );
-      expect(h.read('itens[0].nome'), 'b');
+      expect(h.read('items[0].name'), 'b');
       expect(h.errors, isEmpty);
     });
   });
 
   group('handleReturning', () {
-    test('responde com o valor do return, lendo event', () async {
+    test('answers with the return value, reading event', () async {
       final h = _Harness({
         'state': {'n': 0},
         'actions': {
@@ -206,20 +206,20 @@ void main() {
       },
     };
 
-    test('executa then quando verdadeiro', () async {
+    test('runs then when true', () async {
       final h = _Harness(doc());
       h.session.write('x', 5);
       await h.run('a');
       expect(h.read('r'), 'then');
     });
 
-    test('executa else quando falso', () async {
+    test('runs else when false', () async {
       final h = _Harness(doc());
       await h.run('a');
       expect(h.read('r'), 'else');
     });
 
-    test('0 e texto vazio são verdadeiros', () async {
+    test('0 and an empty string are truthy', () async {
       final h = _Harness({
         'state': {'r': ''},
         'actions': {
@@ -234,9 +234,9 @@ void main() {
       expect(h.read('r'), 'then');
     });
 
-    test('sem else não faz nada quando falso', () async {
+    test('without else it does nothing when false', () async {
       final h = _Harness({
-        'state': {'r': 'inicial'},
+        'state': {'r': 'initial'},
         'actions': {
           'a': {
             'do': 'if',
@@ -246,12 +246,12 @@ void main() {
         },
       });
       await h.run('a');
-      expect(h.read('r'), 'inicial');
+      expect(h.read('r'), 'initial');
     });
   });
 
-  group('if com when em texto', () {
-    test(r'"when": "x > 1" com x = 0 executa o else', () async {
+  group('if with a string when', () {
+    test(r'"when": "x > 1" with x = 0 runs the else', () async {
       final h = _Harness({
         'state': {'x': 0, 'r': ''},
         'actions': {
@@ -270,26 +270,29 @@ void main() {
       expect(h.read('r'), 'then');
     });
 
-    test('isNotEmpty(trim(nova)) com texto vazio não executa o then', () async {
-      final h = _Harness({
-        'state': {'nova': '  ', 'itens': <Object?>[]},
-        'actions': {
-          'adicionar': {
-            'do': 'if',
-            'when': 'isNotEmpty(trim(nova))',
-            'then': {
-              'do': 'set',
-              'path': 'itens',
-              'value': {r'$': 'append(itens, nova)'},
+    test(
+      'isNotEmpty(trim(fresh)) with an empty string does not run the then',
+      () async {
+        final h = _Harness({
+          'state': {'fresh': '  ', 'items': <Object?>[]},
+          'actions': {
+            'add': {
+              'do': 'if',
+              'when': 'isNotEmpty(trim(fresh))',
+              'then': {
+                'do': 'set',
+                'path': 'items',
+                'value': {r'$': 'append(items, fresh)'},
+              },
             },
           },
-        },
-      });
-      await h.run('adicionar');
-      expect(h.read('itens'), isEmpty);
-    });
+        });
+        await h.run('add');
+        expect(h.read('items'), isEmpty);
+      },
+    );
 
-    test('false constante executa o else', () async {
+    test('a constant false runs the else', () async {
       final h = _Harness({
         'actions': {
           'a': {
@@ -303,7 +306,7 @@ void main() {
       expect(h.read('r'), 'else');
     });
 
-    test('erro na condição faz a ação falhar', () async {
+    test('an error in the condition makes the action fail', () async {
       final h = _Harness({
         'actions': {
           'a': {
@@ -321,18 +324,18 @@ void main() {
   });
 
   group('run', () {
-    test('executa ação nomeada com args como variáveis locais', () async {
+    test('runs a named action with args as local variables', () async {
       final h = _Harness({
         'state': {'x': 5, 'total': 0},
         'actions': {
-          'soma': {
+          'sum': {
             'do': 'set',
             'path': 'total',
             'value': {r'$': 'a + b'},
           },
-          'chama': {
+          'call': {
             'do': 'run',
-            'name': 'soma',
+            'name': 'sum',
             'args': {
               'a': 1,
               'b': {r'$': 'x'},
@@ -340,76 +343,76 @@ void main() {
           },
         },
       });
-      await h.run('chama');
+      await h.run('call');
       expect(h.read('total'), 6);
       expect(h.errors, isEmpty);
     });
 
-    test('args avaliados no escopo de quem chama', () async {
+    test('args evaluated in the scope of the caller', () async {
       final h = _Harness({
         'state': {'total': 0},
         'actions': {
-          'dobra': {
+          'doubles': {
             'do': 'set',
             'path': 'total',
             'value': {r'$': 'v * 2'},
           },
-          'chama': {
+          'call': {
             'do': 'run',
-            'name': 'dobra',
+            'name': 'doubles',
             'args': {
               'v': {r'$': 'event'},
             },
           },
         },
       });
-      await h.run('chama', {'event': 21});
+      await h.run('call', {'event': 21});
       expect(h.read('total'), 42);
     });
 
-    test('a ação chamada roda antes da próxima', () async {
-      final ordem = <String>[];
+    test('the called action runs before the next one', () async {
+      final order = <String>[];
       final h = _Harness(
         {
           'actions': {
-            'interna': {'do': 'marca', 'v': 'interna'},
-            'externa': [
-              {'do': 'run', 'name': 'interna'},
-              {'do': 'marca', 'v': 'depois'},
+            'inner': {'do': 'mark', 'v': 'inner'},
+            'outer': [
+              {'do': 'run', 'name': 'inner'},
+              {'do': 'mark', 'v': 'after'},
             ],
           },
         },
         actions: {
-          'marca': (call) async {
+          'mark': (call) async {
             await Future<void>.delayed(Duration.zero);
-            ordem.add(call.string('v')!);
+            order.add(call.string('v')!);
             return null;
           },
         },
       );
-      await h.run('externa');
-      expect(ordem, ['interna', 'depois']);
+      await h.run('outer');
+      expect(order, ['inner', 'after']);
     });
 
-    test('run para ação inexistente lança ArgumentError', () {
+    test('run for a missing action throws ArgumentError', () {
       final h = _Harness({});
-      expect(() => h.run('nada'), throwsArgumentError);
+      expect(() => h.run('nothing'), throwsArgumentError);
     });
   });
 
   group('return', () {
-    test('run com as recebe o valor do return', () async {
+    test('run with as receives the return value', () async {
       final h = _Harness({
         'state': {'total': 0},
         'actions': {
-          'dobro': {
+          'double': {
             'do': 'return',
             'value': {r'$': 'n * 2'},
           },
-          'usa': [
+          'uses': [
             {
               'do': 'run',
-              'name': 'dobro',
+              'name': 'double',
               'args': {'n': 21},
               'as': 'r',
             },
@@ -421,62 +424,62 @@ void main() {
           ],
         },
       });
-      await h.run('usa');
+      await h.run('uses');
       expect(h.read('total'), 42);
       expect(h.errors, isEmpty);
     });
 
-    test('return encerra só a ação nomeada, inclusive dentro de if', () async {
+    test('return ends only the named action, including inside an if', () async {
       final h = _Harness({
-        'state': {'passos': <Object?>[]},
+        'state': {'steps': <Object?>[]},
         'actions': {
-          'escolhe': [
+          'choose': [
             {
               'do': 'if',
               'when': {r'$': 'n > 0'},
               'then': [
-                {'do': 'return', 'value': 'positivo'},
+                {'do': 'return', 'value': 'positive'},
               ],
             },
             {
               'do': 'set',
-              'path': 'passos',
-              'value': {r'$': "append(passos, 'não positivo')"},
+              'path': 'steps',
+              'value': {r'$': "append(steps, 'not positive')"},
             },
-            {'do': 'return', 'value': 'outro'},
+            {'do': 'return', 'value': 'other'},
           ],
-          'usa': [
+          'uses': [
             {
               'do': 'run',
-              'name': 'escolhe',
+              'name': 'choose',
               'args': {'n': 1},
               'as': 'a',
             },
             {
               'do': 'run',
-              'name': 'escolhe',
+              'name': 'choose',
               'args': {'n': 0},
               'as': 'b',
             },
             {
               'do': 'set',
-              'path': 'passos',
-              'value': {r'$': 'append(append(passos, a), b)'},
+              'path': 'steps',
+              'value': {r'$': 'append(append(steps, a), b)'},
             },
           ],
         },
       });
-      await h.run('usa');
-      expect(h.read('passos'), ['não positivo', 'positivo', 'outro']);
+      await h.run('uses');
+      expect(h.read('steps'), ['not positive', 'positive', 'other']);
     });
 
-    test('sem return, run com as recebe null', () async {
+    test('without return, run with as receives null', () async {
       final h = _Harness({
-        'state': {'r': 'antes'},
+        'state': {'r': 'before'},
         'actions': {
-          'vazia': <Object?>[],
-          'usa': [
-            {'do': 'run', 'name': 'vazia', 'as': 'x'},
+          'empty': <Object?>[],
+          'uses': [
+            {'do': 'run', 'name': 'empty', 'as': 'x'},
             {
               'do': 'set',
               'path': 'r',
@@ -485,23 +488,23 @@ void main() {
           ],
         },
       });
-      await h.run('usa');
+      await h.run('uses');
       expect(h.read('r'), isNull);
     });
 
-    test('run devolve o valor do return', () async {
+    test('run returns the return value', () async {
       final h = _Harness({
         'actions': {
-          'soma': {
+          'sum': {
             'do': 'return',
             'value': {r'$': 'a + b'},
           },
         },
       });
-      expect(await h.session.run('soma', args: {'a': 1, 'b': 2}), 3);
+      expect(await h.session.run('sum', args: {'a': 1, 'b': 2}), 3);
     });
 
-    test('return num evento encerra a lista', () async {
+    test('return in an event ends the list', () async {
       final h = _Harness({
         'state': {'x': 0},
         'on': {
@@ -516,14 +519,14 @@ void main() {
       expect(h.errors, isEmpty);
     });
 
-    test('return não cai no onError', () async {
+    test('return does not fall to onError', () async {
       final h = _Harness({
         'actions': {
           'a': [
             {
               'do': 'return',
               'value': 1,
-              'onError': {'do': 'emit', 'name': 'erro'},
+              'onError': {'do': 'emit', 'name': 'failure'},
             },
           ],
         },
@@ -534,54 +537,54 @@ void main() {
   });
 
   group('emit', () {
-    test('entrega evento com nome e dado ao host', () async {
+    test('delivers an event with a name and data to the host', () async {
       final h = _Harness({
         'state': {'id': 7},
         'actions': {
           'a': {
             'do': 'emit',
-            'name': 'compra',
+            'name': 'purchase',
             'data': {
-              'produto': {r'$': 'id'},
+              'product': {r'$': 'id'},
             },
           },
-          'b': {'do': 'emit', 'name': 'simples'},
+          'b': {'do': 'emit', 'name': 'simple'},
         },
       });
       await h.run('a');
       await h.run('b');
       expect(h.events, hasLength(2));
-      expect(h.events[0].name, 'compra');
-      expect(h.events[0].data, {'produto': 7});
-      expect(h.events[1].name, 'simples');
+      expect(h.events[0].name, 'purchase');
+      expect(h.events[0].data, {'product': 7});
+      expect(h.events[1].name, 'simple');
       expect(h.events[1].data, isNull);
     });
   });
 
-  group('ações do host', () {
-    test('assíncrona com as alimentando a ação seguinte', () async {
-      ActionCall? recebida;
+  group('host actions', () {
+    test('an async one with as feeding the next action', () async {
+      ActionCall? received;
       final h = _Harness(
         {
-          'state': {'cupom': 'ABC', 'desconto': 0},
+          'state': {'coupon': 'ABC', 'discount': 0},
           'actions': {
-            'aplicar': [
+            'apply': [
               {
                 'do': 'http',
-                'url': '/cupom',
+                'url': '/coupon',
                 'body': {
-                  'codigo': {r'$': 'cupom'},
+                  'code': {r'$': 'coupon'},
                 },
                 'as': 'r',
               },
               {
                 'do': 'if',
-                'when': {r'$': 'r.valido'},
+                'when': {r'$': 'r.valid'},
                 'then': [
                   {
                     'do': 'set',
-                    'path': 'desconto',
-                    'value': {r'$': 'r.valor'},
+                    'path': 'discount',
+                    'value': {r'$': 'r.value'},
                   },
                 ],
               },
@@ -590,26 +593,26 @@ void main() {
         },
         actions: {
           'http': (call) async {
-            recebida = call;
+            received = call;
             await Future<void>.delayed(const Duration(milliseconds: 1));
-            return {'valido': true, 'valor': 10};
+            return {'valid': true, 'value': 10};
           },
         },
       );
-      await h.run('aplicar');
-      expect(recebida!.name, 'http');
-      expect(recebida!.string('url'), '/cupom');
-      expect(recebida!['body'], {'codigo': 'ABC'});
-      expect(h.read('desconto'), 10);
+      await h.run('apply');
+      expect(received!.name, 'http');
+      expect(received!.string('url'), '/coupon');
+      expect(received!['body'], {'code': 'ABC'});
+      expect(h.read('discount'), 10);
       expect(h.errors, isEmpty);
     });
 
-    test('ação síncrona também alimenta as', () async {
+    test('a synchronous action also feeds as', () async {
       final h = _Harness(
         {
           'actions': {
             'a': [
-              {'do': 'pega', 'as': 'v'},
+              {'do': 'get', 'as': 'v'},
               {
                 'do': 'set',
                 'path': 'r',
@@ -618,50 +621,50 @@ void main() {
             ],
           },
         },
-        actions: {'pega': (_) => 41},
+        actions: {'get': (_) => 41},
       );
       await h.run('a');
       expect(h.read('r'), 42);
     });
 
-    test('helpers de ActionCall', () async {
-      ActionCall? recebida;
+    test('ActionCall helpers', () async {
+      ActionCall? received;
       final h = _Harness(
         {
           'actions': {
-            'a': {'do': 'x', 'n': 2.5, 's': 3, 'f': 0, 'nada': null},
+            'a': {'do': 'x', 'n': 2.5, 's': 3, 'f': 0, 'nothing': null},
           },
         },
-        actions: {'x': (call) => recebida = call},
+        actions: {'x': (call) => received = call},
       );
-      await h.session.run('a', context: const _Contexto('ctx'));
-      expect(recebida!.number('n'), 2.5);
-      expect(recebida!.number('s'), 3);
-      expect(recebida!.string('s'), '3');
-      expect(recebida!.string('nada'), isNull);
-      expect(recebida!.flag('f'), true);
-      expect(recebida!.flag('nada'), false);
-      expect((recebida!.context as _Contexto).nome, 'ctx');
+      await h.session.run('a', context: const _Context('ctx'));
+      expect(received!.number('n'), 2.5);
+      expect(received!.number('s'), 3);
+      expect(received!.string('s'), '3');
+      expect(received!.string('nothing'), isNull);
+      expect(received!.flag('f'), true);
+      expect(received!.flag('nothing'), false);
+      expect((received!.context as _Context).name, 'ctx');
     });
   });
 
   group('ActionCall.state', () {
-    test('o handler lê e escreve no estado da tela', () async {
+    test('the handler reads and writes the screen state', () async {
       final h = _Harness(
         {
           'state': {
-            'user': {'name': 'Ana'},
+            'user': {'name': 'Ann'},
             'total': 1,
           },
           'actions': {
-            'a': {'do': 'app.copia'},
+            'a': {'do': 'app.copy'},
           },
         },
-        env: {'locale': 'pt'},
+        env: {'locale': 'fr'},
         actions: {
-          'app.copia': (call) {
+          'app.copy': (call) {
             call.state.write(
-              'copia',
+              'copy',
               '${call.state.read('user.name')}/${call.state.read('env.locale')}',
             );
             call.state.write('total', (call.state.read('total')! as int) + 1);
@@ -670,12 +673,12 @@ void main() {
         },
       );
       await h.run('a');
-      expect(h.read('copia'), 'Ana/pt');
+      expect(h.read('copy'), 'Ann/fr');
       expect(h.read('total'), 2);
       expect(h.errors, isEmpty);
     });
 
-    test('write em env falha como erro da ação', () async {
+    test('a write to env fails as an action error', () async {
       final h = _Harness(
         {
           'actions': {
@@ -690,41 +693,44 @@ void main() {
   });
 
   group('documentId', () {
-    test('a sessão preenche o id da tela nos erros que reporta', () async {
-      final h = _Harness({
-        'id': 'exemplo/home',
-        'actions': {
-          'a': {'do': 'falha'},
-        },
-      });
-      await h.run('a');
-      h.session.evaluateSafe(TramaExpr.parse("-'a'"), TramaSession.rootScope);
-      h.session.report(
-        const TramaError(kind: ErrorKind.build, message: 'do renderizador'),
-      );
-      expect(h.errors, hasLength(3));
-      expect(h.errors.map((e) => e.documentId), everyElement('exemplo/home'));
-      expect(h.errors.last.message, 'do renderizador');
-      expect(h.errors.last.kind, ErrorKind.build);
-      expect('${h.errors.last}', contains('screen exemplo/home'));
-    });
+    test(
+      'the session fills in the screen id in the errors it reports',
+      () async {
+        final h = _Harness({
+          'id': 'example/home',
+          'actions': {
+            'a': {'do': 'fail'},
+          },
+        });
+        await h.run('a');
+        h.session.evaluateSafe(TramaExpr.parse("-'a'"), TramaSession.rootScope);
+        h.session.report(
+          const TramaError(kind: ErrorKind.build, message: 'from the renderer'),
+        );
+        expect(h.errors, hasLength(3));
+        expect(h.errors.map((e) => e.documentId), everyElement('example/home'));
+        expect(h.errors.last.message, 'from the renderer');
+        expect(h.errors.last.kind, ErrorKind.build);
+        expect('${h.errors.last}', contains('screen example/home'));
+      },
+    );
 
-    test('mantém o documentId de quem já preencheu', () {
-      final h = _Harness({'id': 'exemplo/home'});
+    test('keeps the documentId of whoever already filled it', () {
+      final h = _Harness({'id': 'example/home'});
       h.session.report(
         const TramaError(
           kind: ErrorKind.defer,
-          message: 'filho',
-          documentId: 'ofertas/destaque',
+          message: 'child',
+          documentId: 'offers/featured',
         ),
       );
-      expect(h.errors.single.documentId, 'ofertas/destaque');
+      expect(h.errors.single.documentId, 'offers/featured');
     });
 
-    test('documento sem id deixa documentId nulo', () async {
+    test('a document without an id leaves documentId null', () async {
       final h = _Harness({
         'actions': {
-          'a': {'do': 'falha'},
+          'a': {'do': 'fail'},
         },
       });
       await h.run('a');
@@ -732,8 +738,8 @@ void main() {
     });
   });
 
-  group('erros em ações', () {
-    test('onError recebe error.message e a sequência continua', () async {
+  group('errors in actions', () {
+    test('onError receives error.message and the sequence continues', () async {
       final h = _Harness(
         {
           'actions': {
@@ -744,28 +750,28 @@ void main() {
                 'onError': [
                   {
                     'do': 'set',
-                    'path': 'erro',
+                    'path': 'failure',
                     'value': {r'$': 'error.message'},
                   },
                 ],
               },
               {
                 'do': 'set',
-                'path': 'depois',
-                'value': {r'$': 'r ?? "sem resultado"'},
+                'path': 'after',
+                'value': {r'$': 'r ?? "no result"'},
               },
             ],
           },
         },
-        actions: {'http': (_) async => throw ActionException('cupom inválido')},
+        actions: {'http': (_) async => throw ActionException('invalid coupon')},
       );
       await h.run('a');
-      expect(h.read('erro'), 'cupom inválido');
-      expect(h.read('depois'), 'sem resultado');
+      expect(h.read('failure'), 'invalid coupon');
+      expect(h.read('after'), 'no result');
       expect(h.errors, isEmpty);
     });
 
-    test('onError recebe data da ActionException', () async {
+    test('onError receives the data of the ActionException', () async {
       final h = _Harness(
         {
           'actions': {
@@ -773,75 +779,78 @@ void main() {
               'do': 'http',
               'onError': {
                 'do': 'set',
-                'path': 'codigo',
+                'path': 'code',
                 'value': {r'$': 'error.data.status'},
               },
             },
           },
         },
         actions: {
-          'http': (_) => throw ActionException('falhou', data: {'status': 404}),
+          'http': (_) => throw ActionException('failed', data: {'status': 404}),
         },
       );
       await h.run('a');
-      expect(h.read('codigo'), 404);
+      expect(h.read('code'), 404);
     });
 
-    test('falha sem onError interrompe a sequência e reporta', () async {
+    test(
+      'a failure without onError interrupts the sequence and reports',
+      () async {
+        final h = _Harness(
+          {
+            'actions': {
+              'a': [
+                {'do': 'http'},
+                {'do': 'set', 'path': 'after', 'value': true},
+              ],
+            },
+          },
+          actions: {'http': (_) async => throw StateError('network down')},
+        );
+        await h.run('a');
+        expect(h.read('after'), isNull);
+        expect(h.errors, hasLength(1));
+        expect(h.errors.single.kind, ErrorKind.action);
+        expect(h.errors.single.message, contains('network down'));
+        expect(h.errors.single.source, 'actions.a[0]');
+        expect(h.errors.single.cause, isA<StateError>());
+      },
+    );
+
+    test('a failure inside run also interrupts the caller', () async {
       final h = _Harness(
         {
           'actions': {
-            'a': [
-              {'do': 'http'},
-              {'do': 'set', 'path': 'depois', 'value': true},
+            'inner': {'do': 'fail'},
+            'outer': [
+              {'do': 'run', 'name': 'inner'},
+              {'do': 'set', 'path': 'after', 'value': true},
             ],
           },
         },
-        actions: {'http': (_) async => throw StateError('rede caiu')},
+        actions: {'fail': (_) => throw ActionException('x')},
       );
-      await h.run('a');
-      expect(h.read('depois'), isNull);
-      expect(h.errors, hasLength(1));
-      expect(h.errors.single.kind, ErrorKind.action);
-      expect(h.errors.single.message, contains('rede caiu'));
-      expect(h.errors.single.source, 'actions.a[0]');
-      expect(h.errors.single.cause, isA<StateError>());
-    });
-
-    test('falha dentro de run interrompe também quem chamou', () async {
-      final h = _Harness(
-        {
-          'actions': {
-            'interna': {'do': 'falha'},
-            'externa': [
-              {'do': 'run', 'name': 'interna'},
-              {'do': 'set', 'path': 'depois', 'value': true},
-            ],
-          },
-        },
-        actions: {'falha': (_) => throw ActionException('x')},
-      );
-      await h.run('externa');
-      expect(h.read('depois'), isNull);
+      await h.run('outer');
+      expect(h.read('after'), isNull);
       expect(h.errors, hasLength(1));
     });
 
-    test('ação desconhecida é reportada como action', () async {
+    test('an unknown action is reported as action', () async {
       final h = _Harness({
         'actions': {
           'a': [
-            {'do': 'navegar', 'to': '/x'},
-            {'do': 'set', 'path': 'depois', 'value': true},
+            {'do': 'navigate', 'to': '/x'},
+            {'do': 'set', 'path': 'after', 'value': true},
           ],
         },
       });
       await h.run('a');
-      expect(h.read('depois'), isNull);
+      expect(h.read('after'), isNull);
       expect(h.errors.single.kind, ErrorKind.action);
-      expect(h.errors.single.message, contains('navegar'));
+      expect(h.errors.single.message, contains('navigate'));
     });
 
-    test('erro de expressão em argumento faz a ação falhar', () async {
+    test('an expression error in an argument makes the action fail', () async {
       final h = _Harness({
         'actions': {
           'a': {
@@ -850,7 +859,7 @@ void main() {
             'value': {r'$': "-'a'"},
             'onError': {
               'do': 'set',
-              'path': 'erro',
+              'path': 'failure',
               'value': {r'$': 'error.message'},
             },
           },
@@ -858,33 +867,33 @@ void main() {
       });
       await h.run('a');
       expect(h.read('x'), isNull);
-      expect(h.read('erro'), isA<String>());
-      expect(h.read('erro'), isNotEmpty);
+      expect(h.read('failure'), isA<String>());
+      expect(h.read('failure'), isNotEmpty);
     });
 
-    test('falha dentro de onError é reportada', () async {
+    test('a failure inside onError is reported', () async {
       final h = _Harness(
         {
           'actions': {
             'a': [
               {
-                'do': 'falha',
-                'onError': {'do': 'falha'},
+                'do': 'fail',
+                'onError': {'do': 'fail'},
               },
-              {'do': 'set', 'path': 'depois', 'value': true},
+              {'do': 'set', 'path': 'after', 'value': true},
             ],
           },
         },
-        actions: {'falha': (_) => throw ActionException('x')},
+        actions: {'fail': (_) => throw ActionException('x')},
       );
       await h.run('a');
       expect(h.errors, hasLength(1));
-      expect(h.read('depois'), isNull);
+      expect(h.read('after'), isNull);
     });
   });
 
-  group('read, write e setEnv', () {
-    test('read avalia caminho e write escreve', () {
+  group('read, write and setEnv', () {
+    test('read evaluates a path and write writes', () {
       final h = _Harness({
         'state': {
           'user': {'name': 'A'},
@@ -893,15 +902,15 @@ void main() {
       expect(h.read('user.name'), 'A');
       h.session.write('user.name', 'B');
       expect(h.read('user.name'), 'B');
-      h.session.write('novo.campo', 1);
-      expect(h.read('novo'), {'campo': 1});
+      h.session.write('fresh.field', 1);
+      expect(h.read('fresh'), {'field': 1});
     });
 
-    test('write notifica quem leu o caminho', () {
+    test('write notifies whoever read the path', () {
       final h = _Harness({
         'state': {
           'user': {'name': 'A'},
-          'm': {'1': 'um'},
+          'm': {'1': 'first'},
         },
       });
       final tracker = Tracker();
@@ -919,9 +928,9 @@ void main() {
       expect(calls, 2);
     });
 
-    test('setEnv altera env e notifica', () {
-      final h = _Harness({}, env: {'locale': 'pt'});
-      expect(h.read('env.locale'), 'pt');
+    test('setEnv changes env and notifies', () {
+      final h = _Harness({}, env: {'locale': 'fr'});
+      expect(h.read('env.locale'), 'fr');
       var calls = 0;
       h.session.subscribe([
         ['env', 'locale'],
@@ -931,25 +940,25 @@ void main() {
       expect(calls, 1);
     });
 
-    test('env é somente leitura para o documento', () async {
+    test('env is read-only for the document', () async {
       final h = _Harness(
         {
           'actions': {
             'a': {'do': 'set', 'path': 'env.locale', 'value': 'en'},
           },
         },
-        env: {'locale': 'pt'},
+        env: {'locale': 'fr'},
       );
       expect(
         () => h.session.write('env.locale', 'en'),
         throwsA(isA<ExpressionException>()),
       );
       await h.run('a');
-      expect(h.read('env.locale'), 'pt');
+      expect(h.read('env.locale'), 'fr');
       expect(h.errors.single.kind, ErrorKind.action);
     });
 
-    test('variável local não pode ser escrita', () async {
+    test('a local variable cannot be written', () async {
       final h = _Harness({
         'actions': {
           'a': {'do': 'set', 'path': 'v', 'value': 2},
@@ -984,19 +993,22 @@ void main() {
       functions: coreFunctionMap,
     );
 
-    test('sem keepState volta ao estado inicial do novo documento', () {
-      final session = build()..write('a', 10);
-      final novo = TramaDocument.parse(v2());
-      session.replace(novo);
-      expect(identical(session.document, novo), true);
-      expect(session.read('state'), {'b': 2, 'c': 2});
-      expect(
-        session.evaluate(TramaExpr.parse('f()'), TramaSession.rootScope),
-        'v2',
-      );
-    });
+    test(
+      'without keepState it returns to the initial state of the new document',
+      () {
+        final session = build()..write('a', 10);
+        final newDoc = TramaDocument.parse(v2());
+        session.replace(newDoc);
+        expect(identical(session.document, newDoc), true);
+        expect(session.read('state'), {'b': 2, 'c': 2});
+        expect(
+          session.evaluate(TramaExpr.parse('f()'), TramaSession.rootScope),
+          'v2',
+        );
+      },
+    );
 
-    test('com keepState mantém valores e acrescenta chaves novas', () {
+    test('with keepState it keeps the values and adds the new keys', () {
       final session = build()..write('b', 10);
       session.replace(TramaDocument.parse(v2()), keepState: true);
       expect(session.read('b'), 10);
@@ -1007,7 +1019,7 @@ void main() {
       );
     });
 
-    test('replace notifica assinantes do estado', () {
+    test('replace notifies the state subscribers', () {
       final session = build();
       var calls = 0;
       session.subscribe([
@@ -1017,7 +1029,7 @@ void main() {
       expect(calls, 1);
     });
 
-    test('ações do novo documento ficam disponíveis', () async {
+    test('the actions of the new document are available', () async {
       final events = <TramaEvent>[];
       final session = TramaSession(
         document: TramaDocument.parse(v1()),
@@ -1028,42 +1040,42 @@ void main() {
     });
   });
 
-  group('ciclo de vida', () {
-    test('start executa on.init', () async {
+  group('lifecycle', () {
+    test('start runs on.init', () async {
       final h = _Harness({
         'on': {
           'init': [
-            {'do': 'emit', 'name': 'tela_aberta'},
-            {'do': 'set', 'path': 'iniciado', 'value': true},
+            {'do': 'emit', 'name': 'screen_opened'},
+            {'do': 'set', 'path': 'started', 'value': true},
           ],
         },
       });
       await h.session.start();
-      expect(h.events.single.name, 'tela_aberta');
-      expect(h.read('iniciado'), true);
+      expect(h.events.single.name, 'screen_opened');
+      expect(h.read('started'), true);
     });
 
-    test('start sem on.init não faz nada', () async {
+    test('start without on.init does nothing', () async {
       final h = _Harness({});
       await h.session.start();
       expect(h.events, isEmpty);
       expect(h.errors, isEmpty);
     });
 
-    test('dispose executa on.dispose', () async {
+    test('dispose runs on.dispose', () async {
       final h = _Harness({
         'on': {
-          'dispose': {'do': 'emit', 'name': 'saindo'},
+          'dispose': {'do': 'emit', 'name': 'leaving'},
         },
       });
       h.session.dispose();
       await Future<void>.delayed(Duration.zero);
-      expect(h.events.single.name, 'saindo');
+      expect(h.events.single.name, 'leaving');
       expect(h.session.isDisposed, true);
     });
 
     test(
-      'sequência em andamento para no próximo passo depois de dispose',
+      'a running sequence stops at the next step after dispose',
       () async {
         final gate = Completer<Object?>();
         final h = _Harness(
@@ -1071,12 +1083,12 @@ void main() {
             'state': {'x': 0},
             'actions': {
               'seq': [
-                {'do': 'pausa'},
+                {'do': 'pause'},
                 {'do': 'set', 'path': 'x', 'value': 1},
               ],
             },
           },
-          actions: {'pausa': (_) => gate.future},
+          actions: {'pause': (_) => gate.future},
         );
         final running = h.run('seq');
         await Future<void>.delayed(Duration.zero);
@@ -1090,24 +1102,24 @@ void main() {
     );
 
     test(
-      'sequência para depois de dispose mesmo com on.dispose assíncrono',
+      'the sequence stops after dispose even with an async on.dispose',
       () async {
         final gate = Completer<Object?>();
-        final nunca = Completer<Object?>();
+        final never = Completer<Object?>();
         final h = _Harness(
           {
             'state': {'x': 0},
             'actions': {
               'seq': [
-                {'do': 'pausa'},
+                {'do': 'pause'},
                 {'do': 'set', 'path': 'x', 'value': 1},
               ],
             },
             'on': {
-              'dispose': {'do': 'salvar'},
+              'dispose': {'do': 'save'},
             },
           },
-          actions: {'pausa': (_) => gate.future, 'salvar': (_) => nunca.future},
+          actions: {'pause': (_) => gate.future, 'save': (_) => never.future},
         );
         final running = h.run('seq');
         await Future<void>.delayed(Duration.zero);
@@ -1118,7 +1130,7 @@ void main() {
       },
     );
 
-    test('nova sequência depois de dispose não executa nada', () async {
+    test('a new sequence after dispose runs nothing', () async {
       final h = _Harness({
         'actions': {
           'a': {'do': 'emit', 'name': 'x'},
@@ -1129,10 +1141,10 @@ void main() {
       expect(h.events, isEmpty);
     });
 
-    test('dispose duas vezes executa on.dispose uma vez', () async {
+    test('dispose twice runs on.dispose once', () async {
       final h = _Harness({
         'on': {
-          'dispose': {'do': 'emit', 'name': 'saindo'},
+          'dispose': {'do': 'emit', 'name': 'leaving'},
         },
       });
       h.session
@@ -1143,23 +1155,23 @@ void main() {
     });
   });
 
-  group('avaliação', () {
-    test('evaluateSafe devolve null e reporta', () {
+  group('evaluation', () {
+    test('evaluateSafe returns null and reports', () {
       final h = _Harness({});
       final value = h.session.evaluateSafe(
         TramaExpr.parse("-'a'"),
         TramaSession.rootScope,
-        nodeId: 'titulo',
+        nodeId: 'title',
       );
       expect(value, isNull);
       final error = h.errors.single;
       expect(error.kind, ErrorKind.expression);
-      expect(error.nodeId, 'titulo');
+      expect(error.nodeId, 'title');
       expect(error.source, "-'a'");
       expect(error.message, isNotEmpty);
     });
 
-    test('evaluateSafe devolve o valor quando não há erro', () {
+    test('evaluateSafe returns the value when there is no error', () {
       final h = _Harness({
         'state': {'x': 2},
       });
@@ -1173,7 +1185,7 @@ void main() {
       expect(h.errors, isEmpty);
     });
 
-    test('evaluateSafe com recursão sem fim devolve null e reporta', () {
+    test('evaluateSafe with endless recursion returns null and reports', () {
       final h = _Harness({
         'functions': {'f': '() => f()'},
       });
@@ -1184,12 +1196,12 @@ void main() {
       expect(h.errors.single.kind, ErrorKind.expression);
     });
 
-    test('resolve avalia valores compostos e isola erros por item', () {
+    test('resolve evaluates compound values and isolates errors per item', () {
       final h = _Harness({
         'state': {'x': 3},
         'root': {
           'type': 'box',
-          'estilo': {
+          'style': {
             'a': {r'$': 'x'},
             'b': [
               1,
@@ -1199,7 +1211,7 @@ void main() {
         },
       });
       final value = h.session.resolve(
-        h.session.document.root.props['estilo']!,
+        h.session.document.root.props['style']!,
         TramaSession.rootScope,
         nodeId: 'r',
       );
@@ -1210,7 +1222,7 @@ void main() {
       expect(h.errors.single.kind, ErrorKind.expression);
     });
 
-    test('resolve estrito lança', () {
+    test('a strict resolve throws', () {
       final h = _Harness({
         'root': {
           'type': 'box',
@@ -1227,7 +1239,7 @@ void main() {
       );
     });
 
-    test('estado inicial da sessão não é o mapa do documento', () {
+    test('the initial session state is not the document map', () {
       final doc = TramaDocument.parse(<String, Object?>{
         'sdui': 1,
         'state': {'a': 1},

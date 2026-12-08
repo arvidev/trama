@@ -1,0 +1,28 @@
+import 'package:trama/widgets.dart';
+
+final name = state('name', '');
+final counter = state('counter', 0);
+
+Widget valid() => Checkbox(bind: state('ok', false));
+
+Widget wrongBind() => Checkbox(bind: name);
+
+Widget actionList() =>
+    FilledButton(onPressed: [counter.set(const .literal(1))], child: const Text('x'));
+
+Widget numberPadding() => Padding(padding: 8, child: null);
+
+Widget exprIf() {
+  if (counter > const .literal(0)) return const Text('a');
+  return const Text('b');
+}
+
+Widget wrongTypeSet() =>
+    FilledButton(onPressed: counter.set(name), child: const Text('x'));
+
+Widget setWithoutLiteral() =>
+    FilledButton(onPressed: counter.set(1), child: const Text('x'));
+
+Widget sumWithText() => Text((counter + name).asText);
+
+Widget pushNumber() => FilledButton(onPressed: Do.push(42), child: null);

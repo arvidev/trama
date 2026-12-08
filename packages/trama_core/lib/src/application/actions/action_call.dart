@@ -37,11 +37,16 @@ class TramaEvent {
 /// handed to a handler as `ActionCall.state`.
 ///
 /// ```dart
-/// final add = ActionDefinition(addSpec, (call) {
-///   final count = call.state.read('cart.count') as int? ?? 0;
-///   call.state.write('cart.count', count + 1);
-///   return null;
-/// });
+/// final class AddToCartHandler extends TramaActionHandler<AddToCart> {
+///   const AddToCartHandler();
+///
+///   @override
+///   Object? handle(AddToCart action, ActionCall call) {
+///     final count = call.state.read('cart.count') as int? ?? 0;
+///     call.state.write('cart.count', count + 1);
+///     return null;
+///   }
+/// }
 /// ```
 abstract interface class StateAccess {
   /// Access with no state: reads give `null`, writes throw [StateError].
@@ -91,13 +96,20 @@ class _NoState implements StateAccess {
 ///   long handler may stop early.
 ///
 /// ```dart
-/// final upload = ActionDefinition(uploadSpec, (call) async {
-///   final task = uploader.start(call.string('path')!);
-///   call.cancelled.then((_) => task.stop()).ignore();
-///   final url = await task.done;
-///   call.state.write('uploaded', true);
-///   return {'url': url};
-/// });
+/// final class UploadHandler extends TramaActionHandler<Upload> {
+///   const UploadHandler(this.uploader);
+///
+///   final Uploader uploader;
+///
+///   @override
+///   Future<Object?> handle(Upload action, ActionCall call) async {
+///     final task = uploader.start(action.path.value!);
+///     call.cancelled.then((_) => task.stop()).ignore();
+///     final url = await task.done;
+///     call.state.write('uploaded', true);
+///     return {'url': url};
+///   }
+/// }
 /// ```
 class ActionCall {
   /// A call to [name] with [args]; [token] is the cancellation of the

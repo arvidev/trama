@@ -11,8 +11,8 @@ import 'support/core_functions.dart';
 
 const _r = TramaRedactor.marker;
 
-const _jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJh';
-const _jwe = 'eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..aXZpdg.Y2lmcmE.dGFn';
+const _jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl';
+const _jwe = 'eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..aXZpdg.Y2lwaGVy.dGFn';
 
 final class _Recorder implements TramaObserver {
   final List<TramaObservation> events = [];
@@ -25,12 +25,12 @@ final class _Recorder implements TramaObserver {
 
 final class _Opaque {
   @override
-  String toString() => 'falhou com Bearer abc.def.ghi';
+  String toString() => 'failed with Bearer abc.def.ghi';
 }
 
 final class _Broken {
   @override
-  String toString() => throw StateError('toString quebrado');
+  String toString() => throw StateError('broken toString');
 }
 
 final class _Source implements TramaSource {
@@ -64,7 +64,7 @@ _open(
   final session = TramaSession(
     document: TramaDocument.parse(<String, Object?>{
       'sdui': 1,
-      'id': 'ns/segredos',
+      'id': 'ns/secrets',
       'root': <String, Object?>{'type': 'box'},
       ...json,
     }),
@@ -84,7 +84,7 @@ ActionDefinition _action(String name, ActionHandler handler) =>
 
 void main() {
   group('RedactKey', () {
-    test('igual, ignorando caixa por padrão', () {
+    test('equals, ignoring case by default', () {
       const key = RedactKey('cpf');
       expect(key.matches('cpf'), isTrue);
       expect(key.matches('CPF'), isTrue);
@@ -93,7 +93,7 @@ void main() {
       expect(const RedactKey('Cpf', ignoreCase: false).matches('Cpf'), isTrue);
     });
 
-    test('contains, startsWith e endsWith', () {
+    test('contains, startsWith and endsWith', () {
       expect(const RedactKey.contains('email').matches('userEmail'), isTrue);
       expect(const RedactKey.contains('email').matches('emails'), isTrue);
       expect(const RedactKey.contains('email').matches('mail'), isFalse);
@@ -111,7 +111,7 @@ void main() {
       );
     });
 
-    test('regex acha em qualquer ponto; inválida escolhe toda chave', () {
+    test('regex finds anywhere; an invalid one picks every key', () {
       const key = RedactKey.regex(r'^(cpf|cnpj)$');
       expect(key.matches('CNPJ'), isTrue);
       expect(key.matches('cpfs'), isFalse);
@@ -119,10 +119,10 @@ void main() {
         const RedactKey.regex('^cpf', ignoreCase: false).matches('CPF'),
         isFalse,
       );
-      expect(const RedactKey.regex('(').matches('qualquer'), isTrue);
+      expect(const RedactKey.regex('(').matches('anything'), isTrue);
     });
 
-    test('where; um teste que lança escolhe a chave', () {
+    test('where; a test that throws picks the key', () {
       final key = RedactKey.where((key) => key.length == 11);
       expect(key.matches('abcdefghijk'), isTrue);
       expect(key.matches('abc'), isFalse);
@@ -132,7 +132,7 @@ void main() {
       );
     });
 
-    test('word acha a palavra inteira em qualquer estilo de nome', () {
+    test('word finds the whole word in any naming style', () {
       final pin = RedactKey.word('pin');
       for (final key in [
         'pin',
@@ -166,7 +166,7 @@ void main() {
       expect(card.matches('cardHolder'), isFalse);
     });
 
-    test('igualdade e toString', () {
+    test('equality and toString', () {
       expect(const RedactKey('a'), const RedactKey('a'));
       expect(const RedactKey('a'), isNot(const RedactKey.contains('a')));
       expect(
@@ -180,7 +180,7 @@ void main() {
       expect(RedactKey.where((_) => true).toString(), 'RedactKey.where');
     });
 
-    test('defaults escolhem segredos e dados pessoais', () {
+    test('defaults pick secrets and personal data', () {
       final redactor = TramaRedactor(RedactKey.defaults);
       for (final key in [
         'password',
@@ -217,7 +217,7 @@ void main() {
         'userCpf',
         'CPF',
         'cnpj',
-        'empresaCnpj',
+        'companyCnpj',
         'otp',
         'otpCode',
         'smsOtp',
@@ -227,7 +227,7 @@ void main() {
       }
     });
 
-    test('defaults deixam os falsos positivos óbvios', () {
+    test('defaults leave the obvious false positives alone', () {
       final redactor = TramaRedactor(RedactKey.defaults);
       for (final key in [
         'shipping',
@@ -249,13 +249,13 @@ void main() {
         'name',
         'email',
         'total',
-        'cpfValido',
+        'cpfValid',
       ]) {
-        expect(redactor.picks(key), key == 'cpfValido', reason: key);
+        expect(redactor.picks(key), key == 'cpfValid', reason: key);
       }
     });
 
-    test('fromDefine lê * como qualquer texto', () {
+    test('fromDefine reads * as any text', () {
       expect(RedactKey.fromDefine('cpf,*email*,card*,*token, ,*,**'), [
         const RedactKey('cpf'),
         const RedactKey.contains('email'),
@@ -265,13 +265,13 @@ void main() {
       expect(RedactKey.fromDefine(''), isEmpty);
     });
 
-    test('sem a define, initial são os defaults', () {
+    test('without the define, initial is the defaults', () {
       expect(RedactKey.initial, same(RedactKey.defaults));
       expect(TramaRedactor.standard.keys, RedactKey.defaults);
     });
 
     test(
-      '--dart-define=trama.redactKeys substitui os defaults',
+      '--dart-define=trama.redactKeys replaces the defaults',
       () async {
         final script = File(
           '${Directory.systemTemp.createTempSync('trama_redact').path}'
@@ -309,7 +309,7 @@ void main() {
   group('TramaRedactor', () {
     final redactor = TramaRedactor(RedactKey.defaults);
 
-    test('esconde chaves em qualquer profundidade', () {
+    test('hides keys at any depth', () {
       final value = {
         'user': {
           'name': 'Ada',
@@ -333,20 +333,20 @@ void main() {
       expect(value['user'], containsPair('password', 'x'));
     });
 
-    test('devolve o mesmo objeto quando nada muda', () {
+    test('returns the same object when nothing changes', () {
       final value = {
-        'a': [1, 2, 'três'],
+        'a': [1, 2, 'three'],
         'b': {'c': true},
       };
       expect(redactor.value(value), same(value));
-      expect(redactor.text('nada aqui'), same('nada aqui'));
+      expect(redactor.text('nothing here'), same('nothing here'));
     });
 
-    test('qualquer Map e Iterable', () {
-      final keyed = <Object?, Object?>{1: 'um', 'pin': '1234', null: 'x'};
-      expect(redactor.value(keyed), {1: 'um', 'pin': _r, null: 'x'});
-      final strings = <String, String>{'cvv': '123', 'ok': 'sim'};
-      expect(redactor.value(strings), {'cvv': _r, 'ok': 'sim'});
+    test('any Map and Iterable', () {
+      final keyed = <Object?, Object?>{1: 'one', 'pin': '1234', null: 'x'};
+      expect(redactor.value(keyed), {1: 'one', 'pin': _r, null: 'x'});
+      final strings = <String, String>{'cvv': '123', 'ok': 'yes'};
+      expect(redactor.value(strings), {'cvv': _r, 'ok': 'yes'});
       final set = {'a', 'Bearer xyz123'};
       final shownSet = redactor.value(set);
       expect(shownSet, isA<Set<Object?>>());
@@ -359,7 +359,7 @@ void main() {
       expect(redactor.value({'otp': '1'}), isA<Map<String, Object?>>());
     });
 
-    test('ciclos e profundidade viram [REDACTED]', () {
+    test('cycles and depth become [REDACTED]', () {
       final map = <String, Object?>{'name': 'a'};
       map['self'] = map;
       map['password'] = 'x';
@@ -370,7 +370,7 @@ void main() {
       list.add(list);
       expect(redactor.value(list), [_r, _r]);
 
-      Object? deep = 'fundo';
+      Object? deep = 'bottom';
       for (var i = 0; i < 40; i++) {
         deep = {'n': deep};
       }
@@ -392,7 +392,7 @@ void main() {
       );
     });
 
-    test('nunca lança: o que não se lê vira [REDACTED]', () {
+    test('never throws: what cannot be read becomes [REDACTED]', () {
       expect(redactor.value(_Broken()), _r);
       expect(redactor.value({'a': _Broken(), 'b': 1}), {'a': _r, 'b': 1});
       final throwing = TramaRedactor([
@@ -401,98 +401,98 @@ void main() {
       expect(throwing.value({'a': 1}), {'a': _r});
     });
 
-    test('JWT, JWE e Bearer em qualquer texto', () {
-      expect(redactor.text('token $_jwt fim'), 'token $_r fim');
+    test('JWT, JWE and Bearer in any text', () {
+      expect(redactor.text('token $_jwt end'), 'token $_r end');
       expect(redactor.text(_jwe), _r);
-      expect(redactor.text('veja: $_jwt.'), 'veja: $_r.');
+      expect(redactor.text('see: $_jwt.'), 'see: $_r.');
       expect(redactor.text('($_jwe)'), '($_r)');
       expect(
         redactor.text('Authorization: Bearer abc.def-123'),
         'Authorization: $_r',
       );
       expect(redactor.text('bearer   xyz'), _r);
-      expect(redactor.text('"Bearer abc", outro'), '"$_r", outro');
+      expect(redactor.text('"Bearer abc", other'), '"$_r", other');
       expect(redactor.text('Bearer'), 'Bearer');
-      expect(redactor.text('eyJ sozinho'), 'eyJ sozinho');
-      expect(redactor.text('eyJabc.semtres'), 'eyJabc.semtres');
-      expect(redactor.value({'nota': 'veja $_jwt'}), {'nota': 'veja $_r'});
+      expect(redactor.text('eyJ alone'), 'eyJ alone');
+      expect(redactor.text('eyJabc.nothree'), 'eyJabc.nothree');
+      expect(redactor.value({'note': 'see $_jwt'}), {'note': 'see $_r'});
       expect(
         redactor.value(Uri.parse('https://x.test/cb?t=$_jwt')),
         'https://x.test/cb?t=$_r',
       );
-      expect(redactor.value(_Opaque()), 'falhou com $_r');
+      expect(redactor.value(_Opaque()), 'failed with $_r');
       final opaque = Object();
       expect(redactor.value(opaque), same(opaque));
     });
 
-    test('erros: mensagem, fonte, causa e dados', () {
+    test('errors: message, source, cause and data', () {
       final error = TramaError(
         kind: ErrorKind.action,
-        message: 'falhou: Bearer abcdef',
+        message: 'failed: Bearer abcdef',
         source: 'x $_jwt',
         nodeId: 'n',
-        cause: ActionException('negado $_jwt', data: {'cvv': '123'}),
+        cause: ActionException('denied $_jwt', data: {'cvv': '123'}),
       );
       final shown = redactor.error(error);
-      expect(shown.message, 'falhou: $_r');
+      expect(shown.message, 'failed: $_r');
       expect(shown.source, 'x $_r');
       expect(shown.nodeId, 'n');
       final cause = shown.cause! as ActionException;
-      expect(cause.message, 'negado $_r');
+      expect(cause.message, 'denied $_r');
       expect(cause.data, {'cvv': _r});
       const plain = TramaError(kind: ErrorKind.build, message: 'ok');
       expect(redactor.error(plain), same(plain));
     });
 
-    test('TramaLoadError continua TramaLoadError', () {
+    test('TramaLoadError stays a TramaLoadError', () {
       final error = TramaLoadError(
         kind: ErrorKind.load,
-        message: 'falhou Bearer abcdef',
+        message: 'failed Bearer abcdef',
         screen: ScreenId.parse('ns/a'),
         attempts: [
           const LoadAttempt(ScreenOrigin.remote, 'ns/a.json', 'Bearer abcdef'),
         ],
       );
       final shown = redactor.error(error) as TramaLoadError;
-      expect(shown.message, 'falhou $_r');
+      expect(shown.message, 'failed $_r');
       expect(shown.screen, error.screen);
       expect(shown.attempts.single.error, _r);
       expect(shown.cause, shown.attempts);
     });
 
-    test('map esconde também as chaves marcadas', () {
+    test('map also hides the marked keys', () {
       expect(
-        redactor.map({'senha': '1', 'nome': 'a'}, sensitive: {'senha'}),
-        {'senha': _r, 'nome': 'a'},
+        redactor.map({'vault': '1', 'name': 'a'}, sensitive: {'vault'}),
+        {'vault': _r, 'name': 'a'},
       );
     });
 
-    test('hidesPath olha cada chave do caminho', () {
+    test('hidesPath looks at each key of the path', () {
       expect(redactor.hidesPath('user.password', const {}), isTrue);
       expect(redactor.hidesPath('items[0].pin', const {}), isTrue);
-      expect(redactor.hidesPath('senha', {'senha'}), isTrue);
-      expect(redactor.hidesPath('senha.x', {'senha'}), isTrue);
-      expect(redactor.hidesPath('user.senha', {'senha'}), isFalse);
+      expect(redactor.hidesPath('vault', {'vault'}), isTrue);
+      expect(redactor.hidesPath('vault.x', {'vault'}), isTrue);
+      expect(redactor.hidesPath('user.vault', {'vault'}), isFalse);
       expect(redactor.hidesPath('user.name', const {}), isFalse);
-      expect(redactor.hidesPath('', {'senha'}), isFalse);
+      expect(redactor.hidesPath('', {'vault'}), isFalse);
     });
 
-    test('observação que não conhece passa igual', () {
+    test('an observation it does not know passes unchanged', () {
       const event = ScreenClosed(screen: 'a');
       expect(redactor.observation(event), same(event));
     });
 
-    test('StateChanged do estado inteiro e FeedDuplicated', () {
+    test('StateChanged of the whole state and FeedDuplicated', () {
       final whole = redactor.observation(
         const StateChanged(
           path: '',
-          old: {'senha': '1', 'n': 0},
-          value: {'senha': '2', 'n': 1, 'token': 't'},
+          old: {'vault': '1', 'n': 0},
+          value: {'vault': '2', 'n': 1, 'token': 't'},
         ),
-        sensitiveState: {'senha'},
+        sensitiveState: {'vault'},
       ) as StateChanged;
-      expect(whole.old, {'senha': _r, 'n': 0});
-      expect(whole.value, {'senha': _r, 'n': 1, 'token': _r});
+      expect(whole.old, {'vault': _r, 'n': 0});
+      expect(whole.value, {'vault': _r, 'n': 1, 'token': _r});
       final feed = redactor.observation(
         const FeedDuplicated(feed: 'f', keys: [1, _jwt]),
       ) as FeedDuplicated;
@@ -500,40 +500,40 @@ void main() {
     });
   });
 
-  group('observações chegam redigidas', () {
-    test('ScreenOpened: parâmetros marcados e chaves escolhidas', () {
+  group('observations arrive redacted', () {
+    test('ScreenOpened: marked params and picked keys', () {
       final open = _open(
         {
           'params': {
             'pin': {'type': 'string', 'sensitive': true},
-            'documento': {'type': 'string', 'sensitive': true},
+            'document': {'type': 'string', 'sensitive': true},
             'cpf': {'type': 'string'},
-            'nome': {'type': 'string'},
+            'name': {'type': 'string'},
           },
         },
-        params: {'pin': '1234', 'documento': '9', 'cpf': '1', 'nome': 'Ada'},
+        params: {'pin': '1234', 'document': '9', 'cpf': '1', 'name': 'Ada'},
       );
       final opened = open.recorder.of<ScreenOpened>().single;
       expect(opened.params, {
         'pin': _r,
-        'documento': _r,
+        'document': _r,
         'cpf': _r,
-        'nome': 'Ada',
+        'name': 'Ada',
       });
-      expect(open.session.params['documento'], '9');
+      expect(open.session.params['document'], '9');
       expect(open.session.redactedParams, opened.params);
     });
 
-    test('ações: argumentos, resultado e erro', () async {
+    test('actions: arguments, result and error', () async {
       final open = _open(
         {
           'actions': {
             'ok': [
               {'do': 'app.ok', 'password': 'p', 'note': 'Bearer abcdefg'},
             ],
-            'falha': [
+            'fail': [
               {
-                'do': 'app.falha',
+                'do': 'app.fail',
                 'onError': [
                   {'do': 'set', 'path': 'x', 'value': 1},
                 ],
@@ -546,16 +546,16 @@ void main() {
           ..action(_action('app.ok', (call) => {'accessToken': 't', 'ok': 1}))
           ..action(
             _action(
-              'app.falha',
+              'app.fail',
               (_) => throw ActionException(
-                'negado $_jwt',
+                'denied $_jwt',
                 data: {'cvv': '123'},
               ),
             ),
           ),
       );
       await open.session.run('ok');
-      await open.session.run('falha');
+      await open.session.run('fail');
       expect(open.recorder.of<ActionStarted>().first.args, {
         'password': _r,
         'note': _r,
@@ -566,100 +566,100 @@ void main() {
       });
       final failed = open.recorder.of<ActionFailed>().single;
       final error = failed.error! as ActionException;
-      expect(error.message, 'negado $_r');
+      expect(error.message, 'denied $_r');
       expect(error.data, {'cvv': _r});
     });
 
-    test('ação sensitive segue sem args, resultado e erro', () async {
+    test('a sensitive action carries no args, result or error', () async {
       final open = _open(
         {
           'actions': {
-            'pagar': [
-              {'do': 'app.pagar', 'valor': 10},
+            'pay': [
+              {'do': 'app.pay', 'amount': 10},
             ],
           },
         },
         setup: (registry) => registry.action(
           ActionDefinition(
-            const ActionSpec('app.pagar', sensitive: true),
-            (_) => 'recibo',
+            const ActionSpec('app.pay', sensitive: true),
+            (_) => 'receipt',
           ),
         ),
       );
-      await open.session.run('pagar');
+      await open.session.run('pay');
       final started = open.recorder.of<ActionStarted>().single;
       expect((started.sensitive, started.args), (true, null));
       expect(open.recorder.of<ActionCompleted>().single.result, isNull);
     });
 
-    test('StateChanged: estado marcado, chave no caminho e no valor', () {
+    test('StateChanged: marked state, key in the path and in the value', () {
       final open = _open({
         'state': {
-          'senha': '',
+          'vault': '',
           'user': <String, Object?>{},
-          'nome': '',
+          'name': '',
         },
-        'sensitive': ['senha'],
+        'sensitive': ['vault'],
       });
       open.session
-        ..write('senha', 'segredo')
+        ..write('vault', 'hidden')
         ..write('user', {'name': 'Ada', 'password': 'x'})
         ..write('user.password', 'y')
-        ..write('nome', 'Bearer abcdefgh');
+        ..write('name', 'Bearer abcdefgh');
       final changes = open.recorder.of<StateChanged>();
       expect(
         [
           for (final c in changes) [c.path, c.old, c.value],
         ],
         [
-          ['senha', _r, _r],
+          ['vault', _r, _r],
           [
             'user',
             <String, Object?>{},
             {'name': 'Ada', 'password': _r},
           ],
           ['user.password', _r, _r],
-          ['nome', '', _r],
+          ['name', '', _r],
         ],
       );
-      expect(open.session.read('senha'), 'segredo');
+      expect(open.session.read('vault'), 'hidden');
       expect(open.session.redactedState, {
-        'senha': _r,
+        'vault': _r,
         'user': {'name': 'Ada', 'password': _r},
-        'nome': _r,
+        'name': _r,
       });
     });
 
-    test('estado vazio continua vazio, não [REDACTED]', () {
+    test('an empty state stays empty, not [REDACTED]', () {
       final open = _open({
-        'state': {'senha': null},
-        'sensitive': ['senha'],
+        'state': {'vault': null},
+        'sensitive': ['vault'],
       });
-      open.session.write('senha', 'x');
+      open.session.write('vault', 'x');
       final change = open.recorder.of<StateChanged>().single;
       expect((change.old, change.value), (null, _r));
     });
 
-    test('EventEmitted: emit sensitive e chaves escolhidas', () async {
+    test('EventEmitted: sensitive emit and picked keys', () async {
       final open = _open({
         'actions': {
-          'ir': [
+          'go': [
             {
               'do': 'emit',
-              'name': 'entrou',
-              'data': {'cpf': '1', 'nome': 'Ada'},
+              'name': 'entered',
+              'data': {'cpf': '1', 'name': 'Ada'},
             },
             {
               'do': 'emit',
-              'name': 'documento',
+              'name': 'document',
               'data': '123.456',
               'sensitive': true,
             },
-            {'do': 'emit', 'name': 'vazio', 'sensitive': true},
+            {'do': 'emit', 'name': 'blank', 'sensitive': true},
           ],
         },
       });
-      await open.session.run('ir');
+      await open.session.run('go');
       final emitted = open.recorder.of<EventEmitted>();
       expect(
         [
@@ -667,23 +667,23 @@ void main() {
         ],
         [
           [
-            'entrou',
-            {'cpf': _r, 'nome': 'Ada'},
+            'entered',
+            {'cpf': _r, 'name': 'Ada'},
             false,
           ],
-          ['documento', _r, true],
-          ['vazio', null, true],
+          ['document', _r, true],
+          ['blank', null, true],
         ],
       );
       expect(open.events[1].data, '123.456');
     });
 
-    test('Navigated: parâmetros, argumentos, resultado e opções', () async {
+    test('Navigated: params, arguments, result and options', () async {
       final recorder = _Recorder();
       final snapshot = (TramaRegistry<void>()..observer(recorder)).freeze();
       final navigator = FakeNavigator({
         'ns/b': {'token': 't'},
-        '/rota': 'ok',
+        '/route': 'ok',
         'generalDialog': 'Bearer abcdefgh',
       });
       final pipeline = snapshot.navigation(navigator);
@@ -691,7 +691,7 @@ void main() {
         Push(ScreenTarget(ScreenId.parse('ns/b'), params: {'cpf': '1'})),
       );
       await pipeline(
-        const Push(RouteTarget('/rota', arguments: {'senha': 's'})),
+        const Push(RouteTarget('/route', arguments: {'vault': 's'})),
       );
       await pipeline(const Pop({'otp': '1'}));
       await pipeline(
@@ -708,7 +708,7 @@ void main() {
       expect((first.target as ScreenTarget).params, {'cpf': _r});
       expect(navigated[0].result, {'token': _r});
       final second = navigated[1].request as Push;
-      expect((second.target as RouteTarget).arguments, {'senha': 's'});
+      expect((second.target as RouteTarget).arguments, {'vault': 's'});
       expect((navigated[2].request as Pop).result, {'otp': _r});
       final present = (navigated[3].request as Present).presentation;
       expect((present.content as ScreenTarget).params, {'pin': _r});
@@ -721,7 +721,7 @@ void main() {
       );
     });
 
-    test('ServiceRequested e ServiceResponded', () async {
+    test('ServiceRequested and ServiceResponded', () async {
       final recorder = _Recorder();
       final api = FakeService()
         ..replyJson(
@@ -734,7 +734,7 @@ void main() {
           },
           {'set-cookie': 'sid=1', 'content-type': 'json'},
         )
-        ..fail('GET', '/cai', StateError('caiu com Bearer abcdefgh'));
+        ..fail('GET', '/drop', StateError('dropped with Bearer abcdefgh'));
       final snapshot =
           (TramaRegistry<void>()
                 ..service(const ServiceSpec('app.api'), api)
@@ -752,7 +752,7 @@ void main() {
       expect(response.body, {'accessToken': 'a', 'user': 'Ada'});
       expect(api.requests.single.headers['Authorization'], 'Bearer abcdefgh');
       await expectLater(
-        service.send(const TramaRequest(method: 'GET', path: '/cai')),
+        service.send(const TramaRequest(method: 'GET', path: '/drop')),
         throwsStateError,
       );
       final requested = recorder.of<ServiceRequested>().first.request;
@@ -767,10 +767,10 @@ void main() {
         'set-cookie': _r,
         'content-type': 'json',
       });
-      expect(responded[1].error, 'Bad state: caiu com $_r');
+      expect(responded[1].error, 'Bad state: dropped with $_r');
     });
 
-    test('ScreenLoaded e ScreenLoadFailed', () async {
+    test('ScreenLoaded and ScreenLoadFailed', () async {
       final recorder = _Recorder();
       final snapshot = (TramaRegistry<void>()..observer(recorder)).freeze();
       final file = utf8.encode(
@@ -808,7 +808,7 @@ void main() {
       };
       final loaded = TramaRepository(
         registry: snapshot,
-        remote: _Source(StateError('caiu Bearer abcdefgh')),
+        remote: _Source(StateError('dropped Bearer abcdefgh')),
         bundled: MapSource({
           'ns/manifest.json': utf8.encode(jsonEncode(manifest)),
           'ns/a.json': file,
@@ -816,11 +816,11 @@ void main() {
       );
       await loaded.load(ScreenId.parse('ns/a'));
       final ok = recorder.of<ScreenLoaded>().single;
-      expect(ok.attempts.single.error, 'Bad state: caiu $_r');
+      expect(ok.attempts.single.error, 'Bad state: dropped $_r');
 
       final failing = TramaRepository(
         registry: snapshot,
-        remote: _Source(StateError('caiu $_jwt')),
+        remote: _Source(StateError('dropped $_jwt')),
       );
       await expectLater(
         failing.load(ScreenId.parse('ns/a')),
@@ -832,17 +832,17 @@ void main() {
       expect(failed.error.message, contains(_r));
     });
 
-    test('ErrorReported e onError recebem o erro redigido', () {
+    test('ErrorReported and onError receive the redacted error', () {
       final open = _open({});
       const error = TramaError(
         kind: ErrorKind.build,
-        message: 'falhou Bearer abcdefgh',
+        message: 'failed Bearer abcdefgh',
       );
       open.session.report(error);
-      expect(open.errors.single.message, 'falhou $_r');
+      expect(open.errors.single.message, 'failed $_r');
       expect(
         open.recorder.of<ErrorReported>().single.error.message,
-        'falhou $_r',
+        'failed $_r',
       );
       const plain = TramaError(kind: ErrorKind.build, message: 'ok');
       open.session.report(plain);
@@ -850,7 +850,7 @@ void main() {
       expect(open.errors.last.cause, isNull);
     });
 
-    test('todos os observadores recebem a mesma cópia', () {
+    test('all observers receive the same copy', () {
       final second = _Recorder();
       final open = _open(
         {
@@ -865,7 +865,7 @@ void main() {
       );
     });
 
-    test('LoggingObserver não escreve o segredo', () {
+    test('LoggingObserver does not write the secret', () {
       final lines = <String>[];
       final open = _open(
         {
@@ -873,12 +873,12 @@ void main() {
         },
         setup: (registry) => registry.observer(LoggingObserver(lines.add)),
       );
-      open.session.write('user', {'password': 'abc123', 'nome': 'Ada'});
+      open.session.write('user', {'password': 'abc123', 'name': 'Ada'});
       expect(lines.join('\n'), isNot(contains('abc123')));
       expect(lines.join('\n'), contains('Ada'));
     });
 
-    test('sem observadores, nada é redigido', () {
+    test('without observers, nothing is redacted', () {
       var calls = 0;
       final registry = TramaRegistry<void>()
         ..redactKeys([
@@ -917,62 +917,68 @@ void main() {
       expect(calls, greaterThan(0));
     });
 
-    test('redactKeys substitui os defaults; espalhar os defaults estende', () {
-      final only = _open(
-        {
-          'state': {'user': <String, Object?>{}},
-        },
-        setup: (registry) => registry.redactKeys([const RedactKey('nome')]),
-      );
-      only.session.write('user', {'nome': 'Ada', 'password': 'x'});
-      expect(only.recorder.of<StateChanged>().single.value, {
-        'nome': _r,
-        'password': 'x',
-      });
-      final both = _open(
-        {
-          'state': {'user': <String, Object?>{}},
-        },
-        setup: (registry) => registry.redactKeys([
-          ...RedactKey.defaults,
-          const RedactKey('nome'),
-        ]),
-      );
-      both.session.write('user', {'nome': 'Ada', 'password': 'x'});
-      expect(both.recorder.of<StateChanged>().single.value, {
-        'nome': _r,
-        'password': _r,
-      });
-      expect(
-        (TramaRegistry<void>()..redactKeys(const [])).freeze().redactor.keys,
-        isEmpty,
-      );
-    });
+    test(
+      'redactKeys replaces the defaults; spreading the defaults extends them',
+      () {
+        final only = _open(
+          {
+            'state': {'user': <String, Object?>{}},
+          },
+          setup: (registry) => registry.redactKeys([const RedactKey('name')]),
+        );
+        only.session.write('user', {'name': 'Ada', 'password': 'x'});
+        expect(only.recorder.of<StateChanged>().single.value, {
+          'name': _r,
+          'password': 'x',
+        });
+        final both = _open(
+          {
+            'state': {'user': <String, Object?>{}},
+          },
+          setup: (registry) => registry.redactKeys([
+            ...RedactKey.defaults,
+            const RedactKey('name'),
+          ]),
+        );
+        both.session.write('user', {'name': 'Ada', 'password': 'x'});
+        expect(both.recorder.of<StateChanged>().single.value, {
+          'name': _r,
+          'password': _r,
+        });
+        expect(
+          (TramaRegistry<void>()..redactKeys(const [])).freeze().redactor.keys,
+          isEmpty,
+        );
+      },
+    );
 
-    test('env redigido para o inspetor', () {
-      final open = _open({}, env: {'sessionToken': 't', 'locale': 'pt'});
-      expect(open.session.redactedEnv, {'sessionToken': _r, 'locale': 'pt'});
+    test('env redacted for the inspector', () {
+      final open = _open({}, env: {'sessionToken': 't', 'locale': 'fr'});
+      expect(open.session.redactedEnv, {'sessionToken': _r, 'locale': 'fr'});
       expect(open.session.envSnapshot['sessionToken'], 't');
     });
 
-    test('um observador que lança não recebe nem relata o valor cru', () {
-      final open = _open(
-        {
-          'state': {'user': <String, Object?>{}},
-        },
-        setup: (registry) => registry.observer(_Thrower()),
-      );
-      open.session.write('user', {'password': 'abc123'});
-      expect(open.errors.single.message, isNot(contains('abc123')));
-    });
+    test(
+      'an observer that throws neither receives nor reports the raw value',
+      () {
+        final open = _open(
+          {
+            'state': {'user': <String, Object?>{}},
+          },
+          setup: (registry) => registry.observer(_Thrower()),
+        );
+        open.session.write('user', {'password': 'abc123'});
+        expect(open.errors.single.message, isNot(contains('abc123')));
+      },
+    );
   });
 
-  group('documento', () {
-    test('sensitive, params e emit são lidos', () {
+  group('document', () {
+    test('sensitive, params and emit are read', () {
       final document = TramaDocument.parse({
         'sdui': 1,
-        'state': {'senha': ''},
-        'sensitive': ['senha'],
+        'state': {'vault': ''},
+        'sensitive': ['vault'],
         'params': {
           'pin': {'type': 'string', 'sensitive': true},
         },
@@ -983,7 +989,7 @@ void main() {
         },
         'root': {'type': 'box'},
       });
-      expect(document.sensitive, ['senha']);
+      expect(document.sensitive, ['vault']);
       expect(document.params['pin']!.sensitive, isTrue);
       expect((document.actions['a']!.single as EmitStep).sensitive, isTrue);
       expect(document.params['pin']!.toJson(), {
@@ -992,7 +998,7 @@ void main() {
       });
     });
 
-    test('documentos antigos seguem válidos', () {
+    test('old documents stay valid', () {
       final document = TramaDocument.parse({
         'sdui': 1,
         'state': {'a': 1},
@@ -1011,7 +1017,7 @@ void main() {
       expect((document.actions['a']!.single as EmitStep).sensitive, isFalse);
     });
 
-    test('formas inválidas são erros de formato', () {
+    test('invalid shapes are format errors', () {
       Matcher at(String path) => throwsA(
         isA<TramaFormatException>().having((e) => e.path, 'path', path),
       );
@@ -1045,7 +1051,7 @@ void main() {
         () => TramaDocument.parse(
           doc({
             'params': {
-              'p': {'type': 'string', 'sensitive': 'sim'},
+              'p': {'type': 'string', 'sensitive': 'yes'},
             },
           }),
         ),
@@ -1065,7 +1071,7 @@ void main() {
       );
     });
 
-    test('chave sensitive fora do state é sensitive-unknown', () {
+    test('a sensitive key outside state is sensitive-unknown', () {
       final document = TramaDocument.parse({
         'sdui': 1,
         'state': {'a': 1},
@@ -1087,6 +1093,6 @@ void main() {
 final class _Thrower implements TramaObserver {
   @override
   void observe(TramaObservation event) {
-    if (event is StateChanged) throw StateError('falhou em ${event.value}');
+    if (event is StateChanged) throw StateError('failed on ${event.value}');
   }
 }

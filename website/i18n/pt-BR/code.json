@@ -15,22 +15,22 @@
     "message": "O que é o trama?"
   },
   "home.f1.title": {
-    "message": "Lançar sem publicar nas lojas"
+    "message": "Mude telas sem publicar nas lojas"
   },
   "home.f1.text": {
-    "message": "Mude textos, layouts, fluxos e ofertas no servidor. Todo app instalado recebe a mudança na próxima carga."
+    "message": "Exporte as telas de novo e envie os arquivos. Os apps instalados carregam a nova versão na próxima vez que abrem a tela."
   },
   "home.f2.title": {
-    "message": "O seu design system"
+    "message": "Os seus próprios widgets"
   },
   "home.f2.text": {
-    "message": "As telas nomeiam componentes; o app decide em quais widgets eles viram. Os contratos mantêm os dois lados em sintonia."
+    "message": "Uma tela nomeia um componente. O app registra o builder Flutter que o desenha, então as telas usam o seu design system."
   },
   "home.f3.title": {
-    "message": "Seguro por contrato"
+    "message": "Conferido dos dois lados"
   },
   "home.f3.text": {
-    "message": "A exportação confere cada tela, e um app antigo abre uma versão antiga compatível ou a cópia embarcada, nunca uma tela que não sabe desenhar."
+    "message": "A exportação confere cada tela contra os contratos. Um app antigo abre uma versão antiga ou a cópia embarcada, nunca uma tela que não sabe desenhar."
   },
   "theme.ErrorPageContent.title": {
     "message": "Esta página deu erro.",

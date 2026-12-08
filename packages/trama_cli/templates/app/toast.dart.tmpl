@@ -1,0 +1,21 @@
+import '{{contracts}}/contracts.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:trama_flutter/trama_flutter.dart';
+
+/// The `{{prefix}}.toast` action of the screens, done by the app: a snack
+/// bar with its `message` over the screen that ran it.
+final class ShowToastHandler extends TramaActionHandler<ShowToast> {
+  /// The handler.
+  const ShowToastHandler();
+
+  @override
+  Object? handle(ShowToast action, ActionCall call) {
+    final context = call.buildContext;
+    if (context != null && context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(action.message)));
+    }
+    return null;
+  }
+}

@@ -76,7 +76,8 @@ enum _End { handled, unhandled, unknown }
 ///
 /// `onError` applies to the last step written before it: in
 /// `Do.get(...).then(b).onError(h)` it handles `b`, not the request; on
-/// `Do.all`, `Do.when` and `If` it handles the whole group.
+/// `Do.all`, `Do.parallel`, `Do.unawaited`, `Do.when` and `If` it handles
+/// the whole group.
 _End _reaches(Expression request, [Set<Element> seen = const {}]) {
   Expression current = request;
   var last = true;
@@ -106,8 +107,13 @@ _End _reaches(Expression request, [Set<Element> seen = const {}]) {
           return _End.unknown;
         }
       case ListLiteral(parent: ArgumentList(parent: final MethodInvocation all))
-          when isDoCall(all, {'all'}):
+          when isDoCall(all, {'all', 'parallel'}):
         current = all;
+        last = true;
+      case ArgumentList(parent: final MethodInvocation call)
+          when isDoCall(call, {'unawaited'}):
+        // The onError of Do.unawaited handles its background work.
+        current = call;
         last = true;
       case ArgumentList(parent: final MethodInvocation call)
           when isActionMethod(call, {'then'}):

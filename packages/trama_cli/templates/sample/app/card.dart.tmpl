@@ -1,0 +1,30 @@
+import '{{contracts}}/contracts.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:trama_flutter/trama_flutter.dart';
+
+/// The design system module of the app: the native `{{prefix}}.card` component.
+void {{prefix}}Widgets(TramaWidgets registry) =>
+    registry.node({{Prefix}}Card.fromJson, const {{Prefix}}CardBuilder());
+
+/// Builds `{{prefix}}.card` with Material widgets.
+final class {{Prefix}}CardBuilder extends TramaBuilder<{{Prefix}}Card> {
+  /// The builder.
+  const {{Prefix}}CardBuilder();
+
+  @override
+  Widget build(BuildContext context, {{Prefix}}Card node, TramaBuildScope s) {
+    final subtitle = s.text(node.subtitle);
+    final badge = s.text(node.badge);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: ListTile(
+        title: Text(s.text(node.title) ?? ''),
+        subtitle: subtitle == null ? null : Text(subtitle),
+        trailing: badge == null
+            ? const Icon(Icons.chevron_right)
+            : Chip(label: Text(badge)),
+        onTap: s.handler(node.onTap),
+      ),
+    );
+  }
+}

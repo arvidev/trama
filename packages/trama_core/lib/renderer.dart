@@ -1,5 +1,8 @@
 /// Internal building blocks for renderers and tests: scopes, the state
-/// store, node expansion ([expandNodes], [instantiateTemplate]) and paths.
+/// store, node expansion ([expandNodes], [instantiateTemplate]), paths and
+/// the definitions the classes of the components and actions compile to
+/// ([ComponentDefinition], [ActionDefinition], registered with
+/// [RegistryDefinitions]).
 /// The decoded protocol tree ([TramaNode], [TramaValue], [ActionStep])
 /// comes from `package:trama_core/trama.dart`, re-exported here.
 ///
@@ -27,7 +30,30 @@
 library;
 
 export 'src/application/eval/scope.dart';
+export 'src/author/author.dart'
+    show
+        CompiledProp,
+        NodeEvent,
+        NodeRef,
+        NodeRefList,
+        NodeTemplate,
+        compiledBindOf,
+        compiledPropOf,
+        decodedExpr,
+        decodedLambda,
+        decodedNodeArgument,
+        decodedValue,
+        decodeNode,
+        lambdaArgumentOf,
+        lambdaPropOf,
+        literalJsonOf,
+        plainArgument,
+        templateOf;
+export 'src/application/actions/action_call.dart' show ActionHandler;
 export 'src/application/ports/tools.dart';
+export 'src/application/registry/definitions.dart'
+    show ActionDefinition, ComponentDefinition, tramaActions;
+export 'src/application/registry/registry.dart' show RegistryDefinitions;
 export 'src/application/render/node_expander.dart';
 export 'src/application/state/store.dart';
 export 'src/domain/protocol/path.dart';

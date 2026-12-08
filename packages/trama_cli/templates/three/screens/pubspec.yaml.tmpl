@@ -1,0 +1,17 @@
+name: {{name}}_screens
+description: "The screens of {{name}}, written with the trama DSL."
+publish_to: none
+
+environment:
+  sdk: {{sdk}}
+
+resolution: workspace
+
+dependencies:
+  {{name}}_contracts:
+    path: ../contracts
+  trama: {{trama}}
+
+dev_dependencies:
+  test: ^1.25.0
+  trama_cli: {{trama}}

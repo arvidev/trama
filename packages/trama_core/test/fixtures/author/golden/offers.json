@@ -1,0 +1,75 @@
+{
+  "sdui": 1,
+  "id": "offers/featured",
+  "state": {
+    "offers": [
+      {
+        "id": 1,
+        "name": "5% cashback",
+        "active": false
+      },
+      {
+        "id": 2,
+        "name": "Free shipping",
+        "active": true
+      }
+    ]
+  },
+  "root": {
+    "type": "column",
+    "mainAxisSize": "min",
+    "crossAxisAlignment": "stretch",
+    "spacing": 8,
+    "children": [
+      {
+        "type": "container",
+        "for": {
+          "each": "offers",
+          "as": "_1",
+          "index": "_2",
+          "key": "_1.id"
+        },
+        "padding": [
+          16,
+          4,
+          8,
+          4
+        ],
+        "decoration": {
+          "color": {
+            "$": "_1.active ? '#E8F5E9' : '#F5F5F5'"
+          },
+          "borderRadius": 12
+        },
+        "children": [
+          {
+            "type": "row",
+            "mainAxisAlignment": "spaceBetween",
+            "children": [
+              {
+                "type": "text",
+                "data": {
+                  "$": "_1.name"
+                }
+              },
+              {
+                "type": "switch",
+                "bind": "_1.active"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "id": "summary",
+        "data": {
+          "$": "'${len(filter(offers, _1 => _1.active))} of ${len(offers)} active'"
+        },
+        "style": {
+          "color": "#616161"
+        }
+      }
+    ]
+  }
+}

@@ -16,10 +16,10 @@ final class _Resolver implements DeferResolver {
   }
 }
 
-Map<String, Object?> _doc(String texto, {String? id}) => {
+Map<String, Object?> _doc(String text, {String? id}) => {
   'sdui': 1,
   'id': ?id,
-  'root': {'type': 'text', 'text': texto},
+  'root': {'type': 'text', 'text': text},
 };
 
 TramaSession _session({
@@ -27,209 +27,220 @@ TramaSession _session({
   Map<String, Object?> env = const {},
   List<TramaError>? errors,
 }) => TramaSession(
-  document: TramaDocument.parse(_doc('pai', id: 'exemplo/home')),
+  document: TramaDocument.parse(_doc('parent', id: 'example/home')),
   env: env,
   defer: defer,
   onError: errors?.add,
 );
 
-String? _texto(TramaDocument document) =>
+String? _text(TramaDocument document) =>
     (document.root.props['text']! as TramaConstant).value as String?;
 
 void main() {
   group('DeferResolver', () {
-    test('pedidos da mesma volta vão juntos e voltam por posição', () async {
-      final resolver = _Resolver(
-        (requests) => [
-          for (final request in requests)
-            _doc('${request.source}:${request.params['mes']}'),
-        ],
-      );
-      final session = _session(defer: resolver);
-      final results = await Future.wait([
-        session.loadDeferred(const DeferRequest('fatura', {'mes': 1})),
-        session.loadDeferred(const DeferRequest('fatura', {'mes': 2})),
-        session.loadDeferred(const DeferRequest('ofertas')),
-      ]);
-      expect(resolver.batches, hasLength(1));
-      expect(resolver.batches.single.map((r) => r.source), [
-        'fatura',
-        'fatura',
-        'ofertas',
-      ]);
-      expect(results.map(_texto), ['fatura:1', 'fatura:2', 'ofertas:null']);
-    });
+    test(
+      'requests of the same round go together and come back by position',
+      () async {
+        final resolver = _Resolver(
+          (requests) => [
+            for (final request in requests)
+              _doc('${request.source}:${request.params['month']}'),
+          ],
+        );
+        final session = _session(defer: resolver);
+        final results = await Future.wait([
+          session.loadDeferred(const DeferRequest('invoice', {'month': 1})),
+          session.loadDeferred(const DeferRequest('invoice', {'month': 2})),
+          session.loadDeferred(const DeferRequest('offers')),
+        ]);
+        expect(resolver.batches, hasLength(1));
+        expect(resolver.batches.single.map((r) => r.source), [
+          'invoice',
+          'invoice',
+          'offers',
+        ]);
+        expect(results.map(_text), ['invoice:1', 'invoice:2', 'offers:null']);
+      },
+    );
 
     test(
-      'mesmo source com params diferentes recebe documentos diferentes',
+      'the same source with different params gets different documents',
       () async {
         final session = _session(
           defer: _Resolver(
             (requests) => [
               for (final request in requests)
-                TramaDocument.parse(_doc('cartão ${request.params['final']}')),
+                TramaDocument.parse(_doc('card ${request.params['last4']}')),
             ],
           ),
         );
         final a = session.loadDeferred(
-          const DeferRequest('cartao', {'final': '1234'}),
+          const DeferRequest('card', {'last4': '1234'}),
         );
         final b = session.loadDeferred(
-          const DeferRequest('cartao', {'final': '9876'}),
+          const DeferRequest('card', {'last4': '9876'}),
         );
-        expect(_texto(await a), 'cartão 1234');
-        expect(_texto(await b), 'cartão 9876');
+        expect(_text(await a), 'card 1234');
+        expect(_text(await b), 'card 9876');
       },
     );
 
-    test('null ou exceção numa posição falham só aquele pedido', () async {
-      final session = _session(
-        defer: _Resolver(
-          (requests) => [_doc('ok'), null, StateError('sem rede')],
-        ),
-      );
-      final ok = session.loadDeferred(const DeferRequest('a'));
-      final nulo = session.loadDeferred(const DeferRequest('b'));
-      final falha = session.loadDeferred(const DeferRequest('c'));
-      expect(_texto(await ok), 'ok');
-      await expectLater(
-        nulo,
-        throwsA(
-          isA<ActionException>().having(
-            (e) => e.message,
-            'message',
-            contains('"b"'),
+    test(
+      'null or an exception at one position fails only that request',
+      () async {
+        final session = _session(
+          defer: _Resolver(
+            (requests) => [_doc('ok'), null, StateError('no network')],
           ),
-        ),
-      );
-      await expectLater(falha, throwsStateError);
-    });
+        );
+        final ok = session.loadDeferred(const DeferRequest('a'));
+        final missing = session.loadDeferred(const DeferRequest('b'));
+        final failure = session.loadDeferred(const DeferRequest('c'));
+        expect(_text(await ok), 'ok');
+        await expectLater(
+          missing,
+          throwsA(
+            isA<ActionException>().having(
+              (e) => e.message,
+              'message',
+              contains('"b"'),
+            ),
+          ),
+        );
+        await expectLater(failure, throwsStateError);
+      },
+    );
 
-    test('quantidade errada de respostas falha o lote inteiro', () async {
-      final session = _session(defer: _Resolver((requests) => [_doc('só um')]));
+    test('a wrong number of answers fails the whole batch', () async {
+      final session = _session(
+        defer: _Resolver((requests) => [_doc('only one')]),
+      );
       final a = session.loadDeferred(const DeferRequest('a'));
       final b = session.loadDeferred(const DeferRequest('b'));
       await expectLater(a, throwsA(isA<ActionException>()));
       await expectLater(b, throwsA(isA<ActionException>()));
     });
 
-    test('JSON inválido falha só aquele pedido', () async {
+    test('invalid JSON fails only that request', () async {
       final session = _session(
         defer: _Resolver((requests) => ['{"sdui": 1}', _doc('ok')]),
       );
-      final quebrado = session.loadDeferred(const DeferRequest('a'));
+      final broken = session.loadDeferred(const DeferRequest('a'));
       final ok = session.loadDeferred(const DeferRequest('b'));
-      await expectLater(quebrado, throwsA(isA<TramaFormatException>()));
-      expect(_texto(await ok), 'ok');
+      await expectLater(broken, throwsA(isA<TramaFormatException>()));
+      expect(_text(await ok), 'ok');
     });
 
-    test('sem resolvedor o pedido falha', () async {
+    test('without a resolver the request fails', () async {
       await expectLater(
         _session().loadDeferred(const DeferRequest('a')),
         throwsA(isA<ActionException>()),
       );
     });
 
-    test('TramaDeferLoader carrega cada pedido e isola as falhas', () async {
-      final loader = TramaDeferLoader((request) async {
-        if (request.source == 'ruim') throw StateError('não achou');
-        return _doc('${request.source} ${request.params['n']}');
-      });
-      final results = await loader.resolve(const [
-        DeferRequest('a', {'n': 1}),
-        DeferRequest('ruim'),
-        DeferRequest('a', {'n': 2}),
-      ]);
-      expect(results[0], _doc('a 1'));
-      expect(results[1], isA<StateError>());
-      expect(results[2], _doc('a 2'));
-    });
+    test(
+      'TramaDeferLoader loads each request and isolates the failures',
+      () async {
+        final loader = TramaDeferLoader((request) async {
+          if (request.source == 'bad') throw StateError('not found');
+          return _doc('${request.source} ${request.params['n']}');
+        });
+        final results = await loader.resolve(const [
+          DeferRequest('a', {'n': 1}),
+          DeferRequest('bad'),
+          DeferRequest('a', {'n': 2}),
+        ]);
+        expect(results[0], _doc('a 1'));
+        expect(results[1], isA<StateError>());
+        expect(results[2], _doc('a 2'));
+      },
+    );
   });
 
   group('child', () {
     test(
-      'filho começa com o env do pai e acompanha só as chaves alteradas',
+      'the child starts with the env of its parent and follows only the changed keys',
       () {
-        final pai = _session(
+        final parent = _session(
           env: {
-            'usuario': {'nome': 'Ana'},
-            'saldo': 10,
+            'user': {'name': 'Ana'},
+            'balance': 10,
           },
         );
-        final filho = pai.child(
+        final child = parent.child(
           TramaDocument.parse({
             'sdui': 1,
             'root': {'type': 'box'},
           }),
-          source: 'ofertas',
+          source: 'offers',
         );
-        expect(filho.read('env.usuario.nome'), 'Ana');
+        expect(child.read('env.user.name'), 'Ana');
 
-        var saldoAvisos = 0;
-        filho.subscribe([
-          ['env', 'saldo'],
-        ], () => saldoAvisos++);
-        pai.setEnv('usuario', {'nome': 'Bia'});
-        expect(filho.read('env.usuario.nome'), 'Bia');
-        expect(saldoAvisos, 0);
+        var balanceNotices = 0;
+        child.subscribe([
+          ['env', 'balance'],
+        ], () => balanceNotices++);
+        parent.setEnv('user', {'name': 'Bia'});
+        expect(child.read('env.user.name'), 'Bia');
+        expect(balanceNotices, 0);
 
-        pai.setEnv('saldo', 25);
-        expect(filho.read('env.saldo'), 25);
-        expect(saldoAvisos, 1);
+        parent.setEnv('balance', 25);
+        expect(child.read('env.balance'), 25);
+        expect(balanceNotices, 1);
       },
     );
 
-    test('filho descartado solta a assinatura no pai', () {
-      final pai = _session(env: {'saldo': 1});
-      final filho = pai.child(
+    test('a disposed child releases its subscription on the parent', () {
+      final parent = _session(env: {'balance': 1});
+      final child = parent.child(
         TramaDocument.parse({
           'sdui': 1,
           'root': {'type': 'box'},
         }),
       );
-      expect(pai.subscriptionCount, 1);
-      filho.dispose();
-      expect(pai.subscriptionCount, 0);
-      pai.setEnv('saldo', 2);
-      expect(filho.read('env.saldo'), 1);
+      expect(parent.subscriptionCount, 1);
+      child.dispose();
+      expect(parent.subscriptionCount, 0);
+      parent.setEnv('balance', 2);
+      expect(child.read('env.balance'), 1);
     });
 
-    test('erros do filho saem com o id dele ou com o source', () {
+    test('errors from the child carry its own id or the source', () {
       final errors = <TramaError>[];
-      final pai = _session(errors: errors);
-      final semId = pai.child(
+      final parent = _session(errors: errors);
+      final withoutId = parent.child(
         TramaDocument.parse(_doc('x')),
-        source: 'ofertas/destaque',
+        source: 'offers/featured',
       );
-      final comId = pai.child(
-        TramaDocument.parse(_doc('x', id: 'ofertas/outra')),
-        source: 'ofertas/destaque',
+      final withId = parent.child(
+        TramaDocument.parse(_doc('x', id: 'offers/other')),
+        source: 'offers/featured',
       );
-      const erro = TramaError(kind: ErrorKind.build, message: 'falhou');
-      semId.report(erro);
-      comId.report(erro);
-      pai.report(erro);
+      const error = TramaError(kind: ErrorKind.build, message: 'failed');
+      withoutId.report(error);
+      withId.report(error);
+      parent.report(error);
       expect(errors.map((e) => e.documentId), [
-        'ofertas/destaque',
-        'ofertas/outra',
-        'exemplo/home',
+        'offers/featured',
+        'offers/other',
+        'example/home',
       ]);
     });
 
-    test('filho usa o mesmo resolvedor e as mesmas ações', () async {
-      final resolver = _Resolver((requests) => [_doc('neto')]);
-      final chamadas = <String>[];
-      final pai = TramaSession(
-        document: TramaDocument.parse(_doc('pai')),
+    test('the child uses the same resolver and the same actions', () async {
+      final resolver = _Resolver((requests) => [_doc('grandchild')]);
+      final calls = <String>[];
+      final parent = TramaSession(
+        document: TramaDocument.parse(_doc('parent')),
         defer: resolver,
-        actions: {
+        actions: tramaActions({
           'app.x': ActionDefinition(
             const ActionSpec('app.x'),
-            (call) => chamadas.add(call.name),
+            (call) => calls.add(call.name),
           ),
-        },
+        }),
       );
-      final filho = pai.child(
+      final child = parent.child(
         TramaDocument.parse({
           'sdui': 1,
           'actions': {
@@ -238,9 +249,12 @@ void main() {
           'root': {'type': 'box'},
         }),
       );
-      await filho.run('a');
-      expect(chamadas, ['app.x']);
-      expect(_texto(await filho.loadDeferred(const DeferRequest('n'))), 'neto');
+      await child.run('a');
+      expect(calls, ['app.x']);
+      expect(
+        _text(await child.loadDeferred(const DeferRequest('n'))),
+        'grandchild',
+      );
     });
   });
 }

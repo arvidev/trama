@@ -49,7 +49,9 @@ import 'package:flutter/widgets.dart';
 import 'package:trama/widgets.dart';
 
 final count = state('count', 0);
-final screen = Screen(id: 'shop/home', build: () => Column(children: []));
+final class HomeScreen extends Screen {
+  HomeScreen() : super('shop/home');
+}
 final Widget? none = null;
 ''',
       r'''
@@ -57,7 +59,9 @@ import 'package:flutter/widgets.dart';
 import 'package:trama/widgets.dart' as dsl;
 
 final count = dsl.state('count', 0);
-final screen = dsl.Screen(id: 'shop/home', build: () => Column(children: []));
+final class HomeScreen extends dsl.Screen {
+  HomeScreen() : super('shop/home');
+}
 final Widget? none = null;
 ''',
       AddDslPrefix.new,

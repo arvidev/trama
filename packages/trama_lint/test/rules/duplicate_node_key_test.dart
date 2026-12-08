@@ -21,13 +21,15 @@ class DuplicateNodeKeyTest extends TramaRuleTest {
     const code = r'''
 import 'package:trama/widgets.dart';
 
-final screen = Screen(
-  id: 'shop/home',
-  build: () => Column(children: [
+final class HomeScreen extends Screen {
+  HomeScreen() : super('shop/home');
+
+  @override
+  Widget build() => Column(children: [
     const Text('a', key: Key('title')),
     const Text('b', key: Key('title')),
-  ]),
-);
+  ]);
+}
 ''';
     await assertDiagnostics(code, [
       lintAt(code, "Key('title')", occurrence: 2),
@@ -38,20 +40,24 @@ final screen = Screen(
     await assertNoDiagnostics(r'''
 import 'package:trama/widgets.dart';
 
-final home = Screen(
-  id: 'shop/home',
-  build: () => Column(children: [
+final class HomeScreen extends Screen {
+  HomeScreen() : super('shop/home');
+
+  @override
+  Widget build() => Column(children: [
     const Text('a', key: Key('title')),
     FilledButton(
       key: const Key('go'),
       onPressed: Do.method(const Key('title'), 'unfocus'),
     ),
-  ]),
-);
-final other = Screen(
-  id: 'shop/other',
-  build: () => const Text('b', key: Key('title')),
-);
+  ]);
+}
+final class OtherScreen extends Screen {
+  OtherScreen() : super('shop/other');
+
+  @override
+  Widget build() => const Text('b', key: Key('title'));
+}
 ''');
   }
 }

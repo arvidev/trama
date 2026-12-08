@@ -3,20 +3,31 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:trama/export.dart' show sha256;
 import 'package:trama/trama.dart';
+import 'package:trama/widgets.dart' as t;
 import 'package:trama_flutter/trama_flutter.dart';
+import 'package:trama_core/renderer.dart'
+    show ComponentDefinition, RegistryDefinitions;
+import 'package:trama_flutter/src/component.dart' show TramaContext;
 
 void plainWidgets(TramaWidgets registry) => registry
   ..use(coreWidgets)
   ..reserve(basicCatalog)
-  ..component(const ComponentDefinition(textSpec, _text))
-  ..component(const ComponentDefinition(columnSpec, _column))
-  ..component(const ComponentDefinition(containerSpec, _box))
-  ..component(const ComponentDefinition(listViewSpec, _list))
-  ..component(const ComponentDefinition(filledButtonSpec, _button))
-  ..component(const ComponentDefinition(textFieldSpec, _input))
-  ..component(const ComponentDefinition(checkboxSpec, _checkbox))
+  ..node(t.Text.fromJson, const _TextBuilder())
+  ..node(t.Column.fromJson, const _ColumnBuilder())
+  ..component(ComponentDefinition(basicCatalog.components['container']!, _box))
+  ..component(ComponentDefinition(basicCatalog.components['listView']!, _list))
+  ..node(t.FilledButton.fromJson, const _ButtonBuilder())
   ..component(
-    const ComponentDefinition(circularProgressIndicatorSpec, _progress),
+    ComponentDefinition(basicCatalog.components['textField']!, _input),
+  )
+  ..component(
+    ComponentDefinition(basicCatalog.components['checkbox']!, _checkbox),
+  )
+  ..component(
+    ComponentDefinition(
+      basicCatalog.components['circularProgressIndicator']!,
+      _progress,
+    ),
   );
 
 Widget plainApp({Widget? home, RouteFactory? onGenerateRoute}) => WidgetsApp(
@@ -71,13 +82,25 @@ class PlainProgress extends StatelessWidget {
   Widget build(BuildContext context) => const SizedBox.square(dimension: 8);
 }
 
-Widget _text(TramaContext c) => Text(c.string('data') ?? '');
+final class _TextBuilder extends TramaBuilder<t.Text> {
+  const _TextBuilder();
 
-Widget _column(TramaContext c) => Column(
-  mainAxisSize: MainAxisSize.min,
-  crossAxisAlignment: CrossAxisAlignment.start,
-  children: c.children,
-);
+  @override
+  Widget build(BuildContext context, t.Text node, TramaBuildScope s) =>
+      Text(s.text(node.data) ?? '');
+}
+
+final class _ColumnBuilder extends TramaBuilder<t.Column> {
+  const _ColumnBuilder();
+
+  @override
+  Widget build(BuildContext context, t.Column node, TramaBuildScope s) =>
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: s.children(node.children),
+      );
+}
 
 Widget _box(TramaContext c) => Container(
   width: c.number('width'),
@@ -94,10 +117,18 @@ Widget _list(TramaContext c) {
   );
 }
 
-Widget _button(TramaContext c) => PlainButton(
-  onTap: (c.flag('enabled') ?? true) ? c.handler('pressed') : null,
-  child: c.child,
-);
+final class _ButtonBuilder extends TramaBuilder<t.FilledButton> {
+  const _ButtonBuilder();
+
+  @override
+  Widget build(BuildContext context, t.FilledButton node, TramaBuildScope s) =>
+      PlainButton(
+        onTap: (s.watch(node.enabled) ?? true)
+            ? s.handler(node.onPressed)
+            : null,
+        child: s.child(node.child),
+      );
+}
 
 Widget _checkbox(TramaContext c) {
   final binding = c.binding;

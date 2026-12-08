@@ -7,54 +7,64 @@ headers and the token, and registers a `TramaService` for the spec.
 ## In the screen
 
 ```dart
-// screens/lib/screens/cart_actions.dart
+// screens/lib/cart_actions.dart
 import 'package:shop_contracts/contracts.dart';
 import 'package:trama/widgets.dart';
 
-final items = state<List<Object?>>('items', []);
-final failure = state<String?>('failure', null);
-final saving = state('saving', false);
+final class CartActionsScreen extends Screen {
+  CartActionsScreen() : super('shop/cart_actions');
 
-Action addItem(Object sku) {
-  final added = local<HttpResult>('added');
-  return Do.set(saving, true)
-      .then(
-        Do.post(
-          shopApi,
-          '/cart/items',
-          body: {'sku': sku, 'quantity': 1},
-          into: added,
-        ),
-      )
-      .onError(
-        (e) => Do.when(
-          e.isHttp.and(e.status.eq(409)),
-          then: Do.set(failure, 'Out of stock'),
-          orElse: Do.set(failure, e.message),
-        ),
-      )
-      .whenComplete(Do.set(saving, false))
-      .then(Do.when(added.ok, then: Do.set(items, added.body['items'])));
-}
+  late final items = state<List<Object?>>('items', []);
+  late final failure = state<String?>('failure', null);
+  late final saving = state('saving', false);
 
-final screen = Screen(
-  id: 'shop/cart_actions',
-  build: () => FilledButton(
-    onPressed: addItem('p1'),
+  @override
+  Widget build() => FilledButton(
+    onPressed: _addItem('p1'),
     child: const Text('Add to cart'),
-  ),
-);
+  );
+
+  Action _addItem(String sku) {
+    final added = local<HttpResult>('added');
+    return Do.set(saving, const .literal(true))
+        .then(
+          Do.post(
+            shopApi,
+            '/cart/items',
+            body: .literal({'sku': sku, 'quantity': 1}),
+            into: added,
+          ),
+        )
+        .onError(
+          (e) => Do.when(
+            e.isHttp.and(e.status.eq(const .literal(409))),
+            then: Do.set(failure, const .literal('Out of stock')),
+            orElse: Do.set(failure, e.message),
+          ),
+        )
+        .whenComplete(Do.set(saving, const .literal(false)))
+        .then(
+          Do.when(
+            added.ok,
+            then: Do.set(items, added.body['items'].cast()),
+          ),
+        );
+  }
+}
 ```
 
 - `Do.get(api, path, query: {...}, headers: {...}, into: r)`,
   `Do.post`/`put`/`patch(api, path, body: ..., into: r)`,
-  `Do.delete(api, path)`.
+  `Do.delete(api, path)`. `query:` and `headers:` are
+  `Map<String, Value<Object?>>` (`{'q': query, 'page': const
+  .literal(1)}`); `body:` is a `Value<Object?>`: a state as it is, or
+  `.literal({...})` with expressions inside.
 - A 2xx answer lands in `into:` as `HttpResult`: `r.status`, `r.body`,
   `r.headers`, `r.ok`.
 - Another status fails with `e.type == 'http'` and `e.status`, `e.body`;
   an exception of the service is `network`; a deadline is `timeout`.
-- After a handled failure `r` is `null`: read it under `Do.when(r.ok,
-  ...)`. The lint rules `unhandled_request_error` and
+- After a handled failure `r` is `null`: read it only under
+  `Do.when(r.ok, then: ...)` or `Do.when(r.isNotNull, ...)`. The lint rules `unhandled_request_error` and
   `result_after_on_error` catch both mistakes.
 - Paths never leave the service (no host, `..`, `?` or `#`); the query
   goes in `query:`.

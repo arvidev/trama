@@ -6,9 +6,9 @@
     {
       "candidates": [
         {
-          "bytes": 10241,
-          "file": "files/cart.43c41499729d.json",
-          "hash": "43c41499729d66738a331538e09d8042ee896ba91a3e5330723a0a534967ee67",
+          "bytes": 10534,
+          "file": "files/cart.4d85e619d63c.json",
+          "hash": "4d85e619d63c32f53d17dcf73bf98aa8135d4555deb0f30d8a98bebdf4d5d829",
           "requires": {
             "actions": {
               "fetch": 1,
@@ -41,14 +41,14 @@
         }
       ],
       "id": "market/cart",
-      "source": "lib/screens/cart.dart"
+      "source": "lib/cart/cart_screen.dart"
     },
     {
       "candidates": [
         {
-          "bytes": 17269,
-          "file": "files/catalog.7b17d213dd2d.json",
-          "hash": "7b17d213dd2dbe5f7795514d854fb3f6cc418e4d797633bbf0925e781e4e7081",
+          "bytes": 17366,
+          "file": "files/catalog.1c9b13f5fa42.json",
+          "hash": "1c9b13f5fa4234bed7c41a440f3ed1da415e15325c5ed65dbdeb9be3d2fefe03",
           "requires": {
             "actions": {
               "fetch": 1,
@@ -90,7 +90,7 @@
           "type": "string"
         }
       },
-      "source": "lib/screens/catalog.dart"
+      "source": "lib/catalog/catalog_screen.dart"
     },
     {
       "candidates": [
@@ -139,7 +139,7 @@
         }
       ],
       "id": "market/checkout",
-      "source": "lib/screens/checkout.dart"
+      "source": "lib/cart/checkout_screen.dart"
     },
     {
       "candidates": [
@@ -167,7 +167,7 @@
         }
       ],
       "id": "market/feedback",
-      "source": "lib/screens/feedback.dart"
+      "source": "lib/feedback/feedback_screen.dart"
     },
     {
       "candidates": [
@@ -204,14 +204,14 @@
         }
       ],
       "id": "market/home",
-      "source": "lib/screens/home.dart"
+      "source": "lib/home/home_screen.dart"
     },
     {
       "candidates": [
         {
-          "bytes": 3260,
-          "file": "files/home_banner.1332a402bf05.json",
-          "hash": "1332a402bf0587e90ace1045d81c35ff117a1f1eb4fda2427f51b40b6468280d",
+          "bytes": 3349,
+          "file": "files/home_banner.1db01ca558c9.json",
+          "hash": "1db01ca558c94923286cd8444d987ebe4c904b54b8990f7d82ba1e56cc517797",
           "requires": {
             "actions": {
               "pop": 1,
@@ -241,7 +241,7 @@
           "type": "string"
         }
       },
-      "source": "lib/screens/home_banner.dart"
+      "source": "lib/home/home_banner_screen.dart"
     },
     {
       "candidates": [
@@ -270,7 +270,7 @@
         }
       ],
       "id": "market/home_recommendations",
-      "source": "lib/screens/home_recommendations.dart"
+      "source": "lib/home/home_recommendations_screen.dart"
     },
     {
       "candidates": [
@@ -305,7 +305,7 @@
         }
       ],
       "id": "market/login",
-      "source": "lib/screens/login.dart"
+      "source": "lib/account/login_screen.dart"
     },
     {
       "candidates": [
@@ -346,14 +346,14 @@
           "type": "string"
         }
       },
-      "source": "lib/screens/order_detail.dart"
+      "source": "lib/orders/order_detail_screen.dart"
     },
     {
       "candidates": [
         {
-          "bytes": 4362,
-          "file": "files/orders.199190a1ffbd.json",
-          "hash": "199190a1ffbd7a41bfbfc58929853882d9887091bf420ccc000e56caf136b9ce",
+          "bytes": 4498,
+          "file": "files/orders.fafacc6b6609.json",
+          "hash": "fafacc6b6609d41db1030a5d317c6b542ef1603c0306b67b85896013ed01a0e4",
           "requires": {
             "actions": {
               "fetch": 1,
@@ -383,14 +383,14 @@
         }
       ],
       "id": "market/orders",
-      "source": "lib/screens/orders.dart"
+      "source": "lib/orders/orders_screen.dart"
     },
     {
       "candidates": [
         {
-          "bytes": 7065,
-          "file": "files/product.913792c3d90e.json",
-          "hash": "913792c3d90e9e1e507d308287adfebc0a82e4455a54e86a2a44edb9452e28d2",
+          "bytes": 7310,
+          "file": "files/product.171abc518057.json",
+          "hash": "171abc518057d10b9712fe6644679f4e2573920bf50f903410b1689208b4874e",
           "requires": {
             "actions": {
               "fetch": 1,
@@ -425,7 +425,7 @@
           "type": "string"
         }
       },
-      "source": "lib/screens/product.dart"
+      "source": "lib/catalog/product_screen.dart"
     },
     {
       "candidates": [
@@ -463,7 +463,7 @@
         }
       ],
       "id": "market/profile_card",
-      "source": "lib/screens/profile_card.dart"
+      "source": "lib/account/profile_card_screen.dart"
     }
   ]
 }

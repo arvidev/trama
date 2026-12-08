@@ -11,30 +11,36 @@ part of 'author.dart';
 /// |---|---|
 /// | `Do.all([a, b])` | the steps of `a` and `b`, in order |
 /// | `Do.nothing` | no step |
-/// | `Do.set(count, count + 1)` | `{"do": "set", "path": "count", "value": {"$": "count + 1"}}` |
+/// | `Do.set(count, count + .literal(1))` | `{"do": "set", "path": "count", "value": {"$": "count + 1"}}` |
 /// | `Do.when(c, then: a, orElse: b)` | `{"do": "if", "when": ..., "then": [...], "else": [...]}` |
-/// | `Do.run(load, {'id': 1}, r)` | `{"do": "run", "name": "load", "args": {"id": 1}, "as": "r"}` |
+/// | `Do.run(load, {'id': .literal(1)}, r)` | `{"do": "run", "name": "load", "args": {"id": 1}, "as": "r"}` |
 /// | `Do.returns(v)` | `{"do": "return", "value": ...}` |
 /// | `Do.get(api, '/orders', into: r)` | `{"do": "fetch", "service": "api", "path": "/orders", "as": "r"}` |
 /// | `Do.post(api, '/orders', body: b)` | `{"do": "fetch", ..., "method": "POST", "body": ...}` |
 /// | `Do.push(s, params: p, into: r)` | `{"do": "push", "screen": ..., "params": ..., "as": "r"}` |
 /// | `Do.pushNamed('/profile')` | `{"do": "push", "route": "/profile"}` |
 /// | `Do.pop(v)` | `{"do": "pop", "result": ...}` |
-/// | `Do.popUntil(RouteMatch.first())` | `{"do": "popUntil", "until": "first"}` |
+/// | `Do.popUntil(const .first())` | `{"do": "popUntil", "until": "first"}` |
 /// | `Do.showGeneralDialog(child: w, into: r)` | `{"do": "showGeneralDialog", "child": {...}, "as": "r"}` |
 /// | `Do.emit('viewed', d)` | `{"do": "emit", "name": "viewed", "data": ...}` |
-/// | `Do.call(toastSpec, {'message': m})` | `{"do": "shop.toast", "message": ...}` |
+/// | `ShowToast(message: m)`, an app action ([TramaAction]) | `{"do": "shop.toast", "message": ...}` |
+///
+/// Values are typed: a value written to a `Ref<T>` is a `Value<T>` (an
+/// expression, or a constant as `.literal(x)`), a condition a
+/// `Value<bool?>`, a path, a route name and the id of a screen are texts.
+/// Arguments of named actions, screen parameters, request bodies and event
+/// data are JSON chosen by the screen, so they take `Value<Object?>`.
 ///
 /// ```dart
 /// final order = local<HttpResult>('order');
 ///
 /// FilledButton(
 ///   child: const Text('Load'),
-///   onPressed: Do.set(loading, true)
+///   onPressed: Do.set(loading, .literal(true))
 ///       .then(Do.get(api, '/orders/$id', into: order))
 ///       .onError((e) => Do.set(failure,
-///           when(e.isHttp, 'Server said ${e.status}', e.message)))
-///       .whenComplete(Do.set(loading, false))
+///           when(e.isHttp, .literal('Server said ${e.status}'), e.message)))
+///       .whenComplete(Do.set(loading, .literal(false)))
 ///       .then(Do.set(details, order.body)),
 /// )
 /// ```
@@ -45,21 +51,18 @@ part of 'author.dart';
 /// way.
 const Do = DoActions._();
 
-/// The type of [Do]; see [Do] for the actions. Extend it to add the `show*`
-/// actions of a design system, written with [present]:
+/// The type of [Do]; see [Do] for the actions. Extend it to add the
+/// actions of a design system, each a [TramaAction] class:
 ///
 /// ```dart
-/// const showSideSheetSpec = ActionSpec('brand.showSideSheet', args: {
-///   ...SdkActionSpecs.contentArgs,
-///   'width': Prop(PropType.number),
-/// });
-///
 /// extension SideSheetActions on DoActions {
-///   Action showSideSheet({Widget? child, Object? screen, Ref<Object?>? into}) =>
-///       present(showSideSheetSpec, child: child, screen: screen, into: into);
+///   Action showSideSheet({Widget? child, double? width, Ref<Object?>? into}) {
+///     final action = ShowSideSheet(child: child, width: width);
+///     return into == null ? action : action.into(into);
+///   }
 /// }
 ///
-/// FilledButton(onPressed: Do.showSideSheet(screen: filters), ...)
+/// FilledButton(onPressed: Do.showSideSheet(child: filters), ...)
 /// ```
 final class DoActions {
   const DoActions._();
@@ -77,8 +80,8 @@ final class DoActions {
   /// FilledButton(
   ///   child: const Text('Reset'),
   ///   onPressed: Do.all([
-  ///     Do.set(query, ''),
-  ///     Do.set(results, const []),
+  ///     Do.set(query, .literal('')),
+  ///     Do.set(results, .literal(const [])),
   ///   ]),
   /// )
   /// ```
@@ -88,35 +91,79 @@ final class DoActions {
     return block;
   }
 
+  /// Starts every action of [branches] at once and goes on when all of
+  /// them have ended: `{"do": "parallel", "branches": [...]}`.
+  ///
+  /// Each branch can be a chain (`a.then(b)`), run in order. The results
+  /// a branch keeps with `into:` are visible after the group, not in the
+  /// other branches. When a branch fails without its own `onError`, the
+  /// others still run to the end; then the group fails with the first
+  /// failure, which [Action.onError] on the group receives. A branch cannot
+  /// `Return`.
+  ///
+  /// ```dart
+  /// final profile = local<HttpResult>('profile');
+  /// final orders = local<HttpResult>('orders');
+  /// Do.all([
+  ///   Do.parallel([
+  ///     Do.get(api, '/profile', into: profile),
+  ///     Do.get(api, '/orders', into: orders),
+  ///   ]).onError((e) => Do.set(failure, e.message)),
+  ///   Do.set(name, profile.body.field<String?>('name')),
+  /// ])
+  /// ```
+  Action parallel(List<Action> branches) =>
+      _Parallel(List.unmodifiable(branches));
+
+  /// Starts [action] and goes on right away, without waiting for it:
+  /// `{"do": "unawaited", "steps": [...]}`.
+  ///
+  /// [Action.onError] and [Action.whenComplete] on the result belong to
+  /// the background work: `Do.unawaited(a).onErrorDo(Do.nothing)` ignores
+  /// a failure of `a`. A failure without `onError` is reported and does not
+  /// stop the sequence. The results `action` keeps with `into:` are only
+  /// visible inside it. The work is cancelled when the screen is disposed,
+  /// not by the policy of the event, which does not wait for it.
+  ///
+  /// ```dart
+  /// Do.all([
+  ///   Do.unawaited(Track(name: 'checkout_opened')).onErrorDo(Do.nothing),
+  ///   Do.push(.id('shop/checkout')),
+  /// ])
+  /// ```
+  Action unawaited(Action action) => _Unawaited(action);
+
   /// No step. An event with `Do.nothing` gets no handler; as the action of
   /// [Action.onErrorDo] it ignores the failure.
   ///
   /// ```dart
-  /// Do.call(trackSpec, {'name': 'opened'}).onErrorDo(Do.nothing)
+  /// Track(name: 'opened').onErrorDo(Do.nothing)
   /// ```
   Action get nothing => const _Block([]);
 
   /// `{"do": "set", "path": ..., "value": ...}`: writes [value] (a constant
-  /// or an expression evaluated when the step runs) at [target], a state, a
-  /// field of it or the item of a `ForEach`. The same as `target.set(value)`.
+  /// as `.literal(x)`, or an expression evaluated when the step runs) at
+  /// [target], a state, a field of it or the item of a `ForEach`. The same
+  /// as `target.set(value)`, which checks [value] against the type of
+  /// [target] exactly (here Dart may widen [T] to fit both).
   ///
   /// ```dart
-  /// FilledButton(onPressed: Do.set(count, count + 1), child: const Text('+'))
+  /// FilledButton(onPressed: Do.set(count, count + .literal(1)), child: const Text('+'))
   /// ```
-  Action set<T extends Object?>(Ref<T> target, Object? value) =>
+  Action set<T extends Object?>(Ref<T> target, Value<T> value) =>
       _SetAction(target, value);
 
   /// `{"do": "if", "when": ..., "then": [...], "else": [...]}`: runs [then]
-  /// when [condition] (an `Expr<bool>` or a `bool`) is true, else [orElse].
-  /// The same as [If].
+  /// when [condition] is true (not `null` nor `false`), else [orElse]. The
+  /// same as [If].
   ///
   /// ```dart
-  /// Do.when(quantity > 0,
+  /// Do.when(quantity > .literal(0),
   ///     then: Do.set(cart, cart + quantity),
-  ///     orElse: Do.call(toastSpec, {'message': 'Nothing added'}))
+  ///     orElse: ShowToast(message: 'Nothing added'))
   /// ```
   Action when(
-    Object condition, {
+    Value<bool?> condition, {
     required Action then,
     Action? orElse,
   }) => If(condition, then: then, orElse: orElse);
@@ -134,30 +181,33 @@ final class DoActions {
   /// });
   /// final r = local<Object?>('r');
   ///
-  /// Do.run(load, {'id': 1}, r).then(Do.set(item, r))
+  /// Do.run(load, {'id': .literal(1)}, r).then(Do.set(item, r))
   /// ```
   ///
   /// generates `{"do": "run", "name": "load", "args": {"id": 1}, "as": "r"}`
   /// followed by `{"do": "set", "path": "item", "value": {"$": "r"}}`.
+  /// The arguments are `Value<Object?>`: the parameters of a named action
+  /// are untyped JSON in the document.
   Action run<T extends Object?>(
     NamedAction<T> action, [
-    Map<String, Object?> args = const {},
+    Map<String, Value<Object?>> args = const {},
     Ref<T?>? into,
   ]) => _Run(action, args, into, null, null);
 
   /// `{"do": "return", "value": ...}`: ends the [NamedAction] it is in and
-  /// hands [value] to the caller's `into:`. In `Screen(onPopRequest:)`,
+  /// hands [value] to the caller's `into:`. In `Screen.onPopRequest`,
   /// `Do.returns(true)` lets the screen close. The same as [Return].
   ///
   /// ```dart
   /// final countDone = NamedAction<int>('countDone', build: (_) =>
-  ///     Do.returns(tasks.where((task) => task['done']).length));
+  ///     Do.returns(tasks.where((task) => task['done'].cast()).length));
   /// ```
-  Action returns([Object? value]) => Return(value);
+  Action returns([Value<Object?>? value]) => Return(value);
 
   /// `{"do": "fetch", ...}` with any [method] (`GET` when omitted): a
-  /// request to the named [service] of the app; [path] is relative to the
-  /// service and starts with `/`. On 2xx, [into] receives the
+  /// request to the named [service] of the app; [path] is a text relative
+  /// to the service that starts with `/` (it may interpolate expressions,
+  /// `'/orders/$id'`, or be one, `path.asText`). On 2xx, [into] receives the
   /// [HttpResult]; any other status or a network failure goes to
   /// [Action.onError]. The same as `fetch(...)`; the verbs [get], [post], [put],
   /// [patch] and [delete] are shorter.
@@ -167,18 +217,18 @@ final class DoActions {
   /// ```
   Action fetch(
     ServiceSpec service,
-    Object path, {
+    String path, {
     HttpMethod? method,
-    Map<String, Object?>? query,
-    Map<String, Object?>? headers,
-    Object? body,
+    Map<String, Value<Object?>>? query,
+    Map<String, Value<Object?>>? headers,
+    Value<Object?>? body,
     Ref<HttpResult?>? into,
   }) => _Fetch(service, method, path, query, headers, body, into, null, null);
 
   /// `{"do": "fetch", "service": ..., "path": ...}`: a `GET` (the default
   /// method, so the JSON has no `method`). [query] and [headers] become
-  /// maps of texts (`null` values are dropped); [into] receives the
-  /// [HttpResult] on 2xx.
+  /// maps of texts on the device (`null` values are dropped); [into]
+  /// receives the [HttpResult] on 2xx.
   ///
   /// ```dart
   /// final page = local<HttpResult>('page');
@@ -187,9 +237,9 @@ final class DoActions {
   /// ```
   Action get(
     ServiceSpec service,
-    Object path, {
-    Map<String, Object?>? query,
-    Map<String, Object?>? headers,
+    String path, {
+    Map<String, Value<Object?>>? query,
+    Map<String, Value<Object?>>? headers,
     Ref<HttpResult?>? into,
   }) => _Fetch(service, null, path, query, headers, null, into, null, null);
 
@@ -197,15 +247,15 @@ final class DoActions {
   /// JSON and may hold expressions.
   ///
   /// ```dart
-  /// Do.post(api, '/orders', body: {'items': cart})
+  /// Do.post(api, '/orders', body: .literal({'items': cart}))
   ///     .onError((e) => Do.set(failure, e.message))
   /// ```
   Action post(
     ServiceSpec service,
-    Object path, {
-    Object? body,
-    Map<String, Object?>? query,
-    Map<String, Object?>? headers,
+    String path, {
+    Value<Object?>? body,
+    Map<String, Value<Object?>>? query,
+    Map<String, Value<Object?>>? headers,
     Ref<HttpResult?>? into,
   }) => _Fetch(
     service,
@@ -226,10 +276,10 @@ final class DoActions {
   /// ```
   Action put(
     ServiceSpec service,
-    Object path, {
-    Object? body,
-    Map<String, Object?>? query,
-    Map<String, Object?>? headers,
+    String path, {
+    Value<Object?>? body,
+    Map<String, Value<Object?>>? query,
+    Map<String, Value<Object?>>? headers,
     Ref<HttpResult?>? into,
   }) => _Fetch(
     service,
@@ -246,14 +296,14 @@ final class DoActions {
   /// `{"do": "fetch", ..., "method": "PATCH", "body": ...}`.
   ///
   /// ```dart
-  /// Do.patch(api, '/tasks/${task['id']}', body: {'done': true})
+  /// Do.patch(api, '/tasks/${task['id']}', body: .literal({'done': true}))
   /// ```
   Action patch(
     ServiceSpec service,
-    Object path, {
-    Object? body,
-    Map<String, Object?>? query,
-    Map<String, Object?>? headers,
+    String path, {
+    Value<Object?>? body,
+    Map<String, Value<Object?>>? query,
+    Map<String, Value<Object?>>? headers,
     Ref<HttpResult?>? into,
   }) => _Fetch(
     service,
@@ -274,10 +324,10 @@ final class DoActions {
   /// ```
   Action delete(
     ServiceSpec service,
-    Object path, {
-    Object? body,
-    Map<String, Object?>? query,
-    Map<String, Object?>? headers,
+    String path, {
+    Value<Object?>? body,
+    Map<String, Value<Object?>>? query,
+    Map<String, Value<Object?>>? headers,
     Ref<HttpResult?>? into,
   }) => _Fetch(
     service,
@@ -294,18 +344,20 @@ final class DoActions {
   /// `{"do": "push", "screen": ..., "params": {...}}`, as
   /// `Navigator.push`: opens a trama screen and waits until it pops;
   /// [into] receives the value the screen hands to [Do.pop] (`null` when the
-  /// user just goes back). [screen] is a [Screen] of the same package (its
-  /// `params` are checked here), a screen id (`'shop/product'`) or an
-  /// expression.
+  /// user just goes back). [screen] is an instance of a [Screen] class of
+  /// the same package (its `params` are checked here) or
+  /// `.id('shop/product')`, the id of a screen of another package or one
+  /// chosen at run time ([ScreenTarget.id]).
   ///
   /// ```dart
   /// final choice = local<Map<String, Object?>?>('choice');
-  /// Do.push(product.screen, params: {'id': item['id']}, into: choice)
-  ///     .then(Do.when(choice.neq(null), then: Do.set(cart, choice)))
+  /// Do.push(ProductScreen(), params: {'id': item['id']}, into: choice)
+  ///     .then(Do.when(choice.isNotNull, then: Do.set(cart, choice)))
+  /// Do.push(.id('shop/picker'))
   /// ```
   Action push<T extends Object?>(
-    Object screen, {
-    Map<String, Object?>? params,
+    ScreenTarget screen, {
+    Map<String, Value<Object?>>? params,
     Ref<T>? into,
   }) => _Navigate(
     SdkActionSpecs.push,
@@ -319,11 +371,11 @@ final class DoActions {
   /// and waits for it; [into] receives what the route pops.
   ///
   /// ```dart
-  /// Do.pushNamed('/profile', arguments: {'tab': 2})
+  /// Do.pushNamed('/profile', arguments: .literal({'tab': 2}))
   /// ```
   Action pushNamed<T extends Object?>(
-    Object routeName, {
-    Object? arguments,
+    String routeName, {
+    Value<Object?>? arguments,
     Ref<T>? into,
   }) => _Navigate(
     SdkActionSpecs.push,
@@ -337,12 +389,12 @@ final class DoActions {
   /// route, whose opener receives [result].
   ///
   /// ```dart
-  /// Do.pushReplacement('shop/receipt', params: {'order': order['id']})
+  /// Do.pushReplacement(.id('shop/receipt'), params: {'order': order['id']})
   /// ```
   Action pushReplacement<T extends Object?>(
-    Object screen, {
-    Map<String, Object?>? params,
-    Object? result,
+    ScreenTarget screen, {
+    Map<String, Value<Object?>>? params,
+    Value<Object?>? result,
     Ref<T>? into,
   }) => _Navigate(
     SdkActionSpecs.pushReplacement,
@@ -359,9 +411,9 @@ final class DoActions {
   /// Do.pushReplacementNamed('/home')
   /// ```
   Action pushReplacementNamed<T extends Object?>(
-    Object routeName, {
-    Object? arguments,
-    Object? result,
+    String routeName, {
+    Value<Object?>? arguments,
+    Value<Object?>? result,
     Ref<T>? into,
   }) => _Navigate(
     SdkActionSpecs.pushReplacement,
@@ -373,16 +425,17 @@ final class DoActions {
 
   /// `{"do": "pushAndRemoveUntil", "screen": ..., "until": ...}`, as
   /// `Navigator.pushAndRemoveUntil`: pushes the screen and removes the
-  /// routes below it until [until], a [RouteMatch], a [Screen] or a route
-  /// name.
+  /// routes below it until [until]: `const .first()`, or a route by its
+  /// name (`.named('/home')`; the name of the route of a trama screen is
+  /// its id, `.named(HomeScreen().id)`).
   ///
   /// ```dart
-  /// Do.pushAndRemoveUntil('auth/login', const RouteMatch.first())
+  /// Do.pushAndRemoveUntil(.id('auth/login'), const .first())
   /// ```
   Action pushAndRemoveUntil<T extends Object?>(
-    Object screen,
-    Object until, {
-    Map<String, Object?>? params,
+    ScreenTarget screen,
+    RouteMatch until, {
+    Map<String, Value<Object?>>? params,
     Ref<T>? into,
   }) => _Navigate(
     SdkActionSpecs.pushAndRemoveUntil,
@@ -396,12 +449,12 @@ final class DoActions {
   /// `Navigator.pushNamedAndRemoveUntil`.
   ///
   /// ```dart
-  /// Do.pushNamedAndRemoveUntil('/home', const RouteMatch.first())
+  /// Do.pushNamedAndRemoveUntil('/home', const .first())
   /// ```
   Action pushNamedAndRemoveUntil<T extends Object?>(
-    Object routeName,
-    Object until, {
-    Object? arguments,
+    String routeName,
+    RouteMatch until, {
+    Value<Object?>? arguments,
     Ref<T>? into,
   }) => _Navigate(
     SdkActionSpecs.pushAndRemoveUntil,
@@ -415,12 +468,12 @@ final class DoActions {
   /// [result] and pushes the screen.
   ///
   /// ```dart
-  /// Do.popAndPush('shop/receipt', result: true)
+  /// Do.popAndPush(.id('shop/receipt'), result: .literal(true))
   /// ```
   Action popAndPush<T extends Object?>(
-    Object screen, {
-    Map<String, Object?>? params,
-    Object? result,
+    ScreenTarget screen, {
+    Map<String, Value<Object?>>? params,
+    Value<Object?>? result,
     Ref<T>? into,
   }) => _Navigate(
     SdkActionSpecs.popAndPush,
@@ -433,12 +486,12 @@ final class DoActions {
   /// `{"do": "popAndPush", "route": ...}`, as `Navigator.popAndPushNamed`.
   ///
   /// ```dart
-  /// Do.popAndPushNamed('/receipt', result: true)
+  /// Do.popAndPushNamed('/receipt', result: .literal(true))
   /// ```
   Action popAndPushNamed<T extends Object?>(
-    Object routeName, {
-    Object? arguments,
-    Object? result,
+    String routeName, {
+    Value<Object?>? arguments,
+    Value<Object?>? result,
     Ref<T>? into,
   }) => _Navigate(
     SdkActionSpecs.popAndPush,
@@ -451,34 +504,35 @@ final class DoActions {
   /// `{"do": "pop", "result": ...}`, as `Navigator.pop`: closes the route
   /// of the node that fired (the screen, or the dialog that shows the node)
   /// and hands [result] to the `into:` of whoever opened it. It does not
-  /// pass through the exit guard (`Screen(canPop:)`); [maybePop] does.
+  /// pass through the exit guard (`Screen.canPop`); [maybePop] does.
   ///
   /// ```dart
-  /// FilledButton(onPressed: Do.pop({'quantity': quantity}), child: const Text('Add'))
+  /// FilledButton(onPressed: Do.pop(.literal({'quantity': quantity})), child: const Text('Add'))
   /// ```
-  Action pop([Object? result]) =>
+  Action pop([Value<Object?>? result]) =>
       _Navigate(SdkActionSpecs.pop, extra: {'result': result});
 
   /// `{"do": "maybePop", "result": ...}`, as `Navigator.maybePop`: closes
-  /// the route only when its guards allow it (`popScope`, `Screen(canPop:)`
+  /// the route only when its guards allow it (`popScope`, `Screen.canPop`
   /// and `onPopRequest`); `.into(handled)` receives whether the request was
   /// handled (the route closed, or a guard took it).
   ///
   /// ```dart
   /// IconButton(onPressed: Do.maybePop(), icon: const Icon(Icons.close))
   /// ```
-  Action maybePop([Object? result]) =>
+  Action maybePop([Value<Object?>? result]) =>
       _Navigate(SdkActionSpecs.maybePop, extra: {'result': result});
 
   /// `{"do": "popUntil", "until": ...}`, as `Navigator.popUntil`: closes
-  /// routes until [until], a [RouteMatch], a [Screen] or a route name. When
-  /// no route matches it fails with `error.type` `route-match`.
+  /// routes until [until]: `const .first()`, or a route by its name (the
+  /// name of the route of a trama screen is its id). When no route matches
+  /// it fails with `error.type` `route-match`.
   ///
   /// ```dart
-  /// Do.popUntil(home)               // a Screen
-  /// Do.popUntil(const RouteMatch.first())
+  /// Do.popUntil(.named(HomeScreen().id)) // a trama screen
+  /// Do.popUntil(const .first())
   /// ```
-  Action popUntil(Object until) =>
+  Action popUntil(RouteMatch until) =>
       _Navigate(SdkActionSpecs.popUntil, extra: {'until': until});
 
   /// `{"do": "canPop", "as": ...}`, as `Navigator.canPop`: [into] receives
@@ -495,6 +549,7 @@ final class DoActions {
   /// [child] (a node of this screen, with its state), a trama [screen] with
   /// [params] or the route [routeName] of the app with [arguments], exactly
   /// one, over the screen; [into] receives the value of the [pop] inside it.
+  /// [barrierDismissible] is configuration; [barrierLabel] is a text.
   ///
   /// ```dart
   /// final confirm = local<bool?>('confirm');
@@ -503,19 +558,19 @@ final class DoActions {
   ///   barrierLabel: 'Close',
   ///   child: Center(child: Column(children: [
   ///     const Text('Delete the order?'),
-  ///     FilledButton(onPressed: Do.pop(true), child: const Text('Delete')),
+  ///     FilledButton(onPressed: Do.pop(.literal(true)), child: const Text('Delete')),
   ///   ])),
   ///   into: confirm,
   /// )
   /// ```
   Action showGeneralDialog<T extends Object?>({
     Widget? child,
-    Object? screen,
-    Map<String, Object?>? params,
-    Object? routeName,
-    Object? arguments,
-    Object? barrierDismissible,
-    Object? barrierLabel,
+    ScreenTarget? screen,
+    Map<String, Value<Object?>>? params,
+    String? routeName,
+    Value<Object?>? arguments,
+    bool? barrierDismissible,
+    String? barrierLabel,
     Color? barrierColor,
     Duration? transitionDuration,
     Ref<T>? into,
@@ -535,78 +590,24 @@ final class DoActions {
     result: into,
   );
 
-  /// `{"do": <the name of spec>, ...}`: the `show*` action of [spec], an
-  /// `ActionSpec` declared with `SdkActionSpecs.contentArgs` and shown by
-  /// a presenter of the app, as `showDialog`. It shows [child] (a node of
-  /// this screen, with its state), a trama [screen] with [params] or the
-  /// route [routeName] of the app with [arguments], exactly one; [options]
-  /// are the other arguments of [spec]; [into] receives the value of the
-  /// [pop] inside it.
-  ///
-  /// ```dart
-  /// Do.present(
-  ///   showSideSheetSpec,
-  ///   screen: filters,
-  ///   options: {'width': 360},
-  ///   into: chosen,
-  /// )
-  /// ```
-  Action present<T extends Object?>(
-    ActionSpec spec, {
-    Widget? child,
-    Object? screen,
-    Map<String, Object?>? params,
-    Object? routeName,
-    Object? arguments,
-    Map<String, Object?> options = const {},
-    Ref<T>? into,
-  }) => _Navigate(
-    spec,
-    child: child,
-    screen: screen,
-    params: params,
-    route: routeName,
-    arguments: arguments,
-    extra: options,
-    result: into,
-  );
-
   /// `{"do": "emit", "name": ..., "data": ...}`: an event for the host app
   /// (`onEvent`), as analytics; it does not wait for an answer. The same as
   /// [Emit].
   ///
   /// ```dart
-  /// Do.emit('order_viewed', {'id': orderId})
+  /// Do.emit('order_viewed', .literal({'id': orderId}))
   /// ```
-  Action emit(String name, [Object? data]) => Emit(name, data);
+  Action emit(String name, [Value<Object?>? data]) => Emit(name, data);
 
   /// `{"do": "emit", "name": ..., "data": ..., "sensitive": true}`: like
   /// [emit], with [data] hidden from observers (they get `[REDACTED]`); the
   /// app (`onEvent`) still gets it. The same as [Emit.sensitive].
   ///
   /// ```dart
-  /// Do.emitSensitive('signed_in', {'document': cpf})
+  /// Do.emitSensitive('signed_in', .literal({'document': cpf}))
   /// ```
-  Action emitSensitive(String name, Object? data) => Emit.sensitive(name, data);
-
-  /// `{"do": "<spec name>", ...args}`: an action registered by the app,
-  /// checked against its [spec]; [into] receives what the handler returns.
-  /// The same as [HostAction].
-  ///
-  /// ```dart
-  /// const scanSpec = ActionSpec('shop.scan', args: {
-  ///   'hint': Prop(PropType.string),
-  /// });
-  /// final code = local<String?>('code');
-  ///
-  /// Do.call(scanSpec, {'hint': 'Point at the code'}, code)
-  ///     .then(Do.set(coupon, code))
-  /// ```
-  Action call(
-    ActionSpec spec, [
-    Map<String, Object?> args = const {},
-    Ref<Object?>? into,
-  ]) => HostAction(spec, args: args, result: into);
+  Action emitSensitive(String name, Value<Object?>? data) =>
+      Emit.sensitive(name, data);
 
   /// `{"do": method, "target": <id>, ...args}`: calls the method of the node
   /// with the key [target], with the name of Flutter; the same as
@@ -616,8 +617,8 @@ final class DoActions {
   /// const orders = Key('orders');
   /// FilledButton(
   ///   onPressed: Do.method(orders, 'animateTo', {
-  ///     'offset': 0,
-  ///     'duration': const Duration(milliseconds: 300),
+  ///     'offset': .literal(0),
+  ///     'duration': .literal(const Duration(milliseconds: 300)),
   ///     'curve': Curves.easeOut,
   ///   }),
   ///   child: const Text('Top'),
@@ -626,7 +627,7 @@ final class DoActions {
   Action method(
     Key target,
     String method, [
-    Map<String, Object?> args = const {},
+    Map<String, Value<Object?>> args = const {},
     Ref<Object?>? into,
   ]) => CallMethod(target, method, args: args, result: into);
 }
@@ -640,8 +641,8 @@ final class DoActions {
 ///
 /// ```dart
 /// Do.post(api, '/orders', body: draft).onError((e) => Do.when(
-///   e.isHttp.and(e.status.eq(409)),
-///   then: Do.set(failure, 'The order changed, reload it'),
+///   e.isHttp.and(e.status.eq(.literal(409))),
+///   then: Do.set(failure, .literal('The order changed, reload it')),
 ///   orElse: Do.set(failure, e.message),
 /// ))
 /// ```
@@ -659,7 +660,7 @@ final class ActionError {
   /// `expression` or the type the app gives to its `ActionException`.
   ///
   /// ```dart
-  /// .onError((e) => Do.emit('failed', {'type': e.type}))
+  /// .onError((e) => Do.emit('failed', .literal({'type': e.type})))
   /// ```
   Expr<String> get type => error.field<String>('type');
 
@@ -682,21 +683,21 @@ final class ActionError {
   /// for other types.
   ///
   /// ```dart
-  /// .onError((e) => Do.set(failure, 'Server said ${e.status}'))
+  /// .onError((e) => Do.set(failure, .literal('Server said ${e.status}')))
   /// ```
   Expr<int?> get status => error['data'].field<int?>('status');
 
   /// `error.data.body`: the body the server answered when [isHttp].
   ///
   /// ```dart
-  /// .onError((e) => Do.set(problems, e.body['errors']))
+  /// .onError((e) => Do.set(problems, e.body['errors'].cast()))
   /// ```
   Expr<Object?> get body => error['data']['body'];
 
   /// `error.data.headers`: the response headers when [isHttp].
   ///
   /// ```dart
-  /// .onError((e) => Do.set(retryAfter, e.headers['retry-after']))
+  /// .onError((e) => Do.set(retryAfter, e.headers['retry-after'].cast()))
   /// ```
   Expr<Map<String, Object?>?> get headers =>
       error['data'].field<Map<String, Object?>?>('headers');
@@ -705,33 +706,34 @@ final class ActionError {
   ///
   /// ```dart
   /// .onError((e) => Do.set(failure,
-  ///     when(e.isHttp, 'Server said ${e.status}', e.message)))
+  ///     when(e.isHttp, .literal('Server said ${e.status}'), e.message)))
   /// ```
-  Expr<bool> get isHttp => type.eq('http');
+  Expr<bool> get isHttp => type.eq(const .literal('http'));
 
   /// `error.type == 'network'`: the request did not reach the server.
   ///
   /// ```dart
   /// .onError((e) => Do.set(offline, e.isNetwork))
   /// ```
-  Expr<bool> get isNetwork => type.eq('network');
+  Expr<bool> get isNetwork => type.eq(const .literal('network'));
 
   /// `error.type == 'timeout'`: the deadline of the [ServiceSpec] or of the
   /// [ActionSpec] passed.
   ///
   /// ```dart
-  /// .onError((e) => Do.when(e.isTimeout, then: Do.set(slow, true)))
+  /// .onError((e) => Do.when(e.isTimeout, then: Do.set(slow, .literal(true))))
   /// ```
-  Expr<bool> get isTimeout => type.eq('timeout');
+  Expr<bool> get isTimeout => type.eq(const .literal('timeout'));
 
   /// `error.type == name`, for the types the app gives to its
   /// `ActionException`.
   ///
   /// ```dart
   /// .onError((e) => Do.when(e.isType('payment_declined'),
-  ///     then: Do.push('shop/card')))
+  ///     then: Do.push(.id('shop/card'))))
   /// ```
-  Expr<bool> isType(String name) => type.eq(_plain(name, 'error type'));
+  Expr<bool> isType(String name) =>
+      type.eq(Value.literal(_plain(name, 'error type')));
 }
 
 /// The result of a request: `{status, body, headers}`, what the `into:` of
@@ -754,21 +756,21 @@ extension HttpResultFields on Expr<HttpResult?> {
   /// `r.status`: the HTTP status, from 200 to 299.
   ///
   /// ```dart
-  /// Do.set(created, page.status.eq(201))
+  /// Do.set(created, page.status.eq(.literal(201)))
   /// ```
   Expr<int> get status => field<int>('status');
 
   /// `r.body`: the decoded body.
   ///
   /// ```dart
-  /// Do.set(products, page.body['items'])
+  /// Do.set(products, page.body['items'].cast())
   /// ```
   Expr<Object?> get body => this['body'];
 
   /// `r.headers`: the response headers, as the service gave them.
   ///
   /// ```dart
-  /// Do.set(etag, page.headers['etag'])
+  /// Do.set(etag, page.headers['etag'].cast())
   /// ```
   Expr<Map<String, Object?>> get headers =>
       field<Map<String, Object?>>('headers');
@@ -779,5 +781,5 @@ extension HttpResultFields on Expr<HttpResult?> {
   /// ```dart
   /// Do.when(page.ok, then: Do.set(products, page.body))
   /// ```
-  Expr<bool> get ok => neq(null);
+  Expr<bool> get ok => isNotNull;
 }

@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trama/export.dart' show sha256;
 import 'package:trama_flutter/trama_flutter.dart';
+import 'package:trama_core/renderer.dart'
+    show ActionDefinition, ComponentDefinition, RegistryDefinitions;
 
 import 'support/plain_widgets.dart';
 
@@ -185,8 +187,8 @@ Future<void> _tap(WidgetTester tester, String text) async {
 }
 
 void main() {
-  group('B1: on.init roda depois do quadro, sem gancho', () {
-    testWidgets('push de rota no init abre a rota', (tester) async {
+  group('B1: on.init runs after the frame, without a hook', () {
+    testWidgets('route push in init opens the route', (tester) async {
       final root = _Root();
       final document = _parse(
         _doc(
@@ -219,7 +221,7 @@ void main() {
       expect(root.errors, isEmpty);
     });
 
-    testWidgets('ação do app no init usa o contexto (Overlay, MediaQuery)', (
+    testWidgets('app action in init uses the context (Overlay, MediaQuery)', (
       tester,
     ) async {
       Size? size;
@@ -252,7 +254,9 @@ void main() {
       expect(root.errors, isEmpty);
     });
 
-    testWidgets('emit no init chega ao onEvent fora do build', (tester) async {
+    testWidgets('emit in init reaches onEvent outside the build', (
+      tester,
+    ) async {
       final counter = GlobalKey<_CounterState>();
       final root = _Root(onEvent: (_) => counter.currentState!.bump());
       final document = _parse(
@@ -260,7 +264,7 @@ void main() {
           _text('home'),
           on: {
             'init': [
-              {'do': 'emit', 'name': 'aberta'},
+              {'do': 'emit', 'name': 'opened'},
             ],
           },
         ),
@@ -270,11 +274,11 @@ void main() {
       );
       await tester.pump();
       expect(tester.takeException(), isNull);
-      expect(root.events.single.name, 'aberta');
+      expect(root.events.single.name, 'opened');
       expect(find.text('bumps 1'), findsOneWidget);
     });
 
-    testWidgets('com SessionHook o init ainda vê o valor restaurado', (
+    testWidgets('with SessionHook the init still sees the restored value', (
       tester,
     ) async {
       final root = _Root(setup: (r) => r.sessionHook(_Hook()));
@@ -295,11 +299,11 @@ void main() {
       expect(find.text('x 5'), findsOneWidget);
     });
 
-    testWidgets('o filho de defer também começa depois do quadro', (
+    testWidgets('the defer child also starts after the frame', (
       tester,
     ) async {
       final child = _doc(
-        _text('filho'),
+        _text('child'),
         on: {
           'init': [
             {'do': 'push', 'route': '/next'},
@@ -327,7 +331,7 @@ void main() {
     });
   });
 
-  testWidgets('B2: binding.set devolve o valor gravado pelos middlewares', (
+  testWidgets('B2: binding.set returns the value written by the middlewares', (
     tester,
   ) async {
     TramaBinding? binding;
@@ -360,30 +364,32 @@ void main() {
   });
 
   group('I1: popRequest', () {
-    testWidgets('pop + return true fecha só a tela guardada', (tester) async {
+    testWidgets('pop + return true closes only the guarded screen', (
+      tester,
+    ) async {
       final root = _Root();
       final guarded = _parse(
         _doc(
-          _text('guardada'),
+          _text('guarded'),
           extra: {'canPop': false},
           on: {
             'popRequest': [
-              {'do': 'pop', 'result': 'do voltar'},
+              {'do': 'pop', 'result': 'from back'},
               {'do': 'return', 'value': true},
             ],
           },
         ),
       );
-      Object? result = 'pendente';
+      Object? result = 'pending';
       await tester.pumpWidget(
         root.app(
           Builder(
             builder: (context) => PlainButton(
-              label: 'abrir meio',
+              label: 'open middle',
               onTap: () => Navigator.of(context).push(
                 plainRoute<void>(
                   (context) => PlainButton(
-                    label: 'abrir guardada',
+                    label: 'open guarded',
                     onTap: () async {
                       result = await Navigator.of(context).push<Object?>(
                         plainRoute((_) => TramaScreen.document(guarded)),
@@ -396,109 +402,115 @@ void main() {
           ),
         ),
       );
-      await _tap(tester, 'abrir meio');
-      await _tap(tester, 'abrir guardada');
-      expect(find.text('guardada'), findsOneWidget);
+      await _tap(tester, 'open middle');
+      await _tap(tester, 'open guarded');
+      expect(find.text('guarded'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('guardada'), findsNothing);
-      expect(find.text('abrir guardada'), findsOneWidget);
-      expect(result, 'do voltar');
+      expect(find.text('guarded'), findsNothing);
+      expect(find.text('open guarded'), findsOneWidget);
+      expect(result, 'from back');
       expect(root.errors, isEmpty);
     });
 
-    testWidgets('sem guarda do documento, um PopScope do app que bloqueia não '
-        'roda o popRequest', (tester) async {
-      final root = _Root();
-      final document = _parse(
-        _doc(
-          _text('tela'),
-          extra: {'canPop': true},
-          on: {
-            'popRequest': [
-              {'do': 'emit', 'name': 'rodou'},
-              {'do': 'return', 'value': true},
-            ],
-          },
-        ),
-      );
-      await tester.pumpWidget(
-        root.app(
-          Builder(
-            builder: (context) => PlainButton(
-              label: 'abrir',
-              onTap: () => Navigator.of(context).push(
-                plainRoute<void>(
-                  (_) => PopScope<Object?>(
-                    canPop: false,
-                    child: TramaScreen.document(document),
+    testWidgets(
+      'without a document guard, an app PopScope that blocks does not '
+      'run the popRequest',
+      (tester) async {
+        final root = _Root();
+        final document = _parse(
+          _doc(
+            _text('screen'),
+            extra: {'canPop': true},
+            on: {
+              'popRequest': [
+                {'do': 'emit', 'name': 'ran'},
+                {'do': 'return', 'value': true},
+              ],
+            },
+          ),
+        );
+        await tester.pumpWidget(
+          root.app(
+            Builder(
+              builder: (context) => PlainButton(
+                label: 'open',
+                onTap: () => Navigator.of(context).push(
+                  plainRoute<void>(
+                    (_) => PopScope<Object?>(
+                      canPop: false,
+                      child: TramaScreen.document(document),
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      );
-      await _tap(tester, 'abrir');
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(find.text('tela'), findsOneWidget);
-      expect(root.events, isEmpty);
-    });
+        );
+        await _tap(tester, 'open');
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('screen'), findsOneWidget);
+        expect(root.events, isEmpty);
+      },
+    );
 
-    testWidgets('maybePop com o popRequest ainda rodando não roda outro', (
-      tester,
-    ) async {
-      final gate = Completer<void>();
-      var runs = 0;
-      final root = _Root(
-        setup: (r) => r.action(
-          ActionDefinition(_probe, (call) async {
-            runs++;
-            await gate.future;
-            return null;
-          }),
-        ),
-      );
-      final document = _parse(
-        _doc(
-          _text('guardada'),
-          extra: {'canPop': false},
-          on: {
-            'popRequest': [
-              {'do': 't.probe'},
-              {'do': 'return', 'value': true},
-            ],
-          },
-        ),
-      );
-      await tester.pumpWidget(
-        root.app(
-          Builder(
-            builder: (context) => PlainButton(
-              label: 'abrir',
-              onTap: () => Navigator.of(
-                context,
-              ).push(plainRoute<void>((_) => TramaScreen.document(document))),
+    testWidgets(
+      'maybePop with the popRequest still running does not run another',
+      (
+        tester,
+      ) async {
+        final gate = Completer<void>();
+        var runs = 0;
+        final root = _Root(
+          setup: (r) => r.action(
+            ActionDefinition(_probe, (call) async {
+              runs++;
+              await gate.future;
+              return null;
+            }),
+          ),
+        );
+        final document = _parse(
+          _doc(
+            _text('guarded'),
+            extra: {'canPop': false},
+            on: {
+              'popRequest': [
+                {'do': 't.probe'},
+                {'do': 'return', 'value': true},
+              ],
+            },
+          ),
+        );
+        await tester.pumpWidget(
+          root.app(
+            Builder(
+              builder: (context) => PlainButton(
+                label: 'open',
+                onTap: () => Navigator.of(
+                  context,
+                ).push(plainRoute<void>((_) => TramaScreen.document(document))),
+              ),
             ),
           ),
-        ),
-      );
-      await _tap(tester, 'abrir');
-      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-      await navigator.maybePop();
-      await navigator.maybePop();
-      await tester.pump();
-      expect(runs, 1);
-      gate.complete();
-      await tester.pumpAndSettle();
-      expect(find.text('guardada'), findsNothing);
-      expect(find.text('abrir'), findsOneWidget);
-    });
+        );
+        await _tap(tester, 'open');
+        final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+        await navigator.maybePop();
+        await navigator.maybePop();
+        await tester.pump();
+        expect(runs, 1);
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(find.text('guarded'), findsNothing);
+        expect(find.text('open'), findsOneWidget);
+      },
+    );
   });
 
-  group('I2: onError fora do build', () {
-    testWidgets('erro de expressão durante o build', (tester) async {
+  group('I2: onError outside the build', () {
+    testWidgets('expression error during the build', (tester) async {
       final counter = GlobalKey<_CounterState>();
       final root = _Root(onError: (_) => counter.currentState!.bump());
       final document = _parse(
@@ -513,7 +525,7 @@ void main() {
       expect(find.text('bumps 1'), findsOneWidget);
     });
 
-    testWidgets('parâmetro inválido em TramaScreen.document', (tester) async {
+    testWidgets('invalid parameter in TramaScreen.document', (tester) async {
       final counter = GlobalKey<_CounterState>();
       final root = _Root(onError: (_) => counter.currentState!.bump());
       final document = _parse({
@@ -532,44 +544,47 @@ void main() {
     });
   });
 
-  testWidgets('I3: buildContext cai no contexto da tela quando o nó sai', (
-    tester,
-  ) async {
-    final gate = Completer<void>();
-    BuildContext? after;
-    final root = _Root(
-      setup: (r) => r.action(
-        ActionDefinition(_probe, (call) async {
-          await gate.future;
-          after = call.buildContext;
-          return null;
-        }),
-      ),
-    );
-    final document = _parse(
-      _doc(
-        _column([
-          _button('pagar', [
-            {'do': 'set', 'path': 'busy', 'value': true},
-            {'do': 't.probe'},
-          ], when: '!busy'),
-          _text('tela'),
-        ]),
-        state: {'busy': false},
-      ),
-    );
-    await tester.pumpWidget(root.app(TramaScreen.document(document)));
-    await tester.tap(find.text('pagar'));
-    await tester.pump();
-    expect(find.text('pagar'), findsNothing);
-    gate.complete();
-    await tester.pump();
-    expect(after!.mounted, isTrue);
-    expect(after, same(tester.element(find.byType(TramaView))));
-  });
+  testWidgets(
+    'I3: buildContext falls back to the screen context when the node leaves',
+    (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      BuildContext? after;
+      final root = _Root(
+        setup: (r) => r.action(
+          ActionDefinition(_probe, (call) async {
+            await gate.future;
+            after = call.buildContext;
+            return null;
+          }),
+        ),
+      );
+      final document = _parse(
+        _doc(
+          _column([
+            _button('pay', [
+              {'do': 'set', 'path': 'busy', 'value': true},
+              {'do': 't.probe'},
+            ], when: '!busy'),
+            _text('screen'),
+          ]),
+          state: {'busy': false},
+        ),
+      );
+      await tester.pumpWidget(root.app(TramaScreen.document(document)));
+      await tester.tap(find.text('pay'));
+      await tester.pump();
+      expect(find.text('pay'), findsNothing);
+      gate.complete();
+      await tester.pump();
+      expect(after!.mounted, isTrue);
+      expect(after, same(tester.element(find.byType(TramaView))));
+    },
+  );
 
-  group('I4: filhos com chave', () {
-    testWidgets('keyAt e indexOf seguem as chaves do for', (tester) async {
+  group('I4: children with a key', () {
+    testWidgets('keyAt and indexOf follow the keys of the for', (tester) async {
       TramaChildren? children;
       const holder = ComponentSpec('t.holder', children: ChildPolicy.many);
       final root = _Root(
@@ -611,7 +626,7 @@ void main() {
     });
   });
 
-  test('I6: start e end seguem a direção do texto', () {
+  test('I6: start and end follow the text direction', () {
     final start = TramaStyle.alignment('centerStart')!;
     expect(start.resolve(TextDirection.ltr), Alignment.centerLeft);
     expect(start.resolve(TextDirection.rtl), Alignment.centerRight);
@@ -623,13 +638,13 @@ void main() {
     expect(TramaStyle.alignment([0.5, -1]), const Alignment(0.5, -1));
   });
 
-  group('I7: API da tela', () {
-    testWidgets('onController entrega o controlador, null ao reabrir e '
-        'nada depois que a página sai', (tester) async {
-      final files = _publish('loja', {
-        'tela': _doc(
+  group('I7: screen API', () {
+    testWidgets('onController delivers the controller, null on reopen and '
+        'nothing after the page leaves', (tester) async {
+      final files = _publish('shop', {
+        'screen': _doc(
           _text(_expr(r"'n ${n}'")),
-          id: 'loja/tela',
+          id: 'shop/screen',
           state: {'n': 0},
           on: {
             'ping': [
@@ -637,12 +652,12 @@ void main() {
             ],
           },
         ),
-        'outra': _doc(_text('outra'), id: 'loja/outra'),
+        'other': _doc(_text('other'), id: 'shop/other'),
       });
       final root = _Root(remote: MapSource(files));
       final seen = <TramaController?>[];
       var page = true;
-      var id = 'loja/tela';
+      var id = 'shop/screen';
       late StateSetter outer;
       await tester.pumpWidget(
         root.app(
@@ -669,9 +684,9 @@ void main() {
       await tester.pump();
       expect(find.text('n 1'), findsOneWidget);
 
-      outer(() => id = 'loja/outra');
+      outer(() => id = 'shop/other');
       await tester.pumpAndSettle();
-      expect(find.text('outra'), findsOneWidget);
+      expect(find.text('other'), findsOneWidget);
       expect(seen, [isNotNull, isNull, isNotNull]);
 
       // The page goes away with the screen: no call after its dispose.
@@ -681,54 +696,56 @@ void main() {
       expect(seen, hasLength(3));
     });
 
-    testWidgets('placeholder e errorBuilder padrão do TramaFlutter, também '
-        'na página aberta por push', (tester) async {
+    testWidgets('TramaFlutter default placeholder and errorBuilder, also '
+        'on the page opened by push', (tester) async {
       final gate = _Gate(
         MapSource(
-          _publish('loja', {
+          _publish('shop', {
             'a': _doc(
-              _button('ir', [
-                {'do': 'push', 'screen': 'loja/b'},
+              _button('go', [
+                {'do': 'push', 'screen': 'shop/b'},
               ]),
-              id: 'loja/a',
+              id: 'shop/a',
             ),
-            'b': _doc(_text('tela b'), id: 'loja/b'),
+            'b': _doc(_text('screen b'), id: 'shop/b'),
           }),
         ),
       );
       final root = _Root(
         remote: gate,
-        placeholder: const Text('carregando'),
-        errorBuilder: (context, error) => const Text('falhou'),
+        placeholder: const Text('loading'),
+        errorBuilder: (context, error) => const Text('failed'),
       );
-      await tester.pumpWidget(root.app(const TramaScreen('loja/a')));
-      expect(find.text('carregando'), findsOneWidget);
+      await tester.pumpWidget(root.app(const TramaScreen('shop/a')));
+      expect(find.text('loading'), findsOneWidget);
       gate.open();
       await tester.pumpAndSettle();
       gate.gate = Completer<void>();
-      await tester.tap(find.text('ir'));
+      await tester.tap(find.text('go'));
       await tester.pump();
       await tester.pump();
-      expect(find.text('carregando'), findsOneWidget);
+      expect(find.text('loading'), findsOneWidget);
       gate.open();
       await tester.pumpAndSettle();
-      expect(find.text('tela b'), findsOneWidget);
+      expect(find.text('screen b'), findsOneWidget);
     });
 
-    testWidgets('errorBuilder padrão do TramaFlutter', (tester) async {
+    testWidgets('TramaFlutter default errorBuilder', (tester) async {
       final root = _Root(
         remote: MapSource(const {}),
-        errorBuilder: (context, error) => const Text('falhou'),
+        errorBuilder: (context, error) => const Text('failed'),
       );
-      await tester.pumpWidget(root.app(const TramaScreen('inválido')));
+      await tester.pumpWidget(root.app(const TramaScreen('invalid')));
       await tester.pumpAndSettle();
-      expect(find.text('falhou'), findsOneWidget);
+      expect(find.text('failed'), findsOneWidget);
     });
 
-    testWidgets('TramaPage.route e openTramaScreen aceitam placeholder e '
+    testWidgets('TramaPage.route and openTramaScreen accept placeholder and '
         'errorBuilder', (tester) async {
       final gate = _Gate(
-        MapSource(_publish('loja', {'b': _doc(_text('tela b'), id: 'loja/b')})),
+        MapSource(
+          _publish('shop', {'b': _doc(_text('screen b'), id: 'shop/b')}),
+        ),
       );
       final root = _Root(remote: gate);
       late BuildContext native;
@@ -737,7 +754,7 @@ void main() {
           Builder(
             builder: (context) {
               native = context;
-              return const Text('nativo');
+              return const Text('host page');
             },
           ),
         ),
@@ -745,30 +762,30 @@ void main() {
       unawaited(
         Navigator.of(native).push(
           TramaPage.route(
-            'loja/b',
+            'shop/b',
             trama: root.trama,
-            placeholder: const Text('esperando b'),
+            placeholder: const Text('waiting b'),
           ),
         ),
       );
       await tester.pump();
       await tester.pump();
-      expect(find.text('esperando b'), findsOneWidget);
+      expect(find.text('waiting b'), findsOneWidget);
       unawaited(
         openTramaScreen(
           native,
-          'nada',
-          errorBuilder: (context, error) => const Text('sem tela'),
+          'nothing',
+          errorBuilder: (context, error) => const Text('no screen'),
         ),
       );
       await tester.pump();
       await tester.pump();
-      expect(find.text('sem tela'), findsOneWidget);
+      expect(find.text('no screen'), findsOneWidget);
       gate.open();
       await tester.pumpAndSettle();
     });
 
-    testWidgets('unknownBuilder e nodeErrorBuilder do TramaFlutter', (
+    testWidgets('TramaFlutter unknownBuilder and nodeErrorBuilder', (
       tester,
     ) async {
       final root = _Root(
@@ -776,7 +793,7 @@ void main() {
           ComponentDefinition(_boom, (c) => throw StateError('boom')),
         ),
         unknownBuilder: (context, type) => Text('? $type'),
-        nodeErrorBuilder: (context, error) => const Text('quebrou'),
+        nodeErrorBuilder: (context, error) => const Text('broke'),
       );
       await tester.pumpWidget(
         root.app(
@@ -784,7 +801,7 @@ void main() {
             _parse(
               _doc(
                 _column([
-                  {'type': 'x.nada'},
+                  {'type': 'x.nothing'},
                   {'type': 't.boom'},
                 ]),
               ),
@@ -792,18 +809,18 @@ void main() {
           ),
         ),
       );
-      expect(find.text('? x.nada'), findsOneWidget);
-      expect(find.text('quebrou'), findsOneWidget);
+      expect(find.text('? x.nothing'), findsOneWidget);
+      expect(find.text('broke'), findsOneWidget);
     });
 
-    testWidgets('TramaPage.documentRoute devolve o pop', (tester) async {
+    testWidgets('TramaPage.documentRoute returns the pop', (tester) async {
       final root = _Root();
       final local = _parse(
         _doc(
-          _button('confirmar', [
-            {'do': 'pop', 'result': 'sim'},
+          _button('confirm', [
+            {'do': 'pop', 'result': 'yes'},
           ]),
-          id: 'local/confirmar',
+          id: 'local/confirm',
         ),
       );
       late BuildContext native;
@@ -812,7 +829,7 @@ void main() {
           Builder(
             builder: (context) {
               native = context;
-              return const Text('nativo');
+              return const Text('host page');
             },
           ),
         ),
@@ -820,17 +837,17 @@ void main() {
       final result = Navigator.of(native)
           .push(TramaPage.documentRoute(local, trama: root.trama));
       await tester.pumpAndSettle();
-      await _tap(tester, 'confirmar');
-      expect(await result, 'sim');
-      expect(find.text('nativo'), findsOneWidget);
+      await _tap(tester, 'confirm');
+      expect(await result, 'yes');
+      expect(find.text('host page'), findsOneWidget);
     });
   });
 
-  testWidgets('M1: TramaScreen.json com mapa novo igual mantém a tela', (
+  testWidgets('M1: TramaScreen.json with an equal new map keeps the screen', (
     tester,
   ) async {
     final root = _Root();
-    var label = 'mais';
+    var label = 'more';
     Map<String, Object?> json() => _doc(
       _button(label, [
         {'do': 'set', 'path': 'n', 'value': _expr('n + 1')},
@@ -838,7 +855,7 @@ void main() {
       state: {'n': 0},
       on: {
         'init': [
-          {'do': 'emit', 'name': 'aberta'},
+          {'do': 'emit', 'name': 'opened'},
         ],
       },
     );
@@ -854,75 +871,81 @@ void main() {
       ),
     );
     await tester.pump();
-    await _tap(tester, 'mais');
+    await _tap(tester, 'more');
     rebuild(() {});
     await tester.pumpAndSettle();
     expect(root.events, hasLength(1));
-    rebuild(() => label = 'outro');
+    rebuild(() => label = 'other');
     await tester.pumpAndSettle();
-    expect(find.text('outro'), findsOneWidget);
+    expect(find.text('other'), findsOneWidget);
     expect(root.events, hasLength(2));
   });
 
-  testWidgets('M2: replace que passa a guardar a saída mantém o estado dos '
-      'nós', (tester) async {
-    final root = _Root();
-    final open = _parse(
-      _doc(
-        _column([
-          {'type': 'textField', 'id': 'campo', 'bind': 'texto'},
-        ]),
-        state: {'texto': ''},
-      ),
-    );
-    final guarded = _parse({
-      ..._doc(
-        _column([
-          {'type': 'textField', 'id': 'campo', 'bind': 'texto'},
-        ]),
-        state: {'texto': ''},
-      ),
-      'canPop': false,
-    });
-    final controller = root.trama.controller(open);
-    addTearDown(controller.dispose);
-    await tester.pumpWidget(root.app(TramaView(controller: controller)));
-    await tester.enterText(find.byType(EditableText), 'rascunho');
-    await tester.pump();
-    final before = tester.state<EditableTextState>(find.byType(EditableText));
-    controller.replace(guarded, keepState: true);
-    await tester.pump();
-    final after = tester.state<EditableTextState>(find.byType(EditableText));
-    expect(after, same(before));
-    expect(find.text('rascunho'), findsOneWidget);
-  });
-
-  testWidgets('M3: ler prop depois do build é erro de contrato em debug', (
-    tester,
-  ) async {
-    final root = _Root(
-      setup: (r) => r.component(
-        ComponentDefinition(
-          _late,
-          (c) => LayoutBuilder(builder: (_, _) => Text(c.string('x') ?? '')),
+  testWidgets(
+    'M2: replace that starts guarding the exit keeps the state of the '
+    'nodes',
+    (tester) async {
+      final root = _Root();
+      final open = _parse(
+        _doc(
+          _column([
+            {'type': 'textField', 'id': 'field', 'bind': 'text'},
+          ]),
+          state: {'text': ''},
         ),
-      ),
-    );
-    await tester.pumpWidget(
-      root.app(
-        TramaScreen.document(_parse(_doc({'type': 't.late', 'x': 'a'}))),
-      ),
-    );
-    expect(tester.takeException(), isA<AssertionError>());
-  });
+      );
+      final guarded = _parse({
+        ..._doc(
+          _column([
+            {'type': 'textField', 'id': 'field', 'bind': 'text'},
+          ]),
+          state: {'text': ''},
+        ),
+        'canPop': false,
+      });
+      final controller = root.trama.controller(open);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(root.app(TramaView(controller: controller)));
+      await tester.enterText(find.byType(EditableText), 'draft');
+      await tester.pump();
+      final before = tester.state<EditableTextState>(find.byType(EditableText));
+      controller.replace(guarded, keepState: true);
+      await tester.pump();
+      final after = tester.state<EditableTextState>(find.byType(EditableText));
+      expect(after, same(before));
+      expect(find.text('draft'), findsOneWidget);
+    },
+  );
 
-  testWidgets('M4: pop não faz a TramaScreen depender da rota', (
+  testWidgets(
+    'M3: reading a prop after the build is a contract error in debug',
+    (
+      tester,
+    ) async {
+      final root = _Root(
+        setup: (r) => r.component(
+          ComponentDefinition(
+            _late,
+            (c) => LayoutBuilder(builder: (_, _) => Text(c.string('x') ?? '')),
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        root.app(
+          TramaScreen.document(_parse(_doc({'type': 't.late', 'x': 'a'}))),
+        ),
+      );
+      expect(tester.takeException(), isA<AssertionError>());
+    },
+  );
+
+  testWidgets('M4: pop does not make the TramaScreen depend on the route', (
     tester,
   ) async {
     final root = _Root();
     final document = _parse(
       _doc(
-        _button('fechar', [
+        _button('close', [
           {'do': 'pop'},
         ]),
       ),
@@ -938,7 +961,7 @@ void main() {
         ),
       ),
     );
-    await _tap(tester, 'fechar');
+    await _tap(tester, 'close');
     expect(root.errors.single.kind, ErrorKind.action);
     final before = tester.widget(find.byType(TramaView));
     unawaited(
@@ -949,64 +972,67 @@ void main() {
     expect(after, same(before));
   });
 
-  test('M5: a rota padrão da TramaPage não tem animação', () {
-    final route = TramaPage.route('loja/a') as PageRouteBuilder<Object?>;
+  test('M5: the default TramaPage route has no animation', () {
+    final route = TramaPage.route('shop/a') as PageRouteBuilder<Object?>;
     expect(route.transitionDuration, Duration.zero);
     expect(route.reverseTransitionDuration, Duration.zero);
   });
 
-  testWidgets('M7: depois que a view sai, a ação não recebe contexto morto', (
-    tester,
-  ) async {
-    final calls = <BuildContext?>[];
-    final root = _Root(
-      setup: (r) => r.action(
-        ActionDefinition(_probe, (call) {
-          calls.add(call.buildContext);
-          return null;
-        }),
-      ),
-    );
-    final controller = root.trama.controller(
-      _parse(
-        _doc(
-          _text('x'),
-          on: {
-            'ping': [
-              {'do': 't.probe'},
-            ],
-          },
+  testWidgets(
+    'M7: after the view leaves, the action does not receive a dead context',
+    (
+      tester,
+    ) async {
+      final calls = <BuildContext?>[];
+      final root = _Root(
+        setup: (r) => r.action(
+          ActionDefinition(_probe, (call) {
+            calls.add(call.buildContext);
+            return null;
+          }),
         ),
-      ),
-    );
-    addTearDown(controller.dispose);
-    await tester.pumpWidget(root.app(TramaView(controller: controller)));
-    await controller.dispatch('ping');
-    await tester.pumpWidget(root.app(const Text('sem tela')));
-    await controller.dispatch('ping');
-    expect(calls, hasLength(2));
-    expect(calls.first, isNotNull);
-    expect(calls.last, isNull);
-  });
+      );
+      final controller = root.trama.controller(
+        _parse(
+          _doc(
+            _text('x'),
+            on: {
+              'ping': [
+                {'do': 't.probe'},
+              ],
+            },
+          ),
+        ),
+      );
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(root.app(TramaView(controller: controller)));
+      await controller.dispatch('ping');
+      await tester.pumpWidget(root.app(const Text('no screen')));
+      await controller.dispatch('ping');
+      expect(calls, hasLength(2));
+      expect(calls.first, isNotNull);
+      expect(calls.last, isNull);
+    },
+  );
 
-  testWidgets('M10: replace reporta de novo o componente desconhecido', (
+  testWidgets('M10: replace reports the unknown component again', (
     tester,
   ) async {
     final root = _Root();
     final controller = root.trama.controller(
-      _parse(_doc({'type': 'x.um', 'id': 'n'})),
+      _parse(_doc({'type': 'x.one', 'id': 'n'})),
     );
     addTearDown(controller.dispose);
     await tester.pumpWidget(root.app(TramaView(controller: controller)));
-    controller.replace(_parse(_doc({'type': 'x.dois', 'id': 'n'})));
+    controller.replace(_parse(_doc({'type': 'x.two', 'id': 'n'})));
     await tester.pump();
     expect(
       [for (final error in root.errors) error.message],
-      ['unknown component "x.um"', 'unknown component "x.dois"'],
+      ['unknown component "x.one"', 'unknown component "x.two"'],
     );
   });
 
-  testWidgets('M11: retryDeferred carrega de novo o defer que falhou', (
+  testWidgets('M11: retryDeferred loads again the defer that failed', (
     tester,
   ) async {
     var attempts = 0;
@@ -1024,7 +1050,7 @@ void main() {
             {
               'type': 'defer',
               'source': 'promo/banner',
-              'slots': {'error': _text('sem promo')},
+              'slots': {'error': _text('no promo')},
             },
           ]),
         ),
@@ -1033,7 +1059,7 @@ void main() {
     addTearDown(controller.dispose);
     await tester.pumpWidget(root.app(TramaView(controller: controller)));
     await tester.pumpAndSettle();
-    expect(find.text('sem promo'), findsOneWidget);
+    expect(find.text('no promo'), findsOneWidget);
     controller.retryDeferred();
     await tester.pumpAndSettle();
     expect(find.text('promo'), findsOneWidget);

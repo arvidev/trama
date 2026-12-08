@@ -18,7 +18,7 @@ namespace.
 ```yaml
 # pubspec.yaml
 dev_dependencies:
-  trama_lint: ^0.0.1
+  trama_lint: ^0.0.2
 ```
 
 ```yaml
@@ -38,8 +38,7 @@ warnings.
 `missing_foreach_key`, `duplicate_node_key`,
 `app_name_needs_namespace`, `screen_imports_flutter`,
 `screen_not_exported`, `screen_id_mismatch`, `dsl_import_needs_prefix`,
-`input_action_without_debounce`, `component_outside_contract` and
-`result_after_on_error`.
+`input_action_without_debounce` and `result_after_on_error`.
 
 Suppress one with the plugin name before the code:
 
@@ -48,4 +47,4 @@ Suppress one with the plugin name before the code:
 ```
 
 Every rule with a bad and a good example, the configuration and the
-assists are in the [lint reference](https://trama.arvidev.com/docs/reference/lint/).
+assists are in the [lint reference](https://trama.arvidev.com/docs/tools/lint/).

@@ -7,14 +7,14 @@ export const cartMap = {
   screen: 'shop/cart',
   hash: '6cd8',
   package: 'shop_screens',
-  sourceHash: { 'lib/screens/cart.dart': sha256('cart v1') },
+  sourceHash: { 'lib/cart.dart': sha256('cart v1') },
   locations: {
-    'root.on.init[0]': [['lib/screens/cart.dart', 20, 9]],
+    'root.on.init[0]': [['lib/cart.dart', 20, 9]],
     'root.children[3].on.tap[1]': [
-      ['lib/screens/helpers.dart', 14, 3],
-      ['lib/screens/cart.dart', 88, 9],
+      ['lib/helpers.dart', 14, 3],
+      ['lib/cart.dart', 88, 9],
     ],
-    'root.children[3].on.tap[2]': [['lib/screens/cart.dart', 90, 9]],
-    '@node:checkout': [['lib/screens/cart.dart', 71, 7]],
+    'root.children[3].on.tap[2]': [['lib/cart.dart', 90, 9]],
+    '@node:checkout': [['lib/cart.dart', 71, 7]],
   },
 };

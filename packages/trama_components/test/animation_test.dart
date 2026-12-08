@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/harness.dart';
 
 void main() {
-  testWidgets('animatedContainer anima a mudança e dispara end', (
+  testWidgets('animatedContainer animates the change and fires end', (
     tester,
   ) async {
     final screen = await plain(
@@ -43,7 +43,7 @@ void main() {
     expect(screen.read('ended'), 1);
   });
 
-  testWidgets('animatedOpacity, animatedSize e animatedCrossFade', (
+  testWidgets('animatedOpacity, animatedSize and animatedCrossFade', (
     tester,
   ) async {
     final screen = await plain(
@@ -70,9 +70,18 @@ void main() {
             'clipBehavior': 'none',
             'children': [
               {
-                'type': 'sizedBox',
-                'width': 10,
-                'height': expr('open ? 80 : 20'),
+                'type': 'column',
+                'mainAxisSize': 'min',
+                'children': [
+                  {'type': 'sizedBox', 'width': 10, 'height': 20},
+                  {
+                    'type': 'visibility',
+                    'visible': expr('open'),
+                    'children': [
+                      {'type': 'sizedBox', 'width': 10, 'height': 60},
+                    ],
+                  },
+                ],
               },
             ],
           },
@@ -112,7 +121,9 @@ void main() {
     expect(tester.getSize(find.byType(AnimatedSize).first).height, 80);
   });
 
-  testWidgets('animatedSwitcher troca entre os ramos de if', (tester) async {
+  testWidgets('animatedSwitcher switches between the branches of an if', (
+    tester,
+  ) async {
     final screen = await plain(
       tester,
       {
@@ -135,7 +146,7 @@ void main() {
     expect(find.text('loading'), findsNothing);
   });
 
-  testWidgets('animatedSwitcher troca o filho com fade', (tester) async {
+  testWidgets('animatedSwitcher swaps the child with a fade', (tester) async {
     final screen = await plain(
       tester,
       {
@@ -163,7 +174,7 @@ void main() {
     expect(find.text('n 2'), findsOneWidget);
   });
 
-  testWidgets('hero com tag, curva e gesto', (tester) async {
+  testWidgets('hero with tag, curve and gesture', (tester) async {
     await plain(tester, {
       'type': 'hero',
       'tag': 'product-42',

@@ -15,19 +15,19 @@ Map<String, Object?> _controls() => {
     {
       'type': 'switch',
       'variant': 'adaptive',
-      'bind': 'ligado',
+      'bind': 'toggled',
       'applyCupertinoTheme': true,
     },
-    {'type': 'checkbox', 'variant': 'adaptive', 'bind': 'marcado'},
+    {'type': 'checkbox', 'variant': 'adaptive', 'bind': 'checked'},
     {'type': 'slider', 'variant': 'adaptive', 'bind': 'volume', 'max': 10},
     {
       'type': 'radioGroup',
-      'bind': 'plano',
+      'bind': 'plan',
       'children': [
         {
           'type': 'radio',
           'variant': 'adaptive',
-          'value': 'mensal',
+          'value': 'monthly',
           'useCupertinoCheckmarkStyle': true,
         },
       ],
@@ -37,15 +37,15 @@ Map<String, Object?> _controls() => {
 };
 
 const _state = {
-  'ligado': false,
-  'marcado': false,
+  'toggled': false,
+  'checked': false,
   'volume': 2,
-  'plano': null,
+  'plan': null,
 };
 
 void main() {
   testWidgets(
-    'variante adaptive: controles de Cupertino no iOS, ligados ao estado',
+    'adaptive variant: Cupertino controls on iOS, bound to state',
     (tester) async {
       final s = await show(tester, _controls(), state: _state);
       // Switch.adaptive paints the Cupertino switch itself; only the
@@ -62,15 +62,15 @@ void main() {
       // The activity indicator never settles.
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
-      expect(s.read('ligado'), true);
-      expect(s.read('marcado'), true);
-      expect(s.read('plano'), 'mensal');
+      expect(s.read('toggled'), true);
+      expect(s.read('checked'), true);
+      expect(s.read('plan'), 'monthly');
       expect(s.errors, isEmpty);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
 
-  testWidgets('variante adaptive: Material fora do iOS e do macOS', (
+  testWidgets('adaptive variant: Material outside iOS and macOS', (
     tester,
   ) async {
     await show(tester, _controls(), state: _state);
@@ -84,7 +84,7 @@ void main() {
   });
 
   testWidgets(
-    'variante adaptive dos list tiles',
+    'adaptive variant of list tiles',
     (tester) async {
       final s = await show(
         tester,
@@ -95,24 +95,24 @@ void main() {
               'type': 'switchListTile',
               'variant': 'adaptive',
               'applyCupertinoTheme': false,
-              'bind': 'ligado',
-              'slots': {'title': label('Avisos')},
+              'bind': 'toggled',
+              'slots': {'title': label('Alerts')},
             },
             {
               'type': 'checkboxListTile',
               'variant': 'adaptive',
-              'bind': 'marcado',
-              'slots': {'title': label('Termos')},
+              'bind': 'checked',
+              'slots': {'title': label('Terms')},
             },
             {
               'type': 'radioGroup',
-              'bind': 'plano',
+              'bind': 'plan',
               'children': [
                 {
                   'type': 'radioListTile',
                   'variant': 'adaptive',
-                  'value': 'anual',
-                  'slots': {'title': label('Anual')},
+                  'value': 'yearly',
+                  'slots': {'title': label('Yearly')},
                 },
               ],
             },
@@ -123,19 +123,19 @@ void main() {
       expect(one<SwitchListTile>(tester).applyCupertinoTheme, isFalse);
       expect(_named('CupertinoCheckbox'), findsOneWidget);
       expect(_named('CupertinoRadio'), findsOneWidget);
-      await tester.tap(find.text('Avisos'));
-      await tester.tap(find.text('Termos'));
-      await tester.tap(find.text('Anual'));
+      await tester.tap(find.text('Alerts'));
+      await tester.tap(find.text('Terms'));
+      await tester.tap(find.text('Yearly'));
       await tester.pumpAndSettle();
-      expect(s.read('ligado'), true);
-      expect(s.read('marcado'), true);
-      expect(s.read('plano'), 'anual');
+      expect(s.read('toggled'), true);
+      expect(s.read('checked'), true);
+      expect(s.read('plan'), 'yearly');
     },
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
 
   testWidgets(
-    'refreshIndicator adaptive segura o indicador de Cupertino',
+    'adaptive refreshIndicator holds the Cupertino indicator',
     (tester) async {
       final s = await show(
         tester,
@@ -143,7 +143,7 @@ void main() {
           'type': 'refreshIndicator',
           'variant': 'adaptive',
           'on': {
-            'refresh': [set('puxou', true)],
+            'refresh': [set('pulled', true)],
           },
           'children': [
             {
@@ -153,7 +153,7 @@ void main() {
             },
           ],
         },
-        state: {'puxou': false},
+        state: {'pulled': false},
       );
       final gesture = await tester.startGesture(
         tester.getCenter(find.text('item')),
@@ -165,13 +165,13 @@ void main() {
       expect(_named('CupertinoActivityIndicator'), findsOneWidget);
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(s.read('puxou'), true);
+      expect(s.read('pulled'), true);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
 
   testWidgets(
-    'showAdaptiveDialog com alertDialog adaptive: Cupertino no iOS',
+    'showAdaptiveDialog with adaptive alertDialog: Cupertino on iOS',
     (tester) async {
       final s = await show(tester, {
         'type': 'textButton',
@@ -185,7 +185,7 @@ void main() {
                 'insetAnimationDuration': 50,
                 'insetAnimationCurve': 'easeIn',
                 'slots': {
-                  'title': label('Excluir?'),
+                  'title': label('Delete?'),
                   'actions': [
                     {
                       'type': 'textButton',
@@ -194,34 +194,34 @@ void main() {
                           {'do': 'pop', 'result': true},
                         ],
                       },
-                      'children': [label('Sim')],
+                      'children': [label('Yes')],
                     },
                   ],
                 },
               },
               'as': 'ok',
             },
-            emit('fim', expr('ok')),
+            emit('finish', expr('ok')),
           ],
         },
-        'children': [label('excluir')],
+        'children': [label('delete')],
       });
-      await tester.tap(find.text('excluir'));
+      await tester.tap(find.text('delete'));
       await tester.pumpAndSettle();
       expect(_named('CupertinoAlertDialog'), findsOneWidget);
       // The Cupertino barrier does not dismiss by default.
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();
-      expect(find.text('Excluir?'), findsOneWidget);
-      await tester.tap(find.text('Sim'));
+      expect(find.text('Delete?'), findsOneWidget);
+      await tester.tap(find.text('Yes'));
       await tester.pumpAndSettle();
-      expect(s.data('fim'), [true]);
+      expect(s.data('finish'), [true]);
       expect(s.errors, isEmpty);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
 
-  testWidgets('showAdaptiveDialog fora do iOS é o diálogo do Material', (
+  testWidgets('showAdaptiveDialog outside iOS is the Material dialog', (
     tester,
   ) async {
     final s = await show(tester, {
@@ -234,16 +234,16 @@ void main() {
               'type': 'alertDialog',
               'variant': 'adaptive',
               'insetPadding': 8,
-              'slots': {'title': label('Excluir?')},
+              'slots': {'title': label('Delete?')},
             },
             'as': 'ok',
           },
-          emit('fim', expr('ok')),
+          emit('finish', expr('ok')),
         ],
       },
-      'children': [label('excluir')],
+      'children': [label('delete')],
     });
-    await tester.tap(find.text('excluir'));
+    await tester.tap(find.text('delete'));
     await tester.pumpAndSettle();
     expect(_named('CupertinoAlertDialog'), findsNothing);
     final dialog = find.byWidgetPredicate((widget) => widget is AlertDialog);
@@ -254,7 +254,7 @@ void main() {
     );
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
-    expect(find.text('Excluir?'), findsNothing);
-    expect(s.data('fim'), [null]);
+    expect(find.text('Delete?'), findsNothing);
+    expect(s.data('finish'), [null]);
   });
 }

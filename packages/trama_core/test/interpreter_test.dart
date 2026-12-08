@@ -6,52 +6,52 @@ import 'package:trama_core/renderer.dart';
 
 import 'support/core_functions.dart';
 
-enum _Cor { azul }
+enum _Color { blue }
 
-class _Ponto {
-  const _Ponto(this.x, this.cor);
+class _Point {
+  const _Point(this.x, this.color);
   final int x;
-  final _Cor cor;
-  Map<String, Object?> toJson() => {'x': x, 'filho': _Filho(x * 2)};
+  final _Color color;
+  Map<String, Object?> toJson() => {'x': x, 'child': _Child(x * 2)};
 }
 
-class _Filho {
-  const _Filho(this.y);
+class _Child {
+  const _Child(this.y);
   final int y;
   Map<String, Object?> toJson() => {'y': y};
 }
 
-class _Opaco {
-  const _Opaco();
+class _Opaque {
+  const _Opaque();
 }
 
-class _Evento {
-  const _Evento();
+class _Event {
+  const _Event();
   Map<String, Object?> toJson() => {
-    'cor': _Cor.azul,
-    'quando': DateTime.utc(2026, 11, 18),
-    'itens': {_Cor.azul: const _Filho(3)},
-    'vazio': null,
+    'color': _Color.blue,
+    'when': DateTime.utc(2026, 11, 18),
+    'items': {_Color.blue: const _Child(3)},
+    'empty': null,
   };
 }
 
-class _Lista {
-  const _Lista();
-  List<Object?> toJson() => [_Cor.azul, const _Evento()];
+class _Items {
+  const _Items();
+  List<Object?> toJson() => [_Color.blue, const _Event()];
 }
 
-class _Recursivo {
-  const _Recursivo();
+class _Recursive {
+  const _Recursive();
   Object toJson() => this;
 }
 
-class _ToJsonCampo {
-  const _ToJsonCampo();
+class _ToJsonField {
+  const _ToJsonField();
   final int toJson = 1;
 }
 
-class _Tela {
-  _Tela(
+class _Screen {
+  _Screen(
     Map<String, Object?> json, {
     List<ActionDefinition> actions = const [],
   }) {
@@ -62,7 +62,9 @@ class _Tela {
         ...json,
       }),
       functions: coreFunctionMap,
-      actions: {for (final action in actions) action.spec.name: action},
+      actions: tramaActions({
+        for (final action in actions) action.spec.name: action,
+      }),
       onError: errors.add,
     );
   }
@@ -85,7 +87,7 @@ ActionDefinition _action(
   handler,
 );
 
-Map<String, Object?> _guarda(String path) => {
+Map<String, Object?> _guard(String path) => {
   'do': 'set',
   'path': path,
   'value': {r'$': 'error'},
@@ -94,86 +96,86 @@ Map<String, Object?> _guarda(String path) => {
 void main() {
   group('finally', () {
     Map<String, Object?> doc(Map<String, Object?> step) => {
-      'state': {'carregando': false, 'ordem': <Object?>[]},
+      'state': {'loading': false, 'order': <Object?>[]},
       'actions': {
         'a': [
-          {'do': 'set', 'path': 'carregando', 'value': true},
+          {'do': 'set', 'path': 'loading', 'value': true},
           {
             ...step,
             'finally': [
-              {'do': 'set', 'path': 'carregando', 'value': false},
+              {'do': 'set', 'path': 'loading', 'value': false},
               {
                 'do': 'set',
-                'path': 'ordem',
-                'value': {r'$': "ordem + ['finally']"},
+                'path': 'order',
+                'value': {r'$': "order + ['finally']"},
               },
             ],
           },
           {
             'do': 'set',
-            'path': 'ordem',
-            'value': {r'$': "ordem + ['depois']"},
+            'path': 'order',
+            'value': {r'$': "order + ['after']"},
           },
         ],
       },
     };
 
-    test('roda depois do sucesso, antes do passo seguinte', () async {
-      final tela = _Tela(
+    test('runs after success, before the next step', () async {
+      final screen = _Screen(
         doc({'do': 'app.ok'}),
         actions: [_action('app.ok', (_) => 1)],
       );
-      await tela.run('a');
-      expect(tela.read('carregando'), false);
-      expect(tela.read('ordem'), ['finally', 'depois']);
+      await screen.run('a');
+      expect(screen.read('loading'), false);
+      expect(screen.read('order'), ['finally', 'after']);
     });
 
-    test('roda depois do onError', () async {
-      final tela = _Tela(
+    test('runs after onError', () async {
+      final screen = _Screen(
         doc({
-          'do': 'app.falha',
+          'do': 'app.fail',
           'onError': {
             'do': 'set',
-            'path': 'ordem',
-            'value': {r'$': "ordem + ['onError']"},
+            'path': 'order',
+            'value': {r'$': "order + ['onError']"},
           },
         }),
-        actions: [_action('app.falha', (_) => throw ActionException('x'))],
+        actions: [_action('app.fail', (_) => throw ActionException('x'))],
       );
-      await tela.run('a');
-      expect(tela.read('ordem'), ['onError', 'finally', 'depois']);
-      expect(tela.errors, isEmpty);
+      await screen.run('a');
+      expect(screen.read('order'), ['onError', 'finally', 'after']);
+      expect(screen.errors, isEmpty);
     });
 
-    test('roda quando a falha sem onError encerra a sequência', () async {
-      final tela = _Tela(
-        doc({'do': 'app.falha'}),
-        actions: [_action('app.falha', (_) => throw ActionException('x'))],
+    test('runs when a failure without onError ends the sequence', () async {
+      final screen = _Screen(
+        doc({'do': 'app.fail'}),
+        actions: [_action('app.fail', (_) => throw ActionException('x'))],
       );
-      await tela.run('a');
-      expect(tela.read('carregando'), false);
-      expect(tela.read('ordem'), ['finally']);
-      expect(tela.errors.single.kind, ErrorKind.action);
+      await screen.run('a');
+      expect(screen.read('loading'), false);
+      expect(screen.read('order'), ['finally']);
+      expect(screen.errors.single.kind, ErrorKind.action);
     });
 
-    test('roda quando a sequência é cancelada', () async {
+    test('runs when the sequence is cancelled', () async {
       final gate = Completer<Object?>();
-      final tela = _Tela(
-        doc({'do': 'app.espera'}),
-        actions: [_action('app.espera', (_) => gate.future)],
+      final screen = _Screen(
+        doc({'do': 'app.wait'}),
+        actions: [_action('app.wait', (_) => gate.future)],
       );
-      final running = tela.run('a');
+      final running = screen.run('a');
       await Future<void>.delayed(Duration.zero);
-      expect(tela.read('carregando'), true);
-      tela.session.dispose();
+      expect(screen.read('loading'), true);
+      screen.session.dispose();
       await running;
-      expect(tela.read('carregando'), false);
-      expect(tela.read('ordem'), ['finally']);
-      expect(tela.errors, isEmpty);
+      expect(screen.read('loading'), false);
+      expect(screen.read('order'), ['finally']);
+      expect(screen.errors, isEmpty);
     });
 
-    test('não vê o resultado do passo e o return passa por ele', () async {
-      final tela = _Tela({
+    test('does not see the step result and a return goes through it', () async {
+      final screen = _Screen({
         'actions': {
           'a': [
             {
@@ -182,62 +184,62 @@ void main() {
               'then': {'do': 'return', 'value': 7},
               'finally': {'do': 'set', 'path': 'f', 'value': true},
             },
-            {'do': 'set', 'path': 'nunca', 'value': true},
+            {'do': 'set', 'path': 'never', 'value': true},
           ],
         },
       });
-      expect(await tela.run('a'), 7);
-      expect(tela.read('f'), true);
-      expect(tela.read('nunca'), isNull);
+      expect(await screen.run('a'), 7);
+      expect(screen.read('f'), true);
+      expect(screen.read('never'), isNull);
     });
   });
 
-  group('forma do erro', () {
-    Future<Object?> erro(
+  group('error shape', () {
+    Future<Object?> failure(
       ActionHandler handler, {
       bool sensitive = false,
       Map<String, Object?> args = const {},
     }) async {
-      final tela = _Tela(
+      final screen = _Screen(
         {
           'actions': {
-            'a': {'do': 'app.x', ...args, 'onError': _guarda('erro')},
+            'a': {'do': 'app.x', ...args, 'onError': _guard('failure')},
           },
         },
         actions: [_action('app.x', handler, sensitive: sensitive)],
       );
-      await tela.run('a');
-      expect(tela.errors, isEmpty);
-      return tela.read('erro');
+      await screen.run('a');
+      expect(screen.errors, isEmpty);
+      return screen.read('failure');
     }
 
-    test('padrão: type action, message e data nulo', () async {
-      expect(await erro((_) => throw StateError('quebrou')), {
+    test('default: type action, message and null data', () async {
+      expect(await failure((_) => throw StateError('broke')), {
         'type': 'action',
-        'message': 'quebrou',
+        'message': 'broke',
         'data': null,
       });
     });
 
-    test('ActionException do host leva type e data', () async {
+    test('a host ActionException carries type and data', () async {
       expect(
-        await erro(
+        await failure(
           (_) => throw ActionException(
-            'não encontrado',
+            'not found',
             type: 'http',
             data: {'status': 404},
           ),
         ),
         {
           'type': 'http',
-          'message': 'não encontrado',
+          'message': 'not found',
           'data': {'status': 404},
         },
       );
     });
 
-    test('erro de expressão no argumento tem type expression', () async {
-      final value = await erro(
+    test('an expression error in the argument has type expression', () async {
+      final value = await failure(
         (_) => null,
         args: {
           'v': {r'$': "-'a'"},
@@ -246,21 +248,21 @@ void main() {
       expect((value! as Map)['type'], 'expression');
     });
 
-    test('ActionException sem type explícito é action', () {
+    test('an ActionException without an explicit type is action', () {
       expect(ActionException('x').type, 'action');
     });
   });
 
-  group('normalização do resultado', () {
-    Future<Object?> resultado(Object? value) async {
-      final tela = _Tela(
+  group('result normalization', () {
+    Future<Object?> result(Object? value) async {
+      final screen = _Screen(
         {
           'actions': {
             'a': [
-              {'do': 'app.x', 'as': 'r', 'onError': _guarda('erro')},
+              {'do': 'app.x', 'as': 'r', 'onError': _guard('failure')},
               {
                 'do': 'set',
-                'path': 'saida',
+                'path': 'output',
                 'value': {r'$': 'r'},
               },
             ],
@@ -268,97 +270,97 @@ void main() {
         },
         actions: [_action('app.x', (_) async => value)],
       );
-      await tela.run('a');
-      return tela.read('erro') ?? tela.read('saida');
+      await screen.run('a');
+      return screen.read('failure') ?? screen.read('output');
     }
 
-    test('tipos JSON passam sem cópia', () async {
-      final mapa = {
+    test('JSON types pass without a copy', () async {
+      final payload = {
         'a': [1, 'b', true, null, 2.5],
       };
-      expect(await resultado(mapa), same(mapa));
+      expect(await result(payload), same(payload));
     });
 
-    test('enum vira name e DateTime vira ISO-8601', () async {
-      expect(await resultado(_Cor.azul), 'azul');
+    test('an enum becomes its name and a DateTime becomes ISO-8601', () async {
+      expect(await result(_Color.blue), 'blue');
       expect(
-        await resultado(DateTime.utc(2026, 11, 18, 9, 30)),
+        await result(DateTime.utc(2026, 11, 18, 9, 30)),
         '2026-11-18T09:30:00.000Z',
       );
     });
 
-    test('mapas, conjuntos e chaves não texto, recursivamente', () async {
+    test('maps, sets and non-string keys, recursively', () async {
       expect(
-        await resultado({
-          _Cor.azul: {1, 2},
+        await result({
+          _Color.blue: {1, 2},
           3: [DateTime.utc(2026)],
         }),
         {
-          'azul': [1, 2],
+          'blue': [1, 2],
           '3': ['2026-01-01T00:00:00.000Z'],
         },
       );
     });
 
-    test('objeto com toJson, inclusive aninhado', () async {
-      expect(await resultado(const _Ponto(2, _Cor.azul)), {
+    test('an object with toJson, including nested', () async {
+      expect(await result(const _Point(2, _Color.blue)), {
         'x': 2,
-        'filho': {'y': 4},
+        'child': {'y': 4},
       });
-      expect(await resultado([const _Filho(1)]), [
+      expect(await result([const _Child(1)]), [
         {'y': 1},
       ]);
     });
 
     test(
-      'o retorno de toJson é normalizado: enum e DateTime dentro dele',
+      'the toJson return is normalized: enum and DateTime inside it',
       () async {
-        expect(await resultado(const _Evento()), {
-          'cor': 'azul',
-          'quando': '2026-11-18T00:00:00.000Z',
-          'itens': {
-            'azul': {'y': 3},
+        expect(await result(const _Event()), {
+          'color': 'blue',
+          'when': '2026-11-18T00:00:00.000Z',
+          'items': {
+            'blue': {'y': 3},
           },
-          'vazio': null,
+          'empty': null,
         });
-        expect(await resultado(const _Lista()), [
-          'azul',
+        expect(await result(const _Items()), [
+          'blue',
           {
-            'cor': 'azul',
-            'quando': '2026-11-18T00:00:00.000Z',
-            'itens': {
-              'azul': {'y': 3},
+            'color': 'blue',
+            'when': '2026-11-18T00:00:00.000Z',
+            'items': {
+              'blue': {'y': 3},
             },
-            'vazio': null,
+            'empty': null,
           },
         ]);
       },
     );
 
     test(
-      'toJson que devolve o próprio objeto para no limite de níveis',
+      'a toJson that returns the object itself stops at the level limit',
       () async {
-        final erro = await resultado(const _Recursivo()) as Map;
-        expect(erro['type'], 'action');
-        expect(erro['message'], contains('levels'));
+        final failure = await result(const _Recursive()) as Map;
+        expect(failure['type'], 'action');
+        expect(failure['message'], contains('levels'));
       },
     );
 
-    test('toJson que não é método vira erro action', () async {
-      final erro = await resultado(const _ToJsonCampo()) as Map;
-      expect(erro['type'], 'action');
-      expect(erro['message'], contains('_ToJsonCampo'));
+    test('a toJson that is not a method becomes an action error', () async {
+      final failure = await result(const _ToJsonField()) as Map;
+      expect(failure['type'], 'action');
+      expect(failure['message'], contains('_ToJsonField'));
     });
 
-    test('outro tipo vira erro action claro', () async {
-      final erro = await resultado(const _Opaco()) as Map;
-      expect(erro['type'], 'action');
-      expect(erro['message'], contains('_Opaco'));
-      expect(erro['message'], contains('toJson'));
+    test('any other type becomes a clear action error', () async {
+      final failure = await result(const _Opaque()) as Map;
+      expect(failure['type'], 'action');
+      expect(failure['message'], contains('_Opaque'));
+      expect(failure['message'], contains('toJson'));
     });
 
-    test('resultado síncrono também é normalizado', () async {
-      final tela = _Tela(
+    test('a synchronous result is also normalized', () async {
+      final screen = _Screen(
         {
           'actions': {
             'b': [
@@ -370,64 +372,66 @@ void main() {
             ],
           },
         },
-        actions: [_action('app.x', (_) => _Cor.azul)],
+        actions: [_action('app.x', (_) => _Color.blue)],
       );
-      expect(await tela.run('b'), 'azul');
+      expect(await screen.run('b'), 'blue');
     });
   });
 
   group('sensitive', () {
-    test('argumentos e resultado ficam fora do erro relatado', () async {
-      final tela = _Tela(
+    test('arguments and result stay out of the reported error', () async {
+      final screen = _Screen(
         {
-          'state': {'senha': 'segredo-123'},
+          'state': {'password': 'secret-123'},
           'actions': {
             'a': {
               'do': 'app.login',
-              'senha': {r'$': 'senha'},
+              'password': {r'$': 'password'},
             },
           },
         },
         actions: [
           _action(
             'app.login',
-            (call) => throw StateError('senha ${call['senha']} recusada'),
+            (call) => throw StateError('password ${call['password']} rejected'),
             sensitive: true,
           ),
         ],
       );
-      await tela.run('a');
-      final error = tela.errors.single;
-      expect(error.message, isNot(contains('segredo-123')));
+      await screen.run('a');
+      final error = screen.errors.single;
+      expect(error.message, isNot(contains('secret-123')));
       expect(error.message, contains('app.login'));
       expect(error.message, contains('sensitive'));
       expect(error.cause, isNull);
-      expect('$error', isNot(contains('segredo-123')));
+      expect('$error', isNot(contains('secret-123')));
     });
 
-    test('resultado não JSON não aparece no erro', () async {
-      final tela = _Tela(
+    test('a non-JSON result does not appear in the error', () async {
+      final screen = _Screen(
         {
           'actions': {
             'a': {'do': 'app.token'},
           },
         },
-        actions: [_action('app.token', (_) => const _Opaco(), sensitive: true)],
+        actions: [
+          _action('app.token', (_) => const _Opaque(), sensitive: true),
+        ],
       );
-      await tela.run('a');
-      expect(tela.errors.single.message, isNot(contains('_Opaco')));
-      expect(tela.errors.single.cause, isNull);
+      await screen.run('a');
+      expect(screen.errors.single.message, isNot(contains('_Opaque')));
+      expect(screen.errors.single.cause, isNull);
     });
 
-    test('onError recebe mensagem genérica, mas a do host passa', () async {
-      Future<Object?> erro(Object exception) async {
-        final tela = _Tela(
+    test('onError gets a generic message, but the host one passes', () async {
+      Future<Object?> failure(Object exception) async {
+        final screen = _Screen(
           {
             'actions': {
               'a': {
                 'do': 'app.login',
-                'senha': 'segredo-123',
-                'onError': _guarda('erro'),
+                'password': 'secret-123',
+                'onError': _guard('failure'),
               },
             },
           },
@@ -435,172 +439,182 @@ void main() {
             _action('app.login', (_) => throw exception, sensitive: true),
           ],
         );
-        await tela.run('a');
-        return tela.read('erro');
+        await screen.run('a');
+        return screen.read('failure');
       }
 
-      expect(await erro(StateError('segredo-123')), {
+      expect(await failure(StateError('secret-123')), {
         'type': 'action',
         'message': 'action "app.login" failed',
         'data': null,
       });
-      expect(await erro(ActionException('senha inválida', type: 'auth')), {
+      expect(await failure(ActionException('invalid password', type: 'auth')), {
         'type': 'auth',
-        'message': 'senha inválida',
+        'message': 'invalid password',
         'data': null,
       });
     });
   });
 
   group('timeout', () {
-    test('prazo estourado vira erro timeout e cancela a chamada', () {
-      fakeAsync((async) {
-        ActionCall? recebida;
-        final tela = _Tela(
-          {
-            'actions': {
-              'a': [
-                {'do': 'app.lenta', 'as': 'r', 'onError': _guarda('erro')},
-                {
-                  'do': 'set',
-                  'path': 'saida',
-                  'value': {r'$': 'r'},
-                },
-              ],
-            },
-          },
-          actions: [
-            _action('app.lenta', (call) {
-              recebida = call;
-              return Completer<Object?>().future;
-            }, timeout: const Duration(milliseconds: 300)),
-          ],
-        );
-        var done = false;
-        tela.run('a').then((_) => done = true);
-        async.elapse(const Duration(milliseconds: 299));
-        expect(done, false);
-        expect(recebida!.isCancelled, false);
-        async.elapse(const Duration(milliseconds: 1));
-        expect(done, true);
-        expect(recebida!.isCancelled, true);
-        expect((tela.read('erro')! as Map)['type'], 'timeout');
-        expect((tela.read('erro')! as Map)['message'], contains('300 ms'));
-        expect(tela.read('saida'), isNull);
-        expect(tela.errors, isEmpty);
-      });
-    });
-
-    test('sem timeout no spec, a ação pode demorar o quanto for', () {
-      fakeAsync((async) {
-        final tela = _Tela(
-          {
-            'actions': {
-              'a': [
-                {'do': 'app.lenta', 'as': 'r'},
-                {
-                  'do': 'set',
-                  'path': 'saida',
-                  'value': {r'$': 'r'},
-                },
-              ],
-            },
-          },
-          actions: [
-            _action(
-              'app.lenta',
-              (_) => Future<Object?>.delayed(const Duration(hours: 2), () => 1),
-            ),
-          ],
-        );
-        tela.run('a');
-        async.elapse(const Duration(hours: 2));
-        expect(tela.read('saida'), 1);
-        expect(tela.errors, isEmpty);
-      });
-    });
-  });
-
-  group('cancelamento', () {
     test(
-      'dispose cancela a chamada, descarta o resultado e cala o erro',
-      () async {
-        final gate = Completer<Object?>();
-        ActionCall? recebida;
-        var cancelou = false;
-        final tela = _Tela(
-          {
-            'actions': {
-              'a': [
-                {
-                  'do': 'app.espera',
-                  'as': 'r',
-                  'onError': {'do': 'set', 'path': 'tratou', 'value': true},
-                },
-                {
-                  'do': 'set',
-                  'path': 'saida',
-                  'value': {r'$': 'r'},
-                },
-              ],
+      'an expired deadline becomes a timeout error and cancels the call',
+      () {
+        fakeAsync((async) {
+          ActionCall? received;
+          final screen = _Screen(
+            {
+              'actions': {
+                'a': [
+                  {'do': 'app.slow', 'as': 'r', 'onError': _guard('failure')},
+                  {
+                    'do': 'set',
+                    'path': 'output',
+                    'value': {r'$': 'r'},
+                  },
+                ],
+              },
             },
-          },
-          actions: [
-            _action('app.espera', (call) {
-              recebida = call;
-              call.cancelled.then((_) => cancelou = true);
-              return gate.future;
-            }),
-          ],
-        );
-        final running = tela.run('a');
-        await Future<void>.delayed(Duration.zero);
-        tela.session.dispose();
-        expect(recebida!.isCancelled, true);
-        await running;
-        expect(cancelou, true);
-        gate.completeError(StateError('tarde demais'));
-        await Future<void>.delayed(Duration.zero);
-        expect(tela.read('saida'), isNull);
-        expect(tela.read('tratou'), isNull);
-        expect(tela.errors, isEmpty);
+            actions: [
+              _action('app.slow', (call) {
+                received = call;
+                return Completer<Object?>().future;
+              }, timeout: const Duration(milliseconds: 300)),
+            ],
+          );
+          var done = false;
+          screen.run('a').then((_) => done = true);
+          async.elapse(const Duration(milliseconds: 299));
+          expect(done, false);
+          expect(received!.isCancelled, false);
+          async.elapse(const Duration(milliseconds: 1));
+          expect(done, true);
+          expect(received!.isCancelled, true);
+          expect((screen.read('failure')! as Map)['type'], 'timeout');
+          expect(
+            (screen.read('failure')! as Map)['message'],
+            contains('300 ms'),
+          );
+          expect(screen.read('output'), isNull);
+          expect(screen.errors, isEmpty);
+        });
       },
     );
 
     test(
-      'erro lançado pelo host depois do cancelamento não chama onError',
+      'without a timeout in the spec, the action may take as long as it needs',
+      () {
+        fakeAsync((async) {
+          final screen = _Screen(
+            {
+              'actions': {
+                'a': [
+                  {'do': 'app.slow', 'as': 'r'},
+                  {
+                    'do': 'set',
+                    'path': 'output',
+                    'value': {r'$': 'r'},
+                  },
+                ],
+              },
+            },
+            actions: [
+              _action(
+                'app.slow',
+                (_) =>
+                    Future<Object?>.delayed(const Duration(hours: 2), () => 1),
+              ),
+            ],
+          );
+          screen.run('a');
+          async.elapse(const Duration(hours: 2));
+          expect(screen.read('output'), 1);
+          expect(screen.errors, isEmpty);
+        });
+      },
+    );
+  });
+
+  group('cancellation', () {
+    test(
+      'dispose cancels the call, drops the result and silences the error',
       () async {
-        final tela = _Tela(
+        final gate = Completer<Object?>();
+        ActionCall? received;
+        var wasCancelled = false;
+        final screen = _Screen(
+          {
+            'actions': {
+              'a': [
+                {
+                  'do': 'app.wait',
+                  'as': 'r',
+                  'onError': {'do': 'set', 'path': 'handled', 'value': true},
+                },
+                {
+                  'do': 'set',
+                  'path': 'output',
+                  'value': {r'$': 'r'},
+                },
+              ],
+            },
+          },
+          actions: [
+            _action('app.wait', (call) {
+              received = call;
+              call.cancelled.then((_) => wasCancelled = true);
+              return gate.future;
+            }),
+          ],
+        );
+        final running = screen.run('a');
+        await Future<void>.delayed(Duration.zero);
+        screen.session.dispose();
+        expect(received!.isCancelled, true);
+        await running;
+        expect(wasCancelled, true);
+        gate.completeError(StateError('too late'));
+        await Future<void>.delayed(Duration.zero);
+        expect(screen.read('output'), isNull);
+        expect(screen.read('handled'), isNull);
+        expect(screen.errors, isEmpty);
+      },
+    );
+
+    test(
+      'an error thrown by the host after cancellation does not call onError',
+      () async {
+        final screen = _Screen(
           {
             'actions': {
               'a': {
                 'do': 'app.x',
-                'onError': {'do': 'set', 'path': 'tratou', 'value': true},
+                'onError': {'do': 'set', 'path': 'handled', 'value': true},
               },
             },
           },
           actions: [
             _action('app.x', (call) async {
               await call.cancelled;
-              throw ActionException('cancelada');
+              throw ActionException('cancelled');
             }),
           ],
         );
-        final running = tela.run('a');
+        final running = screen.run('a');
         await Future<void>.delayed(Duration.zero);
-        tela.session.dispose();
+        screen.session.dispose();
         await running;
         await Future<void>.delayed(Duration.zero);
-        expect(tela.read('tratou'), isNull);
-        expect(tela.errors, isEmpty);
+        expect(screen.read('handled'), isNull);
+        expect(screen.errors, isEmpty);
       },
     );
   });
 
   group('ActionCall', () {
-    test('state lê e escreve; context vem de quem disparou', () async {
-      ActionCall? recebida;
-      final tela = _Tela(
+    test('state reads and writes; context comes from the caller', () async {
+      ActionCall? received;
+      final screen = _Screen(
         {
           'state': {'n': 1},
           'actions': {
@@ -609,23 +623,23 @@ void main() {
         },
         actions: [
           _action('app.x', (call) {
-            recebida = call;
+            received = call;
             call.state.write('n', (call.state.read('n')! as int) + 1);
             return null;
           }),
         ],
       );
-      await tela.session.run('a');
-      expect(tela.read('n'), 2);
-      expect(recebida!.context, same(ActionContext.none));
-      expect(recebida!.isCancelled, false);
+      await screen.session.run('a');
+      expect(screen.read('n'), 2);
+      expect(received!.context, same(ActionContext.none));
+      expect(received!.isCancelled, false);
     });
 
-    test('pode ser montado à mão para testar um handler', () async {
+    test('can be built by hand to test a handler', () async {
       final token = CancelToken();
       final call = ActionCall(name: 'app.x', args: {'n': 2}, token: token);
       expect(call.number('n'), 2);
-      expect(call.state.read('qualquer'), isNull);
+      expect(call.state.read('anything'), isNull);
       expect(() => call.state.write('x', 1), throwsStateError);
       token.cancel();
       expect(call.isCancelled, true);

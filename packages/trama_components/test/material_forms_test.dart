@@ -11,7 +11,7 @@ Map<String, Object?> button(String text, List<Object?> steps) => {
 };
 
 /// A form with the id `signup` around a column of [children], plus the
-/// buttons `validar`, `salvar` and `limpar` that call its methods.
+/// buttons `validate`, `save` and `clear` that call its methods.
 Map<String, Object?> signup(
   List<Object?> children, {
   String? autovalidateMode,
@@ -27,19 +27,19 @@ Map<String, Object?> signup(
       'type': 'column',
       'children': [
         ...children,
-        button('validar', [
+        button('validate', [
           {'do': 'validate', 'target': 'signup', 'as': 'ok'},
           emit('validate', expr('ok')),
         ]),
-        button('salvar', [method('signup', 'save')]),
-        button('limpar', [method('signup', 'reset')]),
+        button('save', [method('signup', 'save')]),
+        button('clear', [method('signup', 'reset')]),
       ],
     },
   ],
 };
 
 void main() {
-  testWidgets('textFormField: validator do JSON, validate, save e reset', (
+  testWidgets('textFormField: JSON validator, validate, save and reset', (
     tester,
   ) async {
     final s = await show(
@@ -51,8 +51,8 @@ void main() {
           'bind': 'email',
           'decoration': {'labelText': 'E-mail'},
           'validator': expr(
-            "trim(value) == '' ? 'Informe o e-mail' : "
-            "(contains(value, '@') ? null : 'E-mail inválido')",
+            "trim(value) == '' ? 'Enter the email' : "
+            "(contains(value, '@') ? null : 'Invalid email')",
           ),
           'on': {
             'saved': [emit('saved', expr('event'))],
@@ -64,70 +64,73 @@ void main() {
     );
     final field = one<TextFormField>(tester);
     expect(field.controller!.text, 'ana');
-    expect(find.text('E-mail inválido'), findsNothing);
+    expect(find.text('Invalid email'), findsNothing);
 
-    await tester.tap(find.text('validar'));
+    await tester.tap(find.text('validate'));
     await tester.pumpAndSettle();
     expect(s.data('validate'), [false]);
-    expect(find.text('E-mail inválido'), findsOneWidget);
+    expect(find.text('Invalid email'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField), 'ana@example.com');
     await tester.pump();
     expect(s.read('email'), 'ana@example.com');
     expect(s.data('typed'), ['ana@example.com']);
-    await tester.tap(find.text('validar'));
+    await tester.tap(find.text('validate'));
     await tester.pumpAndSettle();
     expect(s.data('validate'), [false, true]);
-    expect(find.text('E-mail inválido'), findsNothing);
+    expect(find.text('Invalid email'), findsNothing);
 
-    await tester.tap(find.text('salvar'));
+    await tester.tap(find.text('save'));
     await tester.pumpAndSettle();
     expect(s.data('saved'), ['ana@example.com']);
 
-    await tester.tap(find.text('limpar'));
+    await tester.tap(find.text('clear'));
     await tester.pumpAndSettle();
     expect(s.read('email'), 'ana');
     expect(one<TextFormField>(tester).controller!.text, 'ana');
-    expect(find.text('E-mail inválido'), findsNothing);
+    expect(find.text('Invalid email'), findsNothing);
     expect(s.names, contains('formChanged'));
     expect(s.errors, isEmpty);
   });
 
-  testWidgets('textFormField: autovalidateMode e campo que lê outro campo', (
-    tester,
-  ) async {
-    await show(
+  testWidgets(
+    'textFormField: autovalidateMode and a field that reads another field',
+    (
       tester,
-      signup(autovalidateMode: 'onUserInteraction', [
-        {
-          'type': 'textFormField',
-          'bind': 'senha',
-          'validator': expr("len(value) < 4 ? 'Mínimo de 4' : null"),
-        },
-        {
-          'type': 'textFormField',
-          'bind': 'confirma',
-          'validator': expr("value == senha ? null : 'Não confere'"),
-        },
-      ]),
-      state: {'senha': '', 'confirma': ''},
-    );
-    expect(find.text('Mínimo de 4'), findsNothing);
-    await tester.enterText(find.byType(TextFormField).first, 'abc');
-    await tester.pumpAndSettle();
-    expect(find.text('Mínimo de 4'), findsOneWidget);
-    expect(find.text('Não confere'), findsOneWidget);
+    ) async {
+      await show(
+        tester,
+        signup(autovalidateMode: 'onUserInteraction', [
+          {
+            'type': 'textFormField',
+            'bind': 'password',
+            'validator': expr("len(value) < 4 ? 'At least 4' : null"),
+          },
+          {
+            'type': 'textFormField',
+            'bind': 'confirm',
+            'validator': expr("value == password ? null : 'Mismatch'"),
+          },
+        ]),
+        state: {'password': '', 'confirm': ''},
+      );
+      expect(find.text('At least 4'), findsNothing);
+      await tester.enterText(find.byType(TextFormField).first, 'abc');
+      await tester.pumpAndSettle();
+      expect(find.text('At least 4'), findsOneWidget);
+      expect(find.text('Mismatch'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextFormField).last, 'abcd');
-    await tester.pumpAndSettle();
-    expect(find.text('Não confere'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField).first, 'abcd');
-    await tester.pumpAndSettle();
-    expect(find.text('Mínimo de 4'), findsNothing);
-    expect(find.text('Não confere'), findsNothing);
-  });
+      await tester.enterText(find.byType(TextFormField).last, 'abcd');
+      await tester.pumpAndSettle();
+      expect(find.text('Mismatch'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField).first, 'abcd');
+      await tester.pumpAndSettle();
+      expect(find.text('At least 4'), findsNothing);
+      expect(find.text('Mismatch'), findsNothing);
+    },
+  );
 
-  testWidgets('textFormField: segue o estado, forceErrorText e error', (
+  testWidgets('textFormField: follows state, forceErrorText and error', (
     tester,
   ) async {
     final s = await show(
@@ -135,46 +138,46 @@ void main() {
       signup([
         {
           'type': 'textFormField',
-          'id': 'cupom',
-          'bind': 'cupom',
-          'forceErrorText': expr('erros.cupom'),
+          'id': 'coupon',
+          'bind': 'coupon',
+          'forceErrorText': expr('errors.coupon'),
           'slots': {
             'error': {
               'type': 'text',
-              'data': expr("'Erro: ' + errorText"),
+              'data': expr("'Error:' + errorText"),
             },
           },
         },
-        button('preencher', [set('cupom', 'NATAL')]),
-        button('servidor', [
-          set('erros', {'cupom': 'Cupom vencido'}),
+        button('fill', [set('coupon', 'XMAS')]),
+        button('server', [
+          set('errors', {'coupon': 'Coupon expired'}),
         ]),
-        button('validar campo', [
-          {'do': 'validate', 'target': 'cupom', 'as': 'ok'},
-          emit('campo', expr('ok')),
+        button('validate field', [
+          {'do': 'validate', 'target': 'coupon', 'as': 'ok'},
+          emit('field', expr('ok')),
         ]),
       ]),
-      state: {'cupom': '', 'erros': <String, Object?>{}},
+      state: {'coupon': '', 'errors': <String, Object?>{}},
     );
-    await tester.tap(find.text('preencher'));
+    await tester.tap(find.text('fill'));
     await tester.pumpAndSettle();
-    expect(one<TextFormField>(tester).controller!.text, 'NATAL');
+    expect(one<TextFormField>(tester).controller!.text, 'XMAS');
     expect(
       tester.state<FormFieldState<String>>(find.byType(TextFormField)).value,
-      'NATAL',
+      'XMAS',
     );
 
-    await tester.tap(find.text('servidor'));
+    await tester.tap(find.text('server'));
     await tester.pumpAndSettle();
-    expect(find.text('Erro: Cupom vencido'), findsOneWidget);
-    await tester.tap(find.text('validar campo'));
+    expect(find.text('Error:Coupon expired'), findsOneWidget);
+    await tester.tap(find.text('validate field'));
     await tester.pumpAndSettle();
-    expect(s.data('campo'), [false]);
+    expect(s.data('field'), [false]);
     expect(s.errors, isEmpty);
   });
 
   testWidgets(
-    'textFormField: props, foco, initialValue sem bind e fieldSubmitted',
+    'textFormField: props, focus, unbound initialValue and fieldSubmitted',
     (
       tester,
     ) async {
@@ -185,12 +188,12 @@ void main() {
           'children': [
             {
               'type': 'textFormField',
-              'id': 'nome',
+              'id': 'name',
               'initialValue': 'Ana',
               'maxLength': 10,
               'obscureText': true,
               'autovalidateMode': 'always',
-              'validator': expr("value == '' ? 'Vazio' : null"),
+              'validator': expr("value == '' ? 'Empty' : null"),
               'inputFormatters': [
                 {'type': 'lengthLimit', 'maxLength': 10},
               ],
@@ -198,7 +201,7 @@ void main() {
                 'fieldSubmitted': [emit('submitted', expr('event'))],
               },
             },
-            button('focar', [method('nome', 'requestFocus')]),
+            button('focus', [method('name', 'requestFocus')]),
           ],
         },
       );
@@ -208,19 +211,19 @@ void main() {
       expect(field.obscureText, isTrue);
       expect(field.maxLines, 1);
       expect(field.inputFormatters, hasLength(1));
-      await tester.tap(find.text('focar'));
+      await tester.tap(find.text('focus'));
       await tester.pumpAndSettle();
       expect(one<TextField>(tester).focusNode!.hasFocus, isTrue);
       await tester.enterText(find.byType(TextFormField), '');
       await tester.pumpAndSettle();
-      expect(find.text('Vazio'), findsOneWidget);
+      expect(find.text('Empty'), findsOneWidget);
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pump();
       expect(s.data('submitted'), ['']);
     },
   );
 
-  testWidgets('dropdownButtonFormField: itens, validator e reset', (
+  testWidgets('dropdownButtonFormField: items, validator and reset', (
     tester,
   ) async {
     final s = await show(
@@ -228,12 +231,12 @@ void main() {
       signup([
         {
           'type': 'dropdownButtonFormField',
-          'bind': 'tamanho',
+          'bind': 'size',
           'isExpanded': true,
-          'decoration': {'labelText': 'Tamanho'},
-          'validator': expr("value == null ? 'Escolha um tamanho' : null"),
+          'decoration': {'labelText': 'Size'},
+          'validator': expr("value == null ? 'Pick a size' : null"),
           'on': {
-            'changed': [emit('escolha', expr('event'))],
+            'changed': [emit('choice', expr('event'))],
             'saved': [emit('saved', expr('event'))],
           },
           'slots': {
@@ -242,42 +245,42 @@ void main() {
                 {
                   'type': 'dropdownMenuItem',
                   'value': size,
-                  'children': [label('Tamanho $size')],
+                  'children': [label('Size $size')],
                 },
             ],
           },
         },
       ]),
-      state: {'tamanho': null},
+      state: {'size': null},
     );
-    expect(find.text('Tamanho'), findsOneWidget);
-    await tester.tap(find.text('validar'));
+    expect(find.text('Size'), findsOneWidget);
+    await tester.tap(find.text('validate'));
     await tester.pumpAndSettle();
     expect(s.data('validate'), [false]);
-    expect(find.text('Escolha um tamanho'), findsOneWidget);
+    expect(find.text('Pick a size'), findsOneWidget);
 
-    await tester.tap(find.text('Tamanho'));
+    await tester.tap(find.text('Size'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tamanho M').last);
+    await tester.tap(find.text('Size M').last);
     await tester.pumpAndSettle();
-    expect(s.read('tamanho'), 'M');
-    expect(s.data('escolha'), ['M']);
+    expect(s.read('size'), 'M');
+    expect(s.data('choice'), ['M']);
 
-    await tester.tap(find.text('validar'));
+    await tester.tap(find.text('validate'));
     await tester.pumpAndSettle();
     expect(s.data('validate'), [false, true]);
-    await tester.tap(find.text('salvar'));
+    await tester.tap(find.text('save'));
     await tester.pumpAndSettle();
     expect(s.data('saved'), ['M']);
 
-    await tester.tap(find.text('limpar'));
+    await tester.tap(find.text('clear'));
     await tester.pumpAndSettle();
-    expect(s.read('tamanho'), isNull);
-    expect(find.text('Tamanho M'), findsNothing);
+    expect(s.read('size'), isNull);
+    expect(find.text('Size M'), findsNothing);
     expect(s.errors, isEmpty);
   });
 
-  testWidgets('dropdownMenuFormField: escolha, validator, estado e reset', (
+  testWidgets('dropdownMenuFormField: choice, validator, state and reset', (
     tester,
   ) async {
     final s = await show(
@@ -285,55 +288,55 @@ void main() {
       signup([
         {
           'type': 'dropdownMenuFormField',
-          'id': 'cor',
-          'bind': 'cor',
+          'id': 'color',
+          'bind': 'color',
           'requestFocusOnTap': true,
-          'validator': expr("value == 'verde' ? 'Esgotada' : null"),
+          'validator': expr("value == 'green' ? 'Sold out' : null"),
           'on': {
             'selected': [emit('selected', expr('event'))],
           },
           'slots': {
-            'label': label('Cor'),
+            'label': label('Color'),
             'error': {'type': 'text', 'data': expr("'! ' + errorText")},
             'dropdownMenuEntries': [
-              {'type': 'dropdownMenuEntry', 'value': 'azul', 'label': 'Azul'},
+              {'type': 'dropdownMenuEntry', 'value': 'blue', 'label': 'Blue'},
               {
                 'type': 'dropdownMenuEntry',
-                'value': 'verde',
-                'label': 'Verde',
+                'value': 'green',
+                'label': 'Green',
               },
             ],
           },
         },
-        button('verde', [set('cor', 'verde')]),
+        button('green', [set('color', 'green')]),
       ]),
-      state: {'cor': 'azul'},
+      state: {'color': 'blue'},
     );
-    expect(one<DropdownMenu<Object?>>(tester).initialSelection, 'azul');
+    expect(one<DropdownMenu<Object?>>(tester).initialSelection, 'blue');
 
-    await tester.tap(find.text('verde'));
+    await tester.tap(find.text('green'));
     await tester.pumpAndSettle();
-    expect(one<DropdownMenu<Object?>>(tester).initialSelection, 'verde');
-    await tester.tap(find.text('validar'));
+    expect(one<DropdownMenu<Object?>>(tester).initialSelection, 'green');
+    await tester.tap(find.text('validate'));
     await tester.pumpAndSettle();
     expect(s.data('validate'), [false]);
-    expect(find.text('! Esgotada'), findsOneWidget);
+    expect(find.text('! Sold out'), findsOneWidget);
 
-    await tester.tap(find.text('limpar'));
+    await tester.tap(find.text('clear'));
     await tester.pumpAndSettle();
-    expect(s.read('cor'), 'azul');
-    expect(find.text('! Esgotada'), findsNothing);
+    expect(s.read('color'), 'blue');
+    expect(find.text('! Sold out'), findsNothing);
 
     await tester.tap(find.byType(DropdownMenu<Object?>));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Verde').last);
+    await tester.tap(find.text('Green').last);
     await tester.pumpAndSettle();
-    expect(s.read('cor'), 'verde');
-    expect(s.data('selected'), contains('verde'));
+    expect(s.read('color'), 'green');
+    expect(s.data('selected'), contains('green'));
     expect(s.errors, isEmpty);
   });
 
-  testWidgets('inputDatePickerFormField: bind em ISO e checagem do Flutter', (
+  testWidgets('inputDatePickerFormField: ISO bind and Flutter validation', (
     tester,
   ) async {
     final s = await show(
@@ -341,60 +344,60 @@ void main() {
       signup([
         {
           'type': 'inputDatePickerFormField',
-          'bind': 'nascimento',
+          'bind': 'birth',
           'firstDate': '1900-01-01',
           'lastDate': '2026-12-31',
-          'fieldLabelText': 'Nascimento',
-          'errorFormatText': 'Data inválida',
-          'errorInvalidText': 'Fora do intervalo',
+          'fieldLabelText': 'Birth date',
+          'errorFormatText': 'Invalid date',
+          'errorInvalidText': 'Out of range',
           'selectableDayPredicate': expr("day != '2000-01-01'"),
           'on': {
             'dateSaved': [emit('saved', expr('event'))],
           },
         },
       ]),
-      state: {'nascimento': '1990-05-20'},
+      state: {'birth': '1990-05-20'},
     );
-    expect(find.text('Nascimento'), findsOneWidget);
+    expect(find.text('Birth date'), findsOneWidget);
     expect(find.text('05/20/1990'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField), '13/45/1990');
-    await tester.tap(find.text('validar'));
+    await tester.tap(find.text('validate'));
     await tester.pumpAndSettle();
     expect(s.data('validate'), [false]);
-    expect(find.text('Data inválida'), findsOneWidget);
+    expect(find.text('Invalid date'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField), '01/01/2000');
-    await tester.tap(find.text('validar'));
+    await tester.tap(find.text('validate'));
     await tester.pumpAndSettle();
-    expect(find.text('Fora do intervalo'), findsOneWidget);
+    expect(find.text('Out of range'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField), '07/04/1991');
-    await tester.tap(find.text('validar'));
+    await tester.tap(find.text('validate'));
     await tester.pumpAndSettle();
     expect(s.data('validate'), [false, false, true]);
-    await tester.tap(find.text('salvar'));
+    await tester.tap(find.text('save'));
     await tester.pumpAndSettle();
-    expect(s.read('nascimento'), '1991-07-04');
+    expect(s.read('birth'), '1991-07-04');
     expect(s.data('saved'), ['1991-07-04']);
   });
 
-  testWidgets('formField em volta de um checkboxListTile ligado ao mesmo '
-      'caminho', (tester) async {
+  testWidgets('formField around a checkboxListTile bound to the same '
+      'path', (tester) async {
     final s = await show(
       tester,
       signup([
         {
           'type': 'formField',
-          'bind': 'termos',
-          'validator': expr("value == true ? null : 'Aceite os termos'"),
+          'bind': 'terms',
+          'validator': expr("value == true ? null : 'Accept the terms'"),
           'children': [
             {
               'type': 'checkboxListTile',
-              'bind': 'termos',
+              'bind': 'terms',
               'isError': expr('field.hasError'),
               'slots': {
-                'title': label('Li os termos'),
+                'title': label('I read the terms'),
                 'subtitle': {
                   'type': 'text',
                   'if': 'field.hasError',
@@ -405,25 +408,25 @@ void main() {
           ],
         },
       ]),
-      state: {'termos': false},
+      state: {'terms': false},
     );
-    await tester.tap(find.text('validar'));
+    await tester.tap(find.text('validate'));
     await tester.pumpAndSettle();
     expect(s.data('validate'), [false]);
-    expect(find.text('Aceite os termos'), findsOneWidget);
+    expect(find.text('Accept the terms'), findsOneWidget);
     expect(one<CheckboxListTile>(tester).isError, isTrue);
 
-    await tester.tap(find.text('Li os termos'));
+    await tester.tap(find.text('I read the terms'));
     await tester.pumpAndSettle();
-    expect(s.read('termos'), true);
-    await tester.tap(find.text('validar'));
+    expect(s.read('terms'), true);
+    await tester.tap(find.text('validate'));
     await tester.pumpAndSettle();
     expect(s.data('validate'), [false, true]);
-    expect(find.text('Aceite os termos'), findsNothing);
+    expect(find.text('Accept the terms'), findsNothing);
     expect(s.errors, isEmpty);
   });
 
-  test('o checker valida os nós de formulário', () {
+  test('the checker validates form nodes', () {
     final screen = Shown({
       'type': 'form',
       'id': 'f',

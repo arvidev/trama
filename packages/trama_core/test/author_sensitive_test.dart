@@ -13,29 +13,32 @@ import 'package:trama_core/renderer.dart'
         TramaRegistry,
         TramaSession;
 
+import 'support/inline_screen.dart';
+import 'support/spec_node.dart';
+
 const _r = TramaRedactor.marker;
 
-const _senhaCampo = ComponentSpec(
-  'app.senha',
+const _passwordField = ComponentSpec(
+  'app.password',
   bind: PropType.string,
   events: {'change', 'tap'},
   sensitive: true,
 );
 
-const _campo = ComponentSpec(
-  'app.campo',
+const _field = ComponentSpec(
+  'app.field',
   bind: PropType.string,
   events: {'change'},
 );
 
-const _lista = ComponentSpec('app.lista', children: ChildPolicy.many);
+const _list = ComponentSpec('app.list', children: ChildPolicy.many);
 
-final senha = state('senha', '', sensitive: true);
-final digitada = state('digitada', '');
-final rascunho = state('rascunho', '');
-final sujo = state('sujo', false);
-final nome = state('nome', '');
-final contas = state<List<Map<String, Object?>>>('contas', [
+final password = state('password', '', sensitive: true);
+final typed = state('typed', '');
+final draft = state('draft', '');
+final dirty = state('dirty', false);
+final name = state('name', '');
+final accounts = state<List<Map<String, Object?>>>('accounts', [
   {'pin': ''},
 ]);
 final pin = param<String>('pin', sensitive: true);
@@ -51,8 +54,8 @@ final class _Recorder implements TramaObserver {
 Map<String, Object?> _screen(
   Widget Function() build, {
   List<StateRef> state = const [],
-}) => Screen(
-  id: 'teste/sensivel',
+}) => InlineScreen(
+  id: 'test/sensitive',
   params: [pin, id],
   state: state,
   build: build,
@@ -64,85 +67,89 @@ List<Object?> _steps(Map<String, Object?> node, String event) {
 }
 
 void main() {
-  test('state e param com sensitive vão para o documento', () {
+  test('state and param with sensitive go into the document', () {
     final json = _screen(
-      () => Text(senha + nome),
-      state: [senha, nome],
+      () => Text((password + name).asText),
+      state: [password, name],
     );
-    expect(json['sensitive'], ['senha']);
+    expect(json['sensitive'], ['password']);
     expect(json['params'], {
       'pin': {'required': true, 'sensitive': true, 'type': 'string'},
       'id': {'required': true, 'type': 'string'},
     });
   });
 
-  test('sem nada sensível, o documento não tem a chave', () {
-    final json = _screen(() => Text(nome), state: [nome]);
+  test('with nothing sensitive, the document has no key', () {
+    final json = _screen(() => Text(name.asText), state: [name]);
     expect(json.containsKey('sensitive'), isFalse);
   });
 
-  test('componente sensitive marca o bind, o set de event e o emit', () {
-    final json = _screen(
-      () => Node(
-        _lista,
-        children: [
-          Node(
-            _senhaCampo,
-            bind: digitada,
-            on: {
-              'change': Do.all([
-                Do.set(rascunho, event),
-                Do.set(sujo, true),
-                Do.emit('digitou', {'texto': event}),
-                Do.emit('mudou'),
-              ]),
-              'tap': Do.emit('tocou', nome),
-            },
-          ),
-          Node(
-            _campo,
-            bind: nome,
-            on: {'change': Do.emit('nome', event)},
-          ),
-          ForEach<Map<String, Object?>>(
-            contas,
-            (conta) => Node(_senhaCampo, bind: conta.field<String>('pin')),
-            key: (conta) => conta.field<String>('pin'),
-          ),
-        ],
-      ),
-    );
-    expect(json['sensitive'], ['digitada', 'rascunho', 'contas']);
-    final root = json['root']! as Map<String, Object?>;
-    final children = root['children']! as List<Object?>;
-    final campo = children[0]! as Map<String, Object?>;
-    final steps = _steps(campo, 'change');
-    final emits = [
-      for (final step in steps.cast<Map<String, Object?>>())
-        if (step['do'] == 'emit') step,
-    ];
-    expect([for (final e in emits) e['sensitive']], [true, null]);
-    expect(
-      (_steps(campo, 'tap').single! as Map<String, Object?>)['sensitive'],
-      isNull,
-    );
-    final comum = children[1]! as Map<String, Object?>;
-    expect(
-      (_steps(comum, 'change').single! as Map<String, Object?>)['sensitive'],
-      isNull,
-    );
-  });
+  test(
+    'a sensitive component marks the bind, the set of event and the emit',
+    () {
+      final json = _screen(
+        () => SpecNode(
+          _list,
+          children: [
+            SpecNode(
+              _passwordField,
+              bind: typed,
+              on: {
+                'change': Do.all([
+                  Do.set(draft, event),
+                  Do.set(dirty, const .literal(true)),
+                  Do.emit('typed', .literal({'text': event})),
+                  Do.emit('changed'),
+                ]),
+                'tap': Do.emit('tapped', name),
+              },
+            ),
+            SpecNode(
+              _field,
+              bind: name,
+              on: {'change': Do.emit('name', event)},
+            ),
+            ForEach<Map<String, Object?>>(
+              accounts,
+              (account) =>
+                  SpecNode(_passwordField, bind: account.field<String>('pin')),
+              key: (account) => account.field<String>('pin'),
+            ),
+          ],
+        ),
+      );
+      expect(json['sensitive'], ['typed', 'draft', 'accounts']);
+      final root = json['root']! as Map<String, Object?>;
+      final children = root['children']! as List<Object?>;
+      final fieldNode = children[0]! as Map<String, Object?>;
+      final steps = _steps(fieldNode, 'change');
+      final emits = [
+        for (final step in steps.cast<Map<String, Object?>>())
+          if (step['do'] == 'emit') step,
+      ];
+      expect([for (final e in emits) e['sensitive']], [true, null]);
+      expect(
+        (_steps(fieldNode, 'tap').single! as Map<String, Object?>)['sensitive'],
+        isNull,
+      );
+      final plain = children[1]! as Map<String, Object?>;
+      expect(
+        (_steps(plain, 'change').single! as Map<String, Object?>)['sensitive'],
+        isNull,
+      );
+    },
+  );
 
-  test('Emit.sensitive e Do.emitSensitive', () {
+  test('Emit.sensitive and Do.emitSensitive', () {
     final json = _screen(
-      () => Node(
-        _campo,
-        bind: nome,
+      () => SpecNode(
+        _field,
+        bind: name,
         on: {
           'change': Do.all([
-            Emit.sensitive('a', nome),
-            Do.emitSensitive('b', nome),
-            Emit('c', 1),
+            Emit.sensitive('a', name),
+            Do.emitSensitive('b', name),
+            Emit('c', const .literal(1)),
           ]),
         },
       ),
@@ -157,19 +164,19 @@ void main() {
     );
   });
 
-  test('as marcas exportadas valem na sessão', () async {
+  test('the exported marks hold in the session', () async {
     final json = _screen(
-      () => Node(
-        _senhaCampo,
-        bind: digitada,
+      () => SpecNode(
+        _passwordField,
+        bind: typed,
         on: {
           'change': Do.all([
-            Do.set(rascunho, event),
-            Do.emit('digitou', event),
+            Do.set(draft, event),
+            Do.emit('typed', event),
           ]),
         },
       ),
-      state: [senha],
+      state: [password],
     );
     final document = TramaDocument.parse(json);
     final recorder = _Recorder();
@@ -180,8 +187,8 @@ void main() {
       extensions: snapshot.extensions,
     );
     session
-      ..write('senha', 'x')
-      ..write('digitada', 'y');
+      ..write('password', 'x')
+      ..write('typed', 'y');
     final node = document.root;
     await session.handle(
       node.on['change']!,
@@ -191,18 +198,18 @@ void main() {
     expect(
       [for (final c in changes) '${c.path}=${c.value}'],
       [
-        'senha=$_r',
-        'digitada=$_r',
-        'rascunho=$_r',
+        'password=$_r',
+        'typed=$_r',
+        'draft=$_r',
       ],
     );
     final emitted = recorder.events.whereType<EventEmitted>().single;
     expect(emitted.data, _r);
-    expect(session.read('rascunho'), 'abc');
+    expect(session.read('draft'), 'abc');
     expect(session.redactedParams, {'pin': _r, 'id': 'a'});
   });
 
-  test('o --schema aceita as marcas', () {
+  test('--schema accepts the marks', () {
     final schema = generateCatalogSchema(basicCatalog);
     final properties = schema['properties']! as Map<String, Object?>;
     expect(properties['sensitive'], {

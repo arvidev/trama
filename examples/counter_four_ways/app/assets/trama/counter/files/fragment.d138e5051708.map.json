@@ -1,0 +1,44 @@
+{
+  "hash": "d138e5051708f8db23892b559cd2e6439283033f48dfcc3ea0244d05f9484704",
+  "locations": {
+    "@node:count": [
+      [
+        "lib/fragment/counter_fragment.dart",
+        10,
+        23
+      ],
+      [
+        "lib/counter_module.dart",
+        21,
+        5
+      ]
+    ],
+    "@node:increment": [
+      [
+        "lib/shared/counter_body.dart",
+        25,
+        26
+      ]
+    ],
+    "root.children[1].on.pressed[0]": [
+      [
+        "lib/shared/counter_body.dart",
+        25,
+        26
+      ]
+    ]
+  },
+  "map": 1,
+  "package": "counter_four_ways_screens",
+  "screen": "counter/fragment",
+  "source": [
+    "lib/fragment/counter_fragment.dart",
+    10,
+    23
+  ],
+  "sourceHash": {
+    "lib/counter_module.dart": "df185f8463ac50f056da7b5df7d3fbd7b2e27af1f408a9edb69482749036d6b7",
+    "lib/fragment/counter_fragment.dart": "0921a83b4b36d8f694a325437d4bcfe848f81ac1df500cd7538d84fa60dbd6df",
+    "lib/shared/counter_body.dart": "2ae04a794692cea3167d71fbb2c2d26e4e0d4ed4308d471f4637517b3441c351"
+  }
+}

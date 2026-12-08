@@ -14,7 +14,7 @@ import '../../domain/protocol/document_codec.dart';
 import '../../domain/protocol/feed.dart';
 import '../../domain/protocol/protocol.dart';
 import '../../domain/protocol/screen_id.dart';
-import '../ports/validator.dart';
+import '../../domain/contract/validator.dart';
 
 /// Checks [document] against [catalog] without running it. The rules of
 /// [validators] run after those of the protocol and add their issues.
@@ -40,12 +40,11 @@ import '../ports/validator.dart';
 /// | `child-type` | error | child of a type the component does not accept |
 /// | `parent` | error | node inside a parent its component does not accept |
 /// | `ancestor` | error | node outside the ancestor its component requires |
-/// | `unknown-icon` | warning | constant icon name of no registered icon set |
 /// | `node-arg` | error | argument of type `node` that is not a valid node |
 /// | `target-unknown` | error | `target` of a method step that is no `id` of the document |
 /// | `method-unknown` | error | method the component of the target does not declare |
 /// | `missing-prop` | error | required prop missing |
-/// | `prop-type` | error | constant prop of the wrong type |
+/// | `prop-type` | error | constant prop of the wrong type, or an expression in a configuration prop |
 /// | `unknown-event` | error | event the component does not fire |
 /// | `unknown-slot` | error | slot the component does not declare |
 /// | `children` | error | more children than the component accepts |
@@ -102,7 +101,12 @@ List<TramaIssue> tramaValidate(
 }
 
 final class _Scope {
-  const _Scope(this.names, {this.open = false, this.named = false});
+  const _Scope(
+    this.names, {
+    this.open = false,
+    this.named = false,
+    this.noReturn,
+  });
 
   static const empty = _Scope({});
 
@@ -114,8 +118,19 @@ final class _Scope {
   /// Inside a named action, where `return` is valid.
   final bool named;
 
-  _Scope add(Iterable<String> more) =>
-      _Scope({...names, ...more}, open: open, named: named);
+  /// Inside the steps of a `parallel` or of an `unawaited` (its name),
+  /// where `return` is not valid even in a named action.
+  final String? noReturn;
+
+  _Scope add(Iterable<String> more) => _Scope(
+    {...names, ...more},
+    open: open,
+    named: named,
+    noReturn: noReturn,
+  );
+
+  _Scope inside(String step) =>
+      _Scope(names, open: open, named: named, noReturn: step);
 }
 
 class _Validator {
@@ -268,6 +283,8 @@ class _Validator {
         if (step is IfStep) {
           collect(name, step.then, false);
           collect(name, step.otherwise, false);
+        } else {
+          collect(name, step.nested, sure);
         }
         final onError = step.onError;
         if (onError != null) collect(name, onError, false);
@@ -441,29 +458,6 @@ class _Validator {
         node.location,
       ),
     );
-    final spec = catalog.components[type];
-    if (spec != null) _icons(node, spec);
-  }
-
-  void _icons(TramaNode node, ComponentSpec spec) {
-    final icons = catalog.icons;
-    if (icons.isEmpty) return;
-    final props = node.variant == null
-        ? spec.props
-        : spec.variants[node.variant] ?? spec.props;
-    node.props.forEach((key, value) {
-      if (props[key]?.type != PropType.icon) return;
-      if (value case TramaConstant(value: final String name)
-          when !icons.contains(name)) {
-        _add(
-          'unknown-icon',
-          '${node.location}.$key',
-          'icon "$name" is in no registered icon set; the app shows a '
-              'placeholder icon',
-          severity: Severity.warning,
-        );
-      }
-    });
   }
 
   void _issues(List<TramaIssue> issues) {
@@ -479,8 +473,8 @@ class _Validator {
     var current = scope;
     for (final step in steps) {
       _step(step, current);
-      final result = step.resultName;
-      if (result != null) current = current.add([result]);
+      final leaves = step.leaves;
+      if (leaves.isNotEmpty) current = current.add(leaves);
     }
   }
 
@@ -496,10 +490,23 @@ class _Validator {
         _expr(condition, '$path.when', scope);
         _steps(then, scope);
         _steps(otherwise, scope);
+      case ParallelStep(:final branches):
+        for (final branch in branches) {
+          _steps(branch, scope.inside('parallel'));
+        }
+      case UnawaitedStep(:final steps):
+        _steps(steps, scope.inside('unawaited'));
       case RunStep(:final args):
         if (args != null) _value(args, '$path.args', scope);
       case ReturnStep(:final value):
-        if (!scope.named) {
+        if (scope.noReturn case final step?) {
+          _add(
+            'return-in-$step',
+            path,
+            '"return" cannot end the action from inside "$step"; the steps '
+                'of "$step" run on their own',
+          );
+        } else if (!scope.named) {
           _add(
             'return-outside-action',
             path,
@@ -561,10 +568,12 @@ class _Validator {
         }
         if (declared.containsKey('until')) _until(args['until'], path);
     }
+    // The onError and finally of an unawaited run with its background work.
+    final outer = step is UnawaitedStep ? scope.inside('unawaited') : scope;
     final onError = step.onError;
-    if (onError != null) _steps(onError, scope.add(const ['error']));
+    if (onError != null) _steps(onError, outer.add(const ['error']));
     final always = step.finallySteps;
-    if (always != null) _steps(always, scope);
+    if (always != null) _steps(always, outer);
   }
 
   void _nodeArg(Object? json, String path, _Scope scope) {

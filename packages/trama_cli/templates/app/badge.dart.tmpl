@@ -1,0 +1,14 @@
+import '{{contracts}}/contracts.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:trama_flutter/trama_flutter.dart';
+
+/// Builds the `{{prefix}}.badge` component of the screens: a Material chip
+/// with its `label`.
+final class {{Prefix}}BadgeBuilder extends TramaBuilder<{{Prefix}}Badge> {
+  /// The builder.
+  const {{Prefix}}BadgeBuilder();
+
+  @override
+  Widget build(BuildContext context, {{Prefix}}Badge node, TramaBuildScope s) =>
+      Chip(label: Text(s.text(node.label) ?? ''));
+}

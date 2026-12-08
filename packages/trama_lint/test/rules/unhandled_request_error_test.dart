@@ -26,7 +26,7 @@ final saving = state('saving', false);
 
 final save = FilledButton(onPressed: Do.post(api, '/orders'));
 final then = FilledButton(
-  onPressed: Do.get(api, '/a').then(Do.set(saving, false)).onError(
+  onPressed: Do.get(api, '/a').then(Do.set(saving, .literal(false))).onError(
     (e) => Do.nothing,
   ),
 );
@@ -51,13 +51,13 @@ final a = FilledButton(
   onPressed: Do.post(api, '/orders').onError((e) => Do.nothing),
 );
 final b = FilledButton(
-  onPressed: Do.set(saving, true)
+  onPressed: Do.set(saving, .literal(true))
       .then(Do.get(api, '/a'))
-      .whenComplete(Do.set(saving, false))
+      .whenComplete(Do.set(saving, .literal(false)))
       .onErrorDo(Do.nothing),
 );
 final c = FilledButton(
-  onPressed: Do.all([Do.get(api, '/a'), Do.set(saving, false)])
+  onPressed: Do.all([Do.get(api, '/a'), Do.set(saving, .literal(false))])
       .onErrorDo(Do.nothing),
 );
 final d = FilledButton(
@@ -68,6 +68,31 @@ Action helper() => Do.get(api, '/c');
 ''');
   }
 
+  Future<void> test_request_in_parallel_and_unawaited() async {
+    const code = r'''
+import 'package:trama/widgets.dart';
+
+const api = ServiceSpec('shop.api');
+
+final handled = FilledButton(
+  onPressed: Do.all([
+    Do.parallel([Do.get(api, '/a'), Do.get(api, '/b')]).onErrorDo(Do.nothing),
+    Do.unawaited(Do.post(api, '/track')).onErrorDo(Do.nothing),
+  ]),
+);
+final open = FilledButton(
+  onPressed: Do.all([
+    Do.parallel([Do.get(api, '/c')]),
+    Do.unawaited(Do.post(api, '/d')),
+  ]),
+);
+''';
+    await assertDiagnostics(code, [
+      lintAt(code, "get(api, '/c'", length: 3),
+      lintAt(code, "post(api, '/d'", length: 4),
+    ]);
+  }
+
   Future<void> test_request_of_a_helper_used_without_on_error() async {
     const code = r'''
 import 'package:trama/widgets.dart';
@@ -76,7 +101,7 @@ const api = ServiceSpec('shop.api');
 final profile = state<Object?>('profile', null);
 
 Action refresh() {
-  return Do.get(api, '/me').then(Do.set(profile, null));
+  return Do.get(api, '/me').then(Do.set(profile, .literal(null)));
 }
 
 final reload = Do.get(api, '/profile');
@@ -112,7 +137,7 @@ import 'package:trama/widgets.dart';
 const api = ServiceSpec('shop.api');
 final saving = state('saving', false);
 final save = FilledButton(
-  onPressed: Do.post(api, '/orders').then(Do.set(saving, false)),
+  onPressed: Do.post(api, '/orders').then(Do.set(saving, .literal(false))),
 );
 ''',
       r'''
@@ -121,7 +146,7 @@ import 'package:trama/widgets.dart';
 const api = ServiceSpec('shop.api');
 final saving = state('saving', false);
 final save = FilledButton(
-  onPressed: Do.post(api, '/orders').onError((error) => Do.nothing).then(Do.set(saving, false)),
+  onPressed: Do.post(api, '/orders').onError((error) => Do.nothing).then(Do.set(saving, .literal(false))),
 );
 ''',
       AddOnError.new,

@@ -1,6 +1,6 @@
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 import 'package:trama_lint/src/assists/wrap_node.dart';
-import 'package:trama_lint/src/rules/component_outside_contract.dart';
+import 'package:trama_lint/src/rules/app_name_needs_namespace.dart';
 
 import '../support.dart';
 
@@ -29,14 +29,16 @@ final a = Column(children: [$wrapped]);
 
   @override
   void setUp() {
-    rule = ComponentOutsideContract();
+    rule = AppNameNeedsNamespace();
     super.setUp();
   }
 
   Future<void> test_wrap_with_visibility() async {
     await assertAssist(
       _before,
-      _after("Visibility(visible: true, child: const Text('a'))"),
+      _after(
+        "Visibility(visible: const .literal(true), child: const Text('a'))",
+      ),
       WrapWithVisibility.new,
       at: 'Text',
     );

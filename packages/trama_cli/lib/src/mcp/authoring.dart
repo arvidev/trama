@@ -22,10 +22,10 @@ final _out = Schema.string(
 /// [workspace]: `trama_screens`, `trama_catalog`, `trama_check`,
 /// `trama_export`, `trama_validate`, `trama_explain` and `trama_docs`.
 final class AuthoringToolset extends McpToolset {
-  /// The tools over [workspace], searching [docs] (the embedded pages by
-  /// default).
+  /// The tools over [workspace], searching [docs] (the pages of the
+  /// `trama_cli` package by default).
   AuthoringToolset(this.workspace, {DocsIndex? docs})
-    : docs = docs ?? DocsIndex.embedded();
+    : docs = docs ?? DocsIndex.packaged();
 
   /// The project the tools read and run commands in.
   final McpWorkspace workspace;
@@ -39,8 +39,10 @@ final class AuthoringToolset extends McpToolset {
       Tool(
         name: 'trama_screens',
         description:
-            'Lists the screens packages of the project and their screens: '
-            'the file, the screen id and whether the export has it.',
+            'Lists the screens packages of the project, their modules (the '
+            'classes that extend TramaModule, with the namespace) and their '
+            'screens (the classes that extend Screen): the class, the file, '
+            'the screen id and whether the export has it.',
         inputSchema: Schema.object(),
         annotations: ToolAnnotations(readOnlyHint: true),
       ),
@@ -48,7 +50,11 @@ final class AuthoringToolset extends McpToolset {
         'project': workspace.context.workingDirectory,
         'packages': [
           for (final package in workspace.packages())
-            {...package.toJson(), 'screens': workspace.screens(package)},
+            {
+              ...package.toJson(),
+              'modules': workspace.modules(package),
+              'screens': workspace.screens(package),
+            },
         ],
       },
     ),
@@ -185,7 +191,8 @@ final class AuthoringToolset extends McpToolset {
         if (explained != null) return explained.toJson();
         throw McpToolError(
           '"$code" is not a code of trama; a TramaValidator of the project '
-          'may report it (see lib/catalog.dart). The codes of trama: '
+          'may report it (see the validators of its modules). The codes of '
+          'trama: '
           '${diagnosticCodes.map((entry) => entry.code).join(', ')}',
         );
       },
@@ -204,7 +211,7 @@ final class AuthoringToolset extends McpToolset {
             'page': Schema.string(
               description:
                   'A page of a previous answer, as '
-                  '"docs/guides/forms-and-lists.md".',
+                  '"docs/reference/forms-and-lists.md".',
             ),
             'limit': Schema.int(
               description: 'At most this many sections (default 5).',
@@ -257,7 +264,9 @@ final class AuthoringToolset extends McpToolset {
     ];
     return {
       for (final group in kinds.keys) group: names(group),
-      'icons': (catalog['icons']! as List<Object?>).length,
+      'icons':
+          'by code point: Icons.search of the DSL, or IconData(0xe5d5, '
+          "fontFamily: 'MaterialIcons') for any other glyph",
       'hint': 'pass "name" for the contract of one of them',
     };
   }

@@ -8,27 +8,35 @@ void main() {
     expect(Protocol.grammarVersion, 1);
     expect(Protocol.stateRoot, 'state');
     expect(Protocol.envRoot, 'env');
-    expect(Protocol.controlActions, {'set', 'if', 'run', 'return', 'emit'});
+    expect(Protocol.controlActions, {
+      'set',
+      'if',
+      'run',
+      'return',
+      'emit',
+      'parallel',
+      'unawaited',
+    });
   });
 
   group('ScreenId', () {
-    test('namespace e caminho', () {
-      final id = ScreenId.parse('exemplo/cartoes/fatura');
-      expect(id.value, 'exemplo/cartoes/fatura');
-      expect(id.namespace, 'exemplo');
-      expect(id.path, 'cartoes/fatura');
+    test('namespace and path', () {
+      final id = ScreenId.parse('example/cards/invoice');
+      expect(id.value, 'example/cards/invoice');
+      expect(id.namespace, 'example');
+      expect(id.path, 'cards/invoice');
     });
 
     test('isValid', () {
-      for (final valid in ['a/b', 'exemplo/home', 'x_1/a-b/c_2']) {
+      for (final valid in ['a/b', 'example/home', 'x_1/a-b/c_2']) {
         expect(ScreenId.isValid(valid), isTrue, reason: valid);
       }
-      for (final invalid in ['home', 'Exemplo/home', '1a/b', 'a/', 'a/B', '']) {
+      for (final invalid in ['home', 'Example/home', '1a/b', 'a/', 'a/B', '']) {
         expect(ScreenId.isValid(invalid), isFalse, reason: invalid);
       }
     });
 
-    test('parse rejeita id sem namespace', () {
+    test('parse rejects an id without a namespace', () {
       expect(() => ScreenId.parse('home'), throwsArgumentError);
       expect(() => Manifest.namespaceOf('home'), throwsArgumentError);
     });

@@ -3,10 +3,17 @@ import 'package:material_ui/material_ui.dart';
 
 import 'support/material_harness.dart';
 
-Map<String, Object?> _icon(String name) => {'type': 'icon', 'icon': name};
+Map<String, Object?> _icon(IconData icon) => {
+  'type': 'icon',
+  'icon': {
+    'codePoint': icon.codePoint,
+    'fontFamily': icon.fontFamily,
+    if (icon.matchTextDirection) 'matchTextDirection': true,
+  },
+};
 
 void main() {
-  testWidgets('scaffold: slots, props e métodos das gavetas', (tester) async {
+  testWidgets('scaffold: slots, props and drawer methods', (tester) async {
     final s = await show(
       tester,
       {
@@ -29,7 +36,7 @@ void main() {
         'slots': {
           'appBar': {
             'type': 'appBar',
-            'slots': {'title': label('Pedidos')},
+            'slots': {'title': label('Orders')},
           },
           'body': {
             'type': 'column',
@@ -47,7 +54,7 @@ void main() {
                 'on': {
                   'pressed': [method('page', 'openEndDrawer')],
                 },
-                'children': [label('filtros')],
+                'children': [label('filters')],
               },
             ],
           },
@@ -60,7 +67,7 @@ void main() {
                 'on': {
                   'pressed': [method('page', 'closeDrawer')],
                 },
-                'children': [label('fechar')],
+                'children': [label('close')],
               },
             ],
           },
@@ -72,13 +79,13 @@ void main() {
                 'on': {
                   'pressed': [method('page', 'closeEndDrawer')],
                 },
-                'children': [label('fechar fim')],
+                'children': [label('close end')],
               },
             ],
           },
-          'bottomNavigationBar': label('barra'),
-          'bottomSheet': label('folha'),
-          'persistentFooterButtons': [label('rodapé')],
+          'bottomNavigationBar': label('bar'),
+          'bottomSheet': label('sheet'),
+          'persistentFooterButtons': [label('footer')],
         },
       },
       state: {'drawer': null, 'endDrawer': null},
@@ -102,29 +109,29 @@ void main() {
     expect(scaffold.resizeToAvoidBottomInset, isFalse);
     expect(scaffold.persistentFooterAlignment, AlignmentDirectional.center);
     expect(scaffold.appBar!.preferredSize.height, kToolbarHeight);
-    for (final text in ['Pedidos', 'fab', 'barra', 'folha', 'rodapé']) {
+    for (final text in ['Orders', 'fab', 'bar', 'sheet', 'footer']) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
 
     await tester.tap(find.text('menu'));
     await tester.pumpAndSettle();
     expect(s.errors, isEmpty);
-    expect(find.text('fechar'), findsOneWidget);
+    expect(find.text('close'), findsOneWidget);
     expect(s.read('drawer'), isTrue);
-    await tester.tap(find.text('fechar'));
+    await tester.tap(find.text('close'));
     await tester.pumpAndSettle();
-    expect(find.text('fechar'), findsNothing);
+    expect(find.text('close'), findsNothing);
     expect(s.read('drawer'), isFalse);
 
-    await tester.tap(find.text('filtros'));
+    await tester.tap(find.text('filters'));
     await tester.pumpAndSettle();
     expect(s.read('endDrawer'), isTrue);
-    await tester.tap(find.text('fechar fim'));
+    await tester.tap(find.text('close end'));
     await tester.pumpAndSettle();
     expect(s.read('endDrawer'), isFalse);
   });
 
-  testWidgets('appBar: props, ações e altura com a tabBar em bottom', (
+  testWidgets('appBar: props, actions and height with a bottom tabBar', (
     tester,
   ) async {
     await show(
@@ -155,19 +162,19 @@ void main() {
                 'shape': {'type': 'roundedRectangle', 'borderRadius': 8},
                 'actionsPadding': 8,
                 'slots': {
-                  'leading': _icon('menu'),
-                  'title': label('Pedidos'),
-                  'actions': [_icon('search'), _icon('more_vert')],
+                  'leading': _icon(Icons.menu),
+                  'title': label('Orders'),
+                  'actions': [_icon(Icons.search), _icon(Icons.more_vert)],
                   'bottom': {
                     'type': 'tabBar',
                     'slots': {
                       'tabs': [
                         {
                           'type': 'tab',
-                          'text': 'Um',
-                          'slots': {'icon': _icon('inbox')},
+                          'text': 'One',
+                          'slots': {'icon': _icon(Icons.inbox)},
                         },
-                        {'type': 'tab', 'text': 'Dois'},
+                        {'type': 'tab', 'text': 'Two'},
                       ],
                     },
                   },
@@ -206,14 +213,14 @@ void main() {
     expect(appBar.actionsPadding, const EdgeInsets.all(8));
     expect(appBar.actions, hasLength(2));
     expect(appBar.bottom!.preferredSize.height, 72 + 2);
-    expect(find.text('Um'), findsOneWidget);
+    expect(find.text('One'), findsOneWidget);
     expect(find.text('a'), findsOneWidget);
-    await tester.tap(find.text('Dois'));
+    await tester.tap(find.text('Two'));
     await tester.pumpAndSettle();
     expect(find.text('b'), findsOneWidget);
   });
 
-  testWidgets('sliverAppBar: variantes medium e large ficam presas', (
+  testWidgets('sliverAppBar: medium and large variants stay pinned', (
     tester,
   ) async {
     await show(tester, {
@@ -223,7 +230,7 @@ void main() {
           'type': 'sliverAppBar',
           'variant': 'large',
           'expandedHeight': 180,
-          'slots': {'title': label('Grande')},
+          'slots': {'title': label('Big')},
         },
         {
           'type': 'sliverAppBar',
@@ -231,13 +238,13 @@ void main() {
           'snap': true,
           'stretch': true,
           'collapsedHeight': 60,
-          'slots': {'title': label('Comum')},
+          'slots': {'title': label('Regular')},
         },
         {
           'type': 'sliverAppBar',
           'variant': 'medium',
           'pinned': false,
-          'slots': {'title': label('Média')},
+          'slots': {'title': label('Average')},
         },
       ],
     });
@@ -256,7 +263,7 @@ void main() {
     expect(bars[2].pinned, isFalse);
   });
 
-  testWidgets('bottomAppBar, backButton e closeButton', (tester) async {
+  testWidgets('bottomAppBar, backButton and closeButton', (tester) async {
     final s = await show(tester, {
       'type': 'bottomAppBar',
       'shape': 'circularNotchedRectangle',
@@ -305,7 +312,7 @@ void main() {
     expect(s.names, ['back', 'close']);
   });
 
-  testWidgets('bottomNavigationBar: itens como dados, bind e tap', (
+  testWidgets('bottomNavigationBar: items as data, bind and tap', (
     tester,
   ) async {
     final s = await show(
@@ -325,14 +332,17 @@ void main() {
           'items': [
             {
               'type': 'bottomNavigationBarItem',
-              'label': 'Início',
-              'tooltip': 'Ir ao início',
-              'slots': {'icon': _icon('home'), 'activeIcon': _icon('house')},
+              'label': 'Home',
+              'tooltip': 'Go home',
+              'slots': {
+                'icon': _icon(Icons.home),
+                'activeIcon': _icon(Icons.house),
+              },
             },
             {
               'type': 'bottomNavigationBarItem',
-              'label': 'Carrinho',
-              'slots': {'icon': _icon('shopping_cart')},
+              'label': 'Cart',
+              'slots': {'icon': _icon(Icons.shopping_cart)},
             },
           ],
         },
@@ -341,15 +351,15 @@ void main() {
     );
     var bar = one<BottomNavigationBar>(tester);
     expect(bar.currentIndex, 1);
-    expect(bar.items.map((item) => item.label), ['Início', 'Carrinho']);
-    expect(bar.items.first.tooltip, 'Ir ao início');
+    expect(bar.items.map((item) => item.label), ['Home', 'Cart']);
+    expect(bar.items.first.tooltip, 'Go home');
     expect(bar.items.first.activeIcon, isNotNull);
     expect(bar.selectedItemColor, const Color(0xFFFF0000));
     expect(bar.iconSize, 30);
     expect(bar.selectedFontSize, 15);
     expect(bar.showUnselectedLabels, isFalse);
     expect(bar.selectedIconTheme!.size, 32);
-    await tester.tap(find.text('Início'));
+    await tester.tap(find.text('Home'));
     await tester.pump();
     expect(s.read('tab'), 0);
     expect(s.data('tap'), [0]);
@@ -357,7 +367,7 @@ void main() {
     expect(bar.currentIndex, 0);
   });
 
-  testWidgets('navigationBar: destinos, bind e destinationSelected', (
+  testWidgets('navigationBar: destinations, bind and destinationSelected', (
     tester,
   ) async {
     final s = await show(
@@ -379,16 +389,16 @@ void main() {
           'destinations': [
             {
               'type': 'navigationDestination',
-              'label': 'Início',
-              'slots': {'icon': _icon('home')},
+              'label': 'Home',
+              'slots': {'icon': _icon(Icons.home)},
             },
             {
               'type': 'navigationDestination',
-              'label': 'Perfil',
-              'tooltip': 'Seu perfil',
+              'label': 'Profile',
+              'tooltip': 'Your profile',
               'slots': {
-                'icon': _icon('person'),
-                'selectedIcon': _icon('person_outline'),
+                'icon': _icon(Icons.person),
+                'selectedIcon': _icon(Icons.person_outline),
               },
             },
           ],
@@ -406,8 +416,8 @@ void main() {
     final destinations = tester
         .widgetList<NavigationDestination>(find.byType(NavigationDestination))
         .toList();
-    expect(destinations.map((d) => d.label), ['Início', 'Perfil']);
-    expect(destinations.last.tooltip, 'Seu perfil');
+    expect(destinations.map((d) => d.label), ['Home', 'Profile']);
+    expect(destinations.last.tooltip, 'Your profile');
     await tester.tap(find.byIcon(Icons.person));
     await tester.pumpAndSettle();
     expect(s.read('tab'), 1);
@@ -415,7 +425,7 @@ void main() {
     expect(one<NavigationBar>(tester).selectedIndex, 1);
   });
 
-  testWidgets('navigationDrawer: destinos lidos como dados e bind', (
+  testWidgets('navigationDrawer: destinations read as data, and bind', (
     tester,
   ) async {
     final s = await show(
@@ -428,11 +438,11 @@ void main() {
         'on': {
           'destinationSelected': [emit('selected', expr('event'))],
         },
-        'slots': {'header': label('Cabeçalho'), 'footer': label('Rodapé')},
+        'slots': {'header': label('Header'), 'footer': label('Footer')},
         'children': [
           {
             'type': 'navigationDrawerDestination',
-            'slots': {'icon': _icon('inbox'), 'label': label('Caixa')},
+            'slots': {'icon': _icon(Icons.inbox), 'label': label('Inbox')},
           },
           {'type': 'divider'},
           {
@@ -440,7 +450,7 @@ void main() {
             'for': {'each': 'extra', 'as': 'item'},
             'enabled': true,
             'slots': {
-              'icon': _icon('send'),
+              'icon': _icon(Icons.send),
               'label': {'type': 'text', 'data': expr('item')},
             },
           },
@@ -448,7 +458,7 @@ void main() {
       },
       state: {
         'section': 1,
-        'extra': ['Enviados', 'Lixeira'],
+        'extra': ['Sent', 'Trash'],
       },
     );
     final drawer = one<NavigationDrawer>(tester);
@@ -459,16 +469,16 @@ void main() {
       drawer.children.whereType<NavigationDrawerDestination>(),
       hasLength(3),
     );
-    for (final text in ['Cabeçalho', 'Rodapé', 'Caixa', 'Enviados']) {
+    for (final text in ['Header', 'Footer', 'Inbox', 'Sent']) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
-    await tester.tap(find.text('Lixeira'));
+    await tester.tap(find.text('Trash'));
     await tester.pumpAndSettle();
     expect(s.read('section'), 2);
     expect(s.data('selected'), [2]);
   });
 
-  testWidgets('drawer e drawerHeader', (tester) async {
+  testWidgets('drawer and drawerHeader', (tester) async {
     await show(tester, {
       'type': 'drawer',
       'width': 250,
@@ -505,7 +515,7 @@ void main() {
     expect(header.curve, Curves.easeIn);
   });
 
-  testWidgets('abas: defaultTabController, tabBar, tabBarView e animateTo', (
+  testWidgets('tabs: defaultTabController, tabBar, tabBarView and animateTo', (
     tester,
   ) async {
     final s = await show(tester, {
@@ -535,7 +545,7 @@ void main() {
                   {'type': 'tab', 'text': 'B', 'height': 40},
                   {
                     'type': 'tab',
-                    'slots': {'icon': _icon('star')},
+                    'slots': {'icon': _icon(Icons.star)},
                   },
                 ],
               },
@@ -547,9 +557,9 @@ void main() {
                   'type': 'tabBarView',
                   'physics': 'neverScrollable',
                   'children': [
-                    label('página A'),
-                    label('página B'),
-                    label('página C'),
+                    label('page A'),
+                    label('page B'),
+                    label('page C'),
                   ],
                 },
               ],
@@ -561,7 +571,7 @@ void main() {
                   method('tabs', 'animateTo', {'value': 2, 'duration': 0}),
                 ],
               },
-              'children': [label('ir para C')],
+              'children': [label('go to C')],
             },
           ],
         },
@@ -578,17 +588,17 @@ void main() {
       one<TabBarView>(tester).physics,
       isA<NeverScrollableScrollPhysics>(),
     );
-    expect(find.text('página B'), findsOneWidget);
+    expect(find.text('page B'), findsOneWidget);
     await tester.tap(find.text('A'));
     await tester.pumpAndSettle();
-    expect(find.text('página A'), findsOneWidget);
+    expect(find.text('page A'), findsOneWidget);
     expect(s.data('tap'), [0]);
-    await tester.tap(find.text('ir para C'));
+    await tester.tap(find.text('go to C'));
     await tester.pumpAndSettle();
-    expect(find.text('página C'), findsOneWidget);
+    expect(find.text('page C'), findsOneWidget);
   });
 
-  testWidgets('abas: tabBar e tabBarView ligados ao estado com bind', (
+  testWidgets('tabs: tabBar and tabBarView bound to state', (
     tester,
   ) async {
     final s = await show(
@@ -613,7 +623,7 @@ void main() {
               {
                 'type': 'tabBarView',
                 'bind': 'tab',
-                'children': [label('página A'), label('página B')],
+                'children': [label('page A'), label('page B')],
               },
             ],
           },
@@ -622,7 +632,7 @@ void main() {
             'on': {
               'pressed': [set('tab', 0)],
             },
-            'children': [label('voltar')],
+            'children': [label('go back')],
           },
           {
             'type': 'textButton',
@@ -631,27 +641,27 @@ void main() {
                 method('bar', 'animateTo', {'value': 1}),
               ],
             },
-            'children': [label('método')],
+            'children': [label('method')],
           },
         ],
       },
       state: {'tab': 1},
     );
-    expect(find.text('página B'), findsOneWidget);
-    await tester.tap(find.text('voltar'));
+    expect(find.text('page B'), findsOneWidget);
+    await tester.tap(find.text('go back'));
     await tester.pumpAndSettle();
-    expect(find.text('página A'), findsOneWidget);
+    expect(find.text('page A'), findsOneWidget);
     await tester.tap(find.text('B'));
     await tester.pumpAndSettle();
     expect(s.read('tab'), 1);
-    expect(find.text('página B'), findsOneWidget);
-    await tester.drag(find.text('página B'), const Offset(500, 0));
+    expect(find.text('page B'), findsOneWidget);
+    await tester.drag(find.text('page B'), const Offset(500, 0));
     await tester.pumpAndSettle();
     expect(s.read('tab'), 0);
-    expect(find.text('página A'), findsOneWidget);
-    await tester.tap(find.text('método'));
+    expect(find.text('page A'), findsOneWidget);
+    await tester.tap(find.text('method'));
     await tester.pumpAndSettle();
     expect(s.read('tab'), 1);
-    expect(find.text('página B'), findsOneWidget);
+    expect(find.text('page B'), findsOneWidget);
   });
 }

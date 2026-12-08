@@ -64,7 +64,8 @@ abstract base class _WrapNode extends ResolvedCorrectionProducer {
   }
 }
 
-/// `Visibility(visible: true, child: ...)`, with the condition to edit.
+/// `Visibility(visible: const .literal(true), child: ...)`, with the
+/// condition to edit.
 final class WrapWithVisibility extends _WrapNode {
   /// Creates the assist for [context].
   WrapWithVisibility({required super.context});
@@ -88,7 +89,7 @@ final class WrapWithVisibility extends _WrapNode {
   void write(DartEditBuilder builder, String name, String child, String? _) {
     builder
       ..write('$name(visible: ')
-      ..addSimpleLinkedEdit('visible', 'true')
+      ..addSimpleLinkedEdit('visible', 'const .literal(true)')
       ..write(', child: $child)');
   }
 }

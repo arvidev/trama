@@ -11,7 +11,7 @@
 ///             └─ TramaRepository → TramaDocument         remote, cache, bundled
 ///                  └─ TramaController (TramaSession)     state, actions
 ///                       └─ TramaView                     one widget per node
-///                            └─ ComponentBuilder(TramaContext)
+///                            └─ TramaBuilder.build(node, TramaBuildScope)
 /// ```
 ///
 /// - [TramaWidgets]: the registry of components, actions, functions,
@@ -30,8 +30,10 @@
 ///   `popUntil`, `showGeneralDialog`...) over the Flutter `Navigator`, both
 ///   ways between trama screens and Flutter routes; [TramaPresenter]s show
 ///   dialogs and sheets.
-/// - [TramaContext], [TramaChildren], [TramaBinding], [TramaStyle]: what a
-///   component builder uses.
+/// - [TramaBuilder] with [TramaBuildScope] (and [TramaChildren],
+///   [TramaBinding], [TramaTemplate], [TramaStyle]): what draws a
+///   component written as a class, registered with
+///   `registry.node(X.fromJson, const XBuilder())`.
 /// - [AssetSource]: screens shipped as assets; [TramaDev.sourceOr]: the
 ///   screens of `trama dev` while you edit them, in debug.
 ///
@@ -62,14 +64,7 @@ export 'package:trama_core/trama.dart';
 
 export 'src/asset_source.dart' show AssetSource;
 export 'src/component.dart'
-    show
-        ComponentBuilder,
-        TramaBinding,
-        TramaChildren,
-        TramaConfig,
-        TramaContext,
-        TramaTemplate,
-        TramaWidgets;
+    show TramaBinding, TramaChildren, TramaConfig, TramaTemplate, TramaWidgets;
 export 'src/controller.dart'
     show
         ErrorBuilder,
@@ -90,6 +85,13 @@ export 'src/inspector.dart'
         TramaInspectorEntry,
         TramaInspectorObserver,
         TramaInspectorOverlay;
+export 'src/nodes.dart'
+    show
+        TramaBuildScope,
+        TramaBuilder,
+        TramaComponent,
+        TramaComponents,
+        TramaItem;
 export 'src/presentation.dart'
     show TramaPresentation, TramaPresenter, presentGeneralDialog;
 export 'src/scope.dart'

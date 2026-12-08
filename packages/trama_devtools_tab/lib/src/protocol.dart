@@ -35,6 +35,6 @@ abstract interface class SourceOpener {
   Future<void> open(Map<String, Object?> source);
 }
 
-/// `lib/screens/cart.dart:88` for a source of the app, or `null`.
+/// `lib/cart.dart:88` for a source of the app, or `null`.
 String? sourceText(Object? source) =>
     source is Map ? '${source['file']}:${source['line']}' : null;

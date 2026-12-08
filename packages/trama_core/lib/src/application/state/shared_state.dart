@@ -7,7 +7,7 @@ import 'store.dart';
 /// of one page, or the page and a sheet over it.
 ///
 /// A document lists the state keys it accepts from outside in `shared`
-/// (`Screen(shared: [cart])` in the DSL) and declares them in `state` as
+/// (the `shared` getter of a `Screen` in the DSL) and declares them in `state` as
 /// usual. A session opened with a shared state reads and writes those keys
 /// here, so a write in one fragment rebuilds the nodes that read the same
 /// path in every fragment. Without it, the keys are local and start with

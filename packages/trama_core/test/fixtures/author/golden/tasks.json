@@ -1,0 +1,191 @@
+{
+  "sdui": 1,
+  "id": "example/tasks",
+  "state": {
+    "tasks": [
+      {
+        "id": 1,
+        "title": "Read the design",
+        "done": true
+      },
+      {
+        "id": 2,
+        "title": "Run the example",
+        "done": false
+      },
+      {
+        "id": 3,
+        "title": "Register a component",
+        "done": false
+      }
+    ],
+    "draft": "",
+    "nextId": 4
+  },
+  "actions": {
+    "add": [
+      {
+        "do": "if",
+        "when": "isNotEmpty(trim(draft))",
+        "then": [
+          {
+            "do": "set",
+            "path": "tasks",
+            "value": {
+              "$": "append(tasks, {id: nextId, title: trim(draft), done: false})"
+            }
+          },
+          {
+            "do": "set",
+            "path": "nextId",
+            "value": {
+              "$": "nextId + 1"
+            }
+          },
+          {
+            "do": "set",
+            "path": "draft",
+            "value": ""
+          }
+        ],
+        "else": [
+          {
+            "do": "app.toast",
+            "message": "Enter a title"
+          }
+        ]
+      }
+    ]
+  },
+  "root": {
+    "type": "singleChildScrollView",
+    "padding": 24,
+    "children": [
+      {
+        "type": "column",
+        "crossAxisAlignment": "stretch",
+        "spacing": 12,
+        "children": [
+          {
+            "type": "text",
+            "id": "summary",
+            "data": {
+              "$": "isEmpty(tasks) ? 'No tasks' : len(filter(tasks, _1 => !_1.done)) == 0 ? 'All done' : '${len(filter(tasks, _1 => !_1.done))} pending'"
+            },
+            "style": {
+              "fontSize": 24,
+              "fontWeight": "bold"
+            }
+          },
+          {
+            "type": "row",
+            "spacing": 12,
+            "children": [
+              {
+                "type": "expanded",
+                "children": [
+                  {
+                    "type": "textField",
+                    "id": "draft",
+                    "bind": "draft",
+                    "decoration": {
+                      "labelText": "New task"
+                    },
+                    "on": {
+                      "submitted": [
+                        {
+                          "do": "run",
+                          "name": "add"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "filledButton",
+                "id": "add",
+                "on": {
+                  "pressed": [
+                    {
+                      "do": "run",
+                      "name": "add"
+                    }
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "data": "Add"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "for": {
+              "each": "tasks",
+              "as": "_1",
+              "index": "_2",
+              "key": "_1.id"
+            },
+            "spacing": 8,
+            "children": [
+              {
+                "type": "checkbox",
+                "bind": "_1.done"
+              },
+              {
+                "type": "expanded",
+                "children": [
+                  {
+                    "type": "text",
+                    "data": {
+                      "$": "_1.title"
+                    },
+                    "style": {
+                      "color": {
+                        "$": "_1.done ? '#9E9E9E' : '#212121'"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "gestureDetector",
+                "on": {
+                  "tap": [
+                    {
+                      "do": "set",
+                      "path": "tasks",
+                      "value": {
+                        "$": "filter(tasks, _3 => _3.id != _1.id)"
+                      }
+                    }
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "padding",
+                    "padding": 8,
+                    "children": [
+                      {
+                        "type": "icon",
+                        "icon": {
+                          "codePoint": 57785,
+                          "fontFamily": "MaterialIcons"
+                        },
+                        "color": "#9E9E9E"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

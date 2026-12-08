@@ -21,7 +21,7 @@ typedef SourceStep = ({String screen, String location});
 /// The source maps the export of the project wrote (`files/*.map.json`
 /// next to each screen of the `manifest.json` in the export folder of each
 /// screens package), to turn the JSON paths of the steps a running app
-/// reports into places of the DSL (`lib/screens/home.dart:42:7`), and back.
+/// reports into places of the DSL (`lib/home/home_screen.dart:42:7`), and back.
 ///
 /// The maps are read again when a manifest changes. For each screen the
 /// map of the newest candidate is used: the one `trama dev` serves.

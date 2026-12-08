@@ -1,0 +1,116 @@
+{
+  "sdui": 1,
+  "id": "shop/product",
+  "params": {
+    "id": {
+      "required": true,
+      "type": "string"
+    },
+    "price": {
+      "type": "number"
+    }
+  },
+  "state": {
+    "quantity": 1,
+    "changed": false
+  },
+  "functions": {
+    "subtotal": "(_1, _2) => _1 * _2"
+  },
+  "canPop": {
+    "$": "!changed"
+  },
+  "on": {
+    "popRequest": [
+      {
+        "do": "push",
+        "screen": "shop/discard",
+        "as": "discard"
+      },
+      {
+        "do": "return",
+        "value": {
+          "$": "discard == true"
+        }
+      }
+    ]
+  },
+  "root": {
+    "type": "column",
+    "children": [
+      {
+        "type": "text",
+        "id": "title",
+        "data": {
+          "$": "'Product ${params.id}'"
+        }
+      },
+      {
+        "type": "text",
+        "id": "subtotal",
+        "data": {
+          "$": "subtotal(params.price ?? 0, quantity)"
+        }
+      },
+      {
+        "type": "filledButton",
+        "id": "plus",
+        "on": {
+          "pressed": [
+            {
+              "do": "set",
+              "path": "quantity",
+              "value": {
+                "$": "quantity + 1"
+              }
+            },
+            {
+              "do": "set",
+              "path": "changed",
+              "value": true
+            }
+          ]
+        },
+        "children": [
+          {
+            "type": "text",
+            "data": "+"
+          }
+        ]
+      },
+      {
+        "type": "filledButton",
+        "id": "add",
+        "on": {
+          "pressed": [
+            {
+              "do": "fetch",
+              "service": "shop.api",
+              "method": "POST",
+              "path": {
+                "$": "'/cart/${params.id}'"
+              },
+              "body": {
+                "quantity": {
+                  "$": "quantity"
+                }
+              }
+            },
+            {
+              "do": "pop",
+              "result": {
+                "$": "quantity"
+              }
+            }
+          ]
+        },
+        "children": [
+          {
+            "type": "text",
+            "data": "Add"
+          }
+        ]
+      }
+    ]
+  }
+}

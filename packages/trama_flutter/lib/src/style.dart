@@ -13,19 +13,19 @@ import 'theme.dart';
 /// understand, so a builder can pass the result straight to a widget:
 ///
 /// ```dart
-/// Widget buildPanel(TramaContext c) => Container(
-///   padding: TramaStyle.insets(c.value('padding')),
-///   color: TramaStyle.colorOf(c.context, c.value('color')),
-///   alignment: TramaStyle.alignment(c.value('alignment')),
-///   clipBehavior:
-///       TramaStyle.enumValue(Clip.values, c.value('clipBehavior')) ?? Clip.none,
-///   child: c.child,
-/// );
+/// @override
+/// Widget build(BuildContext context, shop.Panel node, TramaBuildScope s) =>
+///     Container(
+///       padding: TramaStyle.insets(s.raw(node.padding)),
+///       color: TramaStyle.colorOf(context, s.raw(node.color)),
+///       alignment: TramaStyle.alignment(s.raw(node.alignment)),
+///       child: s.child(node.child),
+///     );
 /// ```
 ///
-/// Use the same `PropType`s as the catalog of `package:trama` in your own
-/// specs (`PropType.alignment`, `PropType.duration`, `oneOf` with the names
-/// of a Flutter enum), and these helpers read them; [TramaValues] reads the
+/// Read your own props with the same `PropType`s as the classes of
+/// `package:trama` (`r.alignment`, `r.duration`, `r.enumValue` with a Dart
+/// enum), and these helpers convert them; [TramaValues] reads the
 /// composite ones, whose colors may be theme tokens.
 abstract final class TramaStyle {
   /// The JSON form of [color], `#AARRGGBB`: what [color] reads back. For
@@ -274,6 +274,32 @@ abstract final class TramaStyle {
     _ => null,
   };
 
+  /// Flutter's `IconData` of an icon of the protocol:
+  /// `{"codePoint": 58727, "fontFamily": "MaterialIcons"}`, with
+  /// `fontPackage` and `matchTextDirection` when set.
+  ///
+  /// The icon is built from its code point, not taken from a constant, so
+  /// the app ships the whole icon font: `flutter build` needs
+  /// `--no-tree-shake-icons` in an app that uses trama.
+  static IconData? icon(Object? value) {
+    if (value is! Map || value['codePoint'] is! int) return null;
+    final codePoint = value['codePoint'] as int;
+    if (codePoint < 0) return null;
+    final family = value['fontFamily'];
+    final package = value['fontPackage'];
+    // The icon comes from the screen, so it cannot be a constant: the app
+    // keeps the whole font (`--no-tree-shake-icons`).
+    return IconData(
+      // ignore: non_const_argument_for_const_parameter
+      codePoint,
+      // ignore: non_const_argument_for_const_parameter
+      fontFamily: family is String ? family : null,
+      // ignore: non_const_argument_for_const_parameter
+      fontPackage: package is String ? package : null,
+      matchTextDirection: value['matchTextDirection'] == true,
+    );
+  }
+
   /// `[x, y]`.
   static Offset? offset(Object? value) => switch (value) {
     [final num x, final num y] => Offset(x.toDouble(), y.toDouble()),
@@ -498,13 +524,11 @@ abstract final class TramaStyle {
 /// then from the fallback maps.
 ///
 /// ```dart
-/// Widget buildBox(TramaContext c) {
-///   final values = TramaValues(c.context);
-///   return Container(
-///     decoration: values.decoration(c.value('decoration')),
-///     child: c.child,
-///   );
-/// }
+/// final values = TramaValues(context);
+/// return Container(
+///   decoration: values.decoration(s.raw(node.decoration)),
+///   child: s.child(node.child),
+/// );
 /// ```
 final class TramaValues {
   /// A reader in [context], with [colors] and [textStyles] as the fallback

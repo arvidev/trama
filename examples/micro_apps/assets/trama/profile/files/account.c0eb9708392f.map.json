@@ -1,0 +1,57 @@
+{
+  "hash": "c0eb9708392f1d3b00266066f596be766f0c2b672a90f1bec399990699fa72e2",
+  "locations": {
+    "@node:name": [
+      [
+        "lib/account/account_screen.dart",
+        10,
+        21
+      ],
+      [
+        "lib/modules/profile_module.dart",
+        14,
+        32
+      ]
+    ],
+    "@node:open-wallet": [
+      [
+        "lib/account/account_screen.dart",
+        37,
+        21
+      ]
+    ],
+    "@node:settings": [
+      [
+        "lib/account/account_screen.dart",
+        29,
+        21
+      ]
+    ],
+    "root.slots.body.children[1].on.tap[0]": [
+      [
+        "lib/account/account_screen.dart",
+        29,
+        21
+      ]
+    ],
+    "root.slots.body.children[2].on.tap[0]": [
+      [
+        "lib/account/account_screen.dart",
+        37,
+        21
+      ]
+    ]
+  },
+  "map": 1,
+  "package": "profile",
+  "screen": "profile/account",
+  "source": [
+    "lib/account/account_screen.dart",
+    10,
+    21
+  ],
+  "sourceHash": {
+    "lib/account/account_screen.dart": "83645adf88abac239681c2422d2515c39c680c3e29571cc07d98b2ad65cffba9",
+    "lib/modules/profile_module.dart": "0acca7ce44ed172785854170aaeefd2e51955765ad10e7f785c834be81ba29d7"
+  }
+}

@@ -3,6 +3,9 @@ import {themes as prismThemes} from 'prism-react-renderer';
 
 const repo = 'https://github.com/arvidev/trama';
 
+// The English pages of the documentation, relative to this folder.
+const docsPath = '../packages/trama_cli/doc';
+
 // The API reference is dartdoc, copied to /api/ by scripts/build-all.mjs
 // after the site is built. It lives outside Docusaurus, so the links to it
 // are plain HTML: they work from both locales and the link checker skips
@@ -54,9 +57,15 @@ const config = {
       /** @type {import('@docusaurus/preset-classic').Options} */
       ({
         docs: {
+          // The English pages ship inside trama_cli, which reads them at
+          // run time for `trama mcp`: the site and the CLI share the files.
+          // The Portuguese pages stay in i18n/pt-BR.
+          path: docsPath,
           sidebarPath: './sidebars.js',
-          editUrl: `${repo}/tree/main/website/`,
-          editLocalizedFiles: true,
+          editUrl: ({locale, docPath}) =>
+            locale === 'en'
+              ? `${repo}/tree/main/${docsPath.replace(/^\.\.\//, '')}/${docPath}`
+              : `${repo}/tree/main/website/i18n/${locale}/docusaurus-plugin-content-docs/current/${docPath}`,
         },
         blog: false,
         theme: {customCss: './src/css/custom.css'},
@@ -73,6 +82,8 @@ const config = {
         hashed: true,
         language: ['en', 'pt'],
         indexDocs: true,
+        // The docs live in trama_cli; the hash of the index follows them.
+        docsDir: docsPath,
         indexBlog: false,
         indexPages: false,
         docsRouteBasePath: '/docs',
@@ -92,7 +103,7 @@ const config = {
           {type: 'docSidebar', sidebarId: 'docs', position: 'left', label: 'Docs'},
           {
             type: 'dropdown',
-            label: 'API',
+            label: 'Dart API',
             position: 'left',
             items: [
               {type: 'html', value: apiLink('All packages', '')},
@@ -114,7 +125,8 @@ const config = {
             items: [
               {label: 'Introduction', to: '/docs/intro/'},
               {label: 'Getting started', to: '/docs/getting-started/'},
-              {label: 'CLI reference', to: '/docs/reference/cli/'},
+              {label: 'Contracts', to: '/docs/reference/contracts/'},
+              {label: 'CLI', to: '/docs/tools/cli/'},
             ],
           },
           {

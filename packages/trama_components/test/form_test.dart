@@ -27,16 +27,16 @@ Map<String, Object?> _call(
 ]) => {'do': method, 'target': target, ...args};
 
 void main() {
-  testWidgets('formField: o modelo lê field, didChange e os métodos', (
+  testWidgets('formField: the model reads field, didChange and the methods', (
     tester,
   ) async {
     final screen = await plain(
       tester,
       {
         'type': 'form',
-        'id': 'avaliacao',
+        'id': 'rating',
         'on': {
-          'changed': [set('mudou', expr('mudou + 1'))],
+          'changed': [set('changes', expr('changes + 1'))],
         },
         'children': [
           {
@@ -44,146 +44,151 @@ void main() {
             'children': [
               {
                 'type': 'formField',
-                'id': 'nota',
+                'id': 'score',
                 'validator': expr(
-                  "value == null ? 'Escolha uma nota' : "
-                  "(value < 3 ? 'Nota baixa' : null)",
+                  "value == null ? 'Pick a score' : "
+                  "(value < 3 ? 'Score too low' : null)",
                 ),
                 'on': {
-                  'saved': [set('salva', expr('event'))],
+                  'saved': [set('saved_score', expr('event'))],
                 },
                 'children': [
                   {
                     'type': 'text',
                     'data': expr(
-                      "'nota ' + str(field.value) + ' ' + "
+                      "'score ' + str(field.value) + ' ' + "
                       "(field.hasError ? field.errorText : 'ok')",
                     ),
                   },
                 ],
               },
-              _tap('dois', [
-                _call('nota', 'didChange', {'value': 2}),
+              _tap('two', [
+                _call('score', 'didChange', {'value': 2}),
               ]),
-              _tap('cinco', [
-                _call('nota', 'didChange', {'value': 5}),
+              _tap('five', [
+                _call('score', 'didChange', {'value': 5}),
               ]),
-              _tap('validar', [
-                _call('avaliacao', 'validate', {'as': 'ok'}),
-                set('valido', expr('ok')),
+              _tap('validate', [
+                _call('rating', 'validate', {'as': 'ok'}),
+                set('valid', expr('ok')),
               ]),
-              _tap('salvar', [_call('avaliacao', 'save')]),
-              _tap('limpar', [_call('avaliacao', 'reset')]),
-              _tap('sem erro', [_call('avaliacao', 'clearError')]),
+              _tap('save', [_call('rating', 'save')]),
+              _tap('clear', [_call('rating', 'reset')]),
+              _tap('no error', [_call('rating', 'clearError')]),
             ],
           },
         ],
       },
-      state: {'mudou': 0, 'valido': null, 'salva': null},
+      state: {'changes': 0, 'valid': null, 'saved_score': null},
     );
-    expect(find.text('nota  ok'), findsOneWidget);
+    expect(find.text('score  ok'), findsOneWidget);
 
-    await tester.tap(find.text('validar'));
+    await tester.tap(find.text('validate'));
     await tester.pumpAndSettle();
-    expect(screen.read('valido'), false);
-    expect(find.text('nota  Escolha uma nota'), findsOneWidget);
+    expect(screen.read('valid'), false);
+    expect(find.text('score  Pick a score'), findsOneWidget);
 
-    await tester.tap(find.text('sem erro'));
+    await tester.tap(find.text('no error'));
     await tester.pumpAndSettle();
-    expect(find.text('nota  ok'), findsOneWidget);
+    expect(find.text('score  ok'), findsOneWidget);
 
-    await tester.tap(find.text('dois'));
+    await tester.tap(find.text('two'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('validar'));
+    await tester.tap(find.text('validate'));
     await tester.pumpAndSettle();
-    expect(find.text('nota 2 Nota baixa'), findsOneWidget);
+    expect(find.text('score 2 Score too low'), findsOneWidget);
 
-    await tester.tap(find.text('cinco'));
-    await tester.tap(find.text('validar'));
+    await tester.tap(find.text('five'));
+    await tester.tap(find.text('validate'));
     await tester.pumpAndSettle();
-    expect(screen.read('valido'), true);
-    expect(find.text('nota 5 ok'), findsOneWidget);
+    expect(screen.read('valid'), true);
+    expect(find.text('score 5 ok'), findsOneWidget);
 
-    await tester.tap(find.text('salvar'));
+    await tester.tap(find.text('save'));
     await tester.pumpAndSettle();
-    expect(screen.read('salva'), 5);
+    expect(screen.read('saved_score'), 5);
 
-    await tester.tap(find.text('limpar'));
+    await tester.tap(find.text('clear'));
     await tester.pumpAndSettle();
-    expect(find.text('nota  ok'), findsOneWidget);
-    expect(screen.read('mudou'), greaterThan(0));
+    expect(find.text('score  ok'), findsOneWidget);
+    expect(screen.read('changes'), greaterThan(0));
     expect(screen.errors, isEmpty);
   });
 
-  testWidgets('formField com bind segue o estado e o reset volta ao início', (
-    tester,
-  ) async {
-    final screen = await plain(
+  testWidgets(
+    'formField with bind follows the state and reset goes back to the start',
+    (
       tester,
-      {
-        'type': 'form',
-        'id': 'termos',
-        'autovalidateMode': 'onUserInteraction',
-        'children': [
-          {
-            'type': 'column',
-            'children': [
-              {
-                'type': 'formField',
-                'id': 'aceite',
-                'bind': 'aceite',
-                'validator': expr("value == true ? null : 'Aceite os termos'"),
-                'on': {
-                  'reset': [set('resets', expr('resets + 1'))],
+    ) async {
+      final screen = await plain(
+        tester,
+        {
+          'type': 'form',
+          'id': 'terms',
+          'autovalidateMode': 'onUserInteraction',
+          'children': [
+            {
+              'type': 'column',
+              'children': [
+                {
+                  'type': 'formField',
+                  'id': 'accept',
+                  'bind': 'accept',
+                  'validator': expr(
+                    "value == true ? null : 'Accept the terms'",
+                  ),
+                  'on': {
+                    'reset': [set('resets', expr('resets + 1'))],
+                  },
+                  'children': [
+                    _tap(expr("'accept: ' + str(field.value)"), [
+                      set('accept', expr('!accept')),
+                    ]),
+                  ],
                 },
-                'children': [
-                  _tap(expr("'aceite: ' + str(field.value)"), [
-                    set('aceite', expr('!aceite')),
-                  ]),
-                ],
-              },
-              {
-                'type': 'text',
-                'data': expr("'erro: ' + str(erro)"),
-              },
-              _tap('validar', [
-                _call('aceite', 'validate', {'as': 'ok'}),
-                set('erro', expr("ok ? 'nenhum' : 'sim'")),
-              ]),
-              _tap('limpar', [_call('termos', 'reset')]),
-            ],
-          },
-        ],
-      },
-      state: {'aceite': false, 'erro': null, 'resets': 0},
-    );
-    await tester.tap(find.text('validar'));
-    await tester.pumpAndSettle();
-    expect(find.text('erro: sim'), findsOneWidget);
+                {
+                  'type': 'text',
+                  'data': expr("'error: ' + str(error)"),
+                },
+                _tap('validate', [
+                  _call('accept', 'validate', {'as': 'ok'}),
+                  set('error', expr("ok ? 'none' : 'yes'")),
+                ]),
+                _tap('clear', [_call('terms', 'reset')]),
+              ],
+            },
+          ],
+        },
+        state: {'accept': false, 'error': null, 'resets': 0},
+      );
+      await tester.tap(find.text('validate'));
+      await tester.pumpAndSettle();
+      expect(find.text('error: yes'), findsOneWidget);
 
-    expect(find.text('aceite: false'), findsOneWidget);
-    await tester.tap(find.text('aceite: false'));
-    await tester.pumpAndSettle();
-    expect(screen.read('aceite'), true);
-    expect(find.text('aceite: true'), findsOneWidget);
-    expect(
-      tester
-          .state<FormFieldState<Object?>>(find.byType(FormField<Object?>))
-          .value,
-      true,
-    );
-    await tester.tap(find.text('validar'));
-    await tester.pumpAndSettle();
-    expect(find.text('erro: nenhum'), findsOneWidget);
+      expect(find.text('accept: false'), findsOneWidget);
+      await tester.tap(find.text('accept: false'));
+      await tester.pumpAndSettle();
+      expect(screen.read('accept'), true);
+      expect(find.text('accept: true'), findsOneWidget);
+      expect(
+        tester
+            .state<FormFieldState<Object?>>(find.byType(FormField<Object?>))
+            .value,
+        true,
+      );
+      await tester.tap(find.text('validate'));
+      await tester.pumpAndSettle();
+      expect(find.text('error: none'), findsOneWidget);
 
-    await tester.tap(find.text('limpar'));
-    await tester.pumpAndSettle();
-    expect(screen.read('aceite'), false);
-    expect(screen.read('resets'), 1);
-    expect(screen.errors, isEmpty);
-  });
+      await tester.tap(find.text('clear'));
+      await tester.pumpAndSettle();
+      expect(screen.read('accept'), false);
+      expect(screen.read('resets'), 1);
+      expect(screen.errors, isEmpty);
+    },
+  );
 
-  testWidgets('form: canPop e popInvokedWithResult', (tester) async {
+  testWidgets('form: canPop and popInvokedWithResult', (tester) async {
     final screen = await plain(
       tester,
       {
@@ -192,7 +197,7 @@ void main() {
         'on': {
           'popInvokedWithResult': [set('pop', expr('event.didPop'))],
         },
-        'children': [label('rascunho')],
+        'children': [label('draft')],
       },
       state: {'pop': null},
     );

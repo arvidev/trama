@@ -12,13 +12,15 @@ usage: trama export [--out <dir>] [--previous <file>]
                    [--form-schemas <dir>] [--no-source-map]
        trama export --describe <file.json> | --validate <file.json>
 
-Converts the screens in lib/screens/**.dart to JSON and writes
+Converts the screens of the modules of the package (the classes of lib/
+that extend TramaModule) to JSON and writes, for each module,
   <dir>/<namespace>/manifest.json
   <dir>/<namespace>/files/<path>.<hash>.json
   <dir>/<namespace>/files/<path>.<hash>.map.json  (the source map)
 
   --out <dir>           output root (default: build/trama)
   --previous <file>     manifest published before; keeps the older candidates
+                        (of the module of its namespace)
   --keep <n>            maximum candidates per screen (default: 5)
   --keep-for <files>    capabilities.json of the app versions still served
                         (comma separated or repeated): keeps, besides the
@@ -66,7 +68,7 @@ Converts the screens in lib/screens/**.dart to JSON and writes
                         trama read it
   --describe <file>     writes the contracts of the catalog (components,
                         props, variants, events, slots, methods, actions,
-                        functions, services, icons) as JSON and exits,
+                        functions, services) as JSON and exits,
                         without exporting
   --validate <file>     checks a screen JSON document against the catalog
                         and the validators, prints its problems and exits,

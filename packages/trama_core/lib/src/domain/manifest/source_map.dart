@@ -3,7 +3,7 @@ import 'dart:convert';
 import '../errors.dart';
 
 /// A place in the source of a screens package: a [file] relative to the
-/// package (`lib/screens/cart.dart`), a 1-based [line] and [column].
+/// package (`lib/cart.dart`), a 1-based [line] and [column].
 final class TramaSourceLocation {
   /// The place [file]:[line]:[column].
   const TramaSourceLocation(this.file, this.line, this.column);
@@ -47,8 +47,8 @@ final class TramaSourceLocation {
 ///
 /// ```dart
 /// final map = TramaSourceMap.parse(text);
-/// map.stepAt('root.on.init[0]'); // lib/screens/home.dart:31:11
-/// map.locationsAt('lib/screens/home.dart', 31); // [root.on.init[0]]
+/// map.stepAt('root.on.init[0]'); // lib/home.dart:31:11
+/// map.locationsAt('lib/home.dart', 31); // [root.on.init[0]]
 /// ```
 final class TramaSourceMap {
   /// A source map of [screen], whose document has the SHA-256 [hash].

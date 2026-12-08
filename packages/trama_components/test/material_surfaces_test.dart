@@ -6,10 +6,17 @@ import 'package:material_ui/material_ui.dart';
 
 import 'support/material_harness.dart';
 
-Map<String, Object?> _icon(String name) => {'type': 'icon', 'icon': name};
+Map<String, Object?> _icon(IconData icon) => {
+  'type': 'icon',
+  'icon': {
+    'codePoint': icon.codePoint,
+    'fontFamily': icon.fontFamily,
+    if (icon.matchTextDirection) 'matchTextDirection': true,
+  },
+};
 
 void main() {
-  testWidgets('card: variantes e props', (tester) async {
+  testWidgets('card: variants and props', (tester) async {
     await show(tester, {
       'type': 'column',
       'children': [
@@ -22,17 +29,17 @@ void main() {
           'borderOnForeground': false,
           'semanticContainer': false,
           'shape': {'type': 'roundedRectangle', 'borderRadius': 20},
-          'children': [label('comum')],
+          'children': [label('regular')],
         },
         {
           'type': 'card',
           'variant': 'outlined',
-          'children': [label('contorno')],
+          'children': [label('outline')],
         },
         {
           'type': 'card',
           'variant': 'filled',
-          'children': [label('preenchido')],
+          'children': [label('filled')],
         },
       ],
     });
@@ -48,11 +55,11 @@ void main() {
       (cards[0].shape! as RoundedRectangleBorder).borderRadius,
       BorderRadius.circular(20),
     );
-    expect(find.text('contorno'), findsOneWidget);
-    expect(find.text('preenchido'), findsOneWidget);
+    expect(find.text('outline'), findsOneWidget);
+    expect(find.text('filled'), findsOneWidget);
   });
 
-  testWidgets('divider e verticalDivider', (tester) async {
+  testWidgets('divider and verticalDivider', (tester) async {
     await show(tester, {
       'type': 'column',
       'children': [
@@ -96,7 +103,7 @@ void main() {
     expect(vertical.color, const Color(0xFF00FF00));
   });
 
-  testWidgets('expansionTile: bind, expansionChanged e expand/collapse', (
+  testWidgets('expansionTile: bind, expansionChanged and expand/collapse', (
     tester,
   ) async {
     final s = await show(
@@ -121,32 +128,32 @@ void main() {
               'expansionChanged': [emit('changed', expr('event'))],
             },
             'slots': {
-              'title': label('Como pagar?'),
-              'subtitle': label('Formas'),
-              'leading': _icon('help'),
+              'title': label('How to pay?'),
+              'subtitle': label('Shapes'),
+              'leading': _icon(Icons.help),
             },
-            'children': [label('Com cartão.')],
+            'children': [label('With card.')],
           },
           {
             'type': 'textButton',
             'on': {
               'pressed': [set('open', true)],
             },
-            'children': [label('abrir pelo estado')],
+            'children': [label('open by state')],
           },
           {
             'type': 'textButton',
             'on': {
               'pressed': [method('faq', 'collapse')],
             },
-            'children': [label('fechar pelo método')],
+            'children': [label('close by method')],
           },
           {
             'type': 'textButton',
             'on': {
               'pressed': [method('faq', 'expand')],
             },
-            'children': [label('abrir pelo método')],
+            'children': [label('open by method')],
           },
         ],
       },
@@ -162,32 +169,32 @@ void main() {
     expect(tile.visualDensity, VisualDensity.compact);
     expect(tile.expansionAnimationStyle, AnimationStyle.noAnimation);
     expect(tile.initiallyExpanded, isFalse);
-    expect(find.text('Com cartão.').hitTestable(), findsNothing);
+    expect(find.text('With card.').hitTestable(), findsNothing);
 
-    await tester.tap(find.text('Como pagar?'));
+    await tester.tap(find.text('How to pay?'));
     await tester.pumpAndSettle();
     expect(s.read('open'), isTrue);
     expect(s.data('changed'), [true]);
-    expect(find.text('Com cartão.').hitTestable(), findsOneWidget);
+    expect(find.text('With card.').hitTestable(), findsOneWidget);
 
-    await tester.tap(find.text('fechar pelo método'));
+    await tester.tap(find.text('close by method'));
     await tester.pumpAndSettle();
     expect(s.read('open'), isFalse);
-    expect(find.text('Com cartão.').hitTestable(), findsNothing);
+    expect(find.text('With card.').hitTestable(), findsNothing);
 
-    await tester.tap(find.text('abrir pelo estado'));
+    await tester.tap(find.text('open by state'));
     await tester.pumpAndSettle();
-    expect(find.text('Com cartão.').hitTestable(), findsOneWidget);
+    expect(find.text('With card.').hitTestable(), findsOneWidget);
 
-    await tester.tap(find.text('Como pagar?'));
+    await tester.tap(find.text('How to pay?'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('abrir pelo método'));
+    await tester.tap(find.text('open by method'));
     await tester.pumpAndSettle();
     expect(s.read('open'), isTrue);
     expect(s.data('changed'), [true, false, true, false, true]);
   });
 
-  testWidgets('inkWell: eventos com detalhes, props e foco', (tester) async {
+  testWidgets('inkWell: events with details, props and focus', (tester) async {
     final s = await show(tester, {
       'type': 'center',
       'children': [
@@ -214,7 +221,7 @@ void main() {
               'type': 'sizedBox',
               'width': 100,
               'height': 40,
-              'children': [label('tocar')],
+              'children': [label('tap me')],
             },
           ],
         },
@@ -232,14 +239,14 @@ void main() {
       const Color(0xFF0000FF),
     );
     expect(ink.hoverDuration, const Duration(milliseconds: 50));
-    await tester.longPress(find.text('tocar'));
+    await tester.longPress(find.text('tap me'));
     await tester.pumpAndSettle();
     expect(s.names, containsAll(['tapDown', 'longPress']));
     expect(s.data('tapDown').first, [50.0, 20.0]);
     s.events.clear();
-    await tester.tap(find.text('tocar'));
+    await tester.tap(find.text('tap me'));
     await tester.pump(const Duration(milliseconds: 50));
-    await tester.tap(find.text('tocar'));
+    await tester.tap(find.text('tap me'));
     await tester.pumpAndSettle();
     expect(s.names, contains('doubleTap'));
     unawaited(s.controller.call('ink', 'requestFocus'));
@@ -247,7 +254,7 @@ void main() {
     expect(s.data('focus'), [true]);
   });
 
-  testWidgets('listTile: slots, props, eventos e seleção', (tester) async {
+  testWidgets('listTile: slots, props, events and selection', (tester) async {
     final s = await show(tester, {
       'type': 'listTile',
       'id': 'tile',
@@ -270,10 +277,10 @@ void main() {
         'focusChange': [emit('focus', expr('event'))],
       },
       'slots': {
-        'leading': _icon('receipt'),
-        'title': label('Pedido 42'),
-        'subtitle': label('R\$ 10,00'),
-        'trailing': _icon('chevron_right'),
+        'leading': _icon(Icons.receipt),
+        'title': label('Order 42'),
+        'subtitle': label('R\$ 10.00'),
+        'trailing': _icon(Icons.chevron_right),
       },
     });
     final tile = one<ListTile>(tester);
@@ -293,8 +300,8 @@ void main() {
     expect(tile.shape, isA<StadiumBorder>());
     expect(tile.titleTextStyle!.fontSize, 17);
     expect(tile.style, ListTileStyle.drawer);
-    await tester.tap(find.text('Pedido 42'));
-    await tester.longPress(find.text('Pedido 42'));
+    await tester.tap(find.text('Order 42'));
+    await tester.longPress(find.text('Order 42'));
     await tester.pumpAndSettle();
     expect(s.names, ['tap', 'longPress']);
     unawaited(s.controller.call('tile', 'requestFocus'));
@@ -302,21 +309,21 @@ void main() {
     expect(s.data('focus'), [true]);
   });
 
-  testWidgets('listTile com enabled false não dispara', (tester) async {
+  testWidgets('listTile with enabled false does not fire', (tester) async {
     final s = await show(tester, {
       'type': 'listTile',
       'enabled': false,
       'on': {
         'tap': [emit('tap')],
       },
-      'slots': {'title': label('desligado')},
+      'slots': {'title': label('off')},
     });
-    await tester.tap(find.text('desligado'));
+    await tester.tap(find.text('off'));
     await tester.pump();
     expect(s.names, isEmpty);
   });
 
-  testWidgets('selectableText: texto, rich, props e tap', (tester) async {
+  testWidgets('selectableText: text, rich, props and tap', (tester) async {
     final s = await show(tester, {
       'type': 'column',
       'children': [
@@ -331,7 +338,7 @@ void main() {
           'cursorRadius': 2,
           'cursorColor': '#FFFF0000',
           'selectionHeightStyle': 'max',
-          'semanticsLabel': 'código',
+          'semanticsLabel': 'code',
           'on': {
             'tap': [emit('tap')],
           },
@@ -367,14 +374,14 @@ void main() {
     expect(texts[0].cursorRadius, const Radius.circular(2));
     expect(texts[0].cursorColor, const Color(0xFFFF0000));
     expect(texts[0].selectionHeightStyle, BoxHeightStyle.max);
-    expect(texts[0].semanticsLabel, 'código');
+    expect(texts[0].semanticsLabel, 'code');
     expect(texts[1].textSpan!.toPlainText(), r'Total R$ 10');
     await tester.tap(find.byWidget(texts[0]));
     await tester.pump(const Duration(milliseconds: 500));
     expect(s.names, ['tap']);
   });
 
-  testWidgets('tooltip: message, richMessage, props e triggered', (
+  testWidgets('tooltip: message, richMessage, props and triggered', (
     tester,
   ) async {
     final s = await show(tester, {
@@ -382,7 +389,7 @@ void main() {
       'children': [
         {
           'type': 'tooltip',
-          'message': 'Atualizar',
+          'message': 'Refresh',
           'preferBelow': false,
           'verticalOffset': 30,
           'waitDuration': 10,
@@ -393,25 +400,25 @@ void main() {
           'on': {
             'triggered': [emit('triggered')],
           },
-          'children': [_icon('refresh')],
+          'children': [_icon(Icons.refresh)],
         },
         {
           'type': 'tooltip',
           'slots': {
             'richMessage': {
               'type': 'textSpan',
-              'text': 'Rico ',
+              'text': 'Rich ',
               'children': [
-                {'type': 'textSpan', 'text': 'mesmo'},
+                {'type': 'textSpan', 'text': 'indeed'},
               ],
             },
           },
-          'children': [_icon('info')],
+          'children': [_icon(Icons.info)],
         },
       ],
     });
     final tips = tester.widgetList<Tooltip>(find.byType(Tooltip)).toList();
-    expect(tips[0].message, 'Atualizar');
+    expect(tips[0].message, 'Refresh');
     expect(tips[0].preferBelow, isFalse);
     expect(tips[0].verticalOffset, 30);
     expect(tips[0].waitDuration, const Duration(milliseconds: 10));
@@ -423,11 +430,11 @@ void main() {
       const Color(0xFF000000),
     );
     expect(tips[1].message, isNull);
-    expect(tips[1].richMessage!.toPlainText(), 'Rico mesmo');
+    expect(tips[1].richMessage!.toPlainText(), 'Rich indeed');
     await tester.tap(find.byIcon(Icons.refresh));
     await tester.pump(const Duration(milliseconds: 20));
     expect(s.names, ['triggered']);
-    expect(find.text('Atualizar'), findsOneWidget);
+    expect(find.text('Refresh'), findsOneWidget);
     await tester.pumpAndSettle(const Duration(seconds: 1));
   });
 }

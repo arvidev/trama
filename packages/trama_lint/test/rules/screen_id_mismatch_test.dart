@@ -21,57 +21,58 @@ class ScreenIdMismatchTest extends TramaRuleTest {
       '''
 import 'package:trama/widgets.dart';
 
-final screen = Screen(id: '$id', build: () => const Text('x'));
+final class ItemScreen extends Screen {
+  ItemScreen() : super('$id');
+
+  @override
+  Widget build() => const Text('x');
+}
 ''';
 
-  void _otherScreens() {
-    newFile(inPackage('lib/screens/home.dart'), _screen('shop/home'));
-    newFile(inPackage('lib/screens/cart.dart'), _screen('shop/cart'));
-  }
+  void _module(String path, String namespace) => newFile(inPackage(path), '''
+import 'package:trama/widgets.dart';
 
-  Future<void> test_other_namespace() async {
-    _otherScreens();
+final class ${namespace[0].toUpperCase()}${namespace.substring(1)}Module
+    extends TramaModule {
+  @override
+  String get namespace => '$namespace';
+
+  @override
+  List<Screen> get screens => [];
+}
+''');
+
+  Future<void> test_namespace_of_no_module() async {
+    _module('lib/shop_module.dart', 'shop');
     final code = _screen('promo/product');
-    final path = inPackage('lib/screens/product.dart');
+    final path = inPackage('lib/features/product/item.dart');
     newFile(path, code);
-    await assertDiagnosticsInFile(path, [
-      lintAt(code, "'promo/product'"),
-    ]);
+    await assertDiagnosticsInFile(path, [lintAt(code, "'promo/product'")]);
   }
 
-  Future<void> test_name_differs_from_file() async {
-    final code = _screen('shop/details');
-    final path = inPackage('lib/screens/cart/summary.dart');
-    newFile(path, code);
-    await assertDiagnosticsInFile(path, [lintAt(code, "'shop/details'")]);
+  Future<void> test_namespace_of_a_module_in_any_folder() async {
+    _module('lib/micro/shop/shop_module.dart', 'shop');
+    _module('lib/micro/promo/promo_module.dart', 'promo');
+    for (final id in ['shop/item', 'promo/cart/summary']) {
+      final path = inPackage('lib/x/${id.replaceAll('/', '_')}.dart');
+      newFile(path, _screen(id));
+      await assertNoDiagnosticsInFile(path);
+    }
   }
 
-  Future<void> test_screens_of_an_app_in_lib_trama() async {
-    newFile(inPackage('lib/trama/screens/home.dart'), _screen('shop/home'));
-    final matching = inPackage('lib/trama/screens/cart/summary.dart');
-    newFile(matching, _screen('shop/cart/summary'));
-    await assertNoDiagnosticsInFile(matching);
-    final code = _screen('promo/item');
-    final path = inPackage('lib/trama/screens/item.dart');
-    newFile(path, code);
-    await assertDiagnosticsInFile(path, [lintAt(code, "'promo/item'")]);
-  }
-
-  Future<void> test_matching_ids() async {
-    _otherScreens();
-    final path = inPackage('lib/screens/cart/summary.dart');
-    newFile(path, _screen('shop/cart/summary'));
+  Future<void> test_without_modules_nothing_to_compare() async {
+    final path = inPackage('lib/item.dart');
+    newFile(path, _screen('any/item'));
     await assertNoDiagnosticsInFile(path);
-    await assertNoDiagnosticsInFile(inPackage('lib/screens/home.dart'));
   }
 
-  Future<void> test_fix_changes_the_id() async {
-    _otherScreens();
+  Future<void> test_fix_changes_the_namespace() async {
+    _module('lib/shop_module.dart', 'shop');
     await assertFix(
       _screen('promo/item'),
-      _screen('shop/product'),
+      _screen('shop/item'),
       FixScreenId.new,
-      path: inPackage('lib/screens/product.dart'),
+      path: inPackage('lib/item.dart'),
     );
   }
 }

@@ -39,7 +39,7 @@ final _manifest = _bytes({
         },
       ],
       'id': 'shop/home',
-      'source': 'lib/screens/home.dart',
+      'source': 'lib/home.dart',
     },
   ],
 });

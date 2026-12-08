@@ -24,7 +24,10 @@ agent reads when it needs the details.
 
 The examples use a project named `shop` made by `trama create` with three
 packages (`app/`, `contracts/`, `screens/`); every Dart block starts with
-the path of its file. In a project of one package, contracts live in
-`lib/trama/contracts/` and screens in `lib/trama/screens/`.
+the path of its file. A screen is a class that extends `Screen`, listed in
+the `screens` of the `ShopModule` (`screens/lib/shop_module.dart`); screens
+and modules may live in any folder of `lib/`. In a project of one package,
+`trama create` puts the contracts in `lib/trama/contracts/` and the screens
+with their module in `lib/trama/screens/`, but no folder is special.
 
 The skills match the version of `trama_cli` they come with.

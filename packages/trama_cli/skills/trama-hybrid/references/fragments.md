@@ -82,7 +82,7 @@ class _CartPageState extends State<CartPage> {
 
 | From the page | Reaches the screen as |
 |---|---|
-| `controller.dispatch('clear', data)` | `Screen(on: {'clear': ...})`, data in `event` |
+| `controller.dispatch('clear', data)` | the `on` getter of the screen (`{'clear': ...}`), data in `event` |
 | `controller.write('cart.count', 3)`, `controller.read(...)`, `controller.watch(...)` | the state |
 | `controller.setEnv('user', {...})`, `TramaScreen(env: {...})` | `env` |
 | `controller.run('reload', args: {...})` | a `NamedAction`, with its return |

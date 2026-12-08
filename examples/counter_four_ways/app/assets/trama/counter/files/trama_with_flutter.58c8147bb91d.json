@@ -1,0 +1,57 @@
+{
+  "id": "counter/trama_with_flutter",
+  "root": {
+    "slots": {
+      "appBar": {
+        "slots": {
+          "title": {
+            "data": "trama with Flutter",
+            "type": "text"
+          }
+        },
+        "type": "appBar"
+      },
+      "body": {
+        "children": [
+          {
+            "children": [
+              {
+                "data": "trama draws this screen; Flutter draws the counter.",
+                "type": "text"
+              },
+              {
+                "count": {
+                  "$": "count"
+                },
+                "on": {
+                  "increment": [
+                    {
+                      "do": "set",
+                      "path": "count",
+                      "value": {
+                        "$": "count + 1"
+                      }
+                    }
+                  ]
+                },
+                "type": "counter.panel"
+              }
+            ],
+            "mainAxisSize": "min",
+            "spacing": 24,
+            "type": "column"
+          }
+        ],
+        "type": "center"
+      }
+    },
+    "type": "scaffold"
+  },
+  "sdui": 1,
+  "shared": [
+    "count"
+  ],
+  "state": {
+    "count": 0
+  }
+}

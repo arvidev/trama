@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../application/ports/validator.dart';
+import '../domain/contract/validator.dart';
 import '../application/validation/validate.dart';
 import '../author/author.dart';
 import '../domain/contract/catalog.dart';
@@ -20,24 +20,92 @@ import 'canonical.dart';
 import 'semantic.dart';
 import 'source_map.dart';
 
-/// A screen of the package: its source file (with `/`) and how to get it.
+/// A class of the package that extends `Screen` or `TramaModule`, as
+/// `trama export` finds it scanning `lib/`: its [source] file (with `/`),
+/// its [name] and, when the class is public, its [type].
 ///
-/// [load] is a function, so an exception thrown while building the screen
-/// (an `AuthorException` of the DSL) becomes a `dsl` diagnostic of that
-/// file instead of stopping the export.
+/// The export uses them to say in which file each screen and module is
+/// (the `source` of the manifest and of the diagnostics) and to report the
+/// screens that no module lists ([unlistedScreens]).
 ///
 /// ```dart
-/// ScreenEntry('lib/screens/home.dart', () => home.screen)
+/// DeclaredClass.screen('lib/features/home/home_screen.dart', 'HomeScreen',
+///     type: HomeScreen)
 /// ```
-final class ScreenEntry {
-  /// An entry for [source] whose screen comes from [load].
-  ScreenEntry(String source, this.load) : source = source.replaceAll(r'\', '/');
+final class DeclaredClass {
+  /// The screen class [name] declared in [source]; [type] is the class
+  /// itself, `null` for a private class, which is matched by its name.
+  DeclaredClass.screen(String source, this.name, {this.type})
+    : source = source.replaceAll(r'\', '/'),
+      isScreen = true;
 
-  /// The source file, as `lib/screens/home.dart`.
+  /// The module class [name] declared in [source], as in
+  /// [DeclaredClass.screen].
+  DeclaredClass.module(String source, this.name, {this.type})
+    : source = source.replaceAll(r'\', '/'),
+      isScreen = false;
+
+  /// The file of the class, as `lib/features/home/home_screen.dart`.
   final String source;
 
-  /// Returns the `screen` declared in [source].
-  final Screen Function() load;
+  /// The name of the class, as `HomeScreen`.
+  final String name;
+
+  /// The class, or `null` when it is private.
+  final Type? type;
+
+  /// Whether the class extends `Screen` (or else `TramaModule`).
+  final bool isScreen;
+
+  /// Whether [value] is an instance of this class (exactly, not of a
+  /// subclass).
+  bool matches(Object value) {
+    final type = this.type;
+    if (type != null) return value.runtimeType == type;
+    return _className(value.runtimeType) == name;
+  }
+}
+
+String _className(Type type) {
+  final name = '$type';
+  final generic = name.indexOf('<');
+  return generic < 0 ? name : name.substring(0, generic);
+}
+
+/// Where [value] (a screen or a module) is declared, by [declared]; its
+/// class name when [declared] does not have it.
+String sourceOf(Object value, List<DeclaredClass> declared) {
+  for (final item in declared) {
+    if (item.matches(value)) return item.source;
+  }
+  return _className(value.runtimeType);
+}
+
+/// The classes of [declared] that extend `Screen` and that none of the
+/// [plans] got from its module: `unlisted-screen` errors, one per class.
+/// `trama export` and `trama check` fail with them.
+List<ExportDiagnostic> unlistedScreens(
+  List<DeclaredClass> declared,
+  List<ExportPlan> plans,
+) {
+  final listed = [for (final plan in plans) ...plan.screenTypes];
+  return [
+    for (final item in declared)
+      if (item.isScreen &&
+          !listed.any(
+            (type) => item.type == null
+                ? _className(type) == item.name
+                : type == item.type,
+          ))
+        ExportDiagnostic(
+          source: item.source,
+          code: 'unlisted-screen',
+          message:
+              'the class ${item.name} extends Screen, but no module lists it; '
+              'add ${item.name}() to the `screens` of a TramaModule (or make '
+              'the class abstract)',
+        ),
+  ];
 }
 
 /// Size from which the export warns that a screen is big (64 KiB): a
@@ -50,15 +118,16 @@ const repeatedSubtreeBytes = 300;
 
 const _hints = {
   'unknown-component':
-      'declare the component in lib/catalog.dart or use one of the basic '
-      'catalog',
-  'unknown-action': 'declare the action in lib/catalog.dart or fix the name',
+      'declare the component in the catalog of the module or use one of the '
+      'basic catalog',
+  'unknown-action':
+      'declare the action in the catalog of the module or fix the name',
   'unknown-function':
-      'declare the function in lib/catalog.dart or fix the name',
+      'declare the function in the catalog of the module or fix the name',
   'unknown-identifier':
       'use a state of the screen, a local variable or a field of env',
   'unknown-service':
-      'declare the ServiceSpec in the services of lib/catalog.dart',
+      'declare the ServiceSpec in the services of the catalog of the module',
 };
 
 /// A problem or warning found while planning the export of one screen.
@@ -67,11 +136,13 @@ const _hints = {
 ///
 /// | Code | Severity | Meaning |
 /// |---|---|---|
-/// | `dsl` | error | the DSL threw while building the screen |
-/// | `load` | error | the `screen` of the file could not be read |
+/// | `dsl` | error | the DSL threw while building the screen (or while the module created its screens) |
+/// | `load` | error | the module could not give its `namespace` or `screens` |
 /// | `id` | error | invalid screen id |
-/// | `duplicate-id` | error | two files declare the same id |
-/// | `namespace` | error | screens of more than one namespace in a package |
+/// | `duplicate-id` | error | two screens of the module have the same id |
+/// | `namespace` | error | an invalid namespace, or a screen id outside the namespace of its module |
+/// | `no-screens` | error | the module lists no screen |
+/// | `unlisted-screen` | error | a class extends `Screen` and no module lists it ([unlistedScreens]) |
 /// | `non-deterministic` | error | two generations gave different JSON |
 /// | `format` | error | the JSON does not follow the protocol |
 /// | `duplicate-node-id` | error | two nodes of the generated JSON have the same id (the same `Key` twice, or a `StatelessWidget` with a `Key` used twice) |
@@ -100,7 +171,8 @@ final class ExportDiagnostic {
     this.severity = Severity.error,
   });
 
-  /// The file of the screen, as `lib/screens/home.dart`.
+  /// The file of the screen (or of the module), as
+  /// `lib/features/home/home_screen.dart`.
   final String source;
 
   /// The id of the screen, when it got that far.
@@ -143,7 +215,7 @@ final class PlannedScreen {
     hash = sha256(bytes);
   }
 
-  /// The source file of the screen.
+  /// The source file of the screen class.
   final String source;
 
   /// The screen id, as `ns/home`.
@@ -198,9 +270,10 @@ final class ExportPlan {
     required this.files,
     required this.screens,
     required this.diagnostics,
+    this.screenTypes = const [],
   });
 
-  /// The namespace of the screens, or `null` when none was valid.
+  /// The namespace of the module, or `null` when it could not be read.
   final String? namespace;
 
   /// The manifest to write, or `null` with errors.
@@ -209,8 +282,12 @@ final class ExportPlan {
   /// The bytes to write, by path relative to the namespace folder.
   final Map<String, List<int>> files;
 
-  /// The screens exported now, in the order of the entries.
+  /// The screens exported now, in the order of the module.
   final List<PlannedScreen> screens;
+
+  /// The classes of every screen the module listed, valid or not; what
+  /// [unlistedScreens] compares with the classes found in `lib/`.
+  final List<Type> screenTypes;
 
   /// Errors and warnings, in the order they were found.
   final List<ExportDiagnostic> diagnostics;
@@ -231,28 +308,24 @@ final class ExportPlan {
   ];
 }
 
-/// Turns the screens of a package into an [ExportPlan], without I/O.
+/// Turns the screens of a [TramaModule] into an [ExportPlan], without I/O.
 ///
 /// Each screen is generated twice (to prove the output is deterministic),
-/// parsed, validated against the catalog (plus the [base] one), the extra
-/// [validators] and the `params` of every screen of the package and of the
-/// previous manifest (so a `push` to a sibling screen is checked), checked
-/// for what only the whole package shows (ids the runtime repeats, a
-/// constant `push` to a screen of the namespace the package does not
-/// export), then hashed into the manifest. Warnings flag big screens and
-/// JSON subtrees of [repeatedBytes] bytes or more that appear more than
+/// parsed, validated against the catalog of the module (plus the [base]
+/// one), its extra validators and the `params` of every screen of the
+/// module and of the previous manifest (so a `push` to a sibling screen is
+/// checked), checked for what only the whole module shows (ids the runtime
+/// repeats, a constant `push` to a screen of the namespace the module does
+/// not export), then hashed into the manifest. Warnings flag big screens
+/// and JSON subtrees of [repeatedBytes] bytes or more that appear more than
 /// once.
 ///
-/// All screens of one plan must share a namespace (the first segment of
-/// their ids). With `previous`, older candidates of each screen stay in the
-/// manifest for apps that cannot open the newest one.
+/// Every screen id starts with the namespace of the module. With
+/// `previous`, older candidates of each screen stay in the manifest for
+/// apps that cannot open the newest one.
 ///
 /// ```dart
-/// final plan = ExportPlanner(catalog: catalog, package: 'shop_screens')
-///     .plan([
-///       ScreenEntry('lib/screens/home.dart', () => home.screen),
-///       ScreenEntry('lib/screens/product.dart', () => product.screen),
-///     ]);
+/// final plan = ExportPlanner(ShopModule(), package: 'shop_screens').plan();
 /// if (plan.hasErrors) {
 ///   plan.errors.map((issue) => issue.format()).forEach(print);
 /// } else {
@@ -265,23 +338,32 @@ final class ExportPlan {
 /// }
 /// ```
 final class ExportPlanner {
-  /// A planner over [catalog] merged with [base]: by default the
+  /// A planner for [module]: its catalog merged with [base] (by default the
   /// [coreCatalog]; `package:trama/export.dart` passes its `basicCatalog`,
-  /// with the basic components.
-  ExportPlanner({
-    TramaCatalog? catalog,
+  /// with the basic components) and its validators. [declared] says where
+  /// the classes are (see [DeclaredClass]).
+  ExportPlanner(
+    this.module, {
     TramaCatalog? base,
-    this.validators = const [],
+    this.declared = const [],
     this.package,
     this.repeatedBytes = repeatedSubtreeBytes,
     this.sizeWarning = screenSizeWarning,
-  }) : catalog = _withBase(base ?? coreCatalog, catalog);
+  }) : catalog = moduleCatalog(module, base: base),
+       validators = _validatorsOf(module);
 
-  /// The catalog of the package merged with the base one.
+  /// The module whose screens are planned.
+  final TramaModule module;
+
+  /// The catalog of the module merged with the base one.
   final TramaCatalog catalog;
 
-  /// Extra rules that run after the protocol validation.
+  /// The validators of the module, which run after the protocol
+  /// validation.
   final List<TramaValidator> validators;
+
+  /// Where the classes of the package are; see [DeclaredClass].
+  final List<DeclaredClass> declared;
 
   /// The package name written in the manifest; the namespace by default.
   final String? package;
@@ -292,18 +374,19 @@ final class ExportPlanner {
   /// Screen size above which a `size` warning is reported.
   final int sizeWarning;
 
-  /// Plans the export of [entries]. With [previous], the old candidates are
-  /// kept (up to [keep] per screen, or the ones the app versions of
-  /// [keepFor] open, as [Manifest.merge] does) and its `params` serve the
-  /// `push` checks of screens that are not in [entries]. Throws
-  /// [ArgumentError] when [previous] is of another namespace.
+  /// Plans the export of the screens of the module. With [previous], the
+  /// old candidates are kept (up to [keep] per screen, or the ones the app
+  /// versions of [keepFor] open, as [Manifest.merge] does) and its `params`
+  /// serve the `push` checks of screens that the module no longer lists.
+  /// Throws [ArgumentError] when [previous] is of another namespace.
   ///
-  /// With [sourceMaps], the DSL records where each action step was written
-  /// and the plan adds a [TramaSourceMap] next to each screen
+  /// The screens are created here ([TramaModule.screens]), so what their
+  /// constructors throw becomes a diagnostic of the module. With
+  /// [sourceMaps], the DSL records where each screen and action step was
+  /// written and the plan adds a [TramaSourceMap] next to each screen
   /// ([PlannedScreen.mapFile]): paths relative to the package at [root],
   /// with the SHA-256 of each source file [readSource] gives.
-  ExportPlan plan(
-    List<ScreenEntry> entries, {
+  ExportPlan plan({
     Manifest? previous,
     int keep = 5,
     List<Capabilities> keepFor = const [],
@@ -315,7 +398,6 @@ final class ExportPlanner {
     if (sourceMaps) recordSources = true;
     try {
       return _plan(
-        entries,
         previous: previous,
         keep: keep,
         keepFor: keepFor,
@@ -328,8 +410,7 @@ final class ExportPlanner {
     }
   }
 
-  ExportPlan _plan(
-    List<ScreenEntry> entries, {
+  ExportPlan _plan({
     required Manifest? previous,
     required int keep,
     required List<Capabilities> keepFor,
@@ -339,58 +420,104 @@ final class ExportPlanner {
   }) {
     final diagnostics = <ExportDiagnostic>[];
     final generated = <_Generated>[];
-    final ids = <String, ScreenEntry>{};
+    final ids = <String, String>{};
     var allIds = true;
-    final namespaces = <String, List<(ScreenEntry, String)>>{};
+    final moduleSource = sourceOf(module, declared);
+    final moduleName = _className(module.runtimeType);
+    ExportPlan failed(String code, String message, {String? namespace}) =>
+        ExportPlan._(
+          namespace: namespace,
+          manifest: null,
+          files: const {},
+          screens: const [],
+          diagnostics: [
+            ExportDiagnostic(
+              source: moduleSource,
+              code: code,
+              message: message,
+            ),
+          ],
+        );
 
-    for (final entry in entries) {
+    final String namespace;
+    try {
+      namespace = module.namespace;
+    } on Object catch (error) {
+      return failed(
+        'load',
+        'could not get the namespace of $moduleName: ${_describe(error)}',
+      );
+    }
+    if (!TramaModule.isValidNamespace(namespace)) {
+      return failed(
+        'namespace',
+        'the namespace "$namespace" of $moduleName is invalid; use lowercase '
+            'letters, digits and "_", starting with a letter, as "shop"',
+      );
+    }
+    final List<Screen> listed;
+    try {
+      listed = module.screens;
+    } on AuthorException catch (error) {
+      return failed('dsl', error.message, namespace: namespace);
+    } on Object catch (error) {
+      return failed(
+        'load',
+        'could not get the screens of $moduleName: ${_describe(error)}; '
+            'check the constructors and the fields of its screens',
+        namespace: namespace,
+      );
+    }
+    if (listed.isEmpty) {
+      return failed(
+        'no-screens',
+        '$moduleName lists no screen; add them to its `screens`, as '
+            '`[HomeScreen()]`',
+        namespace: namespace,
+      );
+    }
+
+    for (final screen in listed) {
+      final source = sourceOf(screen, declared);
+      final className = _className(screen.runtimeType);
       void fail(String code, String message, {String? id}) => diagnostics.add(
         ExportDiagnostic(
-          source: entry.source,
+          source: source,
           screen: id,
           code: code,
           message: message,
         ),
       );
-      final Screen screen;
-      try {
-        screen = entry.load();
-      } on AuthorException catch (error) {
-        allIds = false;
-        fail('dsl', error.message);
-        continue;
-      } on Object catch (error) {
-        allIds = false;
-        fail(
-          'load',
-          'could not get `screen`: ${_describe(error)}; check the '
-              'initialization of the variables of this file (a screen that '
-              'reads its own `screen` while being created fails)',
-        );
-        continue;
-      }
       final id = screen.id;
       if (!ScreenId.isValid(id)) {
+        allIds = false;
         fail(
           'id',
-          'invalid screen id; use "namespace/name", as "example/home"',
+          'invalid screen id; use "namespace/name", as "$namespace/home"',
           id: id,
         );
         continue;
+      }
+      if (!id.startsWith('$namespace/')) {
+        fail(
+          'namespace',
+          'the id is outside the namespace "$namespace" of $moduleName; use '
+              '"$namespace/${ScreenId.parse(id).path}", or list $className in '
+              'the module of the namespace "${ScreenId.parse(id).namespace}"',
+          id: id,
+        );
       }
       final first = ids[id];
       if (first != null) {
         fail(
           'duplicate-id',
-          'the id is also used by ${first.source}; give each screen a '
-              'unique id',
+          'the id is also used by $first; give each screen a unique id',
           id: id,
         );
       } else {
-        ids[id] = entry;
+        ids[id] = '$className ($source)';
       }
-      (namespaces[id.substring(0, id.indexOf('/'))] ??= []).add((entry, id));
-      final result = _generate(entry, screen, diagnostics, sourceMaps);
+      final result = _generate(source, screen, diagnostics, sourceMaps);
       if (result != null) generated.add(result);
     }
 
@@ -405,45 +532,19 @@ final class ExportPlanner {
       if (planned != null) valid.add(planned);
     }
 
-    if (namespaces.length > 1) {
-      final ordered = namespaces.keys.toList()
-        ..sort((a, b) {
-          final byCount = namespaces[b]!.length.compareTo(
-            namespaces[a]!.length,
-          );
-          return byCount != 0 ? byCount : a.compareTo(b);
-        });
-      final main = ordered.first;
-      for (final other in ordered.skip(1)) {
-        for (final (entry, id) in namespaces[other]!) {
-          diagnostics.add(
-            ExportDiagnostic(
-              source: entry.source,
-              screen: id,
-              code: 'namespace',
-              message:
-                  'the namespace "$other" differs from "$main", used by the '
-                  'other screens of the package; each screens package '
-                  'publishes a single namespace: move the screen to a package '
-                  'of the namespace "$other" or change the id to "$main/..."',
-            ),
-          );
-        }
-      }
-    }
-
+    final screenTypes = [for (final screen in listed) screen.runtimeType];
     final hasErrors = diagnostics.any((issue) => issue.isError);
     if (hasErrors || valid.isEmpty) {
       return ExportPlan._(
-        namespace: valid.isEmpty ? null : valid.first.namespace,
+        namespace: namespace,
         manifest: null,
         files: const {},
         screens: valid,
         diagnostics: diagnostics,
+        screenTypes: screenTypes,
       );
     }
 
-    final namespace = valid.first.namespace;
     var manifest = Manifest(
       namespace: namespace,
       package: package ?? namespace,
@@ -502,11 +603,12 @@ final class ExportPlanner {
       },
       screens: valid,
       diagnostics: diagnostics,
+      screenTypes: screenTypes,
     );
   }
 
   _Generated? _generate(
-    ScreenEntry entry,
+    String source,
     Screen screen,
     List<ExportDiagnostic> diagnostics,
     bool sourceMaps,
@@ -514,7 +616,7 @@ final class ExportPlanner {
     final id = screen.id;
     void fail(String code, String path, String message) => diagnostics.add(
       ExportDiagnostic(
-        source: entry.source,
+        source: source,
         screen: id,
         code: code,
         path: path,
@@ -580,7 +682,7 @@ final class ExportPlanner {
       fail('format', '', _describe(error));
       return null;
     }
-    return _Generated(entry, id, text, document, sources);
+    return _Generated(source, id, text, document, sources);
   }
 
   PlannedScreen? _validate(
@@ -613,7 +715,7 @@ final class ExportPlanner {
       if (issue.severity == Severity.error) valid = false;
       diagnostics.add(
         ExportDiagnostic(
-          source: screen.entry.source,
+          source: screen.source,
           screen: screen.id,
           severity: issue.severity,
           code: issue.code,
@@ -624,7 +726,7 @@ final class ExportPlanner {
     }
     if (!valid) return null;
     return PlannedScreen._(
-      screen.entry.source,
+      screen.source,
       screen.id,
       screen.text,
       screen.document,
@@ -806,14 +908,32 @@ SubtreeKind _kindOf(Object? value) => switch (value) {
 bool _isStep(Object? value) => value is Map && value.containsKey('do');
 
 final class _Generated {
-  _Generated(this.entry, this.id, this.text, this.document, this.sources);
+  _Generated(this.source, this.id, this.text, this.document, this.sources);
 
-  final ScreenEntry entry;
+  final String source;
   final String id;
   final String text;
   final TramaDocument document;
   final GeneratedScreen? sources;
 }
+
+/// The catalog of [module] merged with [base] (the [coreCatalog] by
+/// default), as the export validates its screens.
+TramaCatalog moduleCatalog(TramaModule module, {TramaCatalog? base}) =>
+    _withBase(base ?? coreCatalog, module.catalog);
+
+/// The catalogs of every module of [modules] merged with [base], for what
+/// the export does over the whole package (`--describe`, `--validate`,
+/// `--schema`): a spec that two modules share appears once.
+TramaCatalog packageCatalog(List<TramaModule> modules, {TramaCatalog? base}) {
+  var merged = base ?? coreCatalog;
+  for (final module in modules) {
+    merged = _withBase(merged, module.catalog);
+  }
+  return merged;
+}
+
+List<TramaValidator> _validatorsOf(TramaModule module) => module.validators;
 
 TramaCatalog _withBase(TramaCatalog basic, TramaCatalog? extra) {
   if (extra == null) return basic;
@@ -832,7 +952,10 @@ TramaCatalog _withBase(TramaCatalog basic, TramaCatalog? extra) {
         for (final spec in extra.functions.values)
           if (!identical(basic.functions[spec.name], spec)) spec,
       ],
-      services: [...extra.services.values],
+      services: [
+        for (final spec in extra.services.values)
+          if (!identical(basic.services[spec.name], spec)) spec,
+      ],
     ),
   ]);
 }

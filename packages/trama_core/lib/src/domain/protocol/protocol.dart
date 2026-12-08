@@ -35,7 +35,15 @@ abstract final class Protocol {
 
   /// The control flow actions, interpreted by the SDK itself; they can
   /// never be registered.
-  static const controlActions = {'set', 'if', 'run', 'return', 'emit'};
+  static const controlActions = {
+    'set',
+    'if',
+    'run',
+    'return',
+    'emit',
+    'parallel',
+    'unawaited',
+  };
 
   /// Asked when the user tries to leave a screen whose `canPop` is false;
   /// the screen closes when the handler ends with `return true`.

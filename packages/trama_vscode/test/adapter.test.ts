@@ -11,8 +11,8 @@ import { FakeAgent } from './fake_agent';
 import { cartMap } from './fixtures';
 
 const root = path.join(path.sep, 'work', 'shop_screens');
-const cart = path.join(root, 'lib', 'screens', 'cart.dart');
-const helpers = path.join(root, 'lib', 'screens', 'helpers.dart');
+const cart = path.join(root, 'lib', 'cart.dart');
+const helpers = path.join(root, 'lib', 'helpers.dart');
 
 function setUp(hashes: Record<string, string> = {}, ...capabilities: string[]) {
   const agent = new FakeAgent().withCapabilities(...capabilities);
@@ -497,7 +497,7 @@ test('a screen without a map in the workspace takes the map the app read', async
   // Its package is in the workspace: the frames open its files.
   agent.replies.set('sourceMap', {
     ok: true,
-    data: { ...cartMap, screen: 'shop/promo', locations: { 'on.init[0]': [['lib/screens/cart.dart', 20, 9]] } },
+    data: { ...cartMap, screen: 'shop/promo', locations: { 'on.init[0]': [['lib/cart.dart', 20, 9]] } },
   });
   agent.emit({
     kind: 'trama:paused',
@@ -527,7 +527,7 @@ test('a screens file no workspace map covers is verified by the app', async () =
   const { agent, session, client } = setUp(files, 'breakpoints', 'sourceMap');
   agent.replies.set('setBreakpoints', { ok: true, data: [] });
   await attach(client);
-  const promo = path.join(root, 'lib', 'screens', 'promo.dart');
+  const promo = path.join(root, 'lib', 'promo.dart');
   agent.call = async (method, params = {}) => {
     agent.calls.push({ method, params });
     if (method === 'locationsAt') {
@@ -546,7 +546,7 @@ test('a screens file no workspace map covers is verified by the app', async () =
     response.body.breakpoints.map((b) => b.verified),
     [true, false],
   );
-  assert.deepEqual(agent.paramsOf('locationsAt')[0], { file: 'lib/screens/promo.dart', line: '5' });
+  assert.deepEqual(agent.paramsOf('locationsAt')[0], { file: 'lib/promo.dart', line: '5' });
   await session.settled;
   const sent = JSON.parse(agent.paramsOf('setBreakpoints').at(-1)!.breakpoints);
   assert.deepEqual(sent.map((b: { location: string; screen: string }) => [b.location, b.screen]), [

@@ -38,9 +38,9 @@ dart pub add trama_core
 | Library | For |
 |---|---|
 | `package:trama_core/trama.dart` | apps and servers: documents, contracts, registry, session, loading, validation, manifest, ports, middlewares |
-| `package:trama_core/widgets.dart` | the base of the DSL (`Screen`, `Node`, `StatelessWidget`, `ForEach`, `Defer`, `Do`...); screens import `package:trama/widgets.dart` |
+| `package:trama_core/widgets.dart` | the base of the DSL (`Screen`, `TramaModule`, `Node`, `StatelessWidget`, `ForEach`, `Defer`, `Do`...); screens import `package:trama/widgets.dart` |
 | `package:trama_core/authoring.dart` | packages of DSL classes: `failAuthoring`, `containsExpression` |
-| `package:trama_core/testing.dart` | tests: `FakeService`, `FakeNavigator`, `RecordingObserver` |
+| `package:trama_core/testing.dart` | tests: `FakeService`, `FakeNavigator`, `RecordingObserver`, `TestModule` |
 | `package:trama_core/renderer.dart` | custom renderers: `expandNodes`, `TramaStore`, `Tracker`, `Scope`, `CancelToken` |
 | `package:trama_core/io.dart` | `dart:io` adapters: `FileStorage`, `HttpTramaSource`, `HttpTramaService` |
 | `package:trama_core/export.dart` | what `trama export` runs: `runExport`, `ExportPlanner`, schemas, summaries |
@@ -51,15 +51,17 @@ dart pub add trama_core
 import 'package:trama/trama.dart';
 import 'package:trama/widgets.dart' as dsl;
 
-final count = dsl.state('count', 0);
+final class CounterScreen extends dsl.Screen {
+  CounterScreen() : super('demo/counter');
 
-final screen = dsl.Screen(
-  id: 'demo/counter',
-  build: () => dsl.FilledButton(
-    onPressed: dsl.Do.set(count, count + 1),
+  late final count = dsl.state('count', 0);
+
+  @override
+  dsl.Widget build() => dsl.FilledButton(
+    onPressed: dsl.Do.set(count, count + const .literal(1)),
     child: dsl.Text('Tapped $count times'),
-  ),
-);
+  );
+}
 
 Future<void> main() async {
   final snapshot = (TramaRegistry<void>()
@@ -67,7 +69,7 @@ Future<void> main() async {
         ..use(sdkActions))
       .freeze();
   final session = TramaSession(
-    document: TramaDocument.parse(screen.toJson()),
+    document: TramaDocument.parse(CounterScreen().toJson()),
     functions: snapshot.functions,
     actions: snapshot.actions,
     extensions: snapshot.extensions,
@@ -81,11 +83,11 @@ Future<void> main() async {
 
 ## Learn more
 
-- [The protocol](https://trama.arvidev.com/docs/guides/protocol/) and
-  [expressions](https://trama.arvidev.com/docs/guides/expressions/)
-- [Actions](https://trama.arvidev.com/docs/guides/actions/)
-- [Compatibility and versions](https://trama.arvidev.com/docs/guides/compatibility/)
-- [The Flutter app](https://trama.arvidev.com/docs/guides/flutter-app/): loading, middlewares,
+- [The protocol](https://trama.arvidev.com/docs/reference/protocol/) and
+  [expressions](https://trama.arvidev.com/docs/reference/expressions/)
+- [Actions](https://trama.arvidev.com/docs/reference/actions/)
+- [Compatibility and versions](https://trama.arvidev.com/docs/reference/compatibility/)
+- [The Flutter app](https://trama.arvidev.com/docs/reference/flutter-app/): loading, middlewares,
   ports and observers
 - [API reference](https://trama.arvidev.com/api/trama_core/)
 

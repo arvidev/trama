@@ -7,7 +7,7 @@ import 'package:trama_core/export.dart' show sha256;
 import 'package:trama_core/testing.dart';
 import 'package:trama_core/renderer.dart';
 
-const _novo = ComponentSpec('x.novo', version: 2);
+const _fresh = ComponentSpec('x.fresh', version: 2);
 
 Map<String, Object?> _doc(
   String id,
@@ -245,79 +245,88 @@ String _text(LoadedScreen loaded) {
 ScreenId _id(String value) => ScreenId.parse(value);
 
 void main() {
-  group('remoto', () {
-    test('lê manifesto e arquivo, confere o hash e grava no cache', () async {
-      final blob = _Blob('loja');
-      final home = blob.screen(
-        'home',
-        'início',
-        params: {
-          'id': {'type': 'string', 'required': true},
-        },
-      );
-      final remote = blob.source();
-      final cache = StorageCache(MemoryStorage());
-      final repository = TramaRepository(
-        registry: _registry(),
-        remote: remote,
-        cache: cache,
-      );
+  group('remote', () {
+    test(
+      'reads manifest and file, checks the hash and writes to the cache',
+      () async {
+        final blob = _Blob('shop');
+        final home = blob.screen(
+          'home',
+          'start',
+          params: {
+            'id': {'type': 'string', 'required': true},
+          },
+        );
+        final remote = blob.source();
+        final cache = StorageCache(MemoryStorage());
+        final repository = TramaRepository(
+          registry: _registry(),
+          remote: remote,
+          cache: cache,
+        );
 
-      final loaded = await repository.load(_id('loja/home'));
+        final loaded = await repository.load(_id('shop/home'));
 
-      expect(_text(loaded), 'início');
-      expect(loaded.id.value, 'loja/home');
-      expect(loaded.origin, ScreenOrigin.remote);
-      expect(loaded.manifestOrigin, ScreenOrigin.remote);
-      expect(loaded.hash, home.hash);
-      expect(loaded.candidate.file, home.file);
-      expect(loaded.params.keys, ['id']);
-      expect(loaded.params['id']!.required, isTrue);
-      expect(loaded.attempts, isEmpty);
-      expect(
-        [for (final read in remote.reads) read.path],
-        ['loja/manifest.json', 'loja/${home.file}'],
-      );
-      expect(
-        await cache.readManifest('loja'),
-        blob.files()['loja/manifest.json'],
-      );
-      expect(await cache.readFile(home.hash), home.bytes);
-    });
+        expect(_text(loaded), 'start');
+        expect(loaded.id.value, 'shop/home');
+        expect(loaded.origin, ScreenOrigin.remote);
+        expect(loaded.manifestOrigin, ScreenOrigin.remote);
+        expect(loaded.hash, home.hash);
+        expect(loaded.candidate.file, home.file);
+        expect(loaded.params.keys, ['id']);
+        expect(loaded.params['id']!.required, isTrue);
+        expect(loaded.attempts, isEmpty);
+        expect(
+          [for (final read in remote.reads) read.path],
+          ['shop/manifest.json', 'shop/${home.file}'],
+        );
+        expect(
+          await cache.readManifest('shop'),
+          blob.files()['shop/manifest.json'],
+        );
+        expect(await cache.readFile(home.hash), home.bytes);
+      },
+    );
 
-    test('tela de outro namespace usa o manifesto dele', () async {
-      final loja = _Blob('loja')..screen('home', 'loja');
-      final ofertas = _Blob('ofertas')..screen('destaque', 'ofertas');
-      final remote = MapSource({...loja.files(), ...ofertas.files()});
+    test('a screen of another namespace uses its own manifest', () async {
+      final shop = _Blob('shop')..screen('home', 'shop');
+      final offers = _Blob('offers')..screen('featured', 'offers');
+      final remote = MapSource({...shop.files(), ...offers.files()});
       final repository = TramaRepository(registry: _registry(), remote: remote);
 
-      expect(_text(await repository.load(_id('ofertas/destaque'))), 'ofertas');
-      expect(_text(await repository.load(_id('loja/home'))), 'loja');
-      expect(await repository.manifest('ofertas'), isA<Manifest>());
+      expect(_text(await repository.load(_id('offers/featured'))), 'offers');
+      expect(_text(await repository.load(_id('shop/home'))), 'shop');
+      expect(await repository.manifest('offers'), isA<Manifest>());
     });
   });
 
-  group('manifesto em memória', () {
-    test('válido: outra tela do namespace não relê o manifesto', () async {
-      final blob = _Blob('loja')
-        ..screen('home', 'a')
-        ..screen('perfil', 'b');
-      final remote = blob.source();
-      final repository = TramaRepository(registry: _registry(), remote: remote);
+  group('manifest in memory', () {
+    test(
+      'valid: another screen of the namespace does not reread the manifest',
+      () async {
+        final blob = _Blob('shop')
+          ..screen('home', 'a')
+          ..screen('profile', 'b');
+        final remote = blob.source();
+        final repository = TramaRepository(
+          registry: _registry(),
+          remote: remote,
+        );
 
-      await repository.load(_id('loja/home'));
-      final perfil = await repository.load(_id('loja/perfil'));
+        await repository.load(_id('shop/home'));
+        final profile = await repository.load(_id('shop/profile'));
 
-      expect(perfil.manifestOrigin, ScreenOrigin.memory);
-      expect(
-        remote.reads.where((read) => read.path == 'loja/manifest.json'),
-        hasLength(1),
-      );
-    });
+        expect(profile.manifestOrigin, ScreenOrigin.memory);
+        expect(
+          remote.reads.where((read) => read.path == 'shop/manifest.json'),
+          hasLength(1),
+        );
+      },
+    );
 
-    test('expirado: relê o remoto e passa a ver a versão nova', () async {
+    test('expired: rereads the remote and sees the new version', () async {
       var now = DateTime(2026, 11, 18, 10);
-      final blob = _Blob('loja')..screen('home', 'v1');
+      final blob = _Blob('shop')..screen('home', 'v1');
       final remote = blob.source();
       final repository = TramaRepository(
         registry: _registry(),
@@ -325,56 +334,56 @@ void main() {
         manifestMaxAge: const Duration(minutes: 5),
         now: () => now,
       );
-      expect(_text(await repository.load(_id('loja/home'))), 'v1');
+      expect(_text(await repository.load(_id('shop/home'))), 'v1');
 
       blob.screen('home', 'v2');
       blob.files().forEach(remote.put);
       now = now.add(const Duration(minutes: 4, seconds: 59));
-      final cached = await repository.load(_id('loja/home'));
+      final cached = await repository.load(_id('shop/home'));
       expect(_text(cached), 'v1');
       expect(cached.manifestOrigin, ScreenOrigin.memory);
 
       now = now.add(const Duration(seconds: 1));
-      final fresh = await repository.load(_id('loja/home'));
+      final fresh = await repository.load(_id('shop/home'));
       expect(_text(fresh), 'v2');
       expect(fresh.manifestOrigin, ScreenOrigin.remote);
     });
 
-    test('expire força a releitura', () async {
-      final blob = _Blob('loja')..screen('home', 'a');
+    test('expire forces a reread', () async {
+      final blob = _Blob('shop')..screen('home', 'a');
       final remote = blob.source();
       final repository = TramaRepository(registry: _registry(), remote: remote);
-      await repository.load(_id('loja/home'));
-      repository.expire('loja');
+      await repository.load(_id('shop/home'));
+      repository.expire('shop');
       expect(
-        (await repository.load(_id('loja/home'))).manifestOrigin,
+        (await repository.load(_id('shop/home'))).manifestOrigin,
         ScreenOrigin.remote,
       );
       repository.expire();
       expect(
-        (await repository.load(_id('loja/home'))).manifestOrigin,
+        (await repository.load(_id('shop/home'))).manifestOrigin,
         ScreenOrigin.remote,
       );
       expect(
-        remote.reads.where((read) => read.path == 'loja/manifest.json'),
+        remote.reads.where((read) => read.path == 'shop/manifest.json'),
         hasLength(3),
       );
     });
 
-    test('expirado e remoto fora do ar, sem cache: usa o da memória', () async {
+    test('expired and remote down, no cache: uses the one in memory', () async {
       var now = DateTime(2026);
-      final blob = _Blob('loja')..screen('home', 'a');
+      final blob = _Blob('shop')..screen('home', 'a');
       final remote = blob.source();
       final repository = TramaRepository(
         registry: _registry(),
         remote: remote,
         now: () => now,
       );
-      await repository.load(_id('loja/home'));
-      remote.remove('loja/manifest.json');
+      await repository.load(_id('shop/home'));
+      remote.remove('shop/manifest.json');
       now = now.add(const Duration(hours: 1));
 
-      final loaded = await repository.load(_id('loja/home'));
+      final loaded = await repository.load(_id('shop/home'));
       expect(loaded.manifestOrigin, ScreenOrigin.memory);
       expect(loaded.origin, ScreenOrigin.remote);
       expect(loaded.attempts.single.origin, ScreenOrigin.remote);
@@ -382,9 +391,9 @@ void main() {
     });
   });
 
-  group('cache por hash', () {
-    test('arquivo em cache não é relido do remoto', () async {
-      final blob = _Blob('loja');
+  group('cache by hash', () {
+    test('a cached file is not reread from the remote', () async {
+      final blob = _Blob('shop');
       final home = blob.screen('home', 'a');
       final remote = blob.source();
       final repository = TramaRepository(
@@ -392,54 +401,54 @@ void main() {
         remote: remote,
         cache: StorageCache(MemoryStorage()),
       );
-      await repository.load(_id('loja/home'));
+      await repository.load(_id('shop/home'));
       repository.expire();
 
-      final again = await repository.load(_id('loja/home'));
+      final again = await repository.load(_id('shop/home'));
       expect(again.origin, ScreenOrigin.cache);
       expect(again.manifestOrigin, ScreenOrigin.remote);
       expect(
-        remote.reads.where((read) => read.path == 'loja/${home.file}'),
+        remote.reads.where((read) => read.path == 'shop/${home.file}'),
         hasLength(1),
       );
     });
 
-    test('vale para sempre: outra instância abre offline', () async {
-      final blob = _Blob('loja')..screen('home', 'a');
+    test('valid forever: another instance opens offline', () async {
+      final blob = _Blob('shop')..screen('home', 'a');
       final cache = StorageCache(MemoryStorage());
       await TramaRepository(
         registry: _registry(),
         remote: blob.source(),
         cache: cache,
-      ).load(_id('loja/home'));
+      ).load(_id('shop/home'));
 
       final offline = _Failing();
       final loaded = await TramaRepository(
         registry: _registry(),
         remote: offline,
         cache: cache,
-      ).load(_id('loja/home'));
+      ).load(_id('shop/home'));
 
       expect(_text(loaded), 'a');
       expect(loaded.origin, ScreenOrigin.cache);
       expect(loaded.manifestOrigin, ScreenOrigin.cache);
       expect(loaded.attempts.single.origin, ScreenOrigin.remote);
-      expect(offline.reads.single.path, 'loja/manifest.json');
+      expect(offline.reads.single.path, 'shop/manifest.json');
     });
 
-    test('arquivo do cache com hash errado é apagado e relido', () async {
-      final blob = _Blob('loja');
+    test('a cached file with the wrong hash is deleted and reread', () async {
+      final blob = _Blob('shop');
       final home = blob.screen('home', 'a');
       final storage = MemoryStorage();
       final cache = StorageCache(storage);
-      await cache.writeFile(home.hash, _bytes(_doc('loja/home', 'adulterado')));
+      await cache.writeFile(home.hash, _bytes(_doc('shop/home', 'tampered')));
       final repository = TramaRepository(
         registry: _registry(),
         remote: blob.source(),
         cache: cache,
       );
 
-      final loaded = await repository.load(_id('loja/home'));
+      final loaded = await repository.load(_id('shop/home'));
 
       expect(_text(loaded), 'a');
       expect(loaded.origin, ScreenOrigin.remote);
@@ -448,8 +457,8 @@ void main() {
       expect(await cache.readFile(home.hash), home.bytes);
     });
 
-    test('falha ao gravar no cache não derruba a carga', () async {
-      final blob = _Blob('loja')..screen('home', 'a');
+    test('a failure writing to the cache does not break the load', () async {
+      final blob = _Blob('shop')..screen('home', 'a');
       final observer = RecordingObserver();
       final repository = TramaRepository(
         registry: _registry((r) => r.observer(observer)),
@@ -457,7 +466,7 @@ void main() {
         cache: _BrokenCache(),
       );
 
-      expect(_text(await repository.load(_id('loja/home'))), 'a');
+      expect(_text(await repository.load(_id('shop/home'))), 'a');
       final errors = observer.events.whereType<ErrorReported>().toList();
       expect(errors, hasLength(2));
       expect(errors.first.error.kind, ErrorKind.load);
@@ -466,11 +475,11 @@ void main() {
   });
 
   group('fallback', () {
-    test('remoto falhou: manifesto e arquivo do cache', () async {
-      final blob = _Blob('loja')..screen('home', 'a');
+    test('remote failed: manifest and file from the cache', () async {
+      final blob = _Blob('shop')..screen('home', 'a');
       final cache = StorageCache(MemoryStorage());
       final files = blob.files();
-      await cache.writeManifest('loja', files['loja/manifest.json']!);
+      await cache.writeManifest('shop', files['shop/manifest.json']!);
       final home = blob.manifest()['screens']! as List<Object?>;
       final hash =
           (((home.single! as Map)['candidates'] as List).single as Map)['hash']
@@ -481,23 +490,23 @@ void main() {
         registry: _registry(),
         remote: _Failing(),
         cache: cache,
-      ).load(_id('loja/home'));
+      ).load(_id('shop/home'));
 
       expect(loaded.manifestOrigin, ScreenOrigin.cache);
       expect(loaded.origin, ScreenOrigin.cache);
     });
 
-    test('remoto falhou e cache vazio: empacotado', () async {
-      final blob = _Blob('loja')..screen('home', 'embarcada');
+    test('remote failed and cache empty: bundled', () async {
+      final blob = _Blob('shop')..screen('home', 'bundled');
       final remote = _Failing();
       final loaded = await TramaRepository(
         registry: _registry(),
         remote: remote,
         bundled: blob.source(),
         cache: StorageCache(MemoryStorage()),
-      ).load(_id('loja/home'));
+      ).load(_id('shop/home'));
 
-      expect(_text(loaded), 'embarcada');
+      expect(_text(loaded), 'bundled');
       expect(loaded.origin, ScreenOrigin.bundled);
       expect(loaded.manifestOrigin, ScreenOrigin.bundled);
       expect(
@@ -506,16 +515,16 @@ void main() {
       );
     });
 
-    test('manifesto do cache, arquivo remoto falha: empacotado', () async {
-      final blob = _Blob('loja')..screen('home', 'a');
+    test('manifest from the cache, remote file fails: bundled', () async {
+      final blob = _Blob('shop')..screen('home', 'a');
       final cache = StorageCache(MemoryStorage());
-      await cache.writeManifest('loja', blob.files()['loja/manifest.json']!);
+      await cache.writeManifest('shop', blob.files()['shop/manifest.json']!);
       final loaded = await TramaRepository(
         registry: _registry(),
         remote: _Failing(),
         bundled: blob.source(),
         cache: cache,
-      ).load(_id('loja/home'));
+      ).load(_id('shop/home'));
 
       expect(loaded.manifestOrigin, ScreenOrigin.bundled);
       expect(loaded.origin, ScreenOrigin.bundled);
@@ -523,38 +532,41 @@ void main() {
         [for (final a in loaded.attempts) a.origin],
         [ScreenOrigin.remote, ScreenOrigin.remote],
       );
-      expect(loaded.attempts.last.path, startsWith('loja/files/home'));
+      expect(loaded.attempts.last.path, startsWith('shop/files/home'));
     });
 
-    test('tela ausente do manifesto remoto, presente no empacotado', () async {
-      final remote = (_Blob('loja')..screen('home', 'a')).source();
-      final bundled = (_Blob('loja')..screen('ajuda', 'embarcada')).source();
-      final loaded = await TramaRepository(
-        registry: _registry(),
-        remote: remote,
-        bundled: bundled,
-      ).load(_id('loja/ajuda'));
+    test(
+      'screen absent from the remote manifest, present in the bundled one',
+      () async {
+        final remote = (_Blob('shop')..screen('home', 'a')).source();
+        final bundled = (_Blob('shop')..screen('help', 'bundled')).source();
+        final loaded = await TramaRepository(
+          registry: _registry(),
+          remote: remote,
+          bundled: bundled,
+        ).load(_id('shop/help'));
 
-      expect(loaded.origin, ScreenOrigin.bundled);
-      expect(loaded.attempts.single.error, isA<TramaFormatException>());
-    });
+        expect(loaded.origin, ScreenOrigin.bundled);
+        expect(loaded.attempts.single.error, isA<TramaFormatException>());
+      },
+    );
 
-    test('tela em lugar nenhum: erro load com as tentativas', () async {
-      final remote = (_Blob('loja')..screen('home', 'a')).source();
+    test('screen nowhere: load error with the attempts', () async {
+      final remote = (_Blob('shop')..screen('home', 'a')).source();
       final future = TramaRepository(
         registry: _registry(),
         remote: remote,
         bundled: MapSource(const {}),
-      ).load(_id('loja/sumiu'));
+      ).load(_id('shop/gone'));
 
       await expectLater(
         future,
         throwsA(
           isA<TramaLoadError>()
               .having((e) => e.kind, 'kind', ErrorKind.load)
-              .having((e) => e.screen.value, 'screen', 'loja/sumiu')
-              .having((e) => e.documentId, 'documentId', 'loja/sumiu')
-              .having((e) => e.message, 'message', contains('loja/sumiu'))
+              .having((e) => e.screen.value, 'screen', 'shop/gone')
+              .having((e) => e.documentId, 'documentId', 'shop/gone')
+              .having((e) => e.message, 'message', contains('shop/gone'))
               .having(
                 (e) => [for (final a in e.attempts) a.origin],
                 'attempts',
@@ -564,13 +576,13 @@ void main() {
       );
     });
 
-    test('nenhuma origem: manifest() lança load', () async {
+    test('no origin: manifest() throws load', () async {
       final repository = TramaRepository(
         registry: _registry(),
         remote: _Failing(),
       );
       await expectLater(
-        repository.manifest('loja'),
+        repository.manifest('shop'),
         throwsA(
           isA<TramaError>()
               .having((e) => e.kind, 'kind', ErrorKind.load)
@@ -579,68 +591,68 @@ void main() {
       );
     });
 
-    test('manifesto com outro namespace conta como falha', () async {
-      final outro = _Blob('outro')..screen('home', 'a');
+    test('a manifest with another namespace counts as a failure', () async {
+      final other = _Blob('other')..screen('home', 'a');
       final remote = MapSource({
-        'loja/manifest.json': outro.files()['outro/manifest.json']!,
+        'shop/manifest.json': other.files()['other/manifest.json']!,
       });
-      final bundled = (_Blob('loja')..screen('home', 'b')).source();
+      final bundled = (_Blob('shop')..screen('home', 'b')).source();
       final loaded = await TramaRepository(
         registry: _registry(),
         remote: remote,
         bundled: bundled,
-      ).load(_id('loja/home'));
+      ).load(_id('shop/home'));
       expect(_text(loaded), 'b');
       expect(
         '${loaded.attempts.single.error}',
-        contains('declares the namespace "outro"'),
+        contains('declares the namespace "other"'),
       );
     });
 
-    test('arquivo com outra tela conta como falha', () async {
-      final blob = _Blob('loja')
-        ..screen('home', 'x', bytes: _bytes(_doc('loja/perfil', 'x')));
+    test('a file with another screen counts as a failure', () async {
+      final blob = _Blob('shop')
+        ..screen('home', 'x', bytes: _bytes(_doc('shop/profile', 'x')));
       await expectLater(
         TramaRepository(
           registry: _registry(),
           remote: blob.source(),
-        ).load(_id('loja/home')),
+        ).load(_id('shop/home')),
         throwsA(
           isA<TramaLoadError>().having(
             (e) => '${e.attempts.single.error}',
             'error',
-            contains('holds the screen "loja/perfil"'),
+            contains('holds the screen "shop/profile"'),
           ),
         ),
       );
     });
   });
 
-  group('versão', () {
-    test('candidato incompatível: abre o anterior', () async {
-      final blob = _Blob('loja');
-      final antigo = blob.screen('home', 'v1');
-      blob.screen('home', 'v2', components: {'x.novo': 2});
+  group('version', () {
+    test('incompatible candidate: opens the previous one', () async {
+      final blob = _Blob('shop');
+      final old = blob.screen('home', 'v1');
+      blob.screen('home', 'v2', components: {'x.fresh': 2});
       final remote = blob.source();
 
       final loaded = await TramaRepository(
         registry: _registry(),
         remote: remote,
-      ).load(_id('loja/home'));
+      ).load(_id('shop/home'));
 
       expect(_text(loaded), 'v1');
-      expect(loaded.hash, antigo.hash);
-      expect(remote.reads.last.path, 'loja/${antigo.file}');
+      expect(loaded.hash, old.hash);
+      expect(remote.reads.last.path, 'shop/${old.file}');
     });
 
-    test('requires com categoria desconhecida: abre o anterior', () async {
-      final blob = _Blob('loja');
-      final antigo = blob.screen('home', 'v1');
+    test('requires with an unknown category: opens the previous one', () async {
+      final blob = _Blob('shop');
+      final old = blob.screen('home', 'v1');
       blob.screen(
         'home',
         'v2',
         requires: {
-          'templates': {'loja.card': 1},
+          'templates': {'shop.card': 1},
         },
       );
       final remote = blob.source();
@@ -648,37 +660,37 @@ void main() {
       final loaded = await TramaRepository(
         registry: _registry(),
         remote: remote,
-      ).load(_id('loja/home'));
+      ).load(_id('shop/home'));
 
       expect(_text(loaded), 'v1');
-      expect(loaded.hash, antigo.hash);
-      expect(remote.reads.last.path, 'loja/${antigo.file}');
+      expect(loaded.hash, old.hash);
+      expect(remote.reads.last.path, 'shop/${old.file}');
     });
 
-    test('só categoria desconhecida: empacotado, ou erro version', () async {
+    test('only an unknown category: bundled, or a version error', () async {
       final remote =
-          (_Blob('loja')..screen(
+          (_Blob('shop')..screen(
                 'home',
                 'nova',
                 requires: {
-                  'templates': {'loja.card': 1},
+                  'templates': {'shop.card': 1},
                 },
               ))
               .source();
-      final bundled = (_Blob('loja')..screen('home', 'embarcada')).source();
+      final bundled = (_Blob('shop')..screen('home', 'bundled')).source();
       final loaded = await TramaRepository(
         registry: _registry(),
         remote: remote,
         bundled: bundled,
-      ).load(_id('loja/home'));
-      expect(_text(loaded), 'embarcada');
+      ).load(_id('shop/home'));
+      expect(_text(loaded), 'bundled');
       expect(loaded.origin, ScreenOrigin.bundled);
 
       await expectLater(
         TramaRepository(
           registry: _registry(),
           remote: remote,
-        ).load(_id('loja/home')),
+        ).load(_id('shop/home')),
         throwsA(
           isA<TramaLoadError>()
               .having((e) => e.kind, 'kind', ErrorKind.version)
@@ -689,44 +701,44 @@ void main() {
       );
     });
 
-    test('app com o componente abre o mais novo', () async {
-      final blob = _Blob('loja')
+    test('an app with the component opens the newest', () async {
+      final blob = _Blob('shop')
         ..screen('home', 'v1')
-        ..screen('home', 'v2', components: {'x.novo': 2});
+        ..screen('home', 'v2', components: {'x.fresh': 2});
       final loaded = await TramaRepository(
         registry: _registry(
-          (r) => r.component(const ComponentDefinition(_novo, null)),
+          (r) => r.component(const ComponentDefinition(_fresh, null)),
         ),
         remote: blob.source(),
-      ).load(_id('loja/home'));
+      ).load(_id('shop/home'));
       expect(_text(loaded), 'v2');
     });
 
-    test('capabilities explícitas simulam um app antigo', () async {
-      final blob = _Blob('loja')
+    test('explicit capabilities simulate an old app', () async {
+      final blob = _Blob('shop')
         ..screen('home', 'v1')
-        ..screen('home', 'v2', components: {'x.novo': 2});
+        ..screen('home', 'v2', components: {'x.fresh': 2});
       final loaded = await TramaRepository(
         registry: _registry(
-          (r) => r.component(const ComponentDefinition(_novo, null)),
+          (r) => r.component(const ComponentDefinition(_fresh, null)),
         ),
         remote: blob.source(),
         capabilities: Capabilities(),
-      ).load(_id('loja/home'));
+      ).load(_id('shop/home'));
       expect(_text(loaded), 'v1');
     });
 
-    test('nenhum compatível no remoto: empacotado', () async {
+    test('none compatible on the remote: bundled', () async {
       final remote = (_Blob(
-        'loja',
-      )..screen('home', 'nova', components: {'x.novo': 2})).source();
-      final bundled = (_Blob('loja')..screen('home', 'embarcada')).source();
+        'shop',
+      )..screen('home', 'nova', components: {'x.fresh': 2})).source();
+      final bundled = (_Blob('shop')..screen('home', 'bundled')).source();
       final loaded = await TramaRepository(
         registry: _registry(),
         remote: remote,
         bundled: bundled,
-      ).load(_id('loja/home'));
-      expect(_text(loaded), 'embarcada');
+      ).load(_id('shop/home'));
+      expect(_text(loaded), 'bundled');
       expect(loaded.origin, ScreenOrigin.bundled);
       expect(
         (loaded.attempts.single.error as TramaFormatException).kind,
@@ -735,56 +747,56 @@ void main() {
     });
 
     test(
-      'nenhum compatível em lugar nenhum: erro version com a lista',
+      'none compatible anywhere: version error with the list',
       () async {
         final observer = RecordingObserver();
         final remote =
-            (_Blob('loja')..screen(
+            (_Blob('shop')..screen(
                   'home',
                   'nova',
-                  components: {'x.novo': 2, 'x.outro': 1},
+                  components: {'x.fresh': 2, 'x.other': 1},
                 ))
                 .source();
         final bundled = (_Blob(
-          'loja',
-        )..screen('home', 'velha', components: {'x.novo': 1})).source();
+          'shop',
+        )..screen('home', 'stale', components: {'x.fresh': 1})).source();
 
         await expectLater(
           TramaRepository(
             registry: _registry((r) => r.observer(observer)),
             remote: remote,
             bundled: bundled,
-          ).load(_id('loja/home')),
+          ).load(_id('shop/home')),
           throwsA(
             isA<TramaLoadError>()
                 .having((e) => e.kind, 'kind', ErrorKind.version)
                 .having((e) => e.missing, 'missing', hasLength(2))
-                .having((e) => e.missing.join(), 'missing', contains('x.novo'))
-                .having((e) => e.message, 'message', contains('x.outro'))
+                .having((e) => e.missing.join(), 'missing', contains('x.fresh'))
+                .having((e) => e.message, 'message', contains('x.other'))
                 .having((e) => e.attempts, 'attempts', hasLength(2)),
           ),
         );
         final failed = observer.events.whereType<ScreenLoadFailed>().single;
-        expect(failed.screen, 'loja/home');
+        expect(failed.screen, 'shop/home');
         expect(failed.error.kind, ErrorKind.version);
       },
     );
 
     test(
-      'incompatível no remoto e arquivo empacotado quebrado: load',
+      'incompatible on the remote and the bundled file broken: load',
       () async {
         final remote = (_Blob(
-          'loja',
-        )..screen('home', 'nova', components: {'x.novo': 2})).source();
+          'shop',
+        )..screen('home', 'nova', components: {'x.fresh': 2})).source();
         final bundled = (_Blob(
-          'loja',
+          'shop',
         )..screen('home', 'b', hash: 'f' * 64)).source();
         await expectLater(
           TramaRepository(
             registry: _registry(),
             remote: remote,
             bundled: bundled,
-          ).load(_id('loja/home')),
+          ).load(_id('shop/home')),
           throwsA(
             isA<TramaLoadError>().having((e) => e.kind, 'kind', ErrorKind.load),
           ),
@@ -795,12 +807,12 @@ void main() {
 
   group('SHA-256', () {
     test(
-      'hash errado no remoto: descarta, não grava e cai no empacotado',
+      'wrong hash on the remote: discards, does not write and falls back to the bundled one',
       () async {
         final remote = (_Blob(
-          'loja',
+          'shop',
         )..screen('home', 'a', hash: '0' * 64)).source();
-        final bundled = (_Blob('loja')..screen('home', 'embarcada')).source();
+        final bundled = (_Blob('shop')..screen('home', 'bundled')).source();
         final cache = StorageCache(MemoryStorage());
 
         final loaded = await TramaRepository(
@@ -808,26 +820,26 @@ void main() {
           remote: remote,
           bundled: bundled,
           cache: cache,
-        ).load(_id('loja/home'));
+        ).load(_id('shop/home'));
 
-        expect(_text(loaded), 'embarcada');
+        expect(_text(loaded), 'bundled');
         final mismatch = loaded.attempts.single.error as HashMismatch;
         expect(mismatch.expected, '0' * 64);
-        expect(mismatch.path, startsWith('loja/files/home'));
+        expect(mismatch.path, startsWith('shop/files/home'));
         expect('$mismatch', contains('the manifest says'));
         expect(await cache.files(), isEmpty);
       },
     );
 
-    test('hash errado sem outra origem: erro load claro', () async {
+    test('wrong hash with no other origin: a clear load error', () async {
       final remote = (_Blob(
-        'loja',
+        'shop',
       )..screen('home', 'a', hash: '0' * 64)).source();
       await expectLater(
         TramaRepository(
           registry: _registry(),
           remote: remote,
-        ).load(_id('loja/home')),
+        ).load(_id('shop/home')),
         throwsA(
           isA<TramaLoadError>()
               .having((e) => e.kind, 'kind', ErrorKind.load)
@@ -836,40 +848,40 @@ void main() {
       );
     });
 
-    test('hash em maiúsculas também confere', () async {
-      final bytes = _bytes(_doc('loja/home', 'a'));
-      final blob = _Blob('loja')
+    test('an uppercase hash also matches', () async {
+      final bytes = _bytes(_doc('shop/home', 'a'));
+      final blob = _Blob('shop')
         ..screen('home', 'a', bytes: bytes, hash: sha256(bytes).toUpperCase());
       expect(
         _text(
           await TramaRepository(
             registry: _registry(),
             remote: blob.source(),
-          ).load(_id('loja/home')),
+          ).load(_id('shop/home')),
         ),
         'a',
       );
     });
   });
 
-  group('deduplicação', () {
-    test('cargas simultâneas da mesma tela dividem uma leitura', () async {
-      final blob = _Blob('loja')..screen('home', 'a');
+  group('deduplication', () {
+    test('simultaneous loads of the same screen share one read', () async {
+      final blob = _Blob('shop')..screen('home', 'a');
       final remote = blob.source();
       final repository = TramaRepository(registry: _registry(), remote: remote);
 
-      final first = repository.load(_id('loja/home'));
-      final second = repository.load(_id('loja/home'));
+      final first = repository.load(_id('shop/home'));
+      final second = repository.load(_id('shop/home'));
       expect(identical(first, second), isTrue);
       expect(identical(await first, await second), isTrue);
       expect(remote.reads, hasLength(2));
     });
 
-    test('telas diferentes do mesmo namespace dividem o manifesto', () {
+    test('different screens of the same namespace share the manifest', () {
       fakeAsync((async) {
-        final blob = _Blob('loja')
+        final blob = _Blob('shop')
           ..screen('home', 'a')
-          ..screen('perfil', 'b');
+          ..screen('profile', 'b');
         final remote = blob.source();
         final repository = TramaRepository(
           registry: _registry(),
@@ -877,13 +889,13 @@ void main() {
           now: () => DateTime(2026).add(async.elapsed),
         );
         final results = <String>[];
-        repository.load(_id('loja/home')).then((l) => results.add(_text(l)));
-        repository.load(_id('loja/perfil')).then((l) => results.add(_text(l)));
+        repository.load(_id('shop/home')).then((l) => results.add(_text(l)));
+        repository.load(_id('shop/profile')).then((l) => results.add(_text(l)));
 
         async.elapse(const Duration(milliseconds: 150));
         expect(results, isEmpty);
         expect(
-          remote.reads.where((read) => read.path == 'loja/manifest.json'),
+          remote.reads.where((read) => read.path == 'shop/manifest.json'),
           hasLength(1),
         );
         async.elapse(const Duration(milliseconds: 100));
@@ -892,35 +904,35 @@ void main() {
       });
     });
 
-    test('depois de terminar, uma carga nova lê de novo', () {
+    test('after finishing, a new load reads again', () {
       fakeAsync((async) {
-        final blob = _Blob('loja')..screen('home', 'a');
+        final blob = _Blob('shop')..screen('home', 'a');
         final remote = blob.source();
         final files = blob.files();
-        remote.remove('loja/manifest.json');
+        remote.remove('shop/manifest.json');
         final repository = TramaRepository(
           registry: _registry(),
           remote: _Slow(remote, const Duration(milliseconds: 10)),
         );
         Object? failure;
-        repository.load(_id('loja/home')).catchError((Object e) {
+        repository.load(_id('shop/home')).catchError((Object e) {
           failure = e;
           return Future<LoadedScreen>.error(e);
         }).ignore();
         async.elapse(const Duration(milliseconds: 20));
         expect(failure, isA<TramaLoadError>());
 
-        remote.put('loja/manifest.json', files['loja/manifest.json']!);
+        remote.put('shop/manifest.json', files['shop/manifest.json']!);
         LoadedScreen? loaded;
-        repository.load(_id('loja/home')).then((l) => loaded = l);
+        repository.load(_id('shop/home')).then((l) => loaded = l);
         async.elapse(const Duration(milliseconds: 30));
         expect(loaded?.origin, ScreenOrigin.remote);
       });
     });
 
-    test('manifesto válido pelo relógio do fakeAsync', () {
+    test('manifest valid by the fakeAsync clock', () {
       fakeAsync((async) {
-        final blob = _Blob('loja')..screen('home', 'a');
+        final blob = _Blob('shop')..screen('home', 'a');
         final remote = blob.source();
         final repository = TramaRepository(
           registry: _registry(),
@@ -930,7 +942,7 @@ void main() {
         );
         final origins = <ScreenOrigin>[];
         void load() => repository
-            .load(_id('loja/home'))
+            .load(_id('shop/home'))
             .then((l) => origins.add(l.manifestOrigin));
         load();
         async.flushMicrotasks();
@@ -949,44 +961,47 @@ void main() {
     });
   });
 
-  group('pipelines do registro', () {
-    test('SourceMiddleware vê toda leitura e o header chega à fonte', () async {
-      final blob = _Blob('loja')..screen('home', 'a');
-      final remote = blob.source();
-      final bundled = (_Blob('loja')..screen('ajuda', 'b')).source();
-      final seen = <String>[];
-      final repository = TramaRepository(
-        registry: _registry(
-          (r) => r.sourceMiddleware(
-            SourceMiddleware.of((request, next) {
-              seen.add(request.path);
-              return next(
-                request.copyWith(
-                  metadata: {...request.metadata, 'x-cdn': 'chave'},
-                ),
-              );
-            }),
+  group('registry pipelines', () {
+    test(
+      'SourceMiddleware sees every read and the header reaches the source',
+      () async {
+        final blob = _Blob('shop')..screen('home', 'a');
+        final remote = blob.source();
+        final bundled = (_Blob('shop')..screen('help', 'b')).source();
+        final seen = <String>[];
+        final repository = TramaRepository(
+          registry: _registry(
+            (r) => r.sourceMiddleware(
+              SourceMiddleware.of((request, next) {
+                seen.add(request.path);
+                return next(
+                  request.copyWith(
+                    metadata: {...request.metadata, 'x-cdn': 'key'},
+                  ),
+                );
+              }),
+            ),
           ),
-        ),
-        remote: remote,
-        bundled: bundled,
-      );
-      await repository.load(_id('loja/home'));
-      await repository.load(_id('loja/ajuda'));
+          remote: remote,
+          bundled: bundled,
+        );
+        await repository.load(_id('shop/home'));
+        await repository.load(_id('shop/help'));
 
-      expect(seen, [
-        'loja/manifest.json',
-        'loja/files/home.0.json',
-        'loja/manifest.json',
-        'loja/files/ajuda.0.json',
-      ]);
-      expect([
-        for (final read in [...remote.reads, ...bundled.reads]) read.metadata,
-      ], everyElement({'x-cdn': 'chave'}));
-    });
+        expect(seen, [
+          'shop/manifest.json',
+          'shop/files/home.0.json',
+          'shop/manifest.json',
+          'shop/files/help.0.json',
+        ]);
+        expect([
+          for (final read in [...remote.reads, ...bundled.reads]) read.metadata,
+        ], everyElement({'x-cdn': 'key'}));
+      },
+    );
 
-    test('SourceMiddleware pode servir um espelho (curto-circuito)', () async {
-      final blob = _Blob('loja')..screen('home', 'a');
+    test('SourceMiddleware can serve a mirror (short circuit)', () async {
+      final blob = _Blob('shop')..screen('home', 'a');
       final mirror = blob.source();
       final repository = TramaRepository(
         registry: _registry(
@@ -996,17 +1011,17 @@ void main() {
         ),
         remote: _Failing(),
       );
-      final loaded = await repository.load(_id('loja/home'));
+      final loaded = await repository.load(_id('shop/home'));
       expect(loaded.origin, ScreenOrigin.remote);
       expect(mirror.reads, hasLength(2));
     });
 
     test(
-      'DocumentMiddleware descriptografa depois da conferência do hash',
+      'DocumentMiddleware decrypts after the hash check',
       () async {
-        final plain = _bytes(_doc('loja/home', 'segredo'));
-        final blob = _Blob('loja')
-          ..screen('home', 'segredo', bytes: _xor(plain));
+        final plain = _bytes(_doc('shop/home', 'secret'));
+        final blob = _Blob('shop')
+          ..screen('home', 'secret', bytes: _xor(plain));
         final sources = <String>[];
         final repository = TramaRepository(
           registry: _registry(
@@ -1021,78 +1036,84 @@ void main() {
           cache: StorageCache(MemoryStorage()),
         );
 
-        final loaded = await repository.load(_id('loja/home'));
-        expect(_text(loaded), 'segredo');
+        final loaded = await repository.load(_id('shop/home'));
+        expect(_text(loaded), 'secret');
         expect(loaded.hash, sha256(_xor(plain)));
-        expect(sources, ['loja/files/home.0.json']);
+        expect(sources, ['shop/files/home.0.json']);
 
         repository.expire();
-        final cached = await repository.load(_id('loja/home'));
+        final cached = await repository.load(_id('shop/home'));
         expect(cached.origin, ScreenOrigin.cache);
-        expect(_text(cached), 'segredo');
+        expect(_text(cached), 'secret');
       },
     );
 
-    test('o TramaCodec do registro decodifica manifesto e documento', () async {
-      const codec = _Xor();
-      final document = codec.encode(_doc('loja/home', 'codificada'));
-      final candidate = _Candidate('files/home.json', document);
-      final manifest = {
-        'manifest': 1,
-        'namespace': 'loja',
-        'package': 'loja_screens',
-        'screens': [
-          {
-            'candidates': [candidate.toJson()],
-            'id': 'loja/home',
-            'source': 'lib/home.dart',
-          },
-        ],
-      };
-      final repository = TramaRepository(
-        registry: _registry((r) => r.codec(codec)),
-        remote: MapSource({
-          'loja/manifest.json': codec.encode(manifest),
-          'loja/files/home.json': document,
-        }),
-      );
-      expect(_text(await repository.load(_id('loja/home'))), 'codificada');
-    });
+    test(
+      'the TramaCodec of the registry decodes manifest and document',
+      () async {
+        const codec = _Xor();
+        final document = codec.encode(_doc('shop/home', 'encoded'));
+        final candidate = _Candidate('files/home.json', document);
+        final manifest = {
+          'manifest': 1,
+          'namespace': 'shop',
+          'package': 'shop_screens',
+          'screens': [
+            {
+              'candidates': [candidate.toJson()],
+              'id': 'shop/home',
+              'source': 'lib/home.dart',
+            },
+          ],
+        };
+        final repository = TramaRepository(
+          registry: _registry((r) => r.codec(codec)),
+          remote: MapSource({
+            'shop/manifest.json': codec.encode(manifest),
+            'shop/files/home.json': document,
+          }),
+        );
+        expect(_text(await repository.load(_id('shop/home'))), 'encoded');
+      },
+    );
 
-    test('observador vê a tela carregada, de onde e o tempo', () async {
-      final observer = RecordingObserver();
-      final blob = _Blob('loja');
-      final home = blob.screen('home', 'a');
-      final repository = TramaRepository(
-        registry: _registry((r) => r.observer(observer)),
-        remote: _Failing(),
-        bundled: blob.source(),
-      );
-      await repository.load(_id('loja/home'));
+    test(
+      'the observer sees the loaded screen, from where and the time',
+      () async {
+        final observer = RecordingObserver();
+        final blob = _Blob('shop');
+        final home = blob.screen('home', 'a');
+        final repository = TramaRepository(
+          registry: _registry((r) => r.observer(observer)),
+          remote: _Failing(),
+          bundled: blob.source(),
+        );
+        await repository.load(_id('shop/home'));
 
-      final loaded = observer.events.whereType<ScreenLoaded>().single;
-      expect(loaded.screen, 'loja/home');
-      expect(loaded.origin, ScreenOrigin.bundled);
-      expect(loaded.manifestOrigin, ScreenOrigin.bundled);
-      expect(loaded.hash, home.hash);
-      expect(loaded.duration, greaterThanOrEqualTo(Duration.zero));
-      expect(loaded.attempts.single.origin, ScreenOrigin.remote);
-      expect(
-        LoggingObserver.describe(loaded),
-        matches(
-          RegExp(
-            r'^loaded from bundled \(manifest bundled\) in \d+ ms '
-            r'after 1 failure\(s\)$',
+        final loaded = observer.events.whereType<ScreenLoaded>().single;
+        expect(loaded.screen, 'shop/home');
+        expect(loaded.origin, ScreenOrigin.bundled);
+        expect(loaded.manifestOrigin, ScreenOrigin.bundled);
+        expect(loaded.hash, home.hash);
+        expect(loaded.duration, greaterThanOrEqualTo(Duration.zero));
+        expect(loaded.attempts.single.origin, ScreenOrigin.remote);
+        expect(
+          LoggingObserver.describe(loaded),
+          matches(
+            RegExp(
+              r'^loaded from bundled \(manifest bundled\) in \d+ ms '
+              r'after 1 failure\(s\)$',
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
 
-    test('LoggingObserver descreve a falha', () {
+    test('LoggingObserver describes the failure', () {
       final error = TramaLoadError(
         kind: ErrorKind.load,
         message: 'could not load',
-        screen: _id('loja/home'),
+        screen: _id('shop/home'),
       );
       expect(
         LoggingObserver.describe(
@@ -1102,8 +1123,8 @@ void main() {
       );
     });
 
-    test('observador que lança não derruba a carga', () async {
-      final blob = _Blob('loja')..screen('home', 'a');
+    test('an observer that throws does not break the load', () async {
+      final blob = _Blob('shop')..screen('home', 'a');
       final recorder = RecordingObserver();
       final repository = TramaRepository(
         registry: _registry(
@@ -1113,7 +1134,7 @@ void main() {
         ),
         remote: blob.source(),
       );
-      expect(_text(await repository.load(_id('loja/home'))), 'a');
+      expect(_text(await repository.load(_id('shop/home'))), 'a');
       expect(recorder.events.whereType<ScreenLoaded>(), hasLength(1));
       expect(
         recorder.events.whereType<ErrorReported>().single.error.kind,
@@ -1122,86 +1143,86 @@ void main() {
     });
   });
 
-  group('defer pelo repositório', () {
+  group('defer through the repository', () {
     TramaSession session(TramaRepository repository) => TramaSession(
-      document: TramaDocument.parse(_doc('loja/home', 'home')),
+      document: TramaDocument.parse(_doc('shop/home', 'home')),
       defer: RepositoryDeferResolver(repository),
     );
 
-    test('source é id de tela, inclusive de outro namespace', () async {
+    test('source is a screen id, including from another namespace', () async {
       final remote = MapSource({
-        ...(_Blob('loja')..screen('home', 'home')).files(),
-        ...(_Blob('ofertas')..screen('destaque', 'ofertas')).files(),
+        ...(_Blob('shop')..screen('home', 'home')).files(),
+        ...(_Blob('offers')..screen('featured', 'offers')).files(),
       });
       final repository = TramaRepository(registry: _registry(), remote: remote);
       final document = await session(repository)
-          .loadDeferred(const DeferRequest('ofertas/destaque', {'id': 1}));
-      expect(document.id, 'ofertas/destaque');
+          .loadDeferred(const DeferRequest('offers/featured', {'id': 1}));
+      expect(document.id, 'offers/featured');
     });
 
-    test('responde por posição e falha só o pedido dele', () async {
+    test('answers by position and fails only its own request', () async {
       final remote =
-          (_Blob('loja')
+          (_Blob('shop')
                 ..screen('a', 'A')
                 ..screen('b', 'B'))
               .source();
       final repository = TramaRepository(registry: _registry(), remote: remote);
       final resolver = RepositoryDeferResolver(repository);
       final results = await resolver.resolve(const [
-        DeferRequest('loja/b'),
-        DeferRequest('não é id'),
-        DeferRequest('loja/sumiu'),
-        DeferRequest('loja/a'),
+        DeferRequest('shop/b'),
+        DeferRequest('not an id'),
+        DeferRequest('shop/gone'),
+        DeferRequest('shop/a'),
       ]);
-      expect((results[0]! as TramaDocument).id, 'loja/b');
+      expect((results[0]! as TramaDocument).id, 'shop/b');
       expect(
         results[1],
         isA<TramaError>()
             .having((e) => e.kind, 'kind', ErrorKind.defer)
-            .having((e) => e.source, 'source', 'não é id'),
+            .having((e) => e.source, 'source', 'not an id'),
       );
       expect(
         results[2],
         isA<TramaLoadError>().having((e) => e.kind, 'kind', ErrorKind.load),
       );
-      expect((results[3]! as TramaDocument).id, 'loja/a');
+      expect((results[3]! as TramaDocument).id, 'shop/a');
       expect(
-        remote.reads.where((read) => read.path == 'loja/manifest.json'),
+        remote.reads.where((read) => read.path == 'shop/manifest.json'),
         hasLength(1),
       );
     });
 
-    test('dois defer da mesma tela na mesma volta: uma leitura', () async {
-      final remote = (_Blob('ofertas')..screen('destaque', 'x')).source();
+    test('two defers of the same screen in the same round: one read', () async {
+      final remote = (_Blob('offers')..screen('featured', 'x')).source();
       final s = session(TramaRepository(registry: _registry(), remote: remote));
       final documents = await Future.wait([
-        s.loadDeferred(const DeferRequest('ofertas/destaque', {'mes': 1})),
-        s.loadDeferred(const DeferRequest('ofertas/destaque', {'mes': 2})),
+        s.loadDeferred(const DeferRequest('offers/featured', {'month': 1})),
+        s.loadDeferred(const DeferRequest('offers/featured', {'month': 2})),
       ]);
       expect(identical(documents[0], documents[1]), isTrue);
       expect(remote.reads, hasLength(2));
     });
 
-    test('erro do repositório chega ao loadDeferred', () async {
+    test('a repository error reaches loadDeferred', () async {
       final s = session(
         TramaRepository(registry: _registry(), remote: _Failing()),
       );
       await expectLater(
-        s.loadDeferred(const DeferRequest('ofertas/destaque')),
+        s.loadDeferred(const DeferRequest('offers/featured')),
         throwsA(isA<TramaLoadError>()),
       );
     });
   });
 
-  group('poda do cache', () {
+  group('cache pruning', () {
     const junk = 'abc123';
 
     Future<Set<String>> stored(TramaCache cache) async =>
         (await cache.files()).toSet();
 
-    test('mantém o candidato escolhido e os arquivos já carregados; '
-        'apaga o resto', () async {
-      final blob = _Blob('loja');
+    test('keeps the chosen candidate and the files already loaded; '
+        'deletes the rest', () async {
+      final blob = _Blob('shop');
       final v1 = blob.screen('home', 'v1');
       final remote = blob.source();
       final cache = StorageCache(MemoryStorage());
@@ -1211,15 +1232,15 @@ void main() {
         cache: cache,
         pruneCache: false,
       );
-      await repository.load(_id('loja/home'));
+      await repository.load(_id('shop/home'));
 
       final v2 = blob.screen('home', 'v2');
-      final v3 = blob.screen('home', 'v3', components: {'x.novo': 2});
+      final v3 = blob.screen('home', 'v3', components: {'x.fresh': 2});
       blob.files().forEach(remote.put);
       await cache.writeFile(v3.hash, v3.bytes);
-      await cache.writeFile(junk, _bytes('lixo'));
+      await cache.writeFile(junk, _bytes('junk'));
       repository.expire();
-      expect(_text(await repository.load(_id('loja/home'))), 'v2');
+      expect(_text(await repository.load(_id('shop/home'))), 'v2');
 
       final deleted = await repository.prune();
       expect(deleted.toSet(), {v3.hash, junk});
@@ -1235,13 +1256,13 @@ void main() {
       expect(await stored(cache), {v2.hash});
     });
 
-    test('poda sozinho depois de um manifesto novo, e não depois do '
-        'mesmo', () async {
-      final blob = _Blob('loja');
+    test('prunes by itself after a new manifest, and not after the '
+        'same one', () async {
+      final blob = _Blob('shop');
       final v1 = blob.screen('home', 'v1');
       final remote = blob.source();
       final cache = StorageCache(MemoryStorage());
-      await cache.writeFile(junk, _bytes('lixo'));
+      await cache.writeFile(junk, _bytes('junk'));
       final repository = TramaRepository(
         registry: _registry(),
         remote: remote,
@@ -1249,37 +1270,37 @@ void main() {
       );
       expect(repository.pruneCache, isTrue);
 
-      await repository.load(_id('loja/home'));
+      await repository.load(_id('shop/home'));
       await pumpEventQueue();
       expect(await stored(cache), {v1.hash});
 
-      await cache.writeFile(junk, _bytes('lixo'));
+      await cache.writeFile(junk, _bytes('junk'));
       repository.expire();
-      await repository.load(_id('loja/home'));
+      await repository.load(_id('shop/home'));
       await pumpEventQueue();
-      expect(await stored(cache), {v1.hash, junk}, reason: 'mesmo manifesto');
+      expect(await stored(cache), {v1.hash, junk}, reason: 'same manifest');
 
       final v2 = blob.screen('home', 'v2');
       blob.files().forEach(remote.put);
       repository.expire();
-      await repository.load(_id('loja/home'));
+      await repository.load(_id('shop/home'));
       await pumpEventQueue();
       expect(await stored(cache), {v1.hash, v2.hash});
     });
 
-    test('pruneCache: false não apaga nada; prune() apaga e repetir não '
-        'apaga mais', () async {
-      final blob = _Blob('loja');
+    test('pruneCache: false deletes nothing; prune() deletes and repeating '
+        'deletes no more', () async {
+      final blob = _Blob('shop');
       final v1 = blob.screen('home', 'v1');
       final cache = StorageCache(MemoryStorage());
-      await cache.writeFile(junk, _bytes('lixo'));
+      await cache.writeFile(junk, _bytes('junk'));
       final repository = TramaRepository(
         registry: _registry(),
         remote: blob.source(),
         cache: cache,
         pruneCache: false,
       );
-      await repository.load(_id('loja/home'));
+      await repository.load(_id('shop/home'));
       await pumpEventQueue();
       expect(await stored(cache), {v1.hash, junk});
 
@@ -1288,22 +1309,22 @@ void main() {
       expect(await stored(cache), {v1.hash});
     });
 
-    test('sem cache não há o que podar', () async {
+    test('without a cache there is nothing to prune', () async {
       final repository = TramaRepository(
         registry: _registry(),
-        remote: (_Blob('loja')..screen('home', 'v1')).source(),
+        remote: (_Blob('shop')..screen('home', 'v1')).source(),
       );
       expect(await repository.prune(), isEmpty);
     });
 
-    test('chamadas durante uma poda esperam e rodam uma vez mais', () async {
-      final blob = _Blob('loja')..screen('home', 'v1');
+    test('calls during a prune wait and run once more', () async {
+      final blob = _Blob('shop')..screen('home', 'v1');
       final cache = _GatedCache(StorageCache(MemoryStorage()));
       await cache.inner.writeManifest(
-        'loja',
-        blob.files()['loja/manifest.json']!,
+        'shop',
+        blob.files()['shop/manifest.json']!,
       );
-      await cache.inner.writeFile(junk, _bytes('lixo'));
+      await cache.inner.writeFile(junk, _bytes('junk'));
       final repository = TramaRepository(
         registry: _registry(),
         remote: blob.source(),
@@ -1321,17 +1342,17 @@ void main() {
       expect(await second, isEmpty);
     });
 
-    test('não apaga o arquivo que uma carga em andamento escolheu', () async {
-      final old = _Blob('loja');
+    test('does not delete the file an in-flight load chose', () async {
+      final old = _Blob('shop');
       final v1 = old.screen('home', 'v1');
-      final next = _Blob('loja')
+      final next = _Blob('shop')
         ..screen('home', 'v1')
         ..screen('home', 'v2');
       final cache = _GatedCache(StorageCache(MemoryStorage()))
         ..writeManifests = false;
       await cache.inner.writeManifest(
-        'loja',
-        next.files()['loja/manifest.json']!,
+        'shop',
+        next.files()['shop/manifest.json']!,
       );
       await cache.inner.writeFile(v1.hash, v1.bytes);
       final repository = TramaRepository(
@@ -1342,7 +1363,7 @@ void main() {
       );
 
       final gate = cache.readGate = Completer<void>();
-      final loading = repository.load(_id('loja/home'));
+      final loading = repository.load(_id('shop/home'));
       await pumpEventQueue();
       expect(cache.log, ['read ${v1.hash}']);
 
@@ -1353,18 +1374,18 @@ void main() {
       expect(await stored(cache), {v1.hash});
     });
 
-    test('carga que escolhe um arquivo sendo apagado espera e lê o '
-        'remoto', () async {
-      final old = _Blob('loja');
+    test('a load that chooses a file being deleted waits and reads the '
+        'remote', () async {
+      final old = _Blob('shop');
       final v1 = old.screen('home', 'v1');
-      final next = _Blob('loja')
+      final next = _Blob('shop')
         ..screen('home', 'v1')
         ..screen('home', 'v2');
       final cache = _GatedCache(StorageCache(MemoryStorage()))
         ..writeManifests = false;
       await cache.inner.writeManifest(
-        'loja',
-        next.files()['loja/manifest.json']!,
+        'shop',
+        next.files()['shop/manifest.json']!,
       );
       await cache.inner.writeFile(v1.hash, v1.bytes);
       final repository = TramaRepository(
@@ -1377,7 +1398,7 @@ void main() {
       final gate = cache.deleteGate = Completer<void>();
       final pruning = repository.prune();
       await pumpEventQueue();
-      final loading = repository.load(_id('loja/home'));
+      final loading = repository.load(_id('shop/home'));
       await pumpEventQueue();
       expect(cache.log, ['delete ${v1.hash}']);
 
@@ -1394,18 +1415,18 @@ void main() {
       expect(await stored(cache), {v1.hash});
     });
 
-    test('falha na poda automática vira ErrorReported e a carga segue; '
-        'prune() lança', () async {
-      final blob = _Blob('loja')..screen('home', 'v1');
+    test('a failure in the automatic prune becomes ErrorReported and the load goes on; '
+        'prune() throws', () async {
+      final blob = _Blob('shop')..screen('home', 'v1');
       final cache = _GatedCache(StorageCache(MemoryStorage()))
-        ..manifestsError = StateError('disco');
+        ..manifestsError = StateError('disk');
       final observer = RecordingObserver();
       final repository = TramaRepository(
         registry: _registry((r) => r.observer(observer)),
         remote: blob.source(),
         cache: cache,
       );
-      final loaded = await repository.load(_id('loja/home'));
+      final loaded = await repository.load(_id('shop/home'));
       expect(loaded.origin, ScreenOrigin.remote);
       await pumpEventQueue();
       final error = observer.of<ErrorReported>().single.error;
@@ -1421,18 +1442,18 @@ void main() {
 
       cache
         ..manifestsError = null
-        ..deleteError = StateError('somente leitura');
-      await cache.inner.writeFile(junk, _bytes('lixo'));
+        ..deleteError = StateError('read only');
+      await cache.inner.writeFile(junk, _bytes('junk'));
       await expectLater(repository.prune(), throwsA(isA<TramaError>()));
       expect(await stored(cache), contains(junk));
     });
 
-    test('nunca toca nos arquivos empacotados', () async {
-      final blob = _Blob('loja');
+    test('never touches the bundled files', () async {
+      final blob = _Blob('shop');
       final v1 = blob.screen('home', 'v1');
       final bundled = blob.source();
       final cache = StorageCache(MemoryStorage());
-      await cache.writeFile(junk, _bytes('lixo'));
+      await cache.writeFile(junk, _bytes('junk'));
       final repository = TramaRepository(
         registry: _registry(),
         remote: _Failing(),
@@ -1440,13 +1461,13 @@ void main() {
         cache: cache,
       );
       expect(
-        (await repository.load(_id('loja/home'))).origin,
+        (await repository.load(_id('shop/home'))).origin,
         ScreenOrigin.bundled,
       );
       expect(await repository.prune(), [junk]);
       expect(await stored(cache), isEmpty);
       expect(
-        (await bundled.read(SourceRequest('loja/${v1.file}'))).bytes,
+        (await bundled.read(SourceRequest('shop/${v1.file}'))).bytes,
         v1.bytes,
       );
     });

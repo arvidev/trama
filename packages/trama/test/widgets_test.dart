@@ -9,13 +9,15 @@ import 'package:trama/trama.dart'
     show Severity, TramaDocument, basicCatalog, tramaValidate;
 import 'package:trama/widgets.dart';
 
-final texto = state('texto', 'olá');
-final marcado = state('marcado', false);
-final numero = state('numero', 2);
-final itens = state<List<Object?>>('itens', []);
+import 'support/inline_screen.dart';
+
+final text = state('text', 'hello');
+final checked = state('checked', false);
+final count = state('count', 2);
+final rows = state<List<Object?>>('rows', []);
 
 Map<String, Object?> _json(Widget widget) =>
-    Screen(id: 'teste/widgets', build: () => widget).toJson();
+    InlineScreen(id: 'test/widgets', build: () => widget).toJson();
 
 Map<String, Object?> _root(Widget widget) =>
     _json(widget)['root']! as Map<String, Object?>;
@@ -23,7 +25,7 @@ Map<String, Object?> _root(Widget widget) =>
 void main() {
   final widgets = <String, Widget Function()>{
     'Text': () => Text(
-      texto,
+      text.asText,
       style: const TextStyle.token(
         'titleMedium',
         fontWeight: FontWeight.w600,
@@ -37,12 +39,12 @@ void main() {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
-      children: [Text(texto)],
+      children: [Text(text.asText)],
     ),
     'Row': () => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Expanded(flex: 2, child: Text(texto)),
+        Expanded(flex: 2, child: Text(text.asText)),
         const Text('b'),
       ],
     ),
@@ -80,29 +82,29 @@ void main() {
       child: Text('x'),
     ),
     'ListView': () => ListView(
-      key: const Key('lista'),
+      key: const Key('list'),
       padding: const EdgeInsets.all(8),
       shrinkWrap: true,
       separatorBuilder: (context, index) => const Divider(height: 1),
-      children: [ForEach(itens, (item) => Text('${item['nome']}'))],
+      children: [ForEach(rows, (item) => Text('${item['name']}'))],
     ),
     'GestureDetector': () => GestureDetector(
-      onTap: Do.set(marcado, true),
-      onLongPress: Do.set(marcado, false),
+      onTap: Do.set(checked, const .literal(true)),
+      onLongPress: Do.set(checked, const .literal(false)),
       behavior: HitTestBehavior.opaque,
       child: const Text('x'),
     ),
     'Semantics': () => const Semantics(
-      label: 'Fechar',
+      label: 'Close',
       button: true,
       child: Icon(Icons.close),
     ),
     'Image.network': () => Image.network(
       'https://cdn.example.com/p.png',
       fit: BoxFit.cover,
-      semanticLabel: 'Café',
+      semanticLabel: 'Coffee',
       loadingBuilder: (context, child, loadingProgress) => Visibility(
-        visible: loadingProgress.eq(null),
+        visible: loadingProgress.isNull,
         child: child,
       ),
       errorBuilder: (context, error, stackTrace) => Text('$error'),
@@ -110,49 +112,56 @@ void main() {
     'Image.asset': () => const Image.asset('images/logo.png', height: 40),
     'Icon': () => const Icon(Icons.shopping_cart, size: 20),
     'FilledButton': () => FilledButton(
-      enabled: marcado,
-      onPressed: Do.set(numero, numero + 1),
+      enabled: checked,
+      onPressed: Do.set(count, count + const .literal(1)),
       child: const Text('+'),
     ),
     'FilledButton.icon': () => FilledButton.icon(
-      onPressed: Do.set(numero, 0),
+      onPressed: Do.set(count, const .literal(0)),
       icon: const Icon(Icons.refresh),
-      label: const Text('Zerar'),
+      label: const Text('Reset'),
     ),
     'FilledButton.tonal': () => FilledButton.tonal(
-      onPressed: Do.set(numero, 0),
+      onPressed: Do.set(count, const .literal(0)),
       child: const Text('x'),
     ),
-    'OutlinedButton': () =>
-        OutlinedButton(onPressed: Do.set(numero, 0), child: const Text('x')),
+    'OutlinedButton': () => OutlinedButton(
+      onPressed: Do.set(count, const .literal(0)),
+      child: const Text('x'),
+    ),
     'TextButton.icon': () => TextButton.icon(
-      onPressed: Do.set(numero, 0),
+      onPressed: Do.set(count, const .literal(0)),
       icon: const Icon(Icons.add),
       label: const Text('x'),
     ),
     'TextField': () => TextField(
-      key: const Key('campo'),
-      bind: texto,
+      key: const Key('field'),
+      bind: text,
       keyboardType: TextInputType.emailAddress,
-      obscureText: false,
+      obscureText: const .literal(false),
       decoration: InputDecoration(
         labelText: 'E-mail',
-        errorText: when(texto.contains('@'), null, 'inválido'),
+        errorText: when(
+          text.contains(const .literal('@')),
+          const .literal(null),
+          const .literal('invalid'),
+        ).asText,
         prefixIcon: const Icon(Icons.mail),
       ),
-      onChanged: Do.set(marcado, true),
-      onSubmitted: Do.method(const Key('campo'), 'unfocus'),
+      onChanged: Do.set(checked, const .literal(true)),
+      onSubmitted: Do.method(const Key('field'), 'unfocus'),
     ),
-    'Checkbox': () => Checkbox(bind: marcado, semanticLabel: 'Aceito'),
-    'Switch': () => Switch(bind: marcado, onChanged: Do.set(numero, 1)),
+    'Checkbox': () => Checkbox(bind: checked, semanticLabel: 'Accepted'),
+    'Switch': () =>
+        Switch(bind: checked, onChanged: Do.set(count, const .literal(1))),
     'Divider': () =>
         const Divider(height: 1, thickness: 1, color: Color(0xFFCCCCCC)),
     'CircularProgressIndicator': () => const CircularProgressIndicator(
-      value: 0.5,
-      semanticsLabel: 'Carregando',
+      value: .literal(0.5),
+      semanticsLabel: 'Loading',
     ),
     'LinearProgressIndicator': () =>
-        LinearProgressIndicator(value: numero / 10),
+        LinearProgressIndicator(value: count / const .literal(10)),
     'Align': () => const Align(
       alignment: AlignmentDirectional.bottomEnd,
       widthFactor: 2,
@@ -165,7 +174,7 @@ void main() {
       child: Text('x'),
     ),
     'ConstrainedBox': () => const ConstrainedBox(
-      constraints: {'maxWidth': 200},
+      constraints: BoxConstraints(maxWidth: 200),
       child: Text('x'),
     ),
     'DecoratedBox': () => const DecoratedBox(
@@ -182,7 +191,7 @@ void main() {
     'FractionallySizedBox': () =>
         const FractionallySizedBox(widthFactor: 0.5, child: Text('x')),
     'IndexedStack': () => IndexedStack(
-      index: numero,
+      index: count,
       sizing: StackFit.expand,
       children: const [Text('a'), Text('b')],
     ),
@@ -190,7 +199,7 @@ void main() {
       builder: (context, constraints) =>
           Text('${constraints['maxWidth']}', maxLines: 1),
     ),
-    'Opacity': () => const Opacity(opacity: 0.5, child: Text('x')),
+    'Opacity': () => const Opacity(opacity: .literal(0.5), child: Text('x')),
     'Positioned': () => const Stack(
       children: [
         Positioned(top: 8, right: 8, child: Text('a')),
@@ -217,7 +226,7 @@ void main() {
       ],
     ),
     'Visibility.maintain': () =>
-        Visibility.maintain(visible: marcado, child: const Text('x')),
+        Visibility.maintain(visible: checked, child: const Text('x')),
     'Wrap': () => const Wrap(
       spacing: 8,
       runSpacing: 4,
@@ -226,12 +235,12 @@ void main() {
     ),
     'Text.rich': () => Text.rich(
       TextSpan(
-        text: 'Leia ',
+        text: 'Read ',
         children: [
           TextSpan(
-            text: 'os termos',
+            text: 'the terms',
             style: const TextStyle(fontWeight: FontWeight.w600),
-            onTap: Do.set(marcado, true),
+            onTap: Do.set(checked, const .literal(true)),
           ),
         ],
       ),
@@ -243,60 +252,62 @@ void main() {
       key: const Key('feed'),
       physics: 'bouncing',
       slivers: [
-        const SliverToBoxAdapter(child: Text('topo')),
+        const SliverToBoxAdapter(child: Text('top')),
         SliverPadding(
           padding: const EdgeInsets.all(8),
           sliver: SliverList(
-            children: [ForEach(itens, (item) => Text('${item['nome']}'))],
+            children: [ForEach(rows, (item) => Text('${item['name']}'))],
           ),
         ),
         SliverGrid.count(
           crossAxisCount: 2,
-          children: [ForEach(itens, (item) => Text('${item['nome']}'))],
+          children: [ForEach(rows, (item) => Text('${item['name']}'))],
         ),
       ],
     ),
     'Dismissible': () => Dismissible(
-      key: const Key('pedido'),
+      key: const Key('order'),
       direction: DismissDirection.endToStart,
-      confirmDismiss: Do.returns(true),
-      onDismissed: Do.set(marcado, true),
-      background: const Text('apagar'),
+      confirmDismiss: Do.returns(const .literal(true)),
+      onDismissed: Do.set(checked, const .literal(true)),
+      background: const Text('delete'),
       child: const Text('x'),
     ),
     'GridView.extent': () => GridView.extent(
       maxCrossAxisExtent: 180,
-      children: [ForEach(itens, (item) => Text('${item['nome']}'))],
+      children: [ForEach(rows, (item) => Text('${item['name']}'))],
     ),
     'GridView': () => const GridView(
-      gridDelegate: {'crossAxisCount': 2},
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+      ),
       children: [Text('a')],
     ),
     'PageView': () => PageView(
-      key: const Key('paginas'),
-      bind: numero,
-      onPageChanged: Do.set(texto, 'mudou'),
+      key: const Key('pages'),
+      bind: count,
+      onPageChanged: Do.set(text, const .literal('changed')),
       children: const [Text('a'), Text('b')],
     ),
     'AnimatedContainer': () => AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeOut,
-      height: when(marcado, 200, 100),
-      onEnd: Do.set(numero, 0),
+      height: when(checked, const .literal(200), const .literal(100)),
+      onEnd: Do.set(count, const .literal(0)),
     ),
     'AnimatedCrossFade': () => AnimatedCrossFade(
       duration: const Duration(milliseconds: 200),
       crossFadeState: when(
-        marcado,
-        CrossFadeState.showSecond,
-        CrossFadeState.showFirst,
+        checked,
+        const .literal(CrossFadeState.showSecond),
+        const .literal(CrossFadeState.showFirst),
       ),
       firstChild: const Text('a'),
       secondChild: const Text('b'),
     ),
     'AnimatedOpacity': () => AnimatedOpacity(
       duration: const Duration(milliseconds: 200),
-      opacity: when(marcado, 1, 0),
+      opacity: when(checked, const .literal(1), const .literal(0)),
       child: const Text('x'),
     ),
     'AnimatedSize': () => const AnimatedSize(
@@ -305,26 +316,26 @@ void main() {
     ),
     'AnimatedSwitcher': () => AnimatedSwitcher(
       duration: const Duration(milliseconds: 200),
-      child: Visibility(visible: marcado, child: const Text('x')),
+      child: Visibility(visible: checked, child: const Text('x')),
     ),
-    'Hero': () => const Hero(tag: 'produto', child: Text('x')),
+    'Hero': () => const Hero(tag: .literal('product'), child: Text('x')),
     'PopScope': () => PopScope(
-      canPop: marcado.not(),
-      onPopInvokedWithResult: Do.set(numero, 1),
+      canPop: checked.not(),
+      onPopInvokedWithResult: Do.set(count, const .literal(1)),
       child: const Text('x'),
     ),
-    'RadioGroup': () => RadioGroup(bind: texto, child: const Text('x')),
+    'RadioGroup': () => RadioGroup(bind: text, child: const Text('x')),
     'Defer': () => Defer(
-      source: 'ofertas/destaque',
-      params: {'n': numero, 'fixo': 1},
+      source: 'offers/featured',
+      params: {'n': count, 'fixed': const .literal(1)},
       placeholder: const Text('...'),
-      error: const Text('erro'),
+      error: const Text('error'),
     ),
   };
 
-  group('DSL com os construtores do Flutter', () {
+  group('DSL with Flutter constructors', () {
     widgets.forEach((name, widget) {
-      test('$name passa por parse e tramaValidate', () {
+      test('$name goes through parse and tramaValidate', () {
         final json = _json(Column(children: [widget()]));
         final document = TramaDocument.parse(
           jsonDecode(jsonEncode(json)) as Object,
@@ -334,11 +345,11 @@ void main() {
     });
   });
 
-  group('JSON gerado', () {
-    test('Text: data, style como mapa de TextStyle e enums pelo nome', () {
+  group('generated JSON', () {
+    test('Text: data, style as a TextStyle map and enums by name', () {
       expect(_root(widgets['Text']!()), {
         'type': 'text',
-        'data': {r'$': 'texto'},
+        'data': {r'$': 'text'},
         'style': {
           'theme': 'titleMedium',
           'color': '#80FF0000',
@@ -355,7 +366,7 @@ void main() {
       });
     });
 
-    test('Container: decoration vira mapa de BoxDecoration', () {
+    test('Container: decoration becomes a BoxDecoration map', () {
       expect(_root(widgets['Container']!()), {
         'type': 'container',
         'alignment': 'center',
@@ -380,11 +391,14 @@ void main() {
       });
     });
 
-    test('variantes: construtor nomeado vira "variant"', () {
+    test('variants: a named constructor becomes "variant"', () {
       expect(_root(widgets['FilledButton.icon']!())['variant'], 'icon');
       expect(_root(widgets['FilledButton.icon']!())['slots'], {
-        'icon': {'type': 'icon', 'icon': 'refresh'},
-        'label': {'type': 'text', 'data': 'Zerar'},
+        'icon': {
+          'type': 'icon',
+          'icon': {'codePoint': 58644, 'fontFamily': 'MaterialIcons'},
+        },
+        'label': {'type': 'text', 'data': 'Reset'},
       });
       expect(_root(widgets['SizedBox.square']!()), {
         'type': 'sizedBox',
@@ -402,14 +416,14 @@ void main() {
       });
     });
 
-    test('eventos sem "on": onPressed vira pressed', () {
+    test('events without "on": onPressed becomes pressed', () {
       final button = _root(widgets['FilledButton']!());
       expect(button['type'], 'filledButton');
-      expect(button['enabled'], {r'$': 'marcado'});
+      expect(button['enabled'], {r'$': 'checked'});
       expect((button['on']! as Map).keys, ['pressed']);
     });
 
-    test('builders viram modelos com locais e builderChild', () {
+    test('builders become templates with locals and builderChild', () {
       final image = _root(widgets['Image.network']!());
       expect(image['variant'], 'network');
       expect(image['src'], 'https://cdn.example.com/p.png');
@@ -426,7 +440,7 @@ void main() {
         Image.network(
           'https://cdn.example.com/p.png',
           loadingBuilder: (context, child, progress) => Visibility(
-            visible: progress.eq(null),
+            visible: progress.isNull,
             child: child,
             replacement: const CircularProgressIndicator(),
           ),
@@ -449,34 +463,37 @@ void main() {
       });
     });
 
-    test('InputDecoration: texto no mapa, widgets nos slots', () {
+    test('InputDecoration: text in the map, widgets in the slots', () {
       final field = _root(widgets['TextField']!());
-      expect(field['bind'], 'texto');
+      expect(field['bind'], 'text');
       expect(field['keyboardType'], 'emailAddress');
       expect(field['decoration'], {
         'labelText': 'E-mail',
-        'errorText': {r'$': "contains(texto, '@') ? null : 'inválido'"},
+        'errorText': {r'$': "contains(text, '@') ? null : 'invalid'"},
       });
       expect(field['slots'], {
-        'prefixIcon': {'type': 'icon', 'icon': 'mail'},
+        'prefixIcon': {
+          'type': 'icon',
+          'icon': {'codePoint': 58307, 'fontFamily': 'MaterialIcons'},
+        },
       });
       expect((field['on']! as Map)['submitted'], [
-        {'do': 'unfocus', 'target': 'campo'},
+        {'do': 'unfocus', 'target': 'field'},
       ]);
     });
 
-    test('Do.method gera passo com target, com Duration e Curve', () {
+    test('Do.method generates a step with target, Duration and Curve', () {
       final json = _root(
         Column(
           children: [
-            const ListView(key: Key('lista')),
+            const ListView(key: Key('list')),
             FilledButton(
-              onPressed: Do.method(const Key('lista'), 'animateTo', {
-                'offset': 0,
-                'duration': const Duration(milliseconds: 300),
+              onPressed: Do.method(const Key('list'), 'animateTo', {
+                'offset': const .literal(0),
+                'duration': const .literal(Duration(milliseconds: 300)),
                 'curve': Curves.easeOut,
               }),
-              child: const Text('topo'),
+              child: const Text('top'),
             ),
           ],
         ),
@@ -485,7 +502,7 @@ void main() {
       expect((button['on']! as Map)['pressed'], [
         {
           'do': 'animateTo',
-          'target': 'lista',
+          'target': 'list',
           'offset': 0,
           'duration': 300,
           'curve': 'easeOut',
@@ -495,14 +512,14 @@ void main() {
         _json(
           Column(
             children: [
-              const ListView(key: Key('lista')),
+              const ListView(key: Key('list')),
               FilledButton(
-                onPressed: Do.method(const Key('lista'), 'animateTo', {
-                  'offset': 0,
-                  'duration': const Duration(milliseconds: 300),
+                onPressed: Do.method(const Key('list'), 'animateTo', {
+                  'offset': const .literal(0),
+                  'duration': const .literal(Duration(milliseconds: 300)),
                   'curve': Curves.easeOut,
                 }),
-                child: const Text('topo'),
+                child: const Text('top'),
               ),
             ],
           ),
@@ -511,41 +528,41 @@ void main() {
       expect(tramaValidate(document, basicCatalog), isEmpty);
     });
 
-    test('tipos de valor aceitam .dynamic e constantes como ramos de when', () {
+    test('value types accept .of and constants as when branches', () {
       final node = _root(
         Text(
           'a',
-          textAlign: .dynamic(when(marcado, TextAlign.center, TextAlign.end)),
+          textAlign: .of(when(checked, TextAlign.center, TextAlign.end)),
           style: TextStyle(
-            color: .dynamic(
-              when(marcado, const Color(0xFF000000), const Color(0x00000000)),
+            color: .of(
+              when(checked, const Color(0xFF000000), const Color(0x00000000)),
             ),
-            fontWeight: .dynamic(
-              when(marcado, FontWeight.bold, FontWeight.w300),
-            ),
+            fontWeight: .of(when(checked, FontWeight.bold, FontWeight.w300)),
           ),
         ),
       );
-      expect(node['textAlign'], {r'$': "marcado ? 'center' : 'end'"});
+      expect(node['textAlign'], {r'$': "checked ? 'center' : 'end'"});
       expect(node['style'], {
-        'color': {r'$': "marcado ? '#000000' : '#00000000'"},
-        'fontWeight': {r'$': "marcado ? 'bold' : 'w300'"},
+        'color': {r'$': "checked ? '#000000' : '#00000000'"},
+        'fontWeight': {r'$': "checked ? 'bold' : 'w300'"},
       });
       expect(
-        _root(Padding(padding: .dynamic(numero * 2)))['padding'],
-        {r'$': 'numero * 2'},
+        _root(
+          Padding(padding: .of((count * const .literal(2)).cast())),
+        )['padding'],
+        {r'$': 'count * 2'},
       );
     });
   });
 
-  group('bloco 2: JSON gerado', () {
-    test('Visibility simples vira if; com maintain vira nó', () {
+  group('block 2: generated JSON', () {
+    test('plain Visibility becomes if; with maintain it becomes a node', () {
       final column = _root(
         Column(
           children: [
-            Visibility(visible: marcado, child: const Text('a')),
+            Visibility(visible: checked, child: const Text('a')),
             Visibility(
-              visible: marcado,
+              visible: checked,
               maintainState: true,
               child: const Text('b'),
             ),
@@ -553,10 +570,10 @@ void main() {
         ),
       );
       final children = column['children']! as List;
-      expect(children[0], {'type': 'text', 'if': 'marcado', 'data': 'a'});
+      expect(children[0], {'type': 'text', 'if': 'checked', 'data': 'a'});
       expect(children[1], {
         'type': 'visibility',
-        'visible': {r'$': 'marcado'},
+        'visible': {r'$': 'checked'},
         'maintainState': true,
         'children': [
           {'type': 'text', 'data': 'b'},
@@ -564,7 +581,7 @@ void main() {
       });
     });
 
-    test('LayoutBuilder, Text.rich, Dismissible e PageView', () {
+    test('LayoutBuilder, Text.rich, Dismissible and PageView', () {
       expect(_root(widgets['LayoutBuilder']!()), {
         'type': 'layoutBuilder',
         'children': [
@@ -582,31 +599,31 @@ void main() {
       expect(span['type'], 'textSpan');
       expect(((span['children']! as List).single as Map)['on'], {
         'tap': [
-          {'do': 'set', 'path': 'marcado', 'value': true},
+          {'do': 'set', 'path': 'checked', 'value': true},
         ],
       });
       final dismissible = _root(widgets['Dismissible']!());
-      expect(dismissible['id'], 'pedido');
+      expect(dismissible['id'], 'order');
       expect(dismissible['direction'], 'endToStart');
       expect((dismissible['on']! as Map)['confirmDismiss'], [
         {'do': 'return', 'value': true},
       ]);
       final pages = _root(widgets['PageView']!());
-      expect(pages['bind'], 'numero');
+      expect(pages['bind'], 'count');
       expect((pages['on']! as Map).keys, ['pageChanged']);
     });
 
-    test('enums gerados aceitam expressão', () {
+    test('generated enums accept an expression', () {
       final fade = _root(widgets['AnimatedCrossFade']!());
       expect(fade['crossFadeState'], {
-        r'$': "marcado ? 'showSecond' : 'showFirst'",
+        r'$': "checked ? 'showSecond' : 'showFirst'",
       });
       expect(fade['duration'], 200);
     });
   });
 
-  group('o que o Flutter recusa, a DSL recusa', () {
-    test('Container com color e decoration', () {
+  group('what Flutter rejects, the DSL rejects', () {
+    test('Container with color and decoration', () {
       expect(
         () => _json(
           const Container(
@@ -618,9 +635,9 @@ void main() {
       );
     });
 
-    test('Expanded fora de Row ou Column', () {
+    test('Expanded outside Row or Column', () {
       expect(
-        () => _json(ListView(children: [Expanded(child: Text(texto))])),
+        () => _json(ListView(children: [Expanded(child: Text(text.asText))])),
         throwsA(
           isA<AuthorException>().having(
             (e) => e.message,
@@ -632,66 +649,66 @@ void main() {
     });
   });
 
-  group('bloco 5: DSL do Material', () {
-    final aba = state('aba', 0);
-    final aberto = state('aberto', false);
+  group('block 5: Material DSL', () {
+    final tab = state('tab', 0);
+    final opened = state('opened', false);
     final material = <String, Widget Function()>{
       'Scaffold': () => Scaffold(
-        key: const Key('pagina'),
+        key: const Key('page'),
         appBar: AppBar(
-          title: const Text('Pedidos'),
+          title: const Text('Orders'),
           centerTitle: true,
           actions: [
-            const Tooltip(message: 'Buscar', child: Icon(Icons.search)),
+            const Tooltip(message: 'Search', child: Icon(Icons.search)),
           ],
           bottom: TabBar(
-            bind: aba,
+            bind: tab,
             tabs: const [
-              Tab(text: 'Abertos'),
-              Tab(text: 'Feitos'),
+              Tab(text: 'Open'),
+              Tab(text: 'Done'),
             ],
           ),
-          iconTheme: const {'color': '#FFFFFF', 'size': 20},
-          systemOverlayStyle: 'light',
+          iconTheme: const IconThemeData(color: Color(0xFFFFFFFF), size: 20),
+          systemOverlayStyle: .light,
         ),
         body: TabBarView(
-          bind: aba,
+          bind: tab,
           children: const [Text('a'), Text('b')],
         ),
         drawer: NavigationDrawer(
-          bind: aba,
+          bind: tab,
           children: const [
             NavigationDrawerDestination(
               icon: Icon(Icons.inbox),
-              label: Text('Caixa'),
+              label: Text('Inbox'),
             ),
           ],
         ),
         bottomNavigationBar: NavigationBar(
-          bind: aba,
+          bind: tab,
           destinations: const [
-            NavigationDestination(icon: Icon(Icons.home), label: 'Início'),
-            NavigationDestination(icon: Icon(Icons.person), label: 'Perfil'),
+            NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
+            NavigationDestination(icon: Icon(Icons.person), label: 'Profile'),
           ],
         ),
         floatingActionButtonLocation: 'centerDocked',
-        persistentFooterButtons: const [Text('rodapé')],
-        onDrawerChanged: Do.set(aberto, true),
+        persistentFooterButtons: const [Text('footer')],
+        onDrawerChanged: Do.set(opened, const .literal(true)),
       ),
       'BottomNavigationBar': () => BottomNavigationBar(
-        bind: aba,
+        bind: tab,
         items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Início'),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Perfil'),
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
         ],
       ),
-      'CustomScrollView com SliverAppBar.large': () => const CustomScrollView(
+      'CustomScrollView with SliverAppBar.large': () => const CustomScrollView(
         slivers: [
-          SliverAppBar.large(title: Text('Título'), expandedHeight: 200),
+          SliverAppBar.large(title: Text('Title'), expandedHeight: 200),
         ],
       ),
       'DefaultTabController': () => DefaultTabController(
-        key: const Key('abas'),
+        key: const Key('tabs'),
         length: 2,
         child: Column(
           children: [
@@ -702,30 +719,33 @@ void main() {
               ],
             ),
             FilledButton(
-              onPressed: Do.method(const Key('abas'), 'animateTo', {
-                'value': 1,
+              onPressed: Do.method(const Key('tabs'), 'animateTo', {
+                'value': const .literal(1),
               }),
               child: const Text('ir'),
             ),
           ],
         ),
       ),
-      'Card e ListTile': () => Card.outlined(
+      'Card and ListTile': () => Card.outlined(
         child: ListTile(
-          title: const Text('Pedido 42'),
+          title: const Text('Order 42'),
           trailing: const Icon(Icons.chevron_right),
-          visualDensity: 'compact',
-          onTap: Do.set(aberto, true),
+          visualDensity: .compact,
+          onTap: Do.set(opened, const .literal(true)),
         ),
       ),
       'ExpansionTile': () => ExpansionTile(
-        bind: aberto,
-        title: const Text('Como pagar?'),
-        expansionAnimationStyle: 'noAnimation',
-        children: const [Text('Com cartão.')],
+        bind: opened,
+        title: const Text('How to pay?'),
+        expansionAnimationStyle: const AnimationStyle(
+          duration: Duration.zero,
+          reverseDuration: Duration.zero,
+        ),
+        children: const [Text('With card.')],
       ),
-      'InkWell e dividers': () => InkWell(
-        onTap: Do.set(aberto, true),
+      'InkWell and dividers': () => InkWell(
+        onTap: Do.set(opened, const .literal(true)),
         child: const Column(
           children: [
             Divider(),
@@ -735,14 +755,14 @@ void main() {
       ),
       'SelectableText.rich': () => const SelectableText.rich(
         TextSpan(
-          text: 'PIX ',
+          text: 'Note ',
           children: [TextSpan(text: '1234')],
         ),
       ),
-      'Drawer e DrawerHeader': () => const Drawer(
+      'Drawer and DrawerHeader': () => const Drawer(
         child: DrawerHeader(child: Text('Menu')),
       ),
-      'BottomAppBar e botões': () => BottomAppBar(
+      'BottomAppBar and buttons': () => BottomAppBar(
         shape: 'circularNotchedRectangle',
         child: Row(
           children: [
@@ -752,26 +772,29 @@ void main() {
         ),
       ),
       'RefreshIndicator': () => RefreshIndicator(
-        onRefresh: Do.set(aberto, false),
+        onRefresh: Do.set(opened, const .literal(false)),
         child: const ListView(children: [Text('a')]),
       ),
-      'progresso': () => const Column(
+      'progress': () => const Column(
         children: [
           CircularProgressIndicator(strokeCap: StrokeCap.round),
-          LinearProgressIndicator(value: 0.5, trackGap: 4),
+          LinearProgressIndicator(value: .literal(0.5), trackGap: 4),
         ],
       ),
       'SimpleDialog': () => SimpleDialog(
-        title: const Text('Tamanho'),
+        title: const Text('Size'),
         children: [
-          SimpleDialogOption(onPressed: Do.pop('M'), child: const Text('M')),
+          SimpleDialogOption(
+            onPressed: Do.pop(const .literal('M')),
+            child: const Text('M'),
+          ),
         ],
       ),
       'Dialog.fullscreen': () => const Dialog.fullscreen(child: Text('x')),
     };
 
     material.forEach((name, widget) {
-      test('$name passa por parse e tramaValidate', () {
+      test('$name goes through parse and tramaValidate', () {
         final json = _json(Column(children: [widget()]));
         final document = TramaDocument.parse(
           jsonDecode(jsonEncode(json)) as Object,
@@ -780,10 +803,10 @@ void main() {
       });
     });
 
-    test('Scaffold: slots, listas, bind e props do Flutter', () {
+    test('Scaffold: slots, lists, bind and Flutter props', () {
       final scaffold = _root(material['Scaffold']!());
       expect(scaffold['type'], 'scaffold');
-      expect(scaffold['id'], 'pagina');
+      expect(scaffold['id'], 'page');
       expect(scaffold['floatingActionButtonLocation'], 'centerDocked');
       final slots = scaffold['slots']! as Map;
       final appBar = slots['appBar']! as Map;
@@ -792,24 +815,27 @@ void main() {
       expect(appBarSlots['actions'], [
         {
           'type': 'tooltip',
-          'message': 'Buscar',
+          'message': 'Search',
           'children': [
-            {'type': 'icon', 'icon': 'search'},
+            {
+              'type': 'icon',
+              'icon': {'codePoint': 58727, 'fontFamily': 'MaterialIcons'},
+            },
           ],
         },
       ]);
-      expect((appBarSlots['bottom']! as Map)['bind'], 'aba');
+      expect((appBarSlots['bottom']! as Map)['bind'], 'tab');
       expect(slots['persistentFooterButtons'], [
-        {'type': 'text', 'data': 'rodapé'},
+        {'type': 'text', 'data': 'footer'},
       ]);
       expect((scaffold['on']! as Map).keys, ['drawerChanged']);
     });
 
-    test('variantes do Material viram "variant"', () {
-      expect(_root(material['Card e ListTile']!())['variant'], 'outlined');
+    test('Material variants become "variant"', () {
+      expect(_root(material['Card and ListTile']!())['variant'], 'outlined');
       expect(
         ((_root(
-                      material['CustomScrollView com SliverAppBar.large']!(),
+                      material['CustomScrollView with SliverAppBar.large']!(),
                     )['children']!
                     as List)
                 .single
@@ -820,18 +846,18 @@ void main() {
       expect(_root(material['SelectableText.rich']!())['variant'], 'rich');
     });
 
-    test('Do.showDialog com builder gera o nó em child', () {
+    test('Do.showDialog with a builder generates the node in child', () {
       final ok = local<bool?>('ok');
       final json = _root(
         TextButton(
           onPressed:
               Do.showDialog(
                 builder: (context) => AlertDialog(
-                  title: const Text('Excluir?'),
+                  title: const Text('Delete?'),
                   actions: [
                     TextButton(
-                      onPressed: Do.pop(true),
-                      child: const Text('Sim'),
+                      onPressed: Do.pop(const .literal(true)),
+                      child: const Text('Yes'),
                     ),
                   ],
                 ),
@@ -840,10 +866,10 @@ void main() {
               ).then(
                 Do.when(
                   ok,
-                  then: Do.showSnackBar(const SnackBar(content: Text('Feito'))),
+                  then: Do.showSnackBar(const SnackBar(content: Text('Done'))),
                 ),
               ),
-          child: const Text('Excluir'),
+          child: const Text('Delete'),
         ),
       );
       final steps = (json['on']! as Map)['pressed']! as List;
@@ -856,37 +882,39 @@ void main() {
       expect(((when['then']! as List).single as Map)['child'], {
         'type': 'snackBar',
         'slots': {
-          'content': {'type': 'text', 'data': 'Feito'},
+          'content': {'type': 'text', 'data': 'Done'},
         },
       });
     });
 
     test(
-      'Do.showModalBottomSheet com tela, e as ações do ScaffoldMessenger',
+      'Do.showModalBottomSheet with a screen, and the ScaffoldMessenger actions',
       () {
-        final filtros = Screen(
-          id: 'loja/filtros',
+        final filters = InlineScreen(
+          id: 'shop/filters',
           build: () => const Text('x'),
         );
         final json = _root(
           TextButton(
             onPressed: Do.all([
               Do.showModalBottomSheet(
-                screen: filtros,
+                screen: filters,
                 isScrollControlled: true,
-                shape: const {'type': 'roundedRectangle', 'borderRadius': 16},
+                shape: const RoundedRectangleBorder(
+                  borderRadius: .circular(16),
+                ),
               ),
               Do.hideCurrentSnackBar(),
               Do.removeCurrentSnackBar(),
               Do.clearSnackBars(),
             ]),
-            child: const Text('Filtrar'),
+            child: const Text('Filter'),
           ),
         );
         expect((json['on']! as Map)['pressed'], [
           {
             'do': 'showModalBottomSheet',
-            'screen': 'loja/filtros',
+            'screen': 'shop/filters',
             'shape': {'type': 'roundedRectangle', 'borderRadius': 16},
             'isScrollControlled': true,
           },
@@ -897,148 +925,156 @@ void main() {
       },
     );
 
-    test('Do.showDialog recusa builder e child juntos, e nenhum conteúdo', () {
-      expect(
-        () => _root(
-          TextButton(
-            onPressed: Do.showDialog(
-              builder: (context) => const Text('a'),
-              child: const Text('b'),
+    test(
+      'Do.showDialog rejects builder and child together, and no content',
+      () {
+        expect(
+          () => _root(
+            TextButton(
+              onPressed: Do.showDialog(
+                builder: (context) => const Text('a'),
+                child: const Text('b'),
+              ),
+              child: const Text('x'),
             ),
-            child: const Text('x'),
           ),
-        ),
-        throwsA(isA<AuthorException>()),
-      );
-      expect(
-        () => _root(
-          TextButton(onPressed: Do.showDialog(), child: const Text('x')),
-        ),
-        throwsA(isA<AuthorException>()),
-      );
-    });
+          throwsA(isA<AuthorException>()),
+        );
+        expect(
+          () => _root(
+            TextButton(onPressed: Do.showDialog(), child: const Text('x')),
+          ),
+          throwsA(isA<AuthorException>()),
+        );
+      },
+    );
   });
 
-  group('bloco 6: DSL de botões, chips, seleção e campos', () {
-    final escolha = state<Object?>('escolha', 'a');
-    final periodo = state<List<Object?>>('periodo', ['dia']);
-    final dia = state<String?>('dia', '2026-12-04');
+  group('block 6: DSL for buttons, chips, selection and fields', () {
+    final choice = state<Object?>('choice', 'a');
+    final period = state<List<Object?>>('period', ['day']);
+    final date = state<String?>('date', '2026-12-04');
     final campos = <String, Widget Function()>{
       'ElevatedButton.icon': () => ElevatedButton.icon(
-        onPressed: Do.set(numero, 1),
-        onHover: Do.set(marcado, true),
-        isSelected: marcado,
+        onPressed: Do.set(count, const .literal(1)),
+        onHover: Do.set(checked, const .literal(true)),
+        isSelected: checked,
         icon: const Icon(Icons.add),
-        label: const Text('Novo'),
+        label: const Text('New'),
       ),
       'FloatingActionButton.extended': () => FloatingActionButton.extended(
-        onPressed: Do.set(numero, 1),
-        tooltip: 'Novo',
+        onPressed: Do.set(count, const .literal(1)),
+        tooltip: 'New',
         icon: const Icon(Icons.add),
-        label: const Text('Novo'),
+        label: const Text('New'),
       ),
       'IconButton.filledTonal': () => IconButton.filledTonal(
-        onPressed: Do.set(numero, 1),
-        isSelected: marcado,
+        onPressed: Do.set(count, const .literal(1)),
+        isSelected: checked,
         selectedIcon: const Icon(Icons.favorite),
         icon: const Icon(Icons.favorite_border),
       ),
       'PopupMenuButton': () => PopupMenuButton(
-        bind: escolha,
-        onSelected: Do.set(numero, 1),
+        bind: choice,
+        onSelected: Do.set(count, const .literal(1)),
         itemBuilder: (context) => [
-          const PopupMenuItem(value: 'a', child: Text('A')),
+          const PopupMenuItem(value: .literal('a'), child: Text('A')),
           const PopupMenuDivider(),
-          const PopupMenuItem(value: 'b', child: Text('B')),
+          const PopupMenuItem(value: .literal('b'), child: Text('B')),
         ],
       ),
       'SegmentedButton': () => SegmentedButton(
-        bind: periodo,
+        bind: period,
         multiSelectionEnabled: true,
         segments: const [
-          ButtonSegment(value: 'dia', label: Text('Dia')),
-          ButtonSegment(value: 'semana', icon: Icon(Icons.today)),
+          ButtonSegment(value: .literal('day'), label: Text('Day')),
+          ButtonSegment(value: .literal('week'), icon: Icon(Icons.today)),
         ],
       ),
       'Chips': () => Wrap(
         children: [
           ActionChip.elevated(
-            label: const Text('Compartilhar'),
-            onPressed: Do.set(numero, 1),
+            label: const Text('Share'),
+            onPressed: Do.set(count, const .literal(1)),
           ),
-          Chip(label: const Text('Ana'), onDeleted: Do.set(numero, 0)),
+          Chip(
+            label: const Text('Ann'),
+            onDeleted: Do.set(count, const .literal(0)),
+          ),
           ChoiceChip(
             label: const Text('M'),
-            selected: escolha.eq('M'),
-            onSelected: Do.set(escolha, 'M'),
+            selected: choice.eq(const .literal('M')),
+            onSelected: Do.set(choice, const .literal('M')),
           ),
-          FilterChip(bind: marcado, label: const Text('Abertos')),
+          FilterChip(bind: checked, label: const Text('Open')),
           InputChip(
-            bind: marcado,
-            label: const Text('ana@example.com'),
-            chipAnimationStyle: const {
-              'enableAnimation': 'noAnimation',
-            },
+            bind: checked,
+            label: const Text('ann@example.com'),
+            chipAnimationStyle: const ChipAnimationStyle(
+              enableAnimation: AnimationStyle.noAnimation,
+            ),
           ),
         ],
       ),
-      'Seleção': () => RadioGroup(
-        bind: escolha,
+      'Selection': () => RadioGroup(
+        bind: choice,
         child: Column(
           children: [
-            const Radio(value: 'a'),
-            const RadioListTile(value: 'b', title: Text('B')),
-            Checkbox(bind: marcado),
-            CheckboxListTile(bind: marcado, title: const Text('Aceito')),
-            Slider(bind: numero, min: 0, max: 10, divisions: 10),
+            const Radio(value: .literal('a')),
+            const RadioListTile(value: .literal('b'), title: Text('B')),
+            Checkbox(bind: checked),
+            CheckboxListTile(bind: checked, title: const Text('Accepted')),
+            Slider(bind: count, min: 0, max: 10, divisions: 10),
             Switch(
-              bind: marcado,
-              thumbIcon: const {'default': 'close', 'selected': 'check'},
+              bind: checked,
+              thumbIcon: const ByState({
+                .selected: Icons.check,
+              }, orElse: Icons.close),
             ),
-            SwitchListTile(bind: marcado, title: const Text('Avisos')),
+            SwitchListTile(bind: checked, title: const Text('Alerts')),
           ],
         ),
       ),
       'CalendarDatePicker': () => CalendarDatePicker(
-        bind: dia,
+        bind: date,
         firstDate: '2026-01-01',
         lastDate: '2026-12-31',
-        dayBuilder: (context, details) => Text(details['day']),
+        dayBuilder: (context, details) => Text(details['day'].asText),
       ),
       'DropdownButton': () => DropdownButton(
-        bind: escolha,
-        hint: const Text('Escolha'),
+        bind: choice,
+        hint: const Text('Choose'),
         items: const [
-          DropdownMenuItem(value: 'a', child: Text('A')),
-          DropdownMenuItem(value: 'b', child: Text('B')),
+          DropdownMenuItem(value: .literal('a'), child: Text('A')),
+          DropdownMenuItem(value: .literal('b'), child: Text('B')),
         ],
         selectedItemBuilder: (context) => const [Text('a'), Text('b')],
       ),
       'DropdownMenu': () => DropdownMenu(
-        bind: escolha,
-        label: const Text('Cor'),
-        menuStyle: const {'elevation': 2},
-        inputDecorationTheme: const {'filled': true},
+        bind: choice,
+        label: const Text('Color'),
+        menuStyle: const MenuStyle(elevation: .all(2)),
+        inputDecorationTheme: const InputDecorationTheme(filled: true),
         dropdownMenuEntries: const [
-          DropdownMenuEntry(value: 'a', label: 'Azul'),
-          DropdownMenuEntry(value: 'b', label: 'Branco'),
+          DropdownMenuEntry(value: .literal('a'), label: 'Blue'),
+          DropdownMenuEntry(value: .literal('b'), label: 'White'),
         ],
       ),
       'TextField': () => TextField(
-        bind: texto,
-        decoration: const InputDecoration(labelText: 'CPF'),
+        bind: text,
+        decoration: const InputDecoration(labelText: 'Tax ID'),
         inputFormatters: const [
-          {'type': 'digitsOnly'},
-          {'type': 'lengthLimit', 'maxLength': 11},
+          FilteringTextInputFormatter.digitsOnly,
+          LengthLimitingTextInputFormatter(11),
         ],
         textAlignVertical: 'center',
         autofillHints: const ['email'],
-        onTapOutside: Do.set(marcado, false),
+        onTapOutside: Do.set(checked, const .literal(false)),
       ),
     };
 
     campos.forEach((name, widget) {
-      test('$name passa por parse e tramaValidate', () {
+      test('$name goes through parse and tramaValidate', () {
         final json = _json(Column(children: [widget()]));
         final document = TramaDocument.parse(
           jsonDecode(jsonEncode(json)) as Object,
@@ -1047,9 +1083,9 @@ void main() {
       });
     });
 
-    test('itemBuilder e selectedItemBuilder viram slots de lista', () {
+    test('itemBuilder and selectedItemBuilder become list slots', () {
       final popup = _root(campos['PopupMenuButton']!());
-      expect(popup['bind'], 'escolha');
+      expect(popup['bind'], 'choice');
       final items = (popup['slots']! as Map)['items']! as List;
       expect(
         [for (final item in items) (item as Map)['type']],
@@ -1071,22 +1107,25 @@ void main() {
       expect(slots['selectedItems'], hasLength(2));
     });
 
-    test('nós de configuração e variantes', () {
+    test('configuration nodes and variants', () {
       final segmented = _root(campos['SegmentedButton']!());
-      expect(segmented['bind'], 'periodo');
+      expect(segmented['bind'], 'period');
       expect((segmented['slots']! as Map)['segments'], [
         {
           'type': 'buttonSegment',
-          'value': 'dia',
+          'value': 'day',
           'slots': {
-            'label': {'type': 'text', 'data': 'Dia'},
+            'label': {'type': 'text', 'data': 'Day'},
           },
         },
         {
           'type': 'buttonSegment',
-          'value': 'semana',
+          'value': 'week',
           'slots': {
-            'icon': {'type': 'icon', 'icon': 'today'},
+            'icon': {
+              'type': 'icon',
+              'icon': {'codePoint': 58986, 'fontFamily': 'MaterialIcons'},
+            },
           },
         },
       ]);
@@ -1099,13 +1138,13 @@ void main() {
       expect(menu['menuStyle'], {'elevation': 2});
       expect(
         ((menu['slots']! as Map)['dropdownMenuEntries']! as List).first,
-        {'type': 'dropdownMenuEntry', 'value': 'a', 'label': 'Azul'},
+        {'type': 'dropdownMenuEntry', 'value': 'a', 'label': 'Blue'},
       );
     });
 
-    test('dayBuilder vira modelo com o local details', () {
+    test('dayBuilder becomes a template with the local details', () {
       final picker = _root(campos['CalendarDatePicker']!());
-      expect(picker['bind'], 'dia');
+      expect(picker['bind'], 'date');
       expect(picker['firstDate'], '2026-01-01');
       expect((picker['slots']! as Map)['day'], {
         'type': 'text',
@@ -1113,60 +1152,68 @@ void main() {
       });
     });
 
-    test('funções que respondem na hora viram expressões com locais', () {
-      final picker = _root(
-        CalendarDatePicker(
-          firstDate: '2026-01-01',
-          lastDate: '2026-12-31',
-          selectableDayPredicate: (day) => day.neq('2026-12-25'),
-        ),
-      );
-      expect(picker['selectableDayPredicate'], {
-        r'$': "day != '2026-12-25'",
-      });
-      final slider = _root(
-        Slider(
-          bind: numero,
-          semanticFormatterCallback: (value) => concat([value, ' %']),
-        ),
-      );
-      expect(slider['semanticFormatterCallback'], isA<Map<Object?, Object?>>());
-      final menu = _root(
-        DropdownMenu(
-          bind: escolha,
-          enableFilter: true,
-          searchCallback: (entries, query) => lit(0),
-          dropdownMenuEntries: const [
-            DropdownMenuEntry(value: 'a', label: 'A'),
-          ],
-        ),
-      );
-      expect(menu['searchCallback'], {r'$': '0'});
-      final document = TramaDocument.parse(
-        jsonDecode(
-          jsonEncode(
-            _json(
-              Column(
-                children: [
-                  CalendarDatePicker(
-                    firstDate: '2026-01-01',
-                    lastDate: '2026-12-31',
-                    selectableDayPredicate: (day) => day.neq(dia),
-                  ),
-                  Slider(
-                    bind: numero,
-                    semanticFormatterCallback: (value) => concat([value, ' %']),
-                  ),
-                ],
+    test(
+      'functions that answer on the spot become expressions with locals',
+      () {
+        final picker = _root(
+          CalendarDatePicker(
+            firstDate: '2026-01-01',
+            lastDate: '2026-12-31',
+            selectableDayPredicate: (day) =>
+                day.neq(const .literal('2026-12-25')),
+          ),
+        );
+        expect(picker['selectableDayPredicate'], {
+          r'$': "day != '2026-12-25'",
+        });
+        final slider = _root(
+          Slider(
+            bind: count,
+            semanticFormatterCallback: (value) => concat([value.asText, ' %']),
+          ),
+        );
+        expect(
+          slider['semanticFormatterCallback'],
+          isA<Map<Object?, Object?>>(),
+        );
+        final menu = _root(
+          DropdownMenu(
+            bind: choice,
+            enableFilter: true,
+            searchCallback: (entries, query) => lit(0),
+            dropdownMenuEntries: const [
+              DropdownMenuEntry(value: .literal('a'), label: 'A'),
+            ],
+          ),
+        );
+        expect(menu['searchCallback'], {r'$': '0'});
+        final document = TramaDocument.parse(
+          jsonDecode(
+            jsonEncode(
+              _json(
+                Column(
+                  children: [
+                    CalendarDatePicker(
+                      firstDate: '2026-01-01',
+                      lastDate: '2026-12-31',
+                      selectableDayPredicate: (day) => day.neq(date),
+                    ),
+                    Slider(
+                      bind: count,
+                      semanticFormatterCallback: (value) =>
+                          concat([value.asText, ' %']),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ) as Object,
-      );
-      expect(tramaValidate(document, basicCatalog), isEmpty);
-    });
+          ) as Object,
+        );
+        expect(tramaValidate(document, basicCatalog), isEmpty);
+      },
+    );
 
-    test('TextField: formatadores, dicas e eventos novos', () {
+    test('TextField: formatters, hints and new events', () {
       final field = _root(campos['TextField']!());
       expect(field['inputFormatters'], [
         {'type': 'digitsOnly'},
@@ -1176,18 +1223,18 @@ void main() {
       expect((field['on']! as Map).keys, ['tapOutside']);
     });
 
-    test('Do.showDatePicker, showDateRangePicker e showTimePicker', () {
-      final escolhido = local<String?>('escolhido');
+    test('Do.showDatePicker, showDateRangePicker and showTimePicker', () {
+      final picked = local<String?>('picked');
       final json = _root(
         TextButton(
           onPressed: Do.showDatePicker(
-            firstDate: '2026-01-01',
-            lastDate: '2026-12-31',
-            initialDate: dia,
+            firstDate: const .literal('2026-01-01'),
+            lastDate: const .literal('2026-12-31'),
+            initialDate: date.cast<String>(),
             initialEntryMode: 'input',
-            into: escolhido,
-          ).then(Do.set(dia, escolhido)),
-          onLongPress: Do.showTimePicker(initialTime: '08:30'),
+            into: picked,
+          ).then(Do.set(date, picked)),
+          onLongPress: Do.showTimePicker(initialTime: const .literal('08:30')),
           child: const Text('Data'),
         ),
       );
@@ -1196,9 +1243,9 @@ void main() {
         'do': 'showDatePicker',
         'firstDate': '2026-01-01',
         'lastDate': '2026-12-31',
-        'initialDate': {r'$': 'dia'},
+        'initialDate': {r'$': 'date'},
         'initialEntryMode': 'input',
-        'as': 'escolhido',
+        'as': 'picked',
       });
       expect((json['on']! as Map)['longPress'], [
         {'do': 'showTimePicker', 'initialTime': '08:30'},
@@ -1206,14 +1253,14 @@ void main() {
       final range = _root(
         TextButton(
           onPressed: Do.showDateRangePicker(
-            firstDate: '2026-01-01',
-            lastDate: '2026-12-31',
-            initialDateRange: const {
-              'start': '2026-12-01',
-              'end': '2026-12-04',
-            },
+            firstDate: const .literal('2026-01-01'),
+            lastDate: const .literal('2026-12-31'),
+            initialDateRange: const DateTimeRange(
+              start: .literal('2026-12-01'),
+              end: .literal('2026-12-04'),
+            ),
           ),
-          child: const Text('Período'),
+          child: const Text('Period'),
         ),
       );
       expect(((range['on']! as Map)['pressed']! as List).single, {
@@ -1225,7 +1272,7 @@ void main() {
       expect(
         () => _root(
           TextButton(
-            onPressed: Do.showTimePicker(initialTime: '8h'),
+            onPressed: Do.showTimePicker(initialTime: const .literal('8h')),
             child: const Text('x'),
           ),
         ),
@@ -1233,71 +1280,79 @@ void main() {
       );
     });
 
-    test('selectableDayPredicate dos pickers é expressão sobre as locais', () {
-      final json = _root(
-        TextButton(
-          onPressed: Do.showDatePicker(
-            firstDate: '2026-01-01',
-            lastDate: '2026-12-31',
-            selectableDayPredicate: (day) => day.neq('2026-12-25'),
-          ),
-          onLongPress: Do.showDateRangePicker(
-            firstDate: '2026-01-01',
-            lastDate: '2026-12-31',
-            selectableDayPredicate: (day, start, end) =>
-                start.eq(null).or(day.neq(start)),
-          ),
-          child: const Text('Data'),
-        ),
-      );
-      final on = json['on']! as Map;
-      expect(
-        ((on['pressed']! as List).single as Map)['selectableDayPredicate'],
-        {
-          r'$': "day != '2026-12-25'",
-        },
-      );
-      expect(
-        ((on['longPress']! as List).single as Map)['selectableDayPredicate'],
-        {r'$': 'selectedStartDay == null || day != selectedStartDay'},
-      );
-      final document = TramaDocument.parse(
-        Screen(
-          id: 'teste/datas',
-          build: () => TextButton(
+    test(
+      'selectableDayPredicate of the pickers is an expression over the locals',
+      () {
+        final json = _root(
+          TextButton(
             onPressed: Do.showDatePicker(
-              firstDate: '2026-01-01',
-              lastDate: '2026-12-31',
-              selectableDayPredicate: (day) => day.neq('2026-12-25'),
+              firstDate: const .literal('2026-01-01'),
+              lastDate: const .literal('2026-12-31'),
+              selectableDayPredicate: (day) =>
+                  day.neq(const .literal('2026-12-25')),
+            ),
+            onLongPress: Do.showDateRangePicker(
+              firstDate: const .literal('2026-01-01'),
+              lastDate: const .literal('2026-12-31'),
+              selectableDayPredicate: (day, start, end) =>
+                  start.isNull.or(day.neq(start)),
             ),
             child: const Text('Data'),
           ),
-        ).toJson(),
-      );
-      expect(
-        tramaValidate(document, basicCatalog).where(
-          (issue) => issue.severity == Severity.error,
-        ),
-        isEmpty,
-      );
-    });
+        );
+        final on = json['on']! as Map;
+        expect(
+          ((on['pressed']! as List).single as Map)['selectableDayPredicate'],
+          {
+            r'$': "day != '2026-12-25'",
+          },
+        );
+        expect(
+          ((on['longPress']! as List).single as Map)['selectableDayPredicate'],
+          {r'$': 'selectedStartDay == null || day != selectedStartDay'},
+        );
+        final document = TramaDocument.parse(
+          InlineScreen(
+            id: 'test/dates',
+            build: () => TextButton(
+              onPressed: Do.showDatePicker(
+                firstDate: const .literal('2026-01-01'),
+                lastDate: const .literal('2026-12-31'),
+                selectableDayPredicate: (day) =>
+                    day.neq(const .literal('2026-12-25')),
+              ),
+              child: const Text('Data'),
+            ),
+          ).toJson(),
+        );
+        expect(
+          tramaValidate(document, basicCatalog).where(
+            (issue) => issue.severity == Severity.error,
+          ),
+          isEmpty,
+        );
+      },
+    );
 
-    test('Do.showAdaptiveDialog com AlertDialog.adaptive', () {
+    test('Do.showAdaptiveDialog with AlertDialog.adaptive', () {
       final ok = local<bool?>('ok');
       final json = _root(
         TextButton(
           onPressed: Do.showAdaptiveDialog(
             builder: (context) => AlertDialog.adaptive(
-              title: const Text('Excluir?'),
+              title: const Text('Delete?'),
               insetAnimationDuration: const Duration(milliseconds: 50),
               actions: [
-                TextButton(onPressed: Do.pop(true), child: const Text('Sim')),
+                TextButton(
+                  onPressed: Do.pop(const .literal(true)),
+                  child: const Text('Yes'),
+                ),
               ],
             ),
             barrierDismissible: true,
             into: ok,
           ),
-          child: const Text('Excluir'),
+          child: const Text('Delete'),
         ),
       );
       final step = ((json['on']! as Map)['pressed']! as List).single as Map;
@@ -1310,29 +1365,29 @@ void main() {
       expect(child['insetAnimationDuration'], 50);
     });
 
-    test('variante adaptive dos controles e do progresso', () {
+    test('adaptive variant of the controls and progress', () {
       final json = _root(
         Column(
           children: [
-            Switch.adaptive(bind: marcado, applyCupertinoTheme: true),
-            Checkbox.adaptive(bind: marcado),
-            Slider.adaptive(bind: numero, max: 10),
+            Switch.adaptive(bind: checked, applyCupertinoTheme: true),
+            Checkbox.adaptive(bind: checked),
+            Slider.adaptive(bind: count, max: 10),
             RadioGroup(
-              bind: texto,
+              bind: text,
               child: const Radio.adaptive(
-                value: 'a',
+                value: .literal('a'),
                 useCupertinoCheckmarkStyle: true,
               ),
             ),
-            SwitchListTile.adaptive(bind: marcado, title: const Text('A')),
-            CheckboxListTile.adaptive(bind: marcado),
+            SwitchListTile.adaptive(bind: checked, title: const Text('A')),
+            CheckboxListTile.adaptive(bind: checked),
             RadioGroup(
-              bind: texto,
-              child: const RadioListTile.adaptive(value: 'b'),
+              bind: text,
+              child: const RadioListTile.adaptive(value: .literal('b')),
             ),
             const CircularProgressIndicator.adaptive(),
             RefreshIndicator.adaptive(
-              onRefresh: Do.set(marcado, true),
+              onRefresh: Do.set(checked, const .literal(true)),
               child: const ListView(),
             ),
           ],
@@ -1355,25 +1410,25 @@ void main() {
         'type': 'switch',
         'variant': 'adaptive',
         'applyCupertinoTheme': true,
-        'bind': 'marcado',
+        'bind': 'checked',
       });
       expect(children[3]['useCupertinoCheckmarkStyle'], true);
     });
   });
 
-  group('bloco 7: DSL dos formulários', () {
+  group('block 7: forms DSL', () {
     final email = state('email', '');
-    final tamanho = state<Object?>('tamanho', null);
-    final cor = state<Object?>('cor', null);
-    final nascimento = state<Object?>('nascimento', null);
-    final aceite = state('aceite', false);
+    final size = state<Object?>('size', null);
+    final color = state<Object?>('color', null);
+    final birthday = state<String?>('birthday', null);
+    final accepted = state('accepted', false);
     final ok = local<bool?>('ok');
-    const cadastro = Key('cadastro');
+    const signup = Key('signup');
 
-    Widget formulario() => Form(
-      key: cadastro,
+    Widget signupForm() => Form(
+      key: signup,
       autovalidateMode: AutovalidateMode.onUserInteraction,
-      onChanged: Do.set(marcado, true),
+      onChanged: Do.set(checked, const .literal(true)),
       child: Column(
         children: [
           TextFormField(
@@ -1383,64 +1438,80 @@ void main() {
             keyboardType: TextInputType.emailAddress,
             validator: (value) => when(
               value.cast<String?>().trim().isEmpty,
-              'Informe o e-mail',
-              when(value.cast<String?>().contains('@'), null, 'Inválido'),
+              const .literal('Enter the email'),
+              when(
+                value.cast<String?>().contains(const .literal('@')),
+                const .literal(null),
+                const .literal('Invalid'),
+              ),
             ),
-            errorBuilder: (context, errorText) => Text(errorText),
-            onSaved: Do.set(texto, event),
+            errorBuilder: (context, errorText) => Text(errorText.asText),
+            onSaved: Do.set(text, event),
           ),
           DropdownButtonFormField(
-            bind: tamanho,
-            validator: (value) => when(value.eq(null), 'Escolha', null),
+            bind: size,
+            validator: (value) => when(
+              value.isNull,
+              const .literal('Choose'),
+              const .literal(null),
+            ),
             items: const [
-              DropdownMenuItem(value: 'P', child: Text('P')),
-              DropdownMenuItem(value: 'M', child: Text('M')),
+              DropdownMenuItem(value: .literal('P'), child: Text('P')),
+              DropdownMenuItem(value: .literal('M'), child: Text('M')),
             ],
           ),
           DropdownMenuFormField(
-            bind: cor,
-            validator: (value) => when(value.eq(null), 'Escolha', null),
+            bind: color,
+            validator: (value) => when(
+              value.isNull,
+              const .literal('Choose'),
+              const .literal(null),
+            ),
             dropdownMenuEntries: const [
-              DropdownMenuEntry(value: 'azul', label: 'Azul'),
+              DropdownMenuEntry(value: .literal('blue'), label: 'Blue'),
             ],
           ),
           InputDatePickerFormField(
-            bind: nascimento,
+            bind: birthday,
             firstDate: '1900-01-01',
             lastDate: '2026-12-31',
           ),
           FormField(
-            key: const Key('aceite'),
-            bind: aceite,
-            validator: (value) => when(value.eq(true), null, 'Aceite'),
+            key: const Key('accepted'),
+            bind: accepted,
+            validator: (value) => when(
+              value.eq(const .literal(true)),
+              const .literal(null),
+              const .literal('Accept'),
+            ),
             builder: (field) => Checkbox(
-              bind: aceite,
+              bind: accepted,
               isError: field.field<bool>('hasError'),
             ),
           ),
           FilledButton(
             onPressed: Do.all([
-              Do.method(cadastro, 'validate', const {}, ok),
-              Do.when(ok, then: Do.method(cadastro, 'save')),
+              Do.method(signup, 'validate', const {}, ok),
+              Do.when(ok, then: Do.method(signup, 'save')),
             ]),
-            child: const Text('Enviar'),
+            child: const Text('Send'),
           ),
         ],
       ),
     );
 
-    test('o formulário passa por parse e tramaValidate', () {
-      final json = _json(formulario());
+    test('the form goes through parse and tramaValidate', () {
+      final json = _json(signupForm());
       final document = TramaDocument.parse(
         jsonDecode(jsonEncode(json)) as Object,
       );
       expect(tramaValidate(document, basicCatalog), isEmpty);
     });
 
-    test('validator vira expressão com o local value; builder com field', () {
-      final form = _root(formulario());
+    test('validator becomes an expression with the local value; builder with field', () {
+      final form = _root(signupForm());
       expect(form['type'], 'form');
-      expect(form['id'], 'cadastro');
+      expect(form['id'], 'signup');
       expect(form['autovalidateMode'], 'onUserInteraction');
       final fields =
           ((form['children']! as List).single as Map)['children']! as List;
@@ -1449,8 +1520,8 @@ void main() {
       expect(email['bind'], 'email');
       expect(email['validator'], {
         r'$':
-            "isEmpty(trim(value)) ? 'Informe o e-mail' : "
-            "contains(value, '@') ? null : 'Inválido'",
+            "isEmpty(trim(value)) ? 'Enter the email' : "
+            "contains(value, '@') ? null : 'Invalid'",
       });
       expect((email['slots']! as Map)['error'], {
         'type': 'text',
@@ -1459,33 +1530,33 @@ void main() {
       expect((email['on']! as Map).keys, ['saved']);
       expect((fields[1] as Map)['type'], 'dropdownButtonFormField');
       expect((fields[2] as Map)['type'], 'dropdownMenuFormField');
-      expect((fields[3] as Map)['bind'], 'nascimento');
-      final aceite = fields[4] as Map;
-      expect(aceite['type'], 'formField');
-      expect((aceite['children']! as List).single, {
+      expect((fields[3] as Map)['bind'], 'birthday');
+      final accepted = fields[4] as Map;
+      expect(accepted['type'], 'formField');
+      expect((accepted['children']! as List).single, {
         'type': 'checkbox',
-        'bind': 'aceite',
+        'bind': 'accepted',
         'isError': {r'$': 'field.hasError'},
       });
       final pressed = ((fields[5] as Map)['on']! as Map)['pressed'];
       expect(pressed, [
-        {'do': 'validate', 'target': 'cadastro', 'as': 'ok'},
+        {'do': 'validate', 'target': 'signup', 'as': 'ok'},
         {
           'do': 'if',
           'when': 'ok',
           'then': [
-            {'do': 'save', 'target': 'cadastro'},
+            {'do': 'save', 'target': 'signup'},
           ],
         },
       ]);
     });
 
-    test('errorBuilder e InputDecoration(error:) juntos são recusados', () {
+    test('errorBuilder and InputDecoration(error:) together are rejected', () {
       expect(
         () => _json(
           TextFormField(
             decoration: const InputDecoration(error: Text('x')),
-            errorBuilder: (context, errorText) => Text(errorText),
+            errorBuilder: (context, errorText) => Text(errorText.asText),
           ),
         ),
         throwsA(isA<AuthorException>()),
@@ -1493,15 +1564,15 @@ void main() {
     });
   });
 
-  group('paginação: DSL dos feeds', () {
-    const api = ServiceSpec('teste.api');
-    final filtro = state('filtro', 'open');
-    final pedidos = feed<Map<String, Object?>>(
-      'pedidos',
+  group('pagination: feeds DSL', () {
+    const api = ServiceSpec('test.api');
+    final filter = state('filter', 'open');
+    final orders = feed<Map<String, Object?>>(
+      'orders',
       by: .cursor,
       pageSize: 10,
-      key: (pedido) => pedido['id'],
-      args: {'status': filtro},
+      key: (order) => order['id'],
+      args: {'status': filter},
       load: (page) {
         final r = local<HttpResult>('r');
         return Do.get(
@@ -1513,48 +1584,52 @@ void main() {
             'status': page.arg<String>('status'),
           },
           into: r,
-        ).then(Do.returns({'items': r.body['data'], 'next': r.body['next']}));
+        ).then(
+          Do.returns(
+            .literal({'items': r.body['data'], 'next': r.body['next']}),
+          ),
+        );
       },
     );
 
-    Map<String, Object?> tela() => Screen(
-      id: 'teste/pedidos',
+    Map<String, Object?> screenJson() => InlineScreen(
+      id: 'test/orders',
       build: () => RefreshIndicator(
-        onRefresh: pedidos.refresh(),
+        onRefresh: orders.refresh(),
         child: ListView(
-          feed: pedidos,
+          feed: orders,
           endReachedThreshold: 5,
-          onEndReached: Do.set(filtro, 'all'),
-          empty: const Center(child: Text('Nenhum pedido')),
+          onEndReached: Do.set(filter, const .literal('all')),
+          empty: const Center(child: Text('No orders')),
           moreError: TextButton(
-            onPressed: pedidos.loadMore(),
-            child: Text('${pedidos.error['message']}'),
+            onPressed: orders.loadMore(),
+            child: Text('${orders.error['message']}'),
           ),
           children: [
             ForEach(
-              pedidos.items,
-              (pedido) => Text('${pedido['number']}'),
-              key: (pedido) => pedido['id'],
+              orders.items,
+              (order) => Text('${order['number']}'),
+              key: (order) => order['id'],
             ),
           ],
         ),
       ),
     ).toJson();
 
-    test('customScrollView com feed, endReached e slots de estado', () {
-      final json = Screen(
-        id: 'teste/pedidos-slivers',
+    test('customScrollView with feed, endReached and state slots', () {
+      final json = InlineScreen(
+        id: 'test/orders-slivers',
         build: () => CustomScrollView(
-          feed: pedidos,
-          onEndReached: Do.set(filtro, 'all'),
-          empty: const Text('Nenhum pedido'),
+          feed: orders,
+          onEndReached: Do.set(filter, const .literal('all')),
+          empty: const Text('No orders'),
           slivers: [
             SliverList(
               children: [
                 ForEach(
-                  pedidos.items,
-                  (pedido) => Text('${pedido['number']}'),
-                  key: (pedido) => pedido['id'],
+                  orders.items,
+                  (order) => Text('${order['number']}'),
+                  key: (order) => order['id'],
                 ),
               ],
             ),
@@ -1563,10 +1638,10 @@ void main() {
       ).toJson();
       final root = json['root']! as Map<String, Object?>;
       expect(root['type'], 'customScrollView');
-      expect(root['feed'], 'pedidos');
+      expect(root['feed'], 'orders');
       expect((root['on']! as Map).keys, ['endReached']);
       expect((root['slots']! as Map).keys, ['empty']);
-      expect(json['feeds'], contains('pedidos'));
+      expect(json['feeds'], contains('orders'));
       expect([
         for (final issue in tramaValidate(
           TramaDocument.parse(json),
@@ -1576,73 +1651,77 @@ void main() {
       ], isEmpty);
     });
 
-    test('gera feeds, a ação de página, o feed do rolável e as ações', () {
-      final json = tela();
-      expect(json['feeds'], {
-        'pedidos': {
-          'load': 'loadPedidos',
-          'by': 'cursor',
-          'pageSize': 10,
-          'key': 'item.id',
-          'args': {
-            'status': {r'$': 'filtro'},
+    test(
+      'generates feeds, the page action, the scrollable feed and the actions',
+      () {
+        final json = screenJson();
+        expect(json['feeds'], {
+          'orders': {
+            'load': 'loadOrders',
+            'by': 'cursor',
+            'pageSize': 10,
+            'key': 'item.id',
+            'args': {
+              'status': {r'$': 'filter'},
+            },
           },
-        },
-      });
-      expect(json['state'], {'filtro': 'open'});
-      final actions = json['actions']! as Map<String, Object?>;
-      expect(jsonEncode(actions['loadPedidos']), contains('cursor'));
-      final root = json['root']! as Map<String, Object?>;
-      expect(root['on'], {
-        'refresh': [
-          {'do': 'refresh', 'feed': 'pedidos'},
-        ],
-      });
-      final list =
-          (root['children']! as List<Object?>).single! as Map<String, Object?>;
-      expect(list['feed'], 'pedidos');
-      expect(list['endReachedThreshold'], 5);
-      expect((list['on']! as Map)['endReached'], isNotEmpty);
-      final slots = list['slots']! as Map<String, Object?>;
-      expect(slots.keys, ['empty', 'moreError']);
-      expect(jsonEncode(slots['moreError']), contains('loadMore'));
-      final item =
-          (list['children']! as List<Object?>).single! as Map<String, Object?>;
-      expect((item['for']! as Map)['each'], 'pedidos.items');
+        });
+        expect(json['state'], {'filter': 'open'});
+        final actions = json['actions']! as Map<String, Object?>;
+        expect(jsonEncode(actions['loadOrders']), contains('cursor'));
+        final root = json['root']! as Map<String, Object?>;
+        expect(root['on'], {
+          'refresh': [
+            {'do': 'refresh', 'feed': 'orders'},
+          ],
+        });
+        final list =
+            (root['children']! as List<Object?>).single!
+                as Map<String, Object?>;
+        expect(list['feed'], 'orders');
+        expect(list['endReachedThreshold'], 5);
+        expect((list['on']! as Map)['endReached'], isNotEmpty);
+        final slots = list['slots']! as Map<String, Object?>;
+        expect(slots.keys, ['empty', 'moreError']);
+        expect(jsonEncode(slots['moreError']), contains('loadMore'));
+        final item =
+            (list['children']! as List<Object?>).single!
+                as Map<String, Object?>;
+        expect((item['for']! as Map)['each'], 'orders.items');
 
-      final document = TramaDocument.parse(json);
-      expect(document.feeds['pedidos']!.by, FeedPaging.cursor);
-      final catalog = TramaCatalog.merge([
-        basicCatalog,
-        TramaCatalog(services: const [api]),
-      ]);
-      expect(tramaValidate(document, catalog), isEmpty);
-    });
+        final document = TramaDocument.parse(json);
+        expect(document.feeds['orders']!.by, FeedPaging.cursor);
+        final catalog = TramaCatalog.merge([
+          basicCatalog,
+          TramaCatalog(services: const [api]),
+        ]);
+        expect(tramaValidate(document, catalog), isEmpty);
+      },
+    );
 
-    test('feed com o nome de um estado, ou dois feeds iguais, são '
-        'recusados', () {
-      final pedidosEstado = state('pedidos', 0);
+    test('a feed named like a state, or two equal feeds, are rejected', () {
+      final ordersState = state('orders', 0);
       expect(
         () => _json(
           Column(
             children: [
-              Text('$pedidosEstado'),
-              ListView(feed: pedidos),
+              Text('$ordersState'),
+              ListView(feed: orders),
             ],
           ),
         ),
         throwsA(isA<AuthorException>()),
       );
       final outro = feed<Object?>(
-        'pedidos',
+        'orders',
         by: .page,
-        load: (page) => Do.returns(const <Object?>[]),
+        load: (page) => Do.returns(const .literal(<Object?>[])),
       );
       expect(
         () => _json(
           Column(
             children: [
-              ListView(feed: pedidos),
+              ListView(feed: orders),
               ListView(feed: outro),
             ],
           ),
@@ -1661,20 +1740,20 @@ void main() {
     });
   });
 
-  test('HostSlot e Screen(shared:) passam por parse e tramaValidate', () {
-    final carrinho = state<Map<String, Object?>>('carrinho', {'total': 0});
-    final json = Screen(
-      id: 'teste/hibrido',
-      shared: [carrinho],
+  test('HostSlot and Screen.shared go through parse and tramaValidate', () {
+    final cart = state<Map<String, Object?>>('cart', {'total': 0});
+    final json = InlineScreen(
+      id: 'test/hybrid',
+      shared: [cart],
       build: () => Column(
         children: [
-          Text('total ${carrinho['total']}'),
-          const HostSlot(name: 'promo', child: Text('sem promo')),
+          Text('total ${cart['total']}'),
+          const HostSlot(name: 'promo', child: Text('no promo')),
         ],
       ),
     ).toJson();
     final document = TramaDocument.parse(json);
-    expect(document.shared, ['carrinho']);
+    expect(document.shared, ['cart']);
     expect(tramaValidate(document, basicCatalog), isEmpty);
   });
 }

@@ -1,0 +1,143 @@
+{
+  "sdui": 1,
+  "id": "shop/products",
+  "state": {
+    "cart": 0,
+    "errorText": null,
+    "products": [],
+    "loading": false
+  },
+  "functions": {
+    "itemsLabel": "_1 => _1 == 1 ? '1 item' : '${_1} items'"
+  },
+  "actions": {
+    "load": [
+      {
+        "do": "set",
+        "path": "loading",
+        "value": true
+      },
+      {
+        "do": "fetch",
+        "service": "shop.api",
+        "path": "/products",
+        "query": {
+          "page": 1
+        },
+        "as": "response",
+        "onError": [
+          {
+            "do": "set",
+            "path": "errorText",
+            "value": {
+              "$": "error.message"
+            }
+          }
+        ],
+        "finally": [
+          {
+            "do": "set",
+            "path": "loading",
+            "value": false
+          }
+        ]
+      },
+      {
+        "do": "return",
+        "value": {
+          "$": "response.body"
+        }
+      }
+    ]
+  },
+  "on": {
+    "init": [
+      {
+        "do": "run",
+        "name": "load",
+        "as": "list"
+      },
+      {
+        "do": "set",
+        "path": "products",
+        "value": {
+          "$": "list"
+        }
+      }
+    ],
+    "refresh": {
+      "do": [
+        {
+          "do": "run",
+          "name": "load",
+          "as": "list"
+        },
+        {
+          "do": "set",
+          "path": "products",
+          "value": {
+            "$": "list"
+          }
+        }
+      ],
+      "policy": "restart"
+    }
+  },
+  "root": {
+    "type": "column",
+    "children": [
+      {
+        "type": "text",
+        "id": "cart",
+        "data": {
+          "$": "itemsLabel(cart)"
+        }
+      },
+      {
+        "type": "text",
+        "if": "errorText != null",
+        "data": {
+          "$": "errorText ?? ''"
+        }
+      },
+      {
+        "type": "example.card",
+        "for": {
+          "each": "products",
+          "as": "_1",
+          "index": "_2"
+        },
+        "title": {
+          "$": "_1.name"
+        },
+        "on": {
+          "tap": [
+            {
+              "do": "push",
+              "screen": "shop/product",
+              "params": {
+                "id": {
+                  "$": "_1.id"
+                }
+              },
+              "as": "quantity"
+            },
+            {
+              "do": "if",
+              "when": "quantity != null",
+              "then": [
+                {
+                  "do": "set",
+                  "path": "cart",
+                  "value": {
+                    "$": "cart + quantity"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

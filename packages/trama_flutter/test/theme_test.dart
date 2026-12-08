@@ -27,8 +27,8 @@ void main() {
     });
   });
 
-  group('TramaStyle: valores do bloco 2', () {
-    test('matrix4, rect, relativeRect, physics, cache e escala', () {
+  group('TramaStyle: block 2 values', () {
+    test('matrix4, rect, relativeRect, physics, cache and scale', () {
       final identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
       expect(TramaStyle.matrix4(identity), Matrix4.identity());
       expect(TramaStyle.matrix4([1, 2]), isNull);
@@ -99,7 +99,7 @@ void main() {
       expect(TramaStyle.gridDelegate({'mainAxisSpacing': 4}), isNull);
     });
 
-    testWidgets('shadows lê cores do tema', (tester) async {
+    testWidgets('shadows reads colors from the theme', (tester) async {
       late List<Shadow>? shadows;
       await tester.pumpWidget(
         TramaTheme(
@@ -124,7 +124,7 @@ void main() {
     });
   });
 
-  group('TramaStyle: valores do bloco 5', () {
+  group('TramaStyle: block 5 values', () {
     test('animationStyle', () {
       expect(
         TramaStyle.animationStyle('noAnimation'),
@@ -143,46 +143,49 @@ void main() {
       expect(TramaStyle.animationStyle('slow'), isNull);
     });
 
-    testWidgets('iconTheme e systemUiOverlayStyle leem cores do tema', (
-      tester,
-    ) async {
-      late IconThemeData? icons;
-      late SystemUiOverlayStyle? light;
-      late SystemUiOverlayStyle? custom;
-      await tester.pumpWidget(
-        TramaTheme(
-          colors: const {'ink': Color(0xFF112233)},
-          child: Builder(
-            builder: (context) {
-              final values = TramaValues(context);
-              icons = values.iconTheme({
-                'color': '@ink',
-                'size': 20,
-                'opacity': 0.5,
-                'fill': 1,
-                'applyTextScaling': true,
-              });
-              light = values.systemUiOverlayStyle('light');
-              custom = values.systemUiOverlayStyle({
-                'statusBarColor': '@ink',
-                'statusBarIconBrightness': 'light',
-                'systemNavigationBarContrastEnforced': false,
-              });
-              return const SizedBox();
-            },
+    testWidgets(
+      'iconTheme and systemUiOverlayStyle read colors from the theme',
+      (
+        tester,
+      ) async {
+        late IconThemeData? icons;
+        late SystemUiOverlayStyle? light;
+        late SystemUiOverlayStyle? custom;
+        await tester.pumpWidget(
+          TramaTheme(
+            colors: const {'ink': Color(0xFF112233)},
+            child: Builder(
+              builder: (context) {
+                final values = TramaValues(context);
+                icons = values.iconTheme({
+                  'color': '@ink',
+                  'size': 20,
+                  'opacity': 0.5,
+                  'fill': 1,
+                  'applyTextScaling': true,
+                });
+                light = values.systemUiOverlayStyle('light');
+                custom = values.systemUiOverlayStyle({
+                  'statusBarColor': '@ink',
+                  'statusBarIconBrightness': 'light',
+                  'systemNavigationBarContrastEnforced': false,
+                });
+                return const SizedBox();
+              },
+            ),
           ),
-        ),
-      );
-      expect(icons!.color, const Color(0xFF112233));
-      expect(icons!.size, 20);
-      expect(icons!.opacity, 0.5);
-      expect(icons!.fill, 1);
-      expect(icons!.applyTextScaling, isTrue);
-      expect(light, SystemUiOverlayStyle.light);
-      expect(custom!.statusBarColor, const Color(0xFF112233));
-      expect(custom!.statusBarIconBrightness, Brightness.light);
-      expect(custom!.systemNavigationBarContrastEnforced, isFalse);
-    });
+        );
+        expect(icons!.color, const Color(0xFF112233));
+        expect(icons!.size, 20);
+        expect(icons!.opacity, 0.5);
+        expect(icons!.fill, 1);
+        expect(icons!.applyTextScaling, isTrue);
+        expect(light, SystemUiOverlayStyle.light);
+        expect(custom!.statusBarColor, const Color(0xFF112233));
+        expect(custom!.statusBarIconBrightness, Brightness.light);
+        expect(custom!.systemNavigationBarContrastEnforced, isFalse);
+      },
+    );
   });
 
   group('TramaTheme', () {

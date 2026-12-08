@@ -15,7 +15,7 @@ part of 'author.dart';
 ///   HostSlot(name: 'promo', child: const Text('No offers today')),
 /// ])
 /// ```
-final class HostSlot extends StatelessWidget {
+final class HostSlot extends TramaWidget {
   /// The slot [name], showing [child] when the page does not fill it.
   const HostSlot({super.key, required this.name, this.child});
 
@@ -26,14 +26,13 @@ final class HostSlot extends StatelessWidget {
   final Widget? child;
 
   @override
-  Widget build(BuildContext context) {
+  String get type => 'hostSlot';
+
+  @override
+  void encode(NodeWriter w) {
     if (name.isEmpty) _fail('HostSlot(name:) cannot be empty');
-    final child = this.child;
-    return Node(
-      hostSlotSpec,
-      key: key,
-      props: {'name': name},
-      children: [?child],
-    );
+    w
+      ..config('name', name)
+      ..child(child);
   }
 }

@@ -93,8 +93,8 @@ void main() {
     expect(screen.eventNames, ['back', 'pong']);
     expect(screen.events.last.data, 7);
 
-    await screen.write('name', 'Bia');
-    expect(find.text('hi Bia'), findsOneWidget);
+    await screen.write('name', 'Bea');
+    expect(find.text('hi Bea'), findsOneWidget);
     expect(screen.errors, isEmpty);
   });
 
@@ -104,7 +104,7 @@ void main() {
     final count = dsl.state('count', 3);
     final screen = await pumpTramaScreen(
       tester,
-      dsl.Screen(id: 'test/dsl', build: () => dsl.Text('count $count')),
+      _CountScreen(count),
       components: plainWidgets,
     );
     expect(screen.read('count'), 3);
@@ -231,4 +231,14 @@ void main() {
     expect(fragment.read('count'), 1);
     expect(fragment.eventNames, ['added']);
   });
+}
+
+/// A DSL screen that shows [count].
+final class _CountScreen extends dsl.Screen {
+  _CountScreen(this.count) : super('test/dsl');
+
+  final dsl.StateRef<int> count;
+
+  @override
+  dsl.Widget build() => dsl.Text('count $count');
 }

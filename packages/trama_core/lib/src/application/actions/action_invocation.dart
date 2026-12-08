@@ -23,19 +23,19 @@ import 'action_call.dart';
 /// }));
 /// ```
 final class ActionInvocation {
-  /// Creates the invocation of [definition] with [args].
-  ActionInvocation({
-    required this.definition,
-    this.args = const {},
-    this.state = StateAccess.none,
-    this.context = ActionContext.none,
-    this.screen,
-    this.ports = ActionPorts.none,
-    CancelToken? token,
-  }) : _token = token ?? CancelToken();
+  ActionInvocation._(
+    this._definition, {
+    required this.args,
+    required this.state,
+    required this.context,
+    required this.screen,
+    required this.ports,
+    required CancelToken token,
+  }) : _token = token;
 
-  /// The registered action: spec and handler.
-  final ActionDefinition definition;
+  /// The registered action, spec and handler; the handler is reached only
+  /// through `next` of the pipeline.
+  final ActionDefinition _definition;
 
   /// The evaluated arguments.
   final Map<String, Object?> args;
@@ -55,10 +55,10 @@ final class ActionInvocation {
   final CancelToken _token;
 
   /// The action name.
-  String get name => definition.spec.name;
+  String get name => _definition.spec.name;
 
   /// The action contract.
-  ActionSpec get spec => definition.spec;
+  ActionSpec get spec => _definition.spec;
 
   /// Completes when the sequence that fired the action is cancelled.
   Future<void> get cancelled => _token.cancelled;
@@ -70,8 +70,8 @@ final class ActionInvocation {
   ActionInvocation copyWith({
     Map<String, Object?>? args,
     ActionContext? context,
-  }) => ActionInvocation(
-    definition: definition,
+  }) => ActionInvocation._(
+    _definition,
     args: args ?? this.args,
     state: state,
     context: context ?? this.context,
@@ -81,11 +81,31 @@ final class ActionInvocation {
   );
 }
 
+/// The invocation of [definition] with [args], for the interpreter (not
+/// exported: middlewares receive invocations, they do not create them).
+ActionInvocation newActionInvocation(
+  ActionDefinition definition, {
+  Map<String, Object?> args = const {},
+  StateAccess state = StateAccess.none,
+  ActionContext context = ActionContext.none,
+  String? screen,
+  ActionPorts ports = ActionPorts.none,
+  CancelToken? token,
+}) => ActionInvocation._(
+  definition,
+  args: args,
+  state: state,
+  context: context,
+  screen: screen,
+  ports: ports,
+  token: token ?? CancelToken(),
+);
+
 /// The terminal of the action pipeline: runs the handler of [invocation]
 /// under the spec `timeout`.
 Future<Object?> invokeActionHandler(ActionInvocation invocation) async =>
     runActionHandler(
-      invocation.definition,
+      invocation._definition,
       invocation.args,
       invocation.state,
       invocation.context,

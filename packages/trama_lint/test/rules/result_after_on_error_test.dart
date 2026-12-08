@@ -30,11 +30,11 @@ final response = local<HttpResult?>('response');
 final a = FilledButton(
   onPressed: Do.get(api, '/orders', into: response)
       .onError((e) => Do.set(failure, e.message))
-      .whenComplete(Do.set(loading, false))
+      .whenComplete(Do.set(loading, .literal(false)))
       .then(Do.set(orders, response['body'])),
 );
 final b = FilledButton(
-  onPressed: Do.set(loading, true)
+  onPressed: Do.set(loading, .literal(true))
       .then(Do.post(api, '/orders').into(response))
       .onErrorDo(Do.nothing)
       .then(Do.set(orders, response)),
@@ -64,14 +64,14 @@ final response = local<HttpResult?>('response');
 final a = FilledButton(
   onPressed: Do.get(api, '/orders', into: response)
       .onError((e) => Do.set(failure, e.message))
-      .then(Do.when(response.neq(null), then: Do.set(orders, response))),
+      .then(Do.when(response.isNotNull, then: Do.set(orders, response))),
 );
 final b = FilledButton(
   onPressed: Do.get(api, '/orders', into: response)
       .onErrorDo(Do.nothing)
-      .then(If(response.neq(null), then: Do.set(orders, response)))
-      .then(Do.set(orders, when(response.neq(null), response, null)))
-      .then(Do.set(orders, response['body'].orElse(const []))),
+      .then(If(response.isNotNull, then: Do.set(orders, response)))
+      .then(Do.set(orders, when(response.isNotNull, response.cast(), const .literal(null))))
+      .then(Do.set(orders, response['body'].orElse(const .literal([])))),
 );
 // Without onError the failure stops the sequence.
 final c = FilledButton(
@@ -81,20 +81,20 @@ final c = FilledButton(
 // onError applies to the last step: the request has none.
 final d = FilledButton(
   onPressed: Do.get(api, '/orders', into: response)
-      .then(Do.set(failure, null))
+      .then(Do.set(failure, .literal(null)))
       .onErrorDo(Do.nothing)
       .then(Do.set(orders, response)),
 );
 // The handler gives the local a value; the next step reads another one.
 final e = FilledButton(
   onPressed: Do.get(api, '/orders', into: response)
-      .onError((e) => Do.set(response, null))
+      .onError((e) => Do.set(response, .literal(null)))
       .then(Do.set(orders, response)),
 );
 final f = FilledButton(
   onPressed: Do.get(api, '/orders', into: response)
       .onErrorDo(Do.nothing)
-      .then(Do.set(failure, null)),
+      .then(Do.set(failure, .literal(null))),
 );
 ''');
   }
@@ -119,7 +119,7 @@ final orders = dsl.state<Object?>('orders', null);
 final response = dsl.local<dsl.HttpResult?>('response');
 final a = dsl.Do.get(api, '/orders', into: response)
     .onErrorDo(dsl.Do.nothing)
-    .then(dsl.Do.when(response.neq(null), then: dsl.Do.set(orders, response)));
+    .then(dsl.Do.when(response.isNotNull, then: dsl.Do.set(orders, response)));
 ''',
       GuardResult.new,
     );

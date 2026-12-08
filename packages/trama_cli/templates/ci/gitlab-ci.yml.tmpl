@@ -1,0 +1,127 @@
+trama:
+  image: ghcr.io/cirruslabs/flutter:stable
+  script:
+    # Get the packages
+    - flutter pub get
+    # Analyze
+    - dart analyze --fatal-warnings
+    # Analyze with Flutter
+    - flutter analyze --fatal-warnings
+    # The exported screens match the screens
+{{#three}}
+    - (cd screens && dart run trama_cli:trama check --out {{assets}})
+    # Test
+    - (cd screens && dart test)
+{{/three}}
+{{^three}}
+    - dart run trama_cli:trama check --out {{assets}}
+    # Test
+    - flutter test
+{{/three}}
+    # Compares against the manifest committed in the output folder, so it only guards what has already been committed as published.
+    # Every released app version still opens its screens
+    - |
+      {{#three}}(cd screens && {{/three}}files=$(ls {{capabilities}}/*.json 2>/dev/null | paste -sd, -)
+      if [ -n "$files" ]; then
+        dart run trama_cli:trama export --check --out {{assets}} --capabilities "$files" --require-compatible
+      fi{{#three}}){{/three}}
+{{#publish}}
+
+# Publishes the screens to {{publish_label}} on the default branch: the
+# files first, manifest.json last. Roll back with
+# `sh scripts/trama_publish.sh rollback` (see `history`).
+.trama-publish:
+  stage: deploy
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  resource_group: trama-publish
+
+trama:published:
+  extends: .trama-publish
+  needs: [trama]
+{{#s3}}
+  image:
+    name: amazon/aws-cli:latest
+    entrypoint: [""]
+{{/s3}}
+{{#gcs}}
+  image: google/cloud-sdk:slim
+{{/gcs}}
+{{#azure}}
+  image: mcr.microsoft.com/azure-cli:latest
+{{/azure}}
+{{#firebase}}
+  image: node:22
+{{/firebase}}
+  script:
+{{#gcs}}
+    - gcloud auth activate-service-account --key-file="$GCP_SERVICE_ACCOUNT_KEY"
+{{/gcs}}
+{{#azure}}
+    - az login --service-principal -u "$AZURE_CLIENT_ID" -p "$AZURE_CLIENT_SECRET" -t "$AZURE_TENANT_ID" > /dev/null
+{{/azure}}
+{{#firebase}}
+    - npm install --global firebase-tools
+{{/firebase}}
+    - sh scripts/trama_publish.sh current > published.json || rm -f published.json
+  artifacts:
+    paths: [published.json]
+    expire_in: 1 day
+
+trama:export:
+  extends: .trama-publish
+  needs: [trama:published]
+  image: ghcr.io/cirruslabs/flutter:stable
+  script:
+    - flutter pub get
+    - |
+{{#three}}
+      (cd screens
+      args="--out build/publish"
+      if [ -f ../published.json ]; then
+        args="$args --previous ../published.json"
+{{/three}}
+{{^three}}
+      args="--out build/publish"
+      if [ -f published.json ]; then
+        args="$args --previous published.json"
+{{/three}}
+        files=$(ls {{capabilities}}/*.json 2>/dev/null | paste -sd, -)
+        if [ -n "$files" ]; then
+          args="$args --keep-for $files --require-compatible"
+        fi
+      fi
+      dart run trama_cli:trama export $args{{#three}}){{/three}}
+  artifacts:
+    paths: [{{published_export}}/]
+    expire_in: 1 day
+
+trama:publish:
+  extends: .trama-publish
+  needs: [trama:export]
+{{#s3}}
+  image:
+    name: amazon/aws-cli:latest
+    entrypoint: [""]
+{{/s3}}
+{{#gcs}}
+  image: google/cloud-sdk:slim
+{{/gcs}}
+{{#azure}}
+  image: mcr.microsoft.com/azure-cli:latest
+{{/azure}}
+{{#firebase}}
+  image: node:22
+{{/firebase}}
+  script:
+{{#gcs}}
+    - gcloud auth activate-service-account --key-file="$GCP_SERVICE_ACCOUNT_KEY"
+{{/gcs}}
+{{#azure}}
+    - az login --service-principal -u "$AZURE_CLIENT_ID" -p "$AZURE_CLIENT_SECRET" -t "$AZURE_TENANT_ID" > /dev/null
+{{/azure}}
+{{#firebase}}
+    - npm install --global firebase-tools
+{{/firebase}}
+    - sh scripts/trama_publish.sh publish {{published_export}}
+{{/publish}}

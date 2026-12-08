@@ -20,12 +20,7 @@ final class OpenedScreen {
               ..use(coreFunctions)
               ..use(sdkActions)
               ..service(shopApi, api)
-              ..action(
-                ActionDefinition(showToast, (call) {
-                  toasts.add(call.string('message'));
-                  return null;
-                }),
-              )
+              ..handler(ShowToast.fromJson, RecordToast(toasts))
               ..observer(observer))
             .freeze();
     session = TramaSession(
@@ -61,20 +56,33 @@ final class OpenedScreen {
     );
   }
 }
+
+/// Records the message of every `shop.toast` instead of showing it.
+final class RecordToast extends TramaActionHandler<ShowToast> {
+  const RecordToast(this.toasts);
+
+  final List<String?> toasts;
+
+  @override
+  Object? handle(ShowToast action, ActionCall call) {
+    toasts.add(action.message);
+    return null;
+  }
+}
 ```
 
 ## HTTP and navigation
 
 ```dart
 // screens/test/products_test.dart
-import 'package:shop_screens/screens/products.dart' as products;
+import 'package:shop_screens/products.dart';
 import 'package:test/test.dart';
 
 import 'support.dart';
 
 void main() {
   test('the products load on init', () async {
-    final screen = OpenedScreen(products.screen);
+    final screen = OpenedScreen(ProductsScreen());
     screen.api.replyJson('GET', '/products', 200, [
       {'id': 'p1', 'name': 'Coffee'},
     ]);
@@ -87,7 +95,7 @@ void main() {
   });
 
   test('a 503 shows the status and stops loading', () async {
-    final screen = OpenedScreen(products.screen);
+    final screen = OpenedScreen(ProductsScreen());
     screen.api.replyJson('GET', '/products', 503, {'message': 'down'});
 
     await screen.start();
@@ -101,15 +109,15 @@ void main() {
 
 ```dart
 // screens/test/picker_test.dart
-import 'package:shop_screens/screens/picker.dart' as picker;
-import 'package:shop_screens/screens/quantity.dart' as quantity;
+import 'package:shop_screens/picker.dart';
+import 'package:shop_screens/quantity.dart';
 import 'package:test/test.dart';
 
 import 'support.dart';
 
 void main() {
   test('the quantity picked comes back to the cart', () async {
-    final screen = OpenedScreen(picker.screen);
+    final screen = OpenedScreen(PickerScreen());
     screen.navigator.results['shop/quantity'] = 2;
 
     await screen.fire('choose', 'pressed');
@@ -119,7 +127,7 @@ void main() {
   });
 
   test('done pops the quantity', () async {
-    final screen = OpenedScreen(quantity.screen);
+    final screen = OpenedScreen(QuantityScreen());
     await screen.fire('done', 'pressed');
     expect(screen.navigator.popped, [1]);
   });
@@ -136,28 +144,34 @@ the form, see `trama-forms`).
 
 ```dart
 // screens/test/screens_test.dart
-import 'package:shop_screens/catalog.dart';
-import 'package:shop_screens/screens/counter.dart' as counter;
-import 'package:shop_screens/screens/products.dart' as products;
+import 'package:shop_screens/counter.dart';
+import 'package:shop_screens/shop_module.dart';
 import 'package:test/test.dart';
 import 'package:trama/export.dart';
+import 'package:trama/testing.dart' show TestModule;
 
 void main() {
-  test('the screens export without errors', () {
-    final plan = ExportPlanner(
-      catalog: catalog,
-      base: basicCatalog,
-      package: 'shop_screens',
-    ).plan([
-      ScreenEntry('lib/screens/counter.dart', () => counter.screen),
-      ScreenEntry('lib/screens/products.dart', () => products.screen),
-    ]);
+  test('the module exports every screen without diagnostics', () {
+    final plan = planModule(ShopModule());
+    expect(plan.diagnostics, isEmpty, reason: plan.diagnostics.join('\n'));
+  });
+
+  test('the counter exports alone', () {
+    final plan = planModule(TestModule('shop', [CounterScreen()]));
     expect(plan.errors, isEmpty, reason: plan.errors.join('\n'));
   });
 }
 ```
 
-`trama check` in CI does the same for every file and also checks that
+`planModule` (`package:trama/export.dart`) plans the export of a module in
+memory over the basic catalog, as `trama export` does; the plan has
+`diagnostics` (and `errors`, `warnings`), the `manifest`, the generated
+`screens` and the `files`. `TestModule(namespace, screens)` is a module
+made of the screens it is given, with an optional `catalog:`. Lower level:
+`ExportPlanner(ShopModule(), base: basicCatalog).plan()`.
+
+`trama check` in CI does the same for every module of `lib/`, reports the
+screen classes that no module lists (`unlisted-screen`) and checks that
 the exported files are up to date.
 
 ## In the app
@@ -185,6 +199,11 @@ void main() {
   CDN. Export the screens into the assets first (`trama export`).
 - Requests are asynchronous: pump until no `FakeService.inFlight` is
   waiting.
+- One screen with the real components, without the assets:
+  `pumpTramaScreen(tester, ProductScreen(), components:
+  materialComponents, services: {shopApi: api})` of
+  `package:trama_flutter/testing.dart` (with the screens package as a dev
+  dependency of the app).
 - A fragment in a page: take the `TramaController` from the `TramaView`
   above one of its nodes (`find.ancestor(of: ..., matching:
   find.byType(TramaView))`) to read its state and hear its events.

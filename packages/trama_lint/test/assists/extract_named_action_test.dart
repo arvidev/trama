@@ -1,6 +1,6 @@
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 import 'package:trama_lint/src/assists/extract_named_action.dart';
-import 'package:trama_lint/src/rules/component_outside_contract.dart';
+import 'package:trama_lint/src/rules/app_name_needs_namespace.dart';
 
 import '../support.dart';
 
@@ -14,7 +14,7 @@ void main() {
 class ExtractNamedActionTest extends TramaAssistTest {
   @override
   void setUp() {
-    rule = ComponentOutsideContract();
+    rule = AppNameNeedsNamespace();
     super.setUp();
   }
 
@@ -61,13 +61,13 @@ final a = FilledButton(
 import 'package:trama/widgets.dart' as dsl;
 
 final newAction = dsl.state('newAction', 0);
-final a = dsl.FilledButton(onPressed: dsl.Do.set(newAction, 1));
+final a = dsl.FilledButton(onPressed: dsl.Do.set(newAction, .literal(1)));
 ''',
       r'''
 import 'package:trama/widgets.dart' as dsl;
 
 final newAction = dsl.state('newAction', 0);
-final newAction2 = dsl.NamedAction<void>('newAction2', build: (_) => dsl.Do.set(newAction, 1));
+final newAction2 = dsl.NamedAction<void>('newAction2', build: (_) => dsl.Do.set(newAction, .literal(1)));
 
 final a = dsl.FilledButton(onPressed: dsl.Do.run(newAction2));
 ''',

@@ -15,27 +15,38 @@ trama and Flutter mix at two levels, always in both directions:
 The screen side:
 
 ```dart
-// screens/lib/screens/summary.dart
+// screens/lib/summary.dart
 import 'package:trama/widgets.dart';
 
-final cart = state<Map<String, Object?>>('cart', {'count': 0, 'total': 0});
+final class SummaryScreen extends Screen {
+  SummaryScreen() : super('shop/summary');
 
-final screen = Screen(
-  id: 'shop/summary',
-  shared: [cart],
-  on: {'clear': Do.set(cart, {'count': 0, 'total': 0})},
-  build: () => Column(
+  late final cart = state<Map<String, Object?>>('cart', {
+    'count': 0,
+    'total': 0,
+  });
+
+  @override
+  List<StateRef<Object?>> get shared => [cart];
+
+  @override
+  Map<String, Action> get on => {
+    'clear': Do.set(cart, const .literal({'count': 0, 'total': 0})),
+  };
+
+  @override
+  Widget build() => Column(
     children: [
       Text('${cart['count']} items, total ${cart['total']}'),
-      HostSlot(name: 'promo', child: const Text('No offers today')),
+      const HostSlot(name: 'promo', child: Text('No offers today')),
       FilledButton(
         key: const Key('checkout'),
-        onPressed: Do.emit('cart.checkout', {'total': cart['total']}),
+        onPressed: Do.emit('cart.checkout', .literal({'total': cart['total']})),
         child: const Text('Checkout'),
       ),
     ],
-  ),
-);
+  );
+}
 ```
 
 ## Rules
@@ -47,8 +58,9 @@ final screen = Screen(
    `events`. It arrives only while the `TramaScreen` is mounted, and
    `null` arrives when the screen reopens with another id or params.
    The screen owns it; never dispose it.
-3. Fragments that share state list the keys in `Screen(shared: [...])`
-   and sit under one `TramaSharedScope`.
+3. Fragments that share state list the states in their `shared` getter
+   (`List<StateRef<Object?>> get shared => [cart]`) and sit under one
+   `TramaSharedScope`.
 4. Screens open Flutter pages by route name (`Do.pushNamed`), never by
    class; the page answers with `Navigator.pop(context, value)`.
 5. A file of the app that uses the DSL and Flutter imports the DSL with a

@@ -20,7 +20,7 @@ Object? _eval(String source, [Map<String, Object?> locals = const {}]) =>
 Matcher get _exprError => throwsA(isA<ExpressionException>());
 
 void main() {
-  test('todas as funções do design estão registradas', () {
+  test('all the functions in the design are registered', () {
     const names = [
       'str',
       'upper',
@@ -67,7 +67,7 @@ void main() {
     expect(coreFunctionMap.keys, containsAll(names));
   });
 
-  group('texto', () {
+  group('text', () {
     test('str', () {
       expect(_eval('str(1)'), '1');
       expect(_eval('str(1.0)'), '1');
@@ -76,14 +76,14 @@ void main() {
       expect(_eval('str(true)'), 'true');
     });
 
-    test('upper, lower e trim', () {
+    test('upper, lower and trim', () {
       expect(_eval("upper('ação')"), 'AÇÃO');
       expect(_eval("lower('ABC')"), 'abc');
       expect(_eval("trim('  x  ')"), 'x');
       expect(_eval('upper(null)'), '');
     });
 
-    test('contains em texto, lista e mapa', () {
+    test('contains in text, list and map', () {
       expect(_eval("contains('banana', 'nan')"), true);
       expect(_eval("contains('banana', 'x')"), false);
       expect(_eval('contains([1, [2]], [2])'), true);
@@ -94,18 +94,18 @@ void main() {
       expect(() => _eval('contains(1, 1)'), _exprError);
     });
 
-    test('startsWith e endsWith', () {
+    test('startsWith and endsWith', () {
       expect(_eval("startsWith('trama', 'tr')"), true);
       expect(_eval("startsWith('trama', 'am')"), false);
       expect(_eval("endsWith('trama', 'ma')"), true);
       expect(_eval("endsWith('trama', 'tr')"), false);
     });
 
-    test('replace troca todas as ocorrências', () {
+    test('replace swaps every occurrence', () {
       expect(_eval("replace('a-b-c', '-', '+')"), 'a+b+c');
     });
 
-    test('split e join', () {
+    test('split and join', () {
       expect(_eval("split('a,b,c', ',')"), ['a', 'b', 'c']);
       expect(_eval("join(['a', 'b'], '-')"), 'a-b');
       expect(_eval('join([1, 2.0, null])'), '12');
@@ -114,7 +114,7 @@ void main() {
     });
   });
 
-  group('número', () {
+  group('number', () {
     test('num', () {
       expect(_eval("num('1,5')"), 1.5);
       expect(_eval("num('1.5')"), 1.5);
@@ -141,7 +141,7 @@ void main() {
       expect(() => _eval("round('a')"), _exprError);
     });
 
-    test('floor, ceil e abs', () {
+    test('floor, ceil and abs', () {
       expect(_eval('floor(1.7)'), 1);
       expect(_eval('floor(-1.2)'), -2);
       expect(_eval('ceil(1.2)'), 2);
@@ -150,7 +150,7 @@ void main() {
       expect(() => _eval('abs(null)'), _exprError);
     });
 
-    test('min e max com argumentos ou lista', () {
+    test('min and max with arguments or a list', () {
       expect(_eval('min(3, 1, 2)'), 1);
       expect(_eval('max(3, 1, 2)'), 3);
       expect(_eval('min([4, 2, 9])'), 2);
@@ -168,16 +168,16 @@ void main() {
     });
   });
 
-  group('coleção', () {
-    const pessoas = <String, Object?>{
-      'pessoas': [
-        {'nome': 'Bia', 'idade': 30},
-        {'nome': 'Ana', 'idade': 20},
-        {'nome': 'Caio', 'idade': 25},
+  group('collection', () {
+    const people = <String, Object?>{
+      'people': [
+        {'name': 'Bea', 'age': 30},
+        {'name': 'Ann', 'age': 20},
+        {'name': 'Cal', 'age': 25},
       ],
     };
 
-    test('len, isEmpty e isNotEmpty', () {
+    test('len, isEmpty and isNotEmpty', () {
       expect(_eval('len([1, 2])'), 2);
       expect(_eval("len('abc')"), 3);
       expect(_eval('len({a: 1})'), 1);
@@ -190,7 +190,7 @@ void main() {
       expect(() => _eval('len(5)'), _exprError);
     });
 
-    test('map com item e índice', () {
+    test('map with item and index', () {
       expect(_eval('map([1, 2], x => x * 10)'), [10, 20]);
       expect(_eval('map([5, 6], (x, i) => i)'), [0, 1]);
       expect(_eval('map(null, x => x)'), <Object?>[]);
@@ -205,12 +205,12 @@ void main() {
     });
 
     test('find', () {
-      expect(_eval('find(pessoas, p => p.idade < 25).nome', pessoas), 'Ana');
-      expect(_eval('find(pessoas, p => p.idade > 99)', pessoas), isNull);
+      expect(_eval('find(people, p => p.age < 25).name', people), 'Ann');
+      expect(_eval('find(people, p => p.age > 99)', people), isNull);
       expect(_eval('find(null, p => true)'), isNull);
     });
 
-    test('any e all', () {
+    test('any and all', () {
       expect(_eval('any([1, 2], x => x > 1)'), true);
       expect(_eval('any([1, 2], x => x > 5)'), false);
       expect(_eval('any(null, x => true)'), false);
@@ -222,14 +222,14 @@ void main() {
     test('sum', () {
       expect(_eval('sum([1, 2, 3])'), 6);
       expect(_eval('sum([1.5, 1])'), 2.5);
-      expect(_eval('sum(pessoas, p => p.idade)', pessoas), 75);
+      expect(_eval('sum(people, p => p.age)', people), 75);
       expect(_eval('sum([1, null, 2])'), 3);
       expect(_eval('sum(null)'), 0);
       expect(_eval('sum([])'), 0);
       expect(() => _eval("sum(['a'])"), _exprError);
     });
 
-    test('sort sem chave', () {
+    test('sort without a key', () {
       expect(_eval('sort([3, 1, 2])'), [1, 2, 3]);
       expect(_eval("sort(['b', 'a'])"), ['a', 'b']);
       expect(_eval('sort([2, null, 1])'), [1, 2, null]);
@@ -237,26 +237,26 @@ void main() {
       expect(() => _eval("sort([1, 'a'])"), _exprError);
     });
 
-    test('sort com chave', () {
-      expect(_eval('map(sort(pessoas, p => p.idade), p => p.nome)', pessoas), [
-        'Ana',
-        'Caio',
-        'Bia',
+    test('sort with a key', () {
+      expect(_eval('map(sort(people, p => p.age), p => p.name)', people), [
+        'Ann',
+        'Cal',
+        'Bea',
       ]);
-      expect(_eval('map(sort(pessoas, p => p.nome), p => p.idade)', pessoas), [
+      expect(_eval('map(sort(people, p => p.name), p => p.age)', people), [
         20,
         30,
         25,
       ]);
     });
 
-    test('sort não altera a lista original', () {
+    test('sort does not change the original list', () {
       final original = [3, 1, 2];
       expect(_eval('sort(l)', {'l': original}), [1, 2, 3]);
       expect(original, [3, 1, 2]);
     });
 
-    test('reverse, first e last', () {
+    test('reverse, first and last', () {
       expect(_eval('reverse([1, 2, 3])'), [3, 2, 1]);
       expect(_eval('first([1, 2])'), 1);
       expect(_eval('last([1, 2])'), 2);
@@ -265,7 +265,7 @@ void main() {
       expect(_eval('reverse(null)'), <Object?>[]);
     });
 
-    test('take e skip', () {
+    test('take and skip', () {
       expect(_eval('take([1, 2, 3], 2)'), [1, 2]);
       expect(_eval('take([1, 2], 5)'), [1, 2]);
       expect(_eval('take([1, 2], -1)'), <Object?>[]);
@@ -283,13 +283,13 @@ void main() {
       expect(_eval('len(range(10000))'), 10000);
     });
 
-    test('range acima do limite é erro', () {
+    test('range above the limit is an error', () {
       expect(() => _eval('range(10001)'), _exprError);
       expect(() => _eval('range(0, 1000000)'), _exprError);
       expect(() => _eval('range(-20000, 0)'), _exprError);
     });
 
-    test('keys e values', () {
+    test('keys and values', () {
       expect(_eval('keys({a: 1, b: 2})'), ['a', 'b']);
       expect(_eval('values({a: 1, b: 2})'), [1, 2]);
       expect(_eval('keys(null)'), <Object?>[]);
@@ -297,7 +297,7 @@ void main() {
     });
   });
 
-  group('atualização imutável', () {
+  group('immutable update', () {
     test('append', () {
       final original = [1];
       expect(_eval('append(l, 2)', {'l': original}), [1, 2]);
@@ -311,7 +311,7 @@ void main() {
       expect(original, [1, 2, 3]);
     });
 
-    test('removeAt fora da faixa devolve a lista igual', () {
+    test('removeAt out of range returns the same list', () {
       expect(_eval('removeAt([1, 2], 2)'), [1, 2]);
       expect(_eval('removeAt([1, 2], -1)'), [1, 2]);
       expect(_eval('removeAt(null, 0)'), <Object?>[]);

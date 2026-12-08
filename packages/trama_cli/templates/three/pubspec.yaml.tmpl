@@ -1,0 +1,16 @@
+name: {{name}}_workspace
+publish_to: none
+
+environment:
+  sdk: {{sdk}}
+
+workspace:
+  - app
+  - contracts
+  - screens
+
+dev_dependencies:
+  # trama dev, at the root of the project.
+  trama_cli: {{trama}}
+  # analysis_options.yaml includes its strict preset.
+  trama_lint: {{trama}}

@@ -23,7 +23,7 @@ import 'style.dart';
 /// );
 ///
 /// registry
-///   ..action(presentAction(showCupertinoSheetSpec, 'cupertinoSheet'))
+///   ..handler(ShowCupertinoSheet.fromJson, const PresentHandler('cupertinoSheet'))
 ///   ..presenter('cupertinoSheet', presentCupertinoSheet);
 /// ```
 typedef TramaPresenter = Future<Object?> Function(

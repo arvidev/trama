@@ -2,7 +2,7 @@ import 'package:trama_core/renderer.dart';
 
 import 'core_functions.dart';
 
-/// Uma tela de teste aberta com o registro [setup] já congelado.
+/// A test screen opened with the registry [setup] already frozen.
 final class TestScreen {
   TestScreen(
     Map<String, Object?> json, {

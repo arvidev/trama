@@ -1,0 +1,120 @@
+{
+  "manifest": 1,
+  "namespace": "counter",
+  "package": "trama_only_screens",
+  "screens": [
+    {
+      "candidates": [
+        {
+          "bytes": 1888,
+          "file": "files/detail.88b9d8b51831.json",
+          "hash": "88b9d8b51831d6c31db748c50a3c73742cdb55072ecd07adca04f7ca37028353",
+          "requires": {
+            "actions": {
+              "pop": 1
+            },
+            "components": {
+              "appBar": 1,
+              "column": 1,
+              "filledButton": 1,
+              "padding": 1,
+              "scaffold": 1,
+              "text": 1
+            },
+            "expr": 1,
+            "functions": {},
+            "sdui": 1,
+            "services": {}
+          }
+        }
+      ],
+      "id": "counter/detail",
+      "params": {
+        "count": {
+          "required": true,
+          "type": "integer"
+        },
+        "position": {
+          "required": true,
+          "type": "integer"
+        }
+      },
+      "source": "lib/saved/detail_screen.dart"
+    },
+    {
+      "candidates": [
+        {
+          "bytes": 4695,
+          "file": "files/home.6eb339862e38.json",
+          "hash": "6eb339862e38247f88789a447a75ffca82771b27ff6d7893d3dc5756d16f4085",
+          "requires": {
+            "actions": {
+              "push": 1
+            },
+            "components": {
+              "appBar": 1,
+              "center": 1,
+              "column": 1,
+              "filledButton": 1,
+              "icon": 1,
+              "iconButton": 1,
+              "outlinedButton": 1,
+              "row": 1,
+              "scaffold": 1,
+              "text": 1,
+              "textButton": 1
+            },
+            "expr": 1,
+            "functions": {
+              "any": 1,
+              "append": 1,
+              "len": 1
+            },
+            "sdui": 1,
+            "services": {}
+          }
+        }
+      ],
+      "id": "counter/home",
+      "source": "lib/counter/counter_screen.dart"
+    },
+    {
+      "candidates": [
+        {
+          "bytes": 2396,
+          "file": "files/saved.494025c01819.json",
+          "hash": "494025c01819856c3c24f54cb389eb269fa5d961fcbfb7299980bb961279db76",
+          "requires": {
+            "actions": {
+              "pop": 1,
+              "push": 1
+            },
+            "components": {
+              "appBar": 1,
+              "icon": 1,
+              "listTile": 1,
+              "listView": 1,
+              "padding": 1,
+              "scaffold": 1,
+              "text": 1
+            },
+            "expr": 1,
+            "functions": {
+              "isEmpty": 1
+            },
+            "sdui": 1,
+            "services": {}
+          }
+        }
+      ],
+      "id": "counter/saved",
+      "params": {
+        "counts": {
+          "required": true,
+          "type": "list"
+        }
+      },
+      "source": "lib/saved/saved_screen.dart"
+    }
+  ]
+}

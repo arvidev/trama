@@ -154,7 +154,7 @@ final class TramaSession {
     Map<String, Object?> env = const {},
     Map<String, Object?> params = const {},
     Map<String, TramaFunction> functions = const {},
-    Map<String, ActionDefinition> actions = const {},
+    TramaActions actions = TramaActions.none,
     DeferResolver? defer,
     this.onError,
     this.onEvent,
@@ -190,7 +190,7 @@ final class TramaSession {
     );
     _interpreter = ActionInterpreter(
       evaluator: _evaluator,
-      actions: actions,
+      actions: actionDefinitionsOf(actions),
       state: _access,
       namedActions: () => _document.actions,
       report: report,
@@ -203,6 +203,8 @@ final class TramaSession {
       methods: _callMethod,
       debugger: extensions.debugger,
       session: this,
+      backgroundToken: _backgroundToken,
+      backgroundDone: _active.remove,
     );
     _feeds = FeedEngine(
       feeds: () => _document.feeds,
@@ -246,7 +248,7 @@ final class TramaSession {
   /// local). The `defer` parts of the screen use the same one.
   final TramaSharedState? shared;
   final Map<String, TramaFunction> _functions;
-  final Map<String, ActionDefinition> _actions;
+  final TramaActions _actions;
   final DeferResolver? _defer;
   final String? _source;
   final TramaExtensions _extensions;
@@ -1122,6 +1124,14 @@ final class TramaSession {
         node: handler.node,
         location: handler.location,
       );
+
+  /// The token of the work of an `unawaited`: cancelled on [dispose],
+  /// already cancelled after it.
+  CancelToken _backgroundToken() {
+    final token = CancelToken();
+    if (_disposed) return token..cancel();
+    return _track(token);
+  }
 
   CancelToken _track(CancelToken token) {
     _active.add(token);

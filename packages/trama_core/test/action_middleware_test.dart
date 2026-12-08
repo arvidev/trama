@@ -6,7 +6,7 @@ import 'package:trama_core/renderer.dart';
 
 import 'support/screen.dart';
 
-enum _Nivel { alto }
+enum _Level { high }
 
 ActionMiddleware _trace(List<String> log, String name) =>
     ActionMiddleware.of((invocation, next) async {
@@ -16,7 +16,7 @@ ActionMiddleware _trace(List<String> log, String name) =>
       return result;
     });
 
-Map<String, Object?> _chama(
+Map<String, Object?> _call(
   String name, {
   Map<String, Object?> args = const {},
 }) => {
@@ -28,7 +28,7 @@ Map<String, Object?> _chama(
         'as': 'r',
         'onError': {
           'do': 'set',
-          'path': 'erro',
+          'path': 'failure',
           'value': {r'$': 'error'},
         },
       },
@@ -41,10 +41,10 @@ Map<String, Object?> _chama(
 };
 
 void main() {
-  test('ordem de registro: o primeiro é o mais externo', () async {
+  test('registration order: the first is the outermost', () async {
     final log = <String>[];
-    final tela = TestScreen(
-      _chama('app.x'),
+    final view = TestScreen(
+      _call('app.x'),
       setup: (r) => r
         ..action(
           action('app.x', (call) {
@@ -55,17 +55,17 @@ void main() {
         ..actionMiddleware(_trace(log, 'a'))
         ..actionMiddleware(_trace(log, 'b')),
     );
-    expect(await tela.run('a'), 1);
+    expect(await view.run('a'), 1);
     expect(log, ['a>app.x', 'b>app.x', 'handler', '<b', '<a']);
   });
 
-  test('vê nome, spec, args, estado, contexto e cancelamento', () async {
+  test('sees name, spec, args, state, context and cancellation', () async {
     ActionInvocation? seen;
-    final tela = TestScreen(
+    final view = TestScreen(
       {
-        'id': 'ns/tela',
+        'id': 'ns/screen',
         'state': {'n': 5},
-        ..._chama(
+        ..._call(
           'app.x',
           args: {
             'v': {r'$': 'n + 1'},
@@ -87,36 +87,39 @@ void main() {
           }),
         ),
     );
-    expect(await tela.run('a'), 6);
+    expect(await view.run('a'), 6);
     final invocation = seen!;
     expect(invocation.name, 'app.x');
     expect(invocation.spec.timeout, const Duration(seconds: 1));
     expect(invocation.args, {'v': 6});
     expect(invocation.state.read('n'), 5);
     expect(invocation.context, same(ActionContext.none));
-    expect(invocation.screen, 'ns/tela');
+    expect(invocation.screen, 'ns/screen');
     expect(invocation.isCancelled, isFalse);
   });
 
-  test('curto-circuito: o handler não roda e o valor volta em as', () async {
-    var ran = false;
-    final tela = TestScreen(
-      _chama('app.x'),
-      setup: (r) => r
-        ..action(action('app.x', (_) => ran = true))
-        ..actionMiddleware(
-          ActionMiddleware.of((invocation, next) async => 'negado'),
-        ),
-    );
-    expect(await tela.run('a'), 'negado');
-    expect(ran, isFalse);
-  });
+  test(
+    'short circuit: the handler does not run and the value comes back in as',
+    () async {
+      var ran = false;
+      final view = TestScreen(
+        _call('app.x'),
+        setup: (r) => r
+          ..action(action('app.x', (_) => ran = true))
+          ..actionMiddleware(
+            ActionMiddleware.of((invocation, next) async => 'denied'),
+          ),
+      );
+      expect(await view.run('a'), 'denied');
+      expect(ran, isFalse);
+    },
+  );
 
-  test('altera os args que o handler recebe', () async {
-    final tela = TestScreen(
-      _chama('app.eco', args: {'v': 1}),
+  test('changes the args the handler receives', () async {
+    final view = TestScreen(
+      _call('app.echo', args: {'v': 1}),
       setup: (r) => r
-        ..action(action('app.eco', (call) => call.args))
+        ..action(action('app.echo', (call) => call.args))
         ..actionMiddleware(
           ActionMiddleware.of(
             (invocation, next) => next(
@@ -125,74 +128,74 @@ void main() {
           ),
         ),
     );
-    expect(await tela.run('a'), {'v': 1, 'extra': true});
+    expect(await view.run('a'), {'v': 1, 'extra': true});
   });
 
-  test('altera o resultado, que ainda é normalizado para JSON', () async {
-    final tela = TestScreen(
-      _chama('app.x'),
+  test('changes the result, which is still normalized to JSON', () async {
+    final view = TestScreen(
+      _call('app.x'),
       setup: (r) => r
         ..action(action('app.x', (_) => 1))
         ..actionMiddleware(
           ActionMiddleware.of(
             (invocation, next) async => {
-              'antes': await next(invocation),
-              'nivel': _Nivel.alto,
+              'before': await next(invocation),
+              'level': _Level.high,
             },
           ),
         ),
     );
-    expect(await tela.run('a'), {'antes': 1, 'nivel': 'alto'});
+    expect(await view.run('a'), {'before': 1, 'level': 'high'});
   });
 
-  test('exceção do middleware cai no onError do documento', () async {
-    final tela = TestScreen(
-      _chama('app.x'),
+  test('a middleware exception falls to the document onError', () async {
+    final view = TestScreen(
+      _call('app.x'),
       setup: (r) => r
         ..action(action('app.x', (_) => 1))
         ..actionMiddleware(
           ActionMiddleware.of(
             (invocation, next) =>
-                throw ActionException('sem permissão', type: 'permission'),
+                throw ActionException('no permission', type: 'permission'),
           ),
         ),
     );
-    await tela.run('a');
-    expect(tela.read('erro'), {
+    await view.run('a');
+    expect(view.read('failure'), {
       'type': 'permission',
-      'message': 'sem permissão',
+      'message': 'no permission',
       'data': null,
     });
-    expect(tela.errors, isEmpty);
+    expect(view.errors, isEmpty);
   });
 
-  test('middleware vê e trata a exceção do handler', () async {
-    final tela = TestScreen(
-      _chama('app.x'),
+  test('middleware sees and handles the handler exception', () async {
+    final view = TestScreen(
+      _call('app.x'),
       setup: (r) => r
-        ..action(action('app.x', (_) => throw ActionException('rede')))
+        ..action(action('app.x', (_) => throw ActionException('network')))
         ..actionMiddleware(
           ActionMiddleware.of((invocation, next) async {
             try {
               return await next(invocation);
             } on ActionException catch (error) {
-              return 'tratado: ${error.message}';
+              return 'handled: ${error.message}';
             }
           }),
         ),
     );
-    expect(await tela.run('a'), 'tratado: rede');
+    expect(await view.run('a'), 'handled: network');
   });
 
-  test('retentativa chama o handler de novo', () async {
+  test('a retry calls the handler again', () async {
     var attempts = 0;
-    final tela = TestScreen(
-      _chama('app.x'),
+    final view = TestScreen(
+      _call('app.x'),
       setup: (r) => r
         ..action(
           action('app.x', (_) {
             attempts++;
-            if (attempts < 3) throw ActionException('instável');
+            if (attempts < 3) throw ActionException('unstable');
             return attempts;
           }),
         )
@@ -208,19 +211,19 @@ void main() {
           }),
         ),
     );
-    expect(await tela.run('a'), 3);
+    expect(await view.run('a'), 3);
     expect(attempts, 3);
   });
 
-  test('o timeout fica dentro: cada tentativa ganha prazo novo', () {
+  test('the timeout stays inside: each attempt gets a fresh deadline', () {
     fakeAsync((async) {
       var attempts = 0;
       final cancelled = <bool>[];
-      final tela = TestScreen(
-        _chama('app.lenta'),
+      final view = TestScreen(
+        _call('app.slow'),
         setup: (r) => r
           ..action(
-            action('app.lenta', (call) {
+            action('app.slow', (call) {
               attempts++;
               final mine = attempts;
               unawaited(call.cancelled.then((_) => cancelled.add(true)));
@@ -242,7 +245,7 @@ void main() {
           ),
       );
       Object? result;
-      unawaited(tela.run('a').then((value) => result = value));
+      unawaited(view.run('a').then((value) => result = value));
       async.elapse(const Duration(milliseconds: 200));
       expect(result, 'ok 2');
       expect(attempts, 2);
@@ -250,15 +253,15 @@ void main() {
     });
   });
 
-  test('um middleware lento não é cortado pelo timeout do spec', () {
+  test('a slow middleware is not cut off by the spec timeout', () {
     fakeAsync((async) {
-      final tela = TestScreen(
-        _chama('app.x'),
+      final view = TestScreen(
+        _call('app.x'),
         setup: (r) => r
           ..action(
             action(
               'app.x',
-              (_) => 'feito',
+              (_) => 'done',
               timeout: const Duration(milliseconds: 100),
             ),
           )
@@ -270,21 +273,21 @@ void main() {
           ),
       );
       Object? result;
-      unawaited(tela.run('a').then((value) => result = value));
+      unawaited(view.run('a').then((value) => result = value));
       async.elapse(const Duration(seconds: 2));
-      expect(result, 'feito');
+      expect(result, 'done');
     });
   });
 
-  test('cancelamento da tela descarta o resultado do pipeline', () async {
+  test('screen cancellation discards the pipeline result', () async {
     final gate = Completer<Object?>();
     var sawCancel = false;
-    final tela = TestScreen(
+    final view = TestScreen(
       {
         'actions': {
           'a': [
             {'do': 'app.x', 'as': 'r'},
-            {'do': 'set', 'path': 'depois', 'value': true},
+            {'do': 'set', 'path': 'after', 'value': true},
           ],
         },
       },
@@ -297,26 +300,29 @@ void main() {
           }),
         ),
     );
-    final running = tela.run('a');
+    final running = view.run('a');
     await Future<void>.delayed(Duration.zero);
-    tela.session.dispose();
+    view.session.dispose();
     gate.complete(1);
     await running;
     expect(sawCancel, isTrue);
-    expect(tela.read('depois'), isNull);
-    expect(tela.errors, isEmpty);
+    expect(view.read('after'), isNull);
+    expect(view.errors, isEmpty);
   });
 
-  test('sem middleware: handler síncrono roda na hora, sem pipeline', () async {
-    final tela = TestScreen(
-      _chama('app.x'),
-      setup: (r) => r..action(action('app.x', (_) => _Nivel.alto)),
-    );
-    expect(tela.snapshot.extensions.actions, isNull);
-    expect(await tela.run('a'), 'alto');
-  });
+  test(
+    'without middleware: a synchronous handler runs right away, no pipeline',
+    () async {
+      final view = TestScreen(
+        _call('app.x'),
+        setup: (r) => r..action(action('app.x', (_) => _Level.high)),
+      );
+      expect(view.snapshot.extensions.actions, isNull);
+      expect(await view.run('a'), 'high');
+    },
+  );
 
-  test('o pipeline é montado uma vez no freeze e dividido pelas sessões', () {
+  test('the pipeline is built once at freeze and shared by the sessions', () {
     final registry = TramaRegistry<void>()
       ..actionMiddleware(ActionMiddleware.of((i, next) => next(i)));
     final snapshot = registry.freeze();
@@ -331,10 +337,10 @@ void main() {
   });
 
   test(
-    'ações nomeadas (run) e passos do SDK não passam pelo middleware',
+    'named actions (run) and SDK steps do not go through the middleware',
     () async {
       final names = <String>[];
-      final tela = TestScreen(
+      final view = TestScreen(
         {
           'actions': {
             'a': [
@@ -353,7 +359,7 @@ void main() {
             }),
           ),
       );
-      await tela.run('a');
+      await view.run('a');
       expect(names, ['app.x']);
     },
   );

@@ -13,6 +13,7 @@ const _layers = [
   'adapters',
   'io',
   'author',
+  'components',
   'export',
   'testing',
 ];
@@ -23,8 +24,9 @@ const _allowedLayers = {
   'adapters': {'adapters', 'application', 'domain'},
   'io': {'io', 'adapters', 'application', 'domain'},
   'author': {'author', 'domain'},
+  'components': {'components', 'author', 'application', 'domain'},
   'export': {'export', 'author', 'adapters', 'application', 'domain'},
-  'testing': {'testing', 'adapters', 'application', 'domain'},
+  'testing': {'testing', 'author', 'adapters', 'application', 'domain'},
 };
 
 List<String> _uris(File file) => [
@@ -66,8 +68,8 @@ bool _mayUseIo(String path) =>
     path.startsWith('bin/');
 
 void main() {
-  test('as bibliotecas do núcleo só alcançam dart:async, dart:collection, '
-      'dart:convert e dart:typed_data', () {
+  test('the core libraries only reach dart:async, dart:collection, '
+      'dart:convert and dart:typed_data', () {
     const allowed = {
       'dart:async',
       'dart:collection',
@@ -112,7 +114,7 @@ void main() {
     expect(offenders, isEmpty);
   });
 
-  test('todo arquivo de lib/src está numa camada conhecida', () {
+  test('every file in lib/src belongs to a known layer', () {
     final outside = [
       for (final file in _dartFiles('lib/src'))
         if (_layerOf(_normalize(file.path)) == null) file.path,
@@ -124,6 +126,7 @@ void main() {
       'adapters',
       'io',
       'author',
+      'components',
       'export',
       'testing',
     ]) {
@@ -131,7 +134,7 @@ void main() {
     }
   });
 
-  test('cada camada só importa as camadas permitidas', () {
+  test('each layer only imports the allowed layers', () {
     final offenders = <String>[];
     for (final file in _dartFiles('lib/src')) {
       final path = _normalize(file.path);
@@ -141,27 +144,30 @@ void main() {
         if (target == null) continue;
         final targetLayer = _layerOf(target);
         if (targetLayer == null) {
-          offenders.add('$path importa a biblioteca pública $uri');
+          offenders.add('$path imports the public library $uri');
         } else if (!_allowedLayers[layer]!.contains(targetLayer)) {
-          offenders.add('$path ($layer) importa $uri ($targetLayer)');
+          offenders.add('$path ($layer) imports $uri ($targetLayer)');
         }
       }
     }
     expect(offenders, isEmpty);
   });
 
-  test('o domínio só usa dart:convert e dart:typed_data do SDK', () {
-    const allowed = {'dart:convert', 'dart:typed_data'};
-    final offenders = [
-      for (final file in _dartFiles('lib/src/domain'))
-        for (final uri in _uris(file))
-          if (uri.startsWith('dart:') && !allowed.contains(uri))
-            '${file.path}: $uri',
-    ];
-    expect(offenders, isEmpty);
-  });
+  test(
+    'the domain only uses dart:convert and dart:typed_data from the SDK',
+    () {
+      const allowed = {'dart:convert', 'dart:typed_data'};
+      final offenders = [
+        for (final file in _dartFiles('lib/src/domain'))
+          for (final uri in _uris(file))
+            if (uri.startsWith('dart:') && !allowed.contains(uri))
+              '${file.path}: $uri',
+      ];
+      expect(offenders, isEmpty);
+    },
+  );
 
-  test('dart:io só aparece na exportação e na CLI', () {
+  test('dart:io only appears in the export and the CLI', () {
     final offenders = [
       for (final file in [..._dartFiles('lib'), ..._dartFiles('bin')])
         if (!_mayUseIo(_normalize(file.path)) &&
@@ -171,7 +177,7 @@ void main() {
     expect(offenders, isEmpty);
   });
 
-  test('nada no pacote importa Flutter', () {
+  test('nothing in the package imports Flutter', () {
     final offenders = [
       for (final file in [
         ..._dartFiles('lib'),
@@ -185,7 +191,7 @@ void main() {
     expect(offenders, isEmpty);
   });
 
-  test('o pacote não depende de outros pacotes', () {
+  test('the package does not depend on other packages', () {
     final offenders = [
       for (final file in [
         ..._dartFiles('lib'),

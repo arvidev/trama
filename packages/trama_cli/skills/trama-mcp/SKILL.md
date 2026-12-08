@@ -15,7 +15,7 @@ client, at the root of the project (`trama doctor` prints the entry):
 
 | Tool | Use it to |
 |---|---|
-| `trama_screens` | list the screens packages, their screen files, ids and whether they are exported |
+| `trama_screens` | list the screens packages: `modules` (`class`, `file`, `namespace`) and `screens` (`class`, `file`, `id`, `exported`) |
 | `trama_catalog` | list what screens may use; with `name`, the contract of one component or action (props and types, variants, events, slots, methods, bind) |
 | `trama_check` | check every screen as CI does: `{"exitCode", "problems": [...]}` |
 | `trama_explain` | explain a problem code and how to fix it |
@@ -25,13 +25,15 @@ client, at the root of the project (`trama doctor` prints the entry):
 
 ## Workflow
 
-1. Before writing a screen, `trama_screens` for the package and the
-   existing screens, and `trama_catalog` (with `name`) for every component
-   or action you are not sure of. Never guess a prop.
-2. Write the screen (see `trama-screens`).
+1. Before writing a screen, `trama_screens` for the package, its modules
+   and the existing screens, and `trama_catalog` (with `name`) for every
+   component or action you are not sure of. Never guess a prop.
+2. Write the screen class and add it to the `screens` of its module (see
+   `trama-screens`); folders are free.
 3. Run `trama_check`. For each error, read `code`, `source` (the file),
    `path` (where in the JSON) and `message`; `trama_explain` when the code
-   is unclear. Fix and check again until `exitCode` is 0 or only
+   is unclear. `unlisted-screen` names a screen class that no module lists:
+   add `Name()` to the `screens` of its module. Fix and check again until `exitCode` is 0 or only
    `out-of-date` is left.
 4. `out-of-date` means the exported JSON is behind the screens: run
    `trama_export` with `"dryRun": false` when the user wants the export
@@ -65,7 +67,7 @@ builds). Values come redacted by the app.
 | `trama_resume` | `continue`, `next`, `in` or `out` |
 
 Step locations come with `source`, the line of the DSL
-(`screens/lib/screens/home.dart:42:7`), read from the source maps of the
+(`screens/lib/home.dart:42:7`), read from the source maps of the
 export; an action breakpoint takes `"location": "<file>:<line>"`. A
 `warnings` entry means a file changed since the export: export again.
 

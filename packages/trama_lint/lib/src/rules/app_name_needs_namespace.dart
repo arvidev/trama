@@ -12,15 +12,20 @@ import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import '../dsl.dart';
 
 /// The specs whose names need a namespace outside the packages of trama.
-const namespacedSpecs = {'ComponentSpec', 'ActionSpec', 'FunctionSpec'};
+const namespacedSpecs = {'FunctionSpec'};
+
+/// The classes of the components and actions, by the getter that names
+/// them: `type` of a `TramaWidget`, `name` of a `TramaAction`.
+const _namedClasses = {'TramaWidget': 'type', 'TramaAction': 'name'};
 
 /// The packages that own the names without a namespace: the core catalog
 /// and the basic catalog.
 const _reservedOwners = {corePackage, componentsPackage};
 
 /// A component, action or function of the app named without a namespace,
-/// such as `ComponentSpec('card')`: the registry refuses it when the app
-/// registers it.
+/// such as `String get type => 'card'` in a `TramaWidget`, `String get
+/// name => 'toast'` in a `TramaAction` or `FunctionSpec('money')`: the
+/// registry refuses it when the app registers it.
 final class AppNameNeedsNamespace extends AnalysisRule {
   /// Creates the rule.
   AppNameNeedsNamespace()
@@ -48,8 +53,36 @@ final class AppNameNeedsNamespace extends AnalysisRule {
     RuleContext context,
   ) {
     if (_reservedOwners.contains(SourceFile.of(context).packageName)) return;
-    registry.addInstanceCreationExpression(this, _Visitor(this));
+    final visitor = _Visitor(this);
+    registry
+      ..addInstanceCreationExpression(this, visitor)
+      ..addMethodDeclaration(this, visitor);
   }
+}
+
+/// The string literal [getter] returns, when it is a getter that names
+/// the class it is in, a `TramaWidget` (`type`) or a `TramaAction`
+/// (`name`).
+SimpleStringLiteral? classNameLiteral(MethodDeclaration getter) {
+  if (!getter.isGetter) return null;
+  final declaration = getter.parent?.thisOrAncestorOfType<ClassDeclaration>();
+  if (declaration == null) return null;
+  final named = _namedClasses.entries.where(
+    (entry) =>
+        entry.value == getter.name.lexeme &&
+        extendsCore(declaration, entry.key),
+  );
+  if (named.isEmpty) return null;
+  final body = getter.body;
+  final Expression? value = switch (body) {
+    ExpressionFunctionBody(:final expression) => expression,
+    BlockFunctionBody(:final block) => switch (block.statements) {
+      [ReturnStatement(:final expression)] => expression,
+      _ => null,
+    },
+    _ => null,
+  };
+  return value is SimpleStringLiteral ? value : null;
 }
 
 final class _Visitor extends SimpleAstVisitor<void> {
@@ -65,10 +98,17 @@ final class _Visitor extends SimpleAstVisitor<void> {
     if (value == null || value.contains('.')) return;
     rule.reportAtNode(name, arguments: [value]);
   }
+
+  @override
+  void visitMethodDeclaration(MethodDeclaration node) {
+    final literal = classNameLiteral(node);
+    if (literal == null || literal.value.contains('.')) return;
+    rule.reportAtNode(literal, arguments: [literal.value]);
+  }
 }
 
-/// The namespace most used in [unit]: by the specs with a dot and by the
-/// screen ids; `null` when there is none.
+/// The namespace most used in [unit]: by the components, actions and
+/// specs with a dot and by the screen ids; `null` when there is none.
 String? namespaceIn(CompilationUnit unit) {
   final counts = <String, int>{};
   unit.accept(_Namespaces(counts));
@@ -85,6 +125,17 @@ final class _Namespaces extends RecursiveAstVisitor<void> {
   _Namespaces(this.counts);
 
   final Map<String, int> counts;
+
+  @override
+  void visitMethodDeclaration(MethodDeclaration node) {
+    super.visitMethodDeclaration(node);
+    final value = classNameLiteral(node)?.value;
+    final dot = value?.indexOf('.') ?? -1;
+    if (dot > 0) {
+      final namespace = value!.substring(0, dot);
+      counts[namespace] = (counts[namespace] ?? 0) + 1;
+    }
+  }
 
   @override
   void visitInstanceCreationExpression(InstanceCreationExpression node) {

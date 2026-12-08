@@ -1,0 +1,46 @@
+{
+  "manifest": 1,
+  "namespace": "payments",
+  "package": "wallet",
+  "screens": [
+    {
+      "candidates": [
+        {
+          "bytes": 3767,
+          "file": "files/send.c4e931ea5a6e.json",
+          "hash": "c4e931ea5a6eef735f1e2d327fbc853ae19de8f0004d5dc229c123eca5329e52",
+          "requires": {
+            "actions": {
+              "pop": 1
+            },
+            "components": {
+              "appBar": 1,
+              "column": 1,
+              "filledButton": 1,
+              "icon": 1,
+              "iconButton": 1,
+              "padding": 1,
+              "row": 1,
+              "scaffold": 1,
+              "text": 1
+            },
+            "expr": 1,
+            "functions": {
+              "max": 1
+            },
+            "sdui": 1,
+            "services": {}
+          }
+        }
+      ],
+      "id": "payments/send",
+      "params": {
+        "balance": {
+          "required": true,
+          "type": "integer"
+        }
+      },
+      "source": "lib/src/payments/send_screen.dart"
+    }
+  ]
+}

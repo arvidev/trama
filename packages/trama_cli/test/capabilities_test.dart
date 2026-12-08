@@ -213,21 +213,21 @@ void main() {
   });
 
   test(
-    'writes the capabilities of the example app, as committed',
+    'writes the capabilities of the reference app, as committed',
     () async {
-      final example = p.join(packagesRoot, 'trama_flutter', 'example');
+      final app = p.join(repositoryRoot, 'integration', 'app');
       final out = temporary('trama_capabilities_out').path;
-      final run = await trama(example, [
+      final run = await trama(app, [
         'capabilities',
         '--app-version',
-        'app',
+        'app-2.0',
         '--out',
         out,
       ]);
       expect(run.exitCode, 0, reason: '${run.stdout}\n${run.stderr}');
       expect(
-        File(p.join(out, 'app.json')).readAsStringSync(),
-        File(p.join(example, 'capabilities', 'app.json')).readAsStringSync(),
+        File(p.join(out, 'app-2.0.json')).readAsStringSync(),
+        File(p.join(app, 'capabilities', 'app-2.0.json')).readAsStringSync(),
       );
     },
     tags: 'flutter',

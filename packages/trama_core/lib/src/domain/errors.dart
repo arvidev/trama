@@ -175,14 +175,15 @@ class ExpressionException implements Exception {
 /// `type: action` with its text as the message.
 ///
 /// ```dart
-/// ActionDefinition(pay, (call) async {
-///   final result = await gateway.pay(call.number('amount')!);
+/// @override
+/// Future<Object?> handle(Pay action, ActionCall call) async {
+///   final result = await gateway.pay(action.amount.value!);
 ///   if (!result.ok) {
 ///     throw ActionException('card declined', type: 'declined',
 ///         data: {'code': result.code});
 ///   }
 ///   return result.receipt;
-/// });
+/// }
 /// ```
 ///
 /// ```json

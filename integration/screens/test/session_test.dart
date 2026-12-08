@@ -2,17 +2,17 @@
 // in-memory back end the Docker server runs.
 import 'dart:convert';
 
-import 'package:market_screens/screens/catalog.dart' as catalog;
-import 'package:market_screens/screens/home.dart' as home;
-import 'package:market_screens/screens/order_detail.dart' as order_detail;
-import 'package:market_screens/screens/product.dart' as product;
+import 'package:market_screens/catalog/catalog_screen.dart';
+import 'package:market_screens/catalog/product_screen.dart';
+import 'package:market_screens/home/home_screen.dart';
+import 'package:market_screens/orders/order_detail_screen.dart';
 import 'package:test/test.dart';
 
 import 'support.dart';
 
 void main() {
   test('the product loads, adds three to the cart and pops 3', () async {
-    final screen = OpenedScreen(product.screen, params: {'id': 'p07'});
+    final screen = OpenedScreen(ProductScreen(), params: {'id': 'p07'});
     await screen.start();
     expect(screen.session.read('product.name'), 'Pears');
 
@@ -26,7 +26,10 @@ void main() {
   });
 
   test('an unknown product shows the failure and keeps the screen', () async {
-    final screen = OpenedScreen(product.screen, params: {'id': 'nope'});
+    final screen = OpenedScreen(
+      ProductScreen(),
+      params: {'id': 'nope'},
+    );
     await screen.start();
     expect(screen.session.read('product'), isNull);
     expect(
@@ -38,7 +41,7 @@ void main() {
 
   test('the catalog pages the products of a category', () async {
     final screen = OpenedScreen(
-      catalog.screen,
+      CatalogScreen(),
       params: {'category': 'bakery'},
     );
     await screen.start();
@@ -50,7 +53,7 @@ void main() {
   });
 
   test('a refused categories request shows a line, not an error', () async {
-    final screen = OpenedScreen(home.screen);
+    final screen = OpenedScreen(HomeScreen());
     screen.backend.sessions.clear();
     await screen.start();
     expect(
@@ -62,7 +65,7 @@ void main() {
 
   test('cancelling a delivered order shows the 409 of the server', () async {
     final screen = OpenedScreen(
-      order_detail.screen,
+      OrderDetailScreen(),
       params: {'orderId': 'o5001'},
     );
     screen.navigator.answer('dialog', (_) => true);
@@ -78,7 +81,7 @@ void main() {
 
   test('cancelling an order being prepared pops true', () async {
     final screen = OpenedScreen(
-      order_detail.screen,
+      OrderDetailScreen(),
       params: {'orderId': 'o5025'},
     );
     screen.navigator.answer('dialog', (_) => true);
@@ -91,7 +94,7 @@ void main() {
   });
 
   test('the screens never name a host or a token', () {
-    final json = jsonEncode(product.screen.toJson());
+    final json = jsonEncode(ProductScreen().toJson());
     expect(json, isNot(contains('authorization')));
     expect(json, isNot(contains('localhost')));
   });

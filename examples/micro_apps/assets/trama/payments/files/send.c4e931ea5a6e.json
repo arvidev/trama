@@ -1,0 +1,140 @@
+{
+  "id": "payments/send",
+  "params": {
+    "balance": {
+      "required": true,
+      "type": "integer"
+    }
+  },
+  "root": {
+    "slots": {
+      "appBar": {
+        "slots": {
+          "title": {
+            "data": "Send money",
+            "type": "text"
+          }
+        },
+        "type": "appBar"
+      },
+      "body": {
+        "children": [
+          {
+            "children": [
+              {
+                "data": {
+                  "$": "'Available: \\$${params.balance}'"
+                },
+                "textAlign": "center",
+                "type": "text"
+              },
+              {
+                "children": [
+                  {
+                    "id": "less",
+                    "on": {
+                      "pressed": [
+                        {
+                          "do": "set",
+                          "path": "amount",
+                          "value": {
+                            "$": "max(5, amount - 5)"
+                          }
+                        }
+                      ]
+                    },
+                    "slots": {
+                      "icon": {
+                        "icon": {
+                          "codePoint": 58646,
+                          "fontFamily": "MaterialIcons"
+                        },
+                        "type": "icon"
+                      }
+                    },
+                    "tooltip": "Less",
+                    "type": "iconButton"
+                  },
+                  {
+                    "data": {
+                      "$": "'\\$${amount}'"
+                    },
+                    "id": "amount",
+                    "style": {
+                      "fontSize": 32,
+                      "fontWeight": "bold"
+                    },
+                    "type": "text"
+                  },
+                  {
+                    "id": "more",
+                    "on": {
+                      "pressed": [
+                        {
+                          "do": "set",
+                          "path": "amount",
+                          "value": {
+                            "$": "amount + 5"
+                          }
+                        }
+                      ]
+                    },
+                    "slots": {
+                      "icon": {
+                        "icon": {
+                          "codePoint": 57415,
+                          "fontFamily": "MaterialIcons"
+                        },
+                        "type": "icon"
+                      }
+                    },
+                    "tooltip": "More",
+                    "type": "iconButton"
+                  }
+                ],
+                "mainAxisAlignment": "center",
+                "spacing": 16,
+                "type": "row"
+              },
+              {
+                "children": [
+                  {
+                    "data": {
+                      "$": "'Send \\$${amount}'"
+                    },
+                    "type": "text"
+                  }
+                ],
+                "enabled": {
+                  "$": "amount <= params.balance"
+                },
+                "id": "confirm",
+                "on": {
+                  "pressed": [
+                    {
+                      "do": "pop",
+                      "result": {
+                        "$": "amount"
+                      }
+                    }
+                  ]
+                },
+                "type": "filledButton"
+              }
+            ],
+            "crossAxisAlignment": "stretch",
+            "spacing": 16,
+            "type": "column"
+          }
+        ],
+        "padding": 24,
+        "type": "padding"
+      }
+    },
+    "type": "scaffold"
+  },
+  "sdui": 1,
+  "state": {
+    "amount": 10
+  }
+}

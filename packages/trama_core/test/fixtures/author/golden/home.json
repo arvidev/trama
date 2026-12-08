@@ -1,17 +1,17 @@
 {
   "sdui": 1,
-  "id": "exemplo/home",
+  "id": "example/home",
   "state": {
-    "telas": [
+    "screens": [
       {
-        "id": "exemplo/contador",
-        "titulo": "Contador",
-        "descricao": "Estado, ação nomeada e condição"
+        "id": "example/counter",
+        "title": "Counter",
+        "description": "State, named action and condition"
       },
       {
-        "id": "exemplo/tarefas",
-        "titulo": "Tarefas",
-        "descricao": "Lista, binding e ações"
+        "id": "example/tasks",
+        "title": "Tasks",
+        "description": "List, binding and actions"
       }
     ]
   },
@@ -26,9 +26,9 @@
         "children": [
           {
             "type": "text",
-            "id": "saudacao",
+            "id": "greeting",
             "data": {
-              "$": "'Olá, ${env.usuario.nome ?? 'visitante'}'"
+              "$": "'Hello, ${env.user.name ?? 'visitor'}'"
             },
             "style": {
               "fontSize": 28,
@@ -37,25 +37,25 @@
           },
           {
             "type": "text",
-            "data": "Telas",
+            "data": "Screens",
             "style": {
               "color": "#616161",
               "fontWeight": "w500"
             }
           },
           {
-            "type": "exemplo.cartao",
+            "type": "example.card",
             "for": {
-              "each": "telas",
+              "each": "screens",
               "as": "_1",
               "index": "_2",
               "key": "_1.id"
             },
-            "titulo": {
-              "$": "_1.titulo"
+            "title": {
+              "$": "_1.title"
             },
-            "descricao": {
-              "$": "_1.descricao"
+            "description": {
+              "$": "_1.description"
             },
             "on": {
               "tap": [
@@ -70,7 +70,7 @@
           },
           {
             "type": "text",
-            "data": "Ofertas (parte adiada)",
+            "data": "Offers (deferred part)",
             "style": {
               "color": "#616161",
               "fontWeight": "w500"
@@ -78,8 +78,8 @@
           },
           {
             "type": "defer",
-            "id": "ofertas",
-            "source": "ofertas/destaque",
+            "id": "offers",
+            "source": "offers/featured",
             "slots": {
               "placeholder": {
                 "type": "container",
@@ -97,7 +97,7 @@
               },
               "error": {
                 "type": "text",
-                "data": "Não foi possível carregar as ofertas.",
+                "data": "Could not load the offers.",
                 "style": {
                   "color": "#B00020"
                 }

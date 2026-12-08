@@ -1,0 +1,16 @@
+{
+  "hash": "821996e97babe06a2e25140bdbb126e504bdb7eb5bb39988bd00fcb98659d002",
+  "locations": {},
+  "map": 1,
+  "package": "wallet",
+  "screen": "wallet/activity",
+  "source": [
+    "lib/features/activity/activity_screen.dart",
+    6,
+    22
+  ],
+  "sourceHash": {
+    "lib/features/activity/activity_screen.dart": "1df98b57553fefdbf56c72dff344724e8830d6b801621e3225d1bd742613f3d0",
+    "lib/wallet_module.dart": "1b32ebb770f6eb09a2dd15773b65a4aa40dd205530865c0965d704055312fbbd"
+  }
+}

@@ -6,6 +6,10 @@ import 'package:trama/export.dart';
 import 'package:trama/trama.dart';
 import 'package:trama/widgets.dart' as dsl;
 
+import 'package:trama_core/testing.dart' show TestModule;
+
+import 'support/inline_screen.dart';
+
 void main() {
   group('generateCatalogSchema', () {
     test('builds valid Draft 2020-12 schema for basicCatalog', () {
@@ -155,13 +159,9 @@ void main() {
       final code = await runExport(
         ['--out', outDir, '--schema', schemaFile],
         [
-          ScreenEntry(
-            'lib/screens/home.dart',
-            () => dsl.Screen(
-              id: 'shop/home',
-              build: () => const dsl.Text('Hello'),
-            ),
-          ),
+          TestModule('shop', [
+            InlineScreen(id: 'shop/home', build: () => const dsl.Text('Hello')),
+          ]),
         ],
         package: 'shop_screens',
         output: stdoutBuf,

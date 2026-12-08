@@ -1,14 +1,14 @@
 import 'package:test/test.dart';
 import 'package:trama_core/trama.dart';
 
-const _cartao = ComponentSpec(
-  'app.cartao',
+const _card = ComponentSpec(
+  'app.card',
   props: {
-    'titulo': Prop(PropType.string, required: true),
-    'tamanho': Prop(PropType.number),
+    'title': Prop(PropType.string, required: true),
+    'size': Prop(PropType.number),
   },
   events: {'tap'},
-  slots: {'rodape'},
+  slots: {'footer'},
   children: ChildPolicy.one,
 );
 
@@ -19,7 +19,7 @@ const _toast = ActionSpec(
 
 final _checker = ContractChecker(
   TramaCatalog(
-    components: const [_cartao],
+    components: const [_card],
     actions: const [_toast],
     functions: const [FunctionSpec('app.brl', minArgs: 1, maxArgs: 2)],
   ),
@@ -31,14 +31,14 @@ List<(String, String, Severity)> _codes(List<TramaIssue> issues) => [
 
 void main() {
   group('node', () {
-    test('forma válida não tem problemas', () {
+    test('a valid shape has no issues', () {
       expect(
         _checker.node(
-          'app.cartao',
+          'app.card',
           const NodeShape(
-            props: {'titulo': 'x', 'tamanho': ContractChecker.computed},
+            props: {'title': 'x', 'size': ContractChecker.computed},
             events: ['tap'],
-            slots: ['rodape'],
+            slots: ['footer'],
             children: 1,
           ),
           'root',
@@ -47,15 +47,15 @@ void main() {
       );
     });
 
-    test('aponta cada regra com código, caminho e severidade', () {
+    test('reports each rule with code, path and severity', () {
       expect(
         _codes(
           _checker.node(
-            'app.cartao',
+            'app.card',
             const NodeShape(
-              props: {'tamanho': 'grande', 'cor': '#fff'},
+              props: {'size': 'large', 'color': '#fff'},
               events: ['press'],
-              slots: ['topo'],
+              slots: ['top'],
               children: 2,
               bind: true,
             ),
@@ -63,35 +63,38 @@ void main() {
           ),
         ),
         [
-          ('prop-type', 'root.tamanho', Severity.error),
-          ('unknown-prop', 'root.cor', Severity.warning),
+          ('prop-type', 'root.size', Severity.error),
+          ('unknown-prop', 'root.color', Severity.warning),
           ('missing-prop', 'root', Severity.error),
           ('unknown-event', 'root.on.press', Severity.error),
-          ('unknown-slot', 'root.slots.topo', Severity.error),
+          ('unknown-slot', 'root.slots.top', Severity.error),
           ('children', 'root.children', Severity.error),
           ('bind-unsupported', 'root.bind', Severity.error),
         ],
       );
     });
 
-    test('valor calculado não confere tipo; null equivale a ausente', () {
-      expect(
-        _codes(
-          _checker.node(
-            'app.cartao',
-            const NodeShape(props: {'titulo': null}),
-            'root',
+    test(
+      'a computed value skips the type check; null is the same as absent',
+      () {
+        expect(
+          _codes(
+            _checker.node(
+              'app.card',
+              const NodeShape(props: {'title': null}),
+              'root',
+            ),
           ),
-        ),
-        [('missing-prop', 'root', Severity.error)],
-      );
-    });
+          [('missing-prop', 'root', Severity.error)],
+        );
+      },
+    );
 
-    test('filho único com for', () {
+    test('single child with for', () {
       final issues = _checker.node(
-        'app.cartao',
+        'app.card',
         const NodeShape(
-          props: {'titulo': 'x'},
+          props: {'title': 'x'},
           children: 1,
           repeatedChild: true,
         ),
@@ -101,7 +104,7 @@ void main() {
       expect(issues.single.message, contains('without "for"'));
     });
 
-    test('componente desconhecido é aviso quando há fallback', () {
+    test('an unknown component is a warning when there is a fallback', () {
       expect(_codes(_checker.node('app.x', const NodeShape(), 'root')), [
         ('unknown-component', 'root', Severity.error),
       ]);
@@ -111,23 +114,78 @@ void main() {
       );
     });
 
-    test('a mensagem lista o que o spec declara', () {
+    test('the message lists what the spec declares', () {
       final issues = ContractChecker.component(
-        _cartao,
-        const NodeShape(props: {'titulo': 'x', 'cor': 1}),
+        _card,
+        const NodeShape(props: {'title': 'x', 'color': 1}),
         'n',
       );
-      expect(issues.single.message, contains('declared: titulo, tamanho'));
+      expect(issues.single.message, contains('declared: title, size'));
+    });
+  });
+
+  group('configuration', () {
+    const lines = ComponentSpec(
+      'app.lines',
+      props: {
+        'maxLines': Prop(PropType.integer, config: true),
+        'text': Prop(PropType.string),
+      },
+    );
+    const notice = ActionSpec(
+      'app.notice',
+      args: {'seconds': Prop(PropType.integer, config: true)},
+    );
+
+    test('an expression in a configuration prop is a prop-type error', () {
+      final issues = ContractChecker.component(
+        lines,
+        const NodeShape(
+          props: {
+            'maxLines': ContractChecker.computed,
+            'text': ContractChecker.computed,
+          },
+        ),
+        'n',
+      );
+      expect(_codes(issues), [('prop-type', 'n.maxLines', Severity.error)]);
+      expect(issues.single.message, contains('is configuration'));
+      expect(
+        ContractChecker.component(
+          lines,
+          const NodeShape(props: {'maxLines': 3}),
+          'n',
+        ),
+        isEmpty,
+      );
+    });
+
+    test('an expression in a configuration argument is an arg-type error', () {
+      expect(
+        _codes(
+          ContractChecker.action(notice, {
+            'seconds': ContractChecker.computed,
+          }, 'a'),
+        ),
+        [('arg-type', 'a.seconds', Severity.error)],
+      );
+      expect(ContractChecker.action(notice, {'seconds': 3}, 'a'), isEmpty);
+    });
+
+    test('the flag comes from r.config and stays out of the JSON form', () {
+      expect(const Prop(PropType.integer, config: true).toJson(), {
+        'type': 'integer',
+      });
     });
   });
 
   group('call', () {
-    test('argumentos: tipo, obrigatório e desconhecido', () {
+    test('arguments: type, required and unknown', () {
       expect(
-        _codes(_checker.call('app.toast', {'message': 1, 'cor': 'x'}, 'a')),
+        _codes(_checker.call('app.toast', {'message': 1, 'color': 'x'}, 'a')),
         [
           ('arg-type', 'a.message', Severity.error),
-          ('unknown-arg', 'a.cor', Severity.warning),
+          ('unknown-arg', 'a.color', Severity.warning),
         ],
       );
       expect(_codes(_checker.call('app.toast', const {}, 'a')), [
@@ -139,7 +197,7 @@ void main() {
       );
     });
 
-    test('ação desconhecida', () {
+    test('unknown action', () {
       expect(_codes(_checker.call('app.x', const {}, 'a')), [
         ('unknown-action', 'a', Severity.error),
       ]);
@@ -155,17 +213,17 @@ void main() {
       _checker.arity('app.brl', 3, 'f').single.message,
       contains('from 1 to 2'),
     );
-    expect(_codes(_checker.arity('app.nada', 0, 'f')), [
+    expect(_codes(_checker.arity('app.nothing', 0, 'f')), [
       ('unknown-function', 'f', Severity.error),
     ]);
   });
 
-  test('TramaError.withDocumentId preenche só quando falta', () {
-    const sem = TramaError(kind: ErrorKind.action, message: 'x', nodeId: 'n');
-    final com = sem.withDocumentId('exemplo/home');
-    expect(com.documentId, 'exemplo/home');
-    expect(com.nodeId, 'n');
-    expect(com.withDocumentId('outra'), same(com));
-    expect(sem.withDocumentId(null), same(sem));
+  test('TramaError.withDocumentId fills in only when missing', () {
+    const bare = TramaError(kind: ErrorKind.action, message: 'x', nodeId: 'n');
+    final filled = bare.withDocumentId('example/home');
+    expect(filled.documentId, 'example/home');
+    expect(filled.nodeId, 'n');
+    expect(filled.withDocumentId('other'), same(filled));
+    expect(bare.withDocumentId(null), same(bare));
   });
 }

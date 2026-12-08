@@ -411,6 +411,35 @@ List<Map<String, Object?>> _builtinActionSchemas() => [
       ..._commonStepProperties(),
     },
   },
+  <String, Object?>{
+    'type': 'object',
+    'required': const ['do', 'branches'],
+    'additionalProperties': false,
+    'properties': <String, Object?>{
+      'do': const <String, Object?>{'const': 'parallel'},
+      'branches': const <String, Object?>{
+        'type': 'array',
+        'items': <String, Object?>{
+          'type': 'array',
+          'items': <String, Object?>{r'$ref': r'#/$defs/actionStep'},
+        },
+      },
+      ..._commonStepProperties(),
+    },
+  },
+  <String, Object?>{
+    'type': 'object',
+    'required': const ['do', 'steps'],
+    'additionalProperties': false,
+    'properties': <String, Object?>{
+      'do': const <String, Object?>{'const': 'unawaited'},
+      'steps': const <String, Object?>{
+        'type': 'array',
+        'items': <String, Object?>{r'$ref': r'#/$defs/actionStep'},
+      },
+      ..._commonStepProperties(),
+    },
+  },
 ];
 
 Map<String, Object?> _actionSchema(ActionSpec spec, List<String> services) {

@@ -47,10 +47,10 @@ For the form of `SKILL.md` it writes (shortened):
   from the prop.
 - Each rule of a validator (`test ? 'message' : ...`) becomes keywords
   when the test reads only `value`: emptiness (`isEmpty`, `trim(...)`,
-  `== ''`), `== null`, lengths (`.length < 8`), numbers on a number
-  field, equality (`value.eq(true)`), `contains`, `startsWith`,
-  `endsWith` with a constant text, combined with `.not()`, `.and()`,
-  `.or()`.
+  `== ''`), `value.isNull`, lengths (`.length < const .literal(8)`),
+  numbers on a number field, equality (`value.eq(const
+  .literal(true))`), `contains`, `startsWith`, `endsWith` with a
+  constant text, combined with `.not()`, `.and()`, `.or()`.
 - A rule that reads other state (a password confirmation) or another
   function stays in `x-trama-rules` with `"translated": false`; the
   backend checks it itself. `x-trama-validator` has the whole expression.

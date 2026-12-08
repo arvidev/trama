@@ -57,7 +57,7 @@ Future<String> _prepare(String name) async {
     '--offline',
   ], workingDirectory: package);
   if (get.exitCode != 0) {
-    fail('dart pub get falhou em $name:\n${get.stdout}\n${get.stderr}');
+    fail('dart pub get failed in $name:\n${get.stdout}\n${get.stderr}');
   }
   return package;
 }
@@ -72,7 +72,8 @@ void main() {
     _temp = await Directory.systemTemp.createTemp('trama_export_');
     for (final name in [
       'screens_ok',
-      'screens_bad_missing',
+      'screens_bad_unlisted',
+      'screens_bad_namespace',
       'screens_bad_invalid',
       'screens_bad_compile',
       'screens_v3',
@@ -84,32 +85,40 @@ void main() {
   });
   tearDownAll(() => _temp.delete(recursive: true));
 
-  test('screens_ok: o mapa de origem fica ao lado da tela e '
-      '--no-source-map o tira', () async {
+  test('screens_ok: the source map sits next to the screen and '
+      '--no-source-map removes it', () async {
     final package = packages['screens_ok']!;
-    final out = _path(_temp.path, ['mapa']);
+    final out = _path(_temp.path, ['map']);
     final run = await _export(package, ['--out', out]);
     expect(run.exitCode, 0, reason: '${run.stderr}');
     final manifest = Manifest.parse(
       File(_path(out, ['ok', 'manifest.json'])).readAsStringSync(),
     );
-    final inicio = manifest.entry('ok/inicio')!.candidates.single;
+    final home = manifest.entry('ok/home')!.candidates.single;
     final mapFile = File(
-      _path(out, ['ok', ...TramaSourceMap.pathFor(inicio.file).split('/')]),
+      _path(out, ['ok', ...TramaSourceMap.pathFor(home.file).split('/')]),
     );
     final map = TramaSourceMap.parse(mapFile.readAsStringSync());
-    expect(map.screen, 'ok/inicio');
-    expect(map.hash, inicio.hash);
+    expect(map.screen, 'ok/home');
+    expect(map.hash, home.hash);
     expect(map.package, 'screens_ok');
     final places = map.step('root.children[1].on.pressed[0]');
-    // toast() of lib/catalog.dart, called at line 10 of the screen.
+    // toast() of lib/contracts.dart, called at line 12 of the screen.
     expect(places.map((place) => place.file), [
-      'lib/catalog.dart',
-      'lib/screens/inicio.dart',
+      'lib/contracts.dart',
+      'lib/features/home/home_screen.dart',
     ]);
-    expect(places.last.line, 10);
-    expect(map.screenSource!.line, 5);
-    expect(map.sourceHash.keys, contains('lib/screens/inicio.dart'));
+    expect(places.last.line, 12);
+    // The screen is where its class calls super(id), then the module.
+    expect(map.screenSource!.file, 'lib/features/home/home_screen.dart');
+    expect(map.screenSource!.line, 6);
+    expect(
+      map.sourceHash.keys,
+      containsAll([
+        'lib/features/home/home_screen.dart',
+        'lib/ok_module.dart',
+      ]),
+    );
 
     final check = await trama(package, ['check', '--out', out]);
     expect(check.exitCode, 0, reason: '${check.stderr}');
@@ -126,11 +135,12 @@ void main() {
     expect(offCheck.exitCode, 0, reason: '${offCheck.stderr}');
   });
 
-  test('screens_ok: exporta, ignora auxiliares e part, e confere', () async {
+  test('screens_ok: finds the module and the screens in any folder of lib/, '
+      'exports and checks', () async {
     final package = packages['screens_ok']!;
     final run = await _export(package);
     expect(run.exitCode, 0, reason: '${run.stdout}\n${run.stderr}');
-    expect(run.stdout, contains('2 screens exported to build/trama/ok'));
+    expect(run.stdout, contains('3 screens exported to build/trama/ok'));
 
     final manifest = Manifest.parse(
       File(_path(package, ['build', 'trama', 'ok', 'manifest.json']))
@@ -138,91 +148,128 @@ void main() {
     );
     expect(manifest.package, 'screens_ok');
     expect(manifest.namespace, 'ok');
-    expect(manifest.screens.map((s) => s.id), ['ok/conta/perfil', 'ok/inicio']);
-    expect(manifest.screens.map((s) => s.source), [
-      'lib/screens/conta/perfil.dart',
-      'lib/screens/inicio.dart',
+    expect(manifest.screens.map((s) => s.id), [
+      'ok/about',
+      'ok/account/profile',
+      'ok/home',
     ]);
-    final perfil = manifest.entry('ok/conta/perfil')!.candidates.single;
+    expect(manifest.screens.map((s) => s.source), [
+      'lib/ok_module.dart',
+      'lib/features/account/profile.dart',
+      'lib/features/home/home_screen.dart',
+    ]);
+    final profile = manifest.entry('ok/account/profile')!.candidates.single;
     expect(
-      perfil.file,
-      matches(RegExp(r'^files/conta/perfil\.[0-9a-f]{12}\.json$')),
+      profile.file,
+      matches(RegExp(r'^files/account/profile\.[0-9a-f]{12}\.json$')),
     );
     expect(
-      File(_path(package, ['build', 'trama', 'ok', ...perfil.file.split('/')]))
+      File(_path(package, ['build', 'trama', 'ok', ...profile.file.split('/')]))
           .existsSync(),
       isTrue,
     );
-    expect(manifest.entry('ok/inicio')!.candidates.single.requires.actions, {
+    expect(manifest.entry('ok/home')!.candidates.single.requires.actions, {
       'app.toast': 1,
     });
 
     final script = File(_path(package, ['.dart_tool', 'trama', 'export.dart']))
         .readAsStringSync();
-    expect(script, contains("import 'package:screens_ok/catalog.dart'"));
-    expect(script, isNot(contains('_auxiliar')));
-    expect(script, isNot(contains('perfil_partes')));
+    expect(script, contains("import 'package:screens_ok/ok_module.dart' as"));
+    expect(script, contains('.OkModule(),'));
+    // The abstract base is not a screen; the private one goes by name.
+    expect(script, isNot(contains('AccountScreen')));
+    expect(
+      script,
+      contains(
+        "DeclaredClass.screen('lib/ok_module.dart', "
+        "'_AboutScreen'),",
+      ),
+    );
+    expect(script, isNot(contains('helper')));
+    expect(script, isNot(contains('Fake')));
+    expect(script, isNot(contains('profile_parts')));
 
     final check = await _export(package, ['--check']);
     expect(check.exitCode, 0, reason: '${check.stderr}');
     expect(check.stdout, contains('output up to date'));
 
-    final other = _path(_temp.path, ['saida']);
+    final other = _path(_temp.path, ['output']);
     final custom = await _export(package, ['--out', other]);
     expect(custom.exitCode, 0, reason: '${custom.stderr}');
     expect(File(_path(other, ['ok', 'manifest.json'])).existsSync(), isTrue);
   });
 
-  test('--help e opção desconhecida', () async {
+  test('--help and an unknown option', () async {
     final package = packages['screens_ok']!;
     final help = await _export(package, ['--help']);
     expect(help.exitCode, 0);
     expect(help.stdout, contains('usage: trama export'));
-    final unknown = await _export(package, ['--saida']);
+    final unknown = await _export(package, ['--output']);
     expect(unknown.exitCode, 64);
-    expect(unknown.stderr, contains('unknown option "--saida"'));
+    expect(unknown.stderr, contains('unknown option "--output"'));
   });
 
-  test('screens_bad_missing: arquivo sem screen sai com 64', () async {
-    final run = await _export(packages['screens_bad_missing']!);
-    expect(run.exitCode, 64);
+  test('screens_bad_unlisted: a screen no module lists exits with 2', () async {
+    final package = packages['screens_bad_unlisted']!;
+    final run = await _export(package);
+    expect(run.exitCode, 2, reason: '${run.stderr}');
     expect(
       run.stderr,
       contains(
-        'trama: every file in lib/screens must declare '
-        '`final screen = Screen(...)`',
+        'trama: lib/draft/draft_screen.dart: error unlisted-screen: the '
+        'class DraftScreen extends Screen, but no module lists it; add '
+        'DraftScreen() to the `screens` of a TramaModule',
       ),
     );
-    expect(run.stderr, contains('  lib/screens/rascunho.dart'));
-    expect(run.stderr, isNot(contains('inicio.dart')));
+    expect(run.stderr, isNot(contains('HomeScreen')));
+    expect(run.stderr, contains('nothing was written'));
+    expect(Directory(_path(package, ['build'])).existsSync(), isFalse);
   });
 
-  test('screens_bad_invalid: componente fora do catálogo sai com 2', () async {
-    final package = packages['screens_bad_invalid']!;
+  test('screens_bad_namespace: id outside the namespace of the module exits with 2', () async {
+    final package = packages['screens_bad_namespace']!;
     final run = await _export(package);
-    expect(run.exitCode, 2);
+    expect(run.exitCode, 2, reason: '${run.stderr}');
     expect(
       run.stderr,
       contains(
-        'trama: lib/screens/mapa.dart (invalido/mapa): error unknown-component '
-        'at root.children[1]: ',
+        'trama: lib/screens.dart (purchases/cart): error namespace: the id is '
+        'outside the namespace "shop" of ShopModule; use "shop/cart", or '
+        'list CartScreen in the module of the namespace "purchases"',
       ),
     );
     expect(Directory(_path(package, ['build'])).existsSync(), isFalse);
   });
 
-  test('screens_bad_compile: erro de compilação sai com 70', () async {
+  test(
+    'screens_bad_invalid: component outside the catalog exits with 2',
+    () async {
+      final package = packages['screens_bad_invalid']!;
+      final run = await _export(package);
+      expect(run.exitCode, 2);
+      expect(
+        run.stderr,
+        contains(
+          'trama: lib/map/map_screen.dart (invalid/map): error '
+          'unknown-component at root.children[1]: ',
+        ),
+      );
+      expect(Directory(_path(package, ['build'])).existsSync(), isFalse);
+    },
+  );
+
+  test('screens_bad_compile: compile error exits with 70', () async {
     final run = await _export(packages['screens_bad_compile']!);
     expect(run.exitCode, 70);
-    expect(run.stderr, contains('naoExiste'));
+    expect(run.stderr, contains('missing'));
     expect(run.stderr, contains('trama: the generated script did not compile'));
   });
 
   test(
-    'screens_v3: validadores do catálogo, resumo e compatibilidade',
+    'screens_v3: catalog validators, summary and compatibility',
     () async {
       final package = packages['screens_v3']!;
-      final novo = File(_path(_temp.path, ['app-2.json']))
+      final newer = File(_path(_temp.path, ['app-2.json']))
         ..writeAsStringSync(
           jsonEncode(
             Capabilities(
@@ -237,7 +284,7 @@ void main() {
             ).toJson(),
           ),
         );
-      final antigo = File(_path(_temp.path, ['app-1.json']))
+      final older = File(_path(_temp.path, ['app-1.json']))
         ..writeAsStringSync(
           jsonEncode(
             Capabilities(
@@ -255,7 +302,7 @@ void main() {
       final summary = _path(_temp.path, ['resumo.md']);
       final run = await _export(package, [
         '--capabilities',
-        '${novo.path},${antigo.path}',
+        '${newer.path},${older.path}',
         '--summary',
         summary,
       ]);
@@ -272,25 +319,25 @@ void main() {
       expect(
         run.stderr,
         contains(
-          'trama: lib/screens/lista.dart (v3/lista): warning sem-id at root',
+          'trama: lib/screens/list.dart (v3/list): warning no-id at root',
         ),
       );
       expect(
         File(summary).readAsStringSync(),
-        contains('| `v3/lista` | new |'),
+        contains('| `v3/list` | new |'),
       );
 
       final script = File(
         _path(package, ['.dart_tool', 'trama', 'export.dart']),
       ).readAsStringSync();
-      expect(script, contains('validators: catalog.validators'));
+      expect(script, contains('.V3Module(),'));
 
       final manifest = Manifest.parse(
         File(_path(package, ['build', 'trama', 'v3', 'manifest.json']))
             .readAsStringSync(),
       );
-      expect(manifest.entry('v3/detalhe')!.params.keys, ['id']);
-      expect(manifest.entry('v3/lista')!.candidates.single.requires.services, {
+      expect(manifest.entry('v3/detail')!.params.keys, ['id']);
+      expect(manifest.entry('v3/list')!.candidates.single.requires.services, {
         'v3.api': 2,
       });
 
@@ -300,14 +347,14 @@ void main() {
   );
 
   test(
-    'screens_bad_open: push com params errados entre telas sai com 2',
+    'screens_bad_open: push with wrong params between screens exits with 2',
     () async {
       final run = await _export(packages['screens_bad_open']!);
       expect(run.exitCode, 2);
       expect(
         run.stderr,
         contains(
-          'trama: lib/screens/inicio.dart (ruim/inicio): error screen-missing-param',
+          'trama: lib/home.dart (bad/home): error screen-missing-param',
         ),
       );
       expect(run.stderr, contains('warning screen-unknown-param'));
@@ -318,7 +365,7 @@ void main() {
     Map<String, Object?> report(ProcessResult run) =>
         jsonDecode('${run.stdout}') as Map<String, Object?>;
 
-    test('screens_ok: em dia, desatualizado, texto e JSON', () async {
+    test('screens_ok: up to date, stale, text and JSON', () async {
       final package = packages['screens_ok']!;
       final out = _path(_temp.path, ['check_ok']);
       final export = await _export(package, ['--out', out]);
@@ -328,7 +375,7 @@ void main() {
       expect(ok.exitCode, 0, reason: '${ok.stderr}');
       expect(report(ok), {'version': 1, 'exitCode': 0, 'problems': <Object>[]});
 
-      final file = Directory(_path(out, ['ok', 'files', 'conta']))
+      final file = Directory(_path(out, ['ok', 'files', 'account']))
           .listSync()
           .whereType<File>()
           .where((file) => !file.path.endsWith('.map.json'))
@@ -350,8 +397,8 @@ void main() {
           {
             'severity': 'error',
             'code': 'out-of-date',
-            'message': 'files/conta/$name is missing',
-            'source': '$out/ok/files/conta/$name',
+            'message': 'files/account/$name is missing',
+            'source': '$out/ok/files/account/$name',
           },
         ],
       });
@@ -359,10 +406,10 @@ void main() {
       final text = await trama(package, ['check', '--out', out]);
       expect(text.exitCode, 1);
       expect(text.stderr, contains('trama: output out of date in $out/ok:'));
-      expect(text.stderr, contains('  files/conta/$name (missing)'));
+      expect(text.stderr, contains('  files/account/$name (missing)'));
     });
 
-    test('screens_bad_invalid: diagnóstico com tela e caminho', () async {
+    test('screens_bad_invalid: diagnostic with screen and path', () async {
       final run = await trama(packages['screens_bad_invalid']!, [
         'check',
         '--format=json',
@@ -373,179 +420,282 @@ void main() {
         'severity': 'error',
         'code': 'unknown-component',
         'message': isA<String>(),
-        'source': 'lib/screens/mapa.dart',
-        'screen': 'invalido/mapa',
+        'source': 'lib/map/map_screen.dart',
+        'screen': 'invalid/map',
         'path': 'root.children[1]',
       });
     });
 
-    test('screens_semantic: ids repetidos e push para tela ausente', () async {
-      final package = packages['screens_semantic']!;
-      final run = await trama(package, ['check', '--format=json']);
-      expect(run.exitCode, 2, reason: '${run.stderr}');
-      expect(report(run), {
-        'version': 1,
-        'exitCode': 2,
-        // The Key("linha") inside the keyed ForEach is no repeated id: each
-        // item is keyed `linha/<item key>`.
-        'problems': [
+    test(
+      'screens_semantic: repeated ids and push to a missing screen',
+      () async {
+        final package = packages['screens_semantic']!;
+        final run = await trama(package, ['check', '--format=json']);
+        expect(run.exitCode, 2, reason: '${run.stderr}');
+        expect(report(run), {
+          'version': 1,
+          'exitCode': 2,
+          // The Key("row") inside the keyed ForEach is no repeated id: each
+          // item is keyed `row/<item key>`.
+          'problems': [
+            {
+              'severity': 'warning',
+              'code': 'duplicate-item-key',
+              'message': contains('every item gets the same key'),
+              'source': 'lib/home.dart',
+              'screen': 'semantic/home',
+              'path': 'root.children[0].for.key',
+            },
+            {
+              'severity': 'error',
+              'code': 'duplicate-node-id',
+              'message': contains('"badge" is used by two nodes'),
+              'source': 'lib/other.dart',
+              'screen': 'semantic/other',
+              'path': 'root.children[1].id',
+            },
+            {
+              'severity': 'error',
+              'code': 'unknown-screen',
+              'message': contains('"semantic/gone"'),
+              'source': 'lib/home.dart',
+              'screen': 'semantic/home',
+              'path': 'root.children[1].on.pressed[0].screen',
+            },
+          ],
+        });
+        expect(
+          File(_path(package, ['.dart_tool', 'trama', 'check.json']))
+              .existsSync(),
+          isTrue,
+        );
+
+        final text = await trama(package, ['check']);
+        expect(text.exitCode, 2);
+        expect(
+          text.stderr,
+          contains(
+            'trama: lib/home.dart (semantic/home): error unknown-screen '
+            'at root.children[1].on.pressed[0].screen: "push" opens '
+            '"semantic/gone"',
+          ),
+        );
+        expect(text.stdout, isNot(contains('"version"')));
+      },
+    );
+
+    test(
+      'screens_ok: requires that grew since the output is a warning',
+      () async {
+        final package = packages['screens_ok']!;
+        final out = _path(_temp.path, ['check_grew']);
+        final export = await _export(package, ['--out', out]);
+        expect(export.exitCode, 0, reason: '${export.stderr}');
+        final file = File(_path(out, ['ok', 'manifest.json']));
+        final manifest =
+            jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+        final home = (manifest['screens']! as List<Object?>)
+            .cast<Map<String, Object?>>()
+            .singleWhere((screen) => screen['id'] == 'ok/home');
+        final candidates = home['candidates']! as List<Object?>;
+        final candidate = candidates.first! as Map<String, Object?>;
+        final requires = candidate['requires']! as Map<String, Object?>;
+        (requires['actions']! as Map<String, Object?>).clear();
+        file.writeAsStringSync(jsonEncode(manifest));
+
+        final run = await trama(package, [
+          'check',
+          '--out',
+          out,
+          '--format=json',
+        ]);
+        expect(run.exitCode, 1, reason: '${run.stderr}');
+        expect(report(run)['problems'], [
           {
             'severity': 'warning',
-            'code': 'duplicate-item-key',
-            'message': contains('every item gets the same key'),
-            'source': 'lib/screens/inicio.dart',
-            'screen': 'sem/inicio',
-            'path': 'root.children[0].for.key',
+            'code': 'requires-grew',
+            'message': contains('needs action app.toast v1'),
+            'source': 'lib/features/home/home_screen.dart',
+            'screen': 'ok/home',
           },
           {
             'severity': 'error',
-            'code': 'duplicate-node-id',
-            'message': contains('"selo" is used by two nodes'),
-            'source': 'lib/screens/outra.dart',
-            'screen': 'sem/outra',
-            'path': 'root.children[1].id',
+            'code': 'out-of-date',
+            'message': 'manifest.json is different',
+            'source': '$out/ok/manifest.json',
           },
+        ]);
+      },
+    );
+
+    test(
+      'screens_bad_unlisted fails the check; wrong options exit with 64',
+      () async {
+        final unlisted = await trama(packages['screens_bad_unlisted']!, [
+          'check',
+          '--format=json',
+        ]);
+        expect(unlisted.exitCode, 2);
+        expect(report(unlisted)['problems'], [
           {
             'severity': 'error',
-            'code': 'unknown-screen',
-            'message': contains('"sem/sumida"'),
-            'source': 'lib/screens/inicio.dart',
-            'screen': 'sem/inicio',
-            'path': 'root.children[1].on.pressed[0].screen',
+            'code': 'unlisted-screen',
+            'message': contains('DraftScreen() to the `screens`'),
+            'source': 'lib/draft/draft_screen.dart',
           },
-        ],
-      });
-      expect(
-        File(_path(package, ['.dart_tool', 'trama', 'check.json']))
-            .existsSync(),
-        isTrue,
-      );
+        ]);
 
-      final text = await trama(package, ['check']);
-      expect(text.exitCode, 2);
-      expect(
-        text.stderr,
-        contains(
-          'trama: lib/screens/inicio.dart (sem/inicio): error unknown-screen '
-          'at root.children[1].on.pressed[0].screen: "push" opens '
-          '"sem/sumida"',
-        ),
-      );
-      expect(text.stdout, isNot(contains('"version"')));
-    });
-
-    test('screens_ok: requires que cresceu desde a saída é aviso', () async {
-      final package = packages['screens_ok']!;
-      final out = _path(_temp.path, ['check_grew']);
-      final export = await _export(package, ['--out', out]);
-      expect(export.exitCode, 0, reason: '${export.stderr}');
-      final file = File(_path(out, ['ok', 'manifest.json']));
-      final manifest =
-          jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
-      final inicio = (manifest['screens']! as List<Object?>)
-          .cast<Map<String, Object?>>()
-          .singleWhere((screen) => screen['id'] == 'ok/inicio');
-      final candidates = inicio['candidates']! as List<Object?>;
-      final candidate = candidates.first! as Map<String, Object?>;
-      final requires = candidate['requires']! as Map<String, Object?>;
-      (requires['actions']! as Map<String, Object?>).clear();
-      file.writeAsStringSync(jsonEncode(manifest));
-
-      final run = await trama(package, [
-        'check',
-        '--out',
-        out,
-        '--format=json',
-      ]);
-      expect(run.exitCode, 1, reason: '${run.stderr}');
-      expect(report(run)['problems'], [
-        {
-          'severity': 'warning',
-          'code': 'requires-grew',
-          'message': contains('needs action app.toast v1'),
-          'source': 'lib/screens/inicio.dart',
-          'screen': 'ok/inicio',
-        },
-        {
-          'severity': 'error',
-          'code': 'out-of-date',
-          'message': 'manifest.json is different',
-          'source': '$out/ok/manifest.json',
-        },
-      ]);
-    });
-
-    test('screens_bad_missing e opções erradas saem com 64', () async {
-      final missing = await trama(packages['screens_bad_missing']!, [
-        'check',
-        '--format=json',
-      ]);
-      expect(missing.exitCode, 64);
-      expect(report(missing)['problems'], [
-        {
-          'severity': 'error',
-          'code': 'usage',
-          'message': contains('every file in lib/screens must declare'),
-        },
-      ]);
-
-      final package = packages['screens_ok']!;
-      final format = await trama(package, ['check', '--format=xml']);
-      expect(format.exitCode, 64);
-      expect(format.stderr, contains('--format expects text or json'));
-      final watch = await trama(package, ['check', '--watch']);
-      expect(watch.exitCode, 64);
-      final help = await trama(package, ['check', '--help']);
-      expect(help.exitCode, 0);
-      expect(help.stdout, contains('usage: trama check'));
-    });
+        final package = packages['screens_ok']!;
+        final format = await trama(package, ['check', '--format=xml']);
+        expect(format.exitCode, 64);
+        expect(format.stderr, contains('--format expects text or json'));
+        final watch = await trama(package, ['check', '--watch']);
+        expect(watch.exitCode, 64);
+        final help = await trama(package, ['check', '--help']);
+        expect(help.exitCode, 0);
+        expect(help.stdout, contains('usage: trama check'));
+      },
+    );
   });
 
-  test('without lib/screens, the screens and the catalog of lib/trama are '
-      'exported, as an app with a single package keeps them', () async {
-    final root = temporary('trama_export_app').path;
-    void write(String path, String text) => File(p.join(root, path))
-      ..createSync(recursive: true)
-      ..writeAsStringSync(text);
-    write('pubspec.yaml', 'name: shop\ndependencies:\n  trama: ^0.1.0\n');
-    write('lib/trama/catalog.dart', 'final catalog = TramaCatalog();\n');
-    for (final name in ['home', 'cart/summary']) {
-      write(
-        'lib/trama/screens/$name.dart',
-        "final screen = Screen(id: 'shop/$name');\n",
+  group('lib/ without a folder convention', () {
+    Future<(InProcessRun, List<List<String>>, String)> exportIn(
+      Map<String, String> files,
+    ) async {
+      final root = temporary('trama_export_app').path;
+      files.forEach(
+        (path, text) => File(p.join(root, path))
+          ..createSync(recursive: true)
+          ..writeAsStringSync(text),
       );
+      final calls = <List<String>>[];
+      final run = await runInProcess(
+        root,
+        ['export', '--out', 'assets/trama'],
+        runProcess:
+            (
+              executable,
+              arguments, {
+              required workingDirectory,
+              environment = const {},
+              capture = false,
+            }) async {
+              calls.add(arguments);
+              return const ProcessOutcome(0);
+            },
+      );
+      final script = File(p.join(root, '.dart_tool', 'trama', 'export.dart'));
+      return (run, calls, script.existsSync() ? script.readAsStringSync() : '');
     }
-    final calls = <List<String>>[];
-    final run = await runInProcess(
-      root,
-      ['export', '--out', 'assets/trama'],
-      runProcess:
-          (
-            executable,
-            arguments, {
-            required workingDirectory,
-            environment = const {},
-            capture = false,
-          }) async {
-            calls.add(arguments);
-            return const ProcessOutcome(0);
-          },
-    );
-    expect(run.exitCode, 0, reason: run.err);
-    final script = p.join('.dart_tool', 'trama', 'export.dart');
-    expect(calls.single, ['run', script, '--out', 'assets/trama']);
-    final text = File(p.join(root, script)).readAsStringSync();
-    expect(
-      text,
-      allOf([
-        contains("import 'package:shop/trama/catalog.dart' as catalog;"),
+
+    const pubspec = 'name: shop\ndependencies:\n  trama: ^0.1.0\n';
+
+    test('modules and screens anywhere in lib/, several modules', () async {
+      final (run, calls, script) = await exportIn({
+        'pubspec.yaml': pubspec,
+        'lib/main.dart': 'void main() {}\n',
+        'lib/trama/shop_module.dart': '''
+final class ShopModule extends TramaModule {
+  String get namespace => 'shop';
+  List<Screen> get screens => [HomeScreen(), SummaryScreen()];
+}
+''',
+        'lib/features/home/home_screen.dart': '''
+final class HomeScreen extends Screen {
+  HomeScreen() : super('shop/home');
+}
+''',
+        'lib/features/cart/summary.dart': '''
+final class SummaryScreen extends Screen {
+  SummaryScreen() : super('shop/cart/summary');
+}
+''',
+        'lib/micro/promo/promo.dart': '''
+final class PromoModule extends TramaModule {
+  const PromoModule();
+  String get namespace => 'promo';
+  List<Screen> get screens => [_Banner()];
+}
+
+final class _Banner extends Screen {
+  _Banner() : super('promo/banner');
+}
+''',
+      });
+      expect(run.exitCode, 0, reason: run.err);
+      final script0 = p.join('.dart_tool', 'trama', 'export.dart');
+      expect(calls.single, ['run', script0, '--out', 'assets/trama']);
+      expect(
+        script,
+        allOf([
+          contains("import 'package:shop/features/cart/summary.dart' as i"),
+          contains("import 'package:shop/micro/promo/promo.dart' as i"),
+          contains("import 'package:shop/trama/shop_module.dart' as i"),
+          isNot(contains('main.dart')),
+          contains('.PromoModule(),'),
+          contains('.ShopModule(),'),
+          contains(
+            "DeclaredClass.screen('lib/features/home/home_screen.dart', "
+            "'HomeScreen', type: i",
+          ),
+          contains(
+            "DeclaredClass.screen('lib/micro/promo/promo.dart', "
+            "'_Banner'),",
+          ),
+          contains("package: 'shop'"),
+        ]),
+      );
+    });
+
+    test('no module is a usage error that lists the screens', () async {
+      final (run, calls, _) = await exportIn({
+        'pubspec.yaml': pubspec,
+        'lib/a/home.dart':
+            'final class HomeScreen extends Screen { HomeScreen() : '
+            "super('shop/home'); }\n",
+      });
+      expect(run.exitCode, 64);
+      expect(calls, isEmpty);
+      expect(
+        run.err,
         contains(
-          "import 'package:shop/trama/screens/cart/summary.dart' as s0;",
+          '1 class extends Screen, but no class of lib/ extends '
+          'TramaModule',
         ),
-        contains("import 'package:shop/trama/screens/home.dart' as s1;"),
-        contains("ScreenEntry('lib/trama/screens/home.dart', () => s1.screen)"),
-        contains('catalog: catalog.catalog'),
-      ]),
-    );
+      );
+      expect(run.err, contains('  HomeScreen (lib/a/home.dart)'));
+
+      final (empty, _, _) = await exportIn({'pubspec.yaml': pubspec});
+      expect(empty.exitCode, 64);
+    });
+
+    test('a module the export cannot create is a usage error', () async {
+      final (run, calls, _) = await exportIn({
+        'pubspec.yaml': pubspec,
+        'lib/a.dart': '''
+final class AModule extends TramaModule {
+  AModule(this.namespace);
+  final String namespace;
+  List<Screen> get screens => [];
+}
+''',
+        'lib/b.dart': '''
+final class _BModule extends TramaModule {
+  String get namespace => 'b';
+  List<Screen> get screens => [];
+}
+''',
+      });
+      expect(run.exitCode, 64);
+      expect(calls, isEmpty);
+      expect(
+        run.err,
+        allOf([
+          contains('lib/a.dart: AModule has a constructor with arguments'),
+          contains('give it a constructor without arguments'),
+          contains('lib/b.dart: the module _BModule is private'),
+        ]),
+      );
+    });
   });
 }

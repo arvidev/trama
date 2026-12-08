@@ -198,7 +198,19 @@ final class ContractChecker {
                   severity: Severity.warning,
                 ),
         );
-      } else if (!identical(value, computed) && !prop.type.accepts(value)) {
+      } else if (identical(value, computed)) {
+        if (prop.config) {
+          issues.add(
+            TramaIssue(
+              'prop-type',
+              '$path.$key',
+              'prop "$key" of "$type" is configuration and takes a constant '
+                  '${jsonEncode(prop.type.toJson())}, not an expression: on the '
+                  'device it would read as null',
+            ),
+          );
+        }
+      } else if (!prop.type.accepts(value)) {
         issues.add(
           TramaIssue(
             'prop-type',
@@ -391,7 +403,19 @@ final class ContractChecker {
             severity: Severity.warning,
           ),
         );
-      } else if (!identical(value, computed) && !prop.type.accepts(value)) {
+      } else if (identical(value, computed)) {
+        if (prop.config) {
+          issues.add(
+            TramaIssue(
+              'arg-type',
+              '$path.$key',
+              'argument "$key" of $owner is configuration and takes a '
+                  'constant ${jsonEncode(prop.type.toJson())}, not an '
+                  'expression: on the device it would read as null',
+            ),
+          );
+        }
+      } else if (!prop.type.accepts(value)) {
         issues.add(
           TramaIssue(
             'arg-type',

@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/harness.dart';
 
 void main() {
-  testWidgets('caixas simples: cada prop chega ao widget do Flutter', (
+  testWidgets('simple boxes: each prop reaches the Flutter widget', (
     tester,
   ) async {
     await plain(tester, {
@@ -148,7 +148,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('row, column e stack: direção e linha de base', (tester) async {
+  testWidgets('row, column and stack: direction and baseline', (tester) async {
     await plain(tester, {
       'type': 'column',
       'textDirection': 'rtl',
@@ -174,7 +174,7 @@ void main() {
     expect(one<Stack>(tester).textDirection, TextDirection.rtl);
   });
 
-  testWidgets('indexedStack mostra o filho de index e segue o estado', (
+  testWidgets('indexedStack shows the child at index and follows the state', (
     tester,
   ) async {
     final screen = await plain(
@@ -195,7 +195,7 @@ void main() {
     expect(one<IndexedStack>(tester).index, 0);
   });
 
-  testWidgets('positioned e as variantes dentro de stack', (tester) async {
+  testWidgets('positioned and its variants inside a stack', (tester) async {
     await plain(tester, {
       'type': 'stack',
       'children': [
@@ -258,7 +258,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('flexible e spacer dividem a linha', (tester) async {
+  testWidgets('flexible and spacer split the row', (tester) async {
     await plain(tester, {
       'type': 'row',
       'children': [
@@ -277,7 +277,7 @@ void main() {
     expect(one<Spacer>(tester).flex, 3);
   });
 
-  testWidgets('container: transform, foregroundDecoration e isAntiAlias', (
+  testWidgets('container: transform, foregroundDecoration and isAntiAlias', (
     tester,
   ) async {
     await plain(tester, {
@@ -298,7 +298,7 @@ void main() {
     expect(container.isAntiAlias, isFalse);
   });
 
-  testWidgets('transform: matriz e variantes', (tester) async {
+  testWidgets('transform: matrix and variants', (tester) async {
     await plain(tester, {
       'type': 'column',
       'children': [
@@ -347,7 +347,9 @@ void main() {
     expect(transforms[4].transform, Matrix4.diagonal3Values(-1, 1, 1));
   });
 
-  testWidgets('visibility: replacement, maintain e a variante', (tester) async {
+  testWidgets('visibility: replacement, maintain and the variant', (
+    tester,
+  ) async {
     final screen = await plain(
       tester,
       {
@@ -391,7 +393,7 @@ void main() {
     expect(maintain.maintainInteractivity, isTrue);
   });
 
-  testWidgets('layoutBuilder: o modelo lê constraints', (tester) async {
+  testWidgets('layoutBuilder: the model reads constraints', (tester) async {
     await plain(tester, {
       'type': 'center',
       'children': [

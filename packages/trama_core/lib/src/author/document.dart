@@ -1,11 +1,5 @@
 part of 'author.dart';
 
-const _absent = _Absent();
-
-final class _Absent {
-  const _Absent();
-}
-
 /// A function of the document: written once in `functions` and called by
 /// name wherever it is used, instead of repeating the same expression.
 ///
@@ -15,10 +9,10 @@ final class _Absent {
 /// ```dart
 /// final label = DocFunction<String>(
 ///   'label',
-///   (Expr<num> n) => when(n.eq(1), '1 click', '$n clicks'),
+///   (Expr<num> n) => when(n.eq(.literal(1)), .literal('1 click'), .literal('$n clicks')),
 /// );
 ///
-/// Text(label(counter))
+/// Text(labelcounter.asText)
 /// ```
 ///
 /// generates `"functions": {"label": "_1 => _1 == 1 ? '1 click' : ..."}` and
@@ -31,7 +25,7 @@ final class _Absent {
 /// ## Three ways to reuse a computation
 ///
 /// - **A Dart helper** that returns an [Expr], such as
-///   `Expr<num> withTax(Object v) => lit(1.1) * v;`, is expanded inline at
+///   `Expr<num> withTax(Value<num> v) => lit(1.1) * v;`, is expanded inline at
 ///   every use: the JSON repeats the expression. Fine for small things.
 /// - **A `DocFunction`** is written once in the document and called by name:
 ///   smaller JSON for an expression used in many places or inside a
@@ -91,19 +85,17 @@ final class DocFunction<R extends Object?> {
   /// Calls the function: `total(price, quantity)` in Dart becomes
   /// `total(price, quantity)` in the expression, and the definition is
   /// added to the document the first time it is used. The number of
-  /// arguments must match [arity]; each one may be an [Expr] or a constant.
+  /// arguments must match [arity]; each one is a [Value]: an [Expr] or a
+  /// constant as `.literal(x)`.
   Expr<R> call([
-    Object? a = _absent,
-    Object? b = _absent,
-    Object? c = _absent,
-    Object? d = _absent,
-    Object? e = _absent,
-    Object? f = _absent,
+    Value<Object?>? a,
+    Value<Object?>? b,
+    Value<Object?>? c,
+    Value<Object?>? d,
+    Value<Object?>? e,
+    Value<Object?>? f,
   ]) {
-    final args = [
-      for (final arg in [a, b, c, d, e, f])
-        if (!identical(arg, _absent)) arg,
-    ];
+    final args = [?a, ?b, ?c, ?d, ?e, ?f];
     if (args.length != arity) {
       _fail(
         'DocFunction "$name" takes $arity '
@@ -195,9 +187,18 @@ final class ParamRef<T extends Object?> extends Expr<T> {
 /// open; unlike `env`, they belong to one screen.
 ///
 /// ```dart
-/// final id = param<String>('id');
-/// final tab = param<int?>('tab');
-/// final screen = Screen(id: 'shop/product', params: [id, tab], ...);
+/// final class ProductScreen extends Screen {
+///   ProductScreen() : super('shop/product');
+///
+///   late final productId = param<String>('id');
+///   late final tab = param<int?>('tab');
+///
+///   @override
+///   List<ParamRef<Object?>> get params => [productId, tab];
+///
+///   @override
+///   Widget build() => Text('Product $productId');
+/// }
 /// ```
 ///
 /// With [sensitive], the value is personal data or a secret (a document

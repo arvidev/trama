@@ -6,13 +6,15 @@ import 'package:trama/export.dart';
 import 'package:trama_core/trama.dart'
     show TramaFormatException, TramaSourceLocation, TramaSourceMap;
 
-// The fixture is a screens package of its own, with its screens in lib/.
+// The fixture is a screens package of its own, with its module in lib/.
 // ignore: avoid_relative_lib_imports
-import 'fixtures/source_map/lib/screens/counter.dart' as counter;
+import 'fixtures/source_map/lib/counter/counter_screen.dart';
+// ignore: avoid_relative_lib_imports
+import 'fixtures/source_map/lib/map_module.dart';
 
 const _root = 'test/fixtures/source_map';
-const _screen = 'lib/screens/counter.dart';
-const _helpers = 'lib/screens/_helpers.dart';
+const _screen = 'lib/counter/counter_screen.dart';
+const _helpers = 'lib/counter/helpers.dart';
 
 /// The line of [file] that has the comment `// @<marker>`.
 int _line(String file, String marker) =>
@@ -22,8 +24,19 @@ int _line(String file, String marker) =>
     1;
 
 ExportPlan _plan({bool sourceMaps = true}) =>
-    ExportPlanner(base: basicCatalog, package: 'mapa_screens').plan(
-      [ScreenEntry(_screen, () => counter.screen)],
+    ExportPlanner(
+      MapModule(),
+      base: basicCatalog,
+      declared: [
+        DeclaredClass.module(
+          'lib/map_module.dart',
+          'MapModule',
+          type: MapModule,
+        ),
+        DeclaredClass.screen(_screen, 'CounterScreen', type: CounterScreen),
+      ],
+      package: 'map_screens',
+    ).plan(
       sourceMaps: sourceMaps,
       root: Directory(_root).absolute.path,
       readSource: (file) => File('$_root/$file').readAsBytesSync(),
@@ -44,9 +57,9 @@ void main() {
       expect(plan.files.keys, containsAll([screen.file, screen.mapFile]));
 
       final map = _map(plan);
-      expect(map.screen, 'mapa/counter');
+      expect(map.screen, 'map/counter');
       expect(map.hash, screen.hash);
-      expect(map.package, 'mapa_screens');
+      expect(map.package, 'map_screens');
       int line(String marker) => _line(_screen, marker);
       expect(map.stepAt('on.init[0]')!.line, line('init'));
       expect(map.stepAt('actions.bump[0]')!.line, line('bump'));
@@ -63,8 +76,15 @@ void main() {
       ]);
       expect(map.node('plus').first.line, line('plus'));
       expect(map.node('reset').first.file, _helpers);
-      expect(map.screenSource!.line, line('screen') + 1);
-      expect(map.sourceHash.keys, unorderedEquals([_screen, _helpers]));
+      // The screen is where its class calls super(id).
+      expect(map.screenSource!.file, _screen);
+      expect(map.screenSource!.line, line('screen'));
+      expect(plan.manifest!.entry('map/counter')!.source, _screen);
+      // The module that created the screen is the next place of its stack.
+      expect(
+        map.sourceHash.keys,
+        unorderedEquals([_screen, _helpers, 'lib/map_module.dart']),
+      );
       expect(
         map.sourceHash[_screen],
         sha256(File('$_root/$_screen').readAsBytesSync()),
@@ -155,23 +175,23 @@ void main() {
       screen: 'shop/cart',
       hash: 'abc',
       package: 'shop_screens',
-      sourceHash: {'lib/screens/cart.dart': 'h1'},
+      sourceHash: {'lib/cart/cart.dart': 'h1'},
       locations: {
         'root.on.tap[0]': [
-          const TramaSourceLocation('lib/screens/cart.dart', 10, 5),
+          const TramaSourceLocation('lib/cart/cart.dart', 10, 5),
         ],
         'root.on.tap[1]': [
-          const TramaSourceLocation('lib/screens/helpers.dart', 3, 3),
-          const TramaSourceLocation('lib/screens/cart.dart', 10, 9),
+          const TramaSourceLocation('lib/cart/helpers.dart', 3, 3),
+          const TramaSourceLocation('lib/cart/cart.dart', 10, 9),
         ],
         'actions.load[0]': [
-          const TramaSourceLocation('lib/screens/cart.dart', 20, 7),
+          const TramaSourceLocation('lib/cart/cart.dart', 20, 7),
         ],
         '@node:buy': [
-          const TramaSourceLocation('lib/screens/cart.dart', 10, 5),
+          const TramaSourceLocation('lib/cart/cart.dart', 10, 5),
         ],
       },
-      screenSource: const TramaSourceLocation('lib/screens/cart.dart', 4, 14),
+      screenSource: const TramaSourceLocation('lib/cart/cart.dart', 4, 14),
     );
 
     test('toJson and parse go both ways', () {
@@ -189,7 +209,7 @@ void main() {
     });
 
     test('step, stepAt and node', () {
-      expect(map.stepAt('root.on.tap[1]')!.file, 'lib/screens/helpers.dart');
+      expect(map.stepAt('root.on.tap[1]')!.file, 'lib/cart/helpers.dart');
       expect(map.step('root.on.tap[9]'), isEmpty);
       expect(map.stepAt('root.on.tap[9]'), isNull);
       expect(map.node('buy').single.line, 10);
@@ -197,27 +217,27 @@ void main() {
     });
 
     test('locationsAt matches any place of a step, and the nearest line', () {
-      expect(map.locationsAt('lib/screens/cart.dart', 10), [
+      expect(map.locationsAt('lib/cart/cart.dart', 10), [
         'root.on.tap[0]',
         'root.on.tap[1]',
       ]);
-      expect(map.locationsAt('lib/screens/helpers.dart', 3), [
+      expect(map.locationsAt('lib/cart/helpers.dart', 3), [
         'root.on.tap[1]',
       ]);
-      expect(map.locationsAt('lib/screens/cart.dart', 15), isEmpty);
-      expect(map.locationsAt('lib/screens/cart.dart', 15, nearest: true), [
+      expect(map.locationsAt('lib/cart/cart.dart', 15), isEmpty);
+      expect(map.locationsAt('lib/cart/cart.dart', 15, nearest: true), [
         'actions.load[0]',
       ]);
       expect(
-        map.locationsAt('lib/screens/cart.dart', 99, nearest: true),
+        map.locationsAt('lib/cart/cart.dart', 99, nearest: true),
         isEmpty,
       );
     });
 
     test('isStale compares the hash of the local source', () {
-      expect(map.isStale('lib/screens/cart.dart', 'h1'), isFalse);
-      expect(map.isStale('lib/screens/cart.dart', 'h2'), isTrue);
-      expect(map.isStale('lib/screens/other.dart', 'h2'), isFalse);
+      expect(map.isStale('lib/cart/cart.dart', 'h1'), isFalse);
+      expect(map.isStale('lib/cart/cart.dart', 'h2'), isTrue);
+      expect(map.isStale('lib/cart/other.dart', 'h2'), isFalse);
     });
 
     test('an unknown format or a broken location is a format error', () {

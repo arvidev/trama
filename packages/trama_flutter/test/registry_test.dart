@@ -4,18 +4,21 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trama/trama.dart';
 import 'package:trama_flutter/trama_flutter.dart';
+import 'package:trama_core/renderer.dart'
+    show ActionDefinition, ComponentDefinition, RegistryDefinitions;
+import 'package:trama_flutter/src/component.dart' show TramaContext;
 
 import 'support/plain_widgets.dart';
 
-Widget _vazio(TramaContext c) => const SizedBox.shrink();
+Widget _empty(TramaContext c) => const SizedBox.shrink();
 
-Object? _nada(ActionCall call) => null;
+Object? _noop(ActionCall call) => null;
 
-Object? _dobro(List<Object?> args) => args.first;
+Object? _first(List<Object?> args) => args.first;
 
-const _cartao = ComponentSpec(
-  'app.cartao',
-  props: {'titulo': Prop(PropType.string, required: true)},
+const _card = ComponentSpec(
+  'app.card',
+  props: {'title': Prop(PropType.string, required: true)},
   events: {'tap'},
   version: 2,
 );
@@ -23,7 +26,7 @@ const _cartao = ComponentSpec(
 const _toast = ActionSpec('app.toast', version: 3);
 
 void main() {
-  test('coreWidgets registra as funções, os efeitos do SDK, o defer, o hostSlot e o builderChild', () {
+  test('coreWidgets registers the functions, the SDK effects, defer, hostSlot and builderChild', () {
     final snapshot = (TramaWidgets()..use(coreWidgets)).freeze();
     expect(snapshot.components.keys, ['defer', 'hostSlot', 'builderChild']);
     expect(snapshot.catalog.components['defer'], same(deferSpec));
@@ -33,7 +36,7 @@ void main() {
       unorderedEquals(basicCatalog.functions.keys),
     );
     expect(
-      snapshot.actions.keys,
+      snapshot.actions.names,
       unorderedEquals([for (final spec in sdkActionSpecs) spec.name]),
     );
     expect(snapshot.presenters.keys, ['generalDialog']);
@@ -46,34 +49,34 @@ void main() {
     }
   });
 
-  test('deferWidgets registra só o defer', () {
+  test('deferWidgets registers only defer', () {
     final snapshot = (TramaWidgets()..use(deferWidgets)).freeze();
     expect(snapshot.components.keys, ['defer']);
     expect(snapshot.functions, isEmpty);
   });
 
-  test('coreWidgets duas vezes colide', () {
+  test('coreWidgets twice collides', () {
     final registry = TramaWidgets()..use(coreWidgets);
     expect(() => registry.use(coreWidgets), throwsStateError);
   });
 
-  test('componente básico entra com o spec do trama e builder próprio', () {
+  test('a basic component enters with the trama spec and its own builder', () {
     final snapshot = (TramaWidgets()..use(plainWidgets)).freeze();
     expect(
       snapshot.catalog.components['filledButton'],
-      same(filledButtonSpec),
+      same(basicCatalog.components['filledButton']),
     );
     expect(snapshot.components['switch'], isNull);
   });
 
-  test('capabilities em mapas nome → versão', () {
+  test('capabilities as name to version maps', () {
     final registry = TramaWidgets()
-      ..component(const ComponentDefinition(_cartao, _vazio))
-      ..action(const ActionDefinition(_toast, _nada))
-      ..function(const FunctionDefinition(FunctionSpec('app.brl'), _dobro));
+      ..component(const ComponentDefinition(_card, _empty))
+      ..action(const ActionDefinition(_toast, _noop))
+      ..function(const FunctionDefinition(FunctionSpec('app.brl'), _first));
     expect(registry.capabilities.toJson(), {
       'actions': {'app.toast': 3},
-      'components': {'app.cartao': 2},
+      'components': {'app.card': 2},
       'expr': 1,
       'functions': {'app.brl': 1},
       'sdui': [1, 1],
@@ -81,23 +84,23 @@ void main() {
     });
   });
 
-  test('validate do controlador usa o catálogo do registro', () {
+  test('the controller validate uses the registry catalog', () {
     final registry = TramaWidgets()
       ..use(plainWidgets)
-      ..component(const ComponentDefinition(_cartao, _vazio));
+      ..component(const ComponentDefinition(_card, _empty));
     final controller = TramaController(
       document: TramaDocument.parse({
         'sdui': 1,
         'root': {
           'type': 'column',
           'children': [
-            {'type': 'app.cartao'},
+            {'type': 'app.card'},
             {
-              'type': 'app.cartao',
-              'titulo': 'ok',
+              'type': 'app.card',
+              'title': 'ok',
               'on': {
                 'press': [
-                  {'do': 'app.inexistente'},
+                  {'do': 'app.missing'},
                 ],
               },
             },
@@ -117,7 +120,7 @@ void main() {
     );
   });
 
-  test('lib/src não tem ciclos de import', () {
+  test('lib/src has no import cycles', () {
     final directive = RegExp(
       r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''',
       multiLine: true,
@@ -155,7 +158,7 @@ void main() {
     expect(cycles, isEmpty);
   });
 
-  test('lib não importa Material nem depende de material_ui', () {
+  test('lib does not import Material nor depend on material_ui', () {
     final directive = RegExp(
       r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''',
       multiLine: true,

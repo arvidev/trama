@@ -20,7 +20,7 @@ void _export(String root, Map<String, String> screens) {
       ..writeAsStringSync('{"sdui":1,"id":"$id"}');
     entries.add({
       'id': id,
-      'source': 'lib/screens/${id.split('/').last}.dart',
+      'source': 'lib/${id.split('/').last}_screen.dart',
       'candidates': [
         {
           'file': 'files/$file',
@@ -261,9 +261,9 @@ void main() {
         throwsA(isA<SocketException>()),
       );
       final project = temporary('trama_dev_port').path;
-      Directory(p.join(project, 'lib', 'trama', 'screens')).createSync(
-        recursive: true,
-      );
+      File(p.join(project, 'lib', 'trama', 'shop_module.dart'))
+        ..createSync(recursive: true)
+        ..writeAsStringSync('final class ShopModule extends TramaModule {}\n');
       File(p.join(project, 'pubspec.yaml')).writeAsStringSync(
         'name: app\ndependencies:\n  flutter:\n    sdk: flutter\n',
       );

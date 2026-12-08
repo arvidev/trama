@@ -1,0 +1,16 @@
+/// The DSL of the contracts of {{name}}: the `{{Prefix}}Badge` component and
+/// the `ShowToast` action{{#sample}}, with the card and `money` of the sample{{/sample}}.
+library;
+{{#sample}}
+
+import 'package:trama/widgets.dart';
+
+import 'contracts.dart';
+{{/sample}}
+
+export 'contracts.dart';
+{{#sample}}
+
+/// [value] formatted as a price.
+Expr<String> money(Value<num?> value) => invoke(formatMoney.name, [value]);
+{{/sample}}

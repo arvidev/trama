@@ -11,7 +11,7 @@ Map<String, Object?> _button(String text, List<Object?> steps) => {
 };
 
 void main() {
-  testWidgets('alertDialog, dialog e simpleDialog desenhados no lugar', (
+  testWidgets('alertDialog, dialog and simpleDialog drawn in place', (
     tester,
   ) async {
     final s = await show(tester, {
@@ -28,13 +28,16 @@ void main() {
               'actionsOverflowDirection': 'up',
               'insetPadding': 10,
               'scrollable': true,
-              'semanticLabel': 'Confirmação',
+              'semanticLabel': 'Confirmation',
               'titleTextStyle': {'fontSize': 21},
               'slots': {
-                'icon': {'type': 'icon', 'icon': 'warning'},
-                'title': label('Excluir?'),
-                'content': label('Não tem volta.'),
-                'actions': [label('Não'), label('Sim')],
+                'icon': {
+                  'type': 'icon',
+                  'icon': {'codePoint': 59083, 'fontFamily': 'MaterialIcons'},
+                },
+                'title': label('Delete?'),
+                'content': label('No going back.'),
+                'actions': [label('No'), label('Yes')],
               },
             },
             {
@@ -43,7 +46,7 @@ void main() {
               'alignment': 'topCenter',
               'insetAnimationDuration': 50,
               'constraints': {'maxWidth': 300},
-              'children': [label('caixa')],
+              'children': [label('box')],
             },
             {
               'type': 'sizedBox',
@@ -53,7 +56,7 @@ void main() {
                   'type': 'dialog',
                   'variant': 'fullscreen',
                   'backgroundColor': '#FF101010',
-                  'children': [label('tela cheia')],
+                  'children': [label('full screen')],
                 },
               ],
             },
@@ -61,7 +64,7 @@ void main() {
               'type': 'simpleDialog',
               'titlePadding': 8,
               'contentPadding': 4,
-              'slots': {'title': label('Tamanho')},
+              'slots': {'title': label('Size')},
               'children': [
                 {
                   'type': 'simpleDialogOption',
@@ -84,7 +87,7 @@ void main() {
     expect(alert.actionsOverflowDirection, VerticalDirection.up);
     expect(alert.insetPadding, const EdgeInsets.all(10));
     expect(alert.scrollable, isTrue);
-    expect(alert.semanticLabel, 'Confirmação');
+    expect(alert.semanticLabel, 'Confirmation');
     expect(alert.titleTextStyle!.fontSize, 21);
     expect(alert.actions, hasLength(2));
     // The first `Dialog` is the one inside the `AlertDialog`.
@@ -96,7 +99,7 @@ void main() {
       const Duration(milliseconds: 50),
     );
     expect(dialogs[1].constraints!.maxWidth, 300);
-    expect(find.text('tela cheia'), findsOneWidget);
+    expect(find.text('full screen'), findsOneWidget);
     final simple = one<SimpleDialog>(tester);
     expect(simple.titlePadding, const EdgeInsets.all(8));
     expect(simple.contentPadding, const EdgeInsets.all(4));
@@ -106,12 +109,12 @@ void main() {
     expect(s.data('size'), ['M']);
   });
 
-  testWidgets('showDialog com child: pop devolve o valor ao as', (
+  testWidgets('showDialog with child: pop returns the value to as', (
     tester,
   ) async {
     final s = await show(
       tester,
-      _button('excluir', [
+      _button('delete', [
         {
           'do': 'showDialog',
           'barrierDismissible': false,
@@ -121,14 +124,14 @@ void main() {
             'slots': {
               'title': {
                 'type': 'text',
-                'data': expr("'Excluir ' + name + '?'"),
+                'data': expr("'Delete ' + name + '?'"),
               },
               'actions': [
-                _button('cancelar', [
+                _button('cancel', [
                   {'do': 'pop', 'result': false},
                 ]),
-                _button('confirmar', [
-                  set('name', 'outro'),
+                _button('confirm', [
+                  set('name', 'other'),
                   {'do': 'pop', 'result': true},
                 ]),
               ],
@@ -138,11 +141,11 @@ void main() {
         },
         set('result', expr('ok')),
       ]),
-      state: {'name': 'pedido', 'result': null},
+      state: {'name': 'order', 'result': null},
     );
-    await tester.tap(find.text('excluir'));
+    await tester.tap(find.text('delete'));
     await tester.pumpAndSettle();
-    expect(find.text('Excluir pedido?'), findsOneWidget);
+    expect(find.text('Delete order?'), findsOneWidget);
     final barrier = tester
         .widgetList<ModalBarrier>(find.byType(ModalBarrier))
         .last;
@@ -150,78 +153,78 @@ void main() {
     expect(barrier.color, const Color(0x80FF0000));
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
-    expect(find.text('Excluir pedido?'), findsOneWidget);
-    await tester.tap(find.text('confirmar'));
+    expect(find.text('Delete order?'), findsOneWidget);
+    await tester.tap(find.text('confirm'));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
     expect(s.read('result'), isTrue);
-    expect(s.read('name'), 'outro');
+    expect(s.read('name'), 'other');
   });
 
-  testWidgets('showModalBottomSheet com shape, alça e resultado', (
+  testWidgets('showModalBottomSheet with shape, handle and result', (
     tester,
   ) async {
     final s = await show(
       tester,
-      _button('filtrar', [
+      _button('filter', [
         {
           'do': 'showModalBottomSheet',
           'showDragHandle': true,
           'isScrollControlled': true,
           'backgroundColor': '#FFEEEEEE',
           'shape': {'type': 'roundedRectangle', 'borderRadius': 16},
-          'child': _button('aplicar', [
-            {'do': 'pop', 'result': 'barato'},
+          'child': _button('apply', [
+            {'do': 'pop', 'result': 'cheap'},
           ]),
           'as': 'chosen',
         },
-        set('filtro', expr('chosen')),
+        set('filter', expr('chosen')),
       ]),
-      state: {'filtro': null},
+      state: {'filter': null},
     );
-    await tester.tap(find.text('filtrar'));
+    await tester.tap(find.text('filter'));
     await tester.pumpAndSettle();
     final sheet = tester.widget<BottomSheet>(find.byType(BottomSheet));
     expect(sheet.showDragHandle, isTrue);
     expect(sheet.backgroundColor, const Color(0xFFEEEEEE));
     expect(sheet.shape, isA<RoundedRectangleBorder>());
-    await tester.tap(find.text('aplicar'));
+    await tester.tap(find.text('apply'));
     await tester.pumpAndSettle();
-    expect(s.read('filtro'), 'barato');
+    expect(s.read('filter'), 'cheap');
   });
 
-  testWidgets('showSnackBar com content e action: o as recebe o motivo', (
+  testWidgets('showSnackBar with content and action: as receives the reason', (
     tester,
   ) async {
     final s = await show(
       tester,
-      _button('salvar', [
+      _button('save', [
         {
           'do': 'showSnackBar',
-          'content': 'Salvo',
-          'action': 'Desfazer',
+          'content': 'Saved',
+          'action': 'Undo',
           'as': 'reason',
         },
         set('why', expr('reason')),
       ]),
       state: {'why': null},
     );
-    await tester.tap(find.text('salvar'));
+    await tester.tap(find.text('save'));
     await tester.pumpAndSettle();
-    expect(find.text('Salvo'), findsOneWidget);
-    await tester.tap(find.text('Desfazer'));
+    expect(find.text('Saved'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
-    expect(find.text('Salvo'), findsNothing);
+    expect(find.text('Saved'), findsNothing);
     expect(s.read('why'), 'action');
     expect(s.errors, isEmpty);
   });
 
-  testWidgets('showSnackBar com um nó snackBar: props, ação e visible', (
+  testWidgets('showSnackBar with a snackBar node: props, action and visible', (
     tester,
   ) async {
     final s = await show(
       tester,
-      _button('remover', [
+      _button('remove', [
         {
           'do': 'showSnackBar',
           'child': {
@@ -237,11 +240,11 @@ void main() {
             'slots': {
               'content': {
                 'type': 'text',
-                'data': expr("count + ' removidos'"),
+                'data': expr("count + ' removed'"),
               },
               'action': {
                 'type': 'snackBarAction',
-                'label': 'Desfazer',
+                'label': 'Undo',
                 'textColor': '#FFFFFF00',
                 'on': {
                   'pressed': [set('count', 0)],
@@ -255,7 +258,7 @@ void main() {
       ]),
       state: {'count': 3, 'why': null},
     );
-    await tester.tap(find.text('remover'));
+    await tester.tap(find.text('remove'));
     await tester.pumpAndSettle();
     final bar = tester.widget<SnackBar>(find.byType(SnackBar));
     expect(bar.behavior, SnackBarBehavior.floating);
@@ -264,59 +267,59 @@ void main() {
     expect(bar.backgroundColor, const Color(0xFF222222));
     expect(bar.width, 300);
     expect(bar.action!.textColor, const Color(0xFFFFFF00));
-    expect(find.text('3 removidos'), findsOneWidget);
+    expect(find.text('3 removed'), findsOneWidget);
     expect(s.names, ['visible']);
-    await tester.tap(find.text('Desfazer'));
+    await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect(s.read('count'), 0);
     expect(s.read('why'), 'action');
   });
 
-  testWidgets('showSnackBar: timeout, hide, remove e clear', (tester) async {
+  testWidgets('showSnackBar: timeout, hide, remove and clear', (tester) async {
     final s = await show(
       tester,
       {
         'type': 'column',
         'children': [
-          _button('avisar', [
-            {'do': 'showSnackBar', 'content': 'Oi', 'as': 'reason'},
+          _button('notify', [
+            {'do': 'showSnackBar', 'content': 'Hi', 'as': 'reason'},
             set('reasons', expr('reasons + [reason]')),
           ]),
-          _button('esconder', [
+          _button('conceal', [
             {'do': 'hideCurrentSnackBar'},
           ]),
-          _button('remover', [
+          _button('remove', [
             {'do': 'removeCurrentSnackBar'},
           ]),
-          _button('limpar', [
+          _button('clear', [
             {'do': 'clearSnackBars'},
           ]),
         ],
       },
       state: {'reasons': <Object?>[]},
     );
-    await tester.tap(find.text('avisar'));
+    await tester.tap(find.text('notify'));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    expect(find.text('Oi'), findsNothing);
-    await tester.tap(find.text('avisar'));
+    expect(find.text('Hi'), findsNothing);
+    await tester.tap(find.text('notify'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('esconder'));
+    await tester.tap(find.text('conceal'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('avisar'));
+    await tester.tap(find.text('notify'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('remover'));
+    await tester.tap(find.text('remove'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('avisar'));
+    await tester.tap(find.text('notify'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('limpar'));
+    await tester.tap(find.text('clear'));
     await tester.pumpAndSettle();
     expect(s.read('reasons'), ['timeout', 'hide', 'remove', 'hide']);
     expect(s.errors, isEmpty);
   });
 
-  testWidgets('restart cancela a sequência e fecha o snack bar dela', (
+  testWidgets('restart cancels the sequence and closes its snack bar', (
     tester,
   ) async {
     await show(
@@ -328,42 +331,42 @@ void main() {
             'policy': 'restart',
             'do': [
               set('n', expr('n + 1')),
-              {'do': 'showSnackBar', 'content': expr("'Oi ' + n")},
+              {'do': 'showSnackBar', 'content': expr("'Hi ' + n")},
             ],
           },
         },
-        'children': [label('avisar')],
+        'children': [label('notify')],
       },
       state: {'n': 0},
     );
-    await tester.tap(find.text('avisar'));
+    await tester.tap(find.text('notify'));
     await tester.pumpAndSettle();
-    expect(find.text('Oi 1'), findsOneWidget);
-    await tester.tap(find.text('avisar'));
+    expect(find.text('Hi 1'), findsOneWidget);
+    await tester.tap(find.text('notify'));
     await tester.pumpAndSettle();
-    expect(find.text('Oi 1'), findsNothing);
-    expect(find.text('Oi 2'), findsOneWidget);
+    expect(find.text('Hi 1'), findsNothing);
+    expect(find.text('Hi 2'), findsOneWidget);
   });
 
-  testWidgets('o snack bar na tela quando a árvore sai não falha ao '
-      'cancelar a sequência', (tester) async {
+  testWidgets('a snack bar on screen when the tree leaves does not fail when '
+      'cancelling the sequence', (tester) async {
     final s = Shown({
       'type': 'textButton',
       'on': {
         'pressed': [
-          {'do': 'showSnackBar', 'content': 'Oi'},
+          {'do': 'showSnackBar', 'content': 'Hi'},
         ],
       },
-      'children': [label('avisar')],
+      'children': [label('notify')],
     });
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(body: TramaView(controller: s.controller)),
       ),
     );
-    await tester.tap(find.text('avisar'));
+    await tester.tap(find.text('notify'));
     await tester.pumpAndSettle();
-    expect(find.text('Oi'), findsOneWidget);
+    expect(find.text('Hi'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     s.controller.dispose();
     await tester.pump();
@@ -371,31 +374,31 @@ void main() {
     expect(s.errors, isEmpty);
   });
 
-  testWidgets('showSnackBar recusa conteúdo que não é snackBar', (
+  testWidgets('showSnackBar rejects content that is not a snackBar', (
     tester,
   ) async {
     final s = await show(
       tester,
-      _button('errado', [
-        {'do': 'showSnackBar', 'child': label('solto')},
+      _button('wrong', [
+        {'do': 'showSnackBar', 'child': label('loose')},
       ]),
     );
-    await tester.tap(find.text('errado'));
+    await tester.tap(find.text('wrong'));
     await tester.pumpAndSettle();
     expect(s.errors.single.message, contains('must be a "snackBar" node'));
     expect(find.byType(SnackBar), findsNothing);
   });
 
-  testWidgets('snackBar desenhado no lugar é um SnackBar', (tester) async {
+  testWidgets('a snackBar drawn in place is a SnackBar', (tester) async {
     await show(tester, {
       'type': 'snackBar',
-      'slots': {'content': label('no lugar')},
+      'slots': {'content': label('in place')},
     });
     expect(find.byType(SnackBar), findsOneWidget);
-    expect(find.text('no lugar'), findsOneWidget);
+    expect(find.text('in place'), findsOneWidget);
   });
 
-  testWidgets('progresso: props de circular e linear', (tester) async {
+  testWidgets('progress: circular and linear props', (tester) async {
     await show(tester, {
       'type': 'column',
       'children': [
@@ -410,7 +413,7 @@ void main() {
           'backgroundColor': '#FF00FF00',
           'padding': 4,
           'constraints': {'minWidth': 50, 'minHeight': 50},
-          'semanticsLabel': 'Carregando',
+          'semanticsLabel': 'Loading',
         },
         {
           'type': 'linearProgressIndicator',
@@ -433,7 +436,7 @@ void main() {
     expect(circle.backgroundColor, const Color(0xFF00FF00));
     expect(circle.padding, const EdgeInsets.all(4));
     expect(circle.constraints!.minWidth, 50);
-    expect(circle.semanticsLabel, 'Carregando');
+    expect(circle.semanticsLabel, 'Loading');
     final line = one<LinearProgressIndicator>(tester);
     expect(line.value, 0.5);
     expect(line.minHeight, 8);
@@ -443,7 +446,7 @@ void main() {
     expect(line.trackGap, 3);
   });
 
-  testWidgets('refreshIndicator segura até a sequência acabar; show', (
+  testWidgets('refreshIndicator holds until the sequence ends; show', (
     tester,
   ) async {
     final s = await show(
@@ -451,7 +454,7 @@ void main() {
       {
         'type': 'column',
         'children': [
-          _button('puxar', [
+          _button('pull', [
             {'do': 'show', 'target': 'pull'},
           ]),
           {
@@ -491,13 +494,13 @@ void main() {
     await tester.fling(find.text('item'), const Offset(0, 300), 1000);
     await tester.pumpAndSettle();
     expect(s.read('count'), 1);
-    await tester.tap(find.text('puxar'));
+    await tester.tap(find.text('pull'));
     await tester.pumpAndSettle();
     expect(s.read('count'), 2);
     expect(s.errors, isEmpty);
   });
 
-  testWidgets('refreshIndicator noSpinner informa o status', (tester) async {
+  testWidgets('refreshIndicator noSpinner reports the status', (tester) async {
     final s = await show(tester, {
       'type': 'refreshIndicator',
       'variant': 'noSpinner',

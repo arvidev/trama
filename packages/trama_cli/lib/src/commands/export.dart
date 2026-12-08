@@ -13,18 +13,8 @@ import 'package:trama_core/export.dart'
 
 import '../context.dart';
 import '../pubspec.dart';
+import '../scan.dart';
 import 'command.dart';
-
-final _partOf = RegExp(r'^\s*part\s+of\b', multiLine: true);
-final _screen = RegExp(r'^final\s+(?:Screen\s+)?screen\s*=', multiLine: true);
-final _catalog = RegExp(
-  r'^final\s+(?:TramaCatalog\s+)?catalog\s*=',
-  multiLine: true,
-);
-final _validators = RegExp(
-  r'^final\s+(?:List<TramaValidator>\s+)?validators\s*=',
-  multiLine: true,
-);
 
 /// `trama export`: the options of [exportUsage], parsed by
 /// `parseExportOptions` of `package:trama_core/export.dart`.
@@ -37,8 +27,8 @@ final class ExportCommand extends TramaCommand {
 
   @override
   String get description =>
-      'Converts the screens in lib/screens (or lib/trama/screens) to JSON '
-      'files and a manifest.';
+      'Converts the screens of the modules of the package (the classes of '
+      'lib/ that extend TramaModule) to JSON files and a manifest.';
 
   @override
   final ArgParser argParser = ArgParser.allowAnything();
@@ -159,68 +149,44 @@ Future<ProcessOutcome> exportOnce(
     );
   }
 
-  final folder = screensFolder(context.workingDirectory);
-  final screensDir = Directory(context.resolve(folder));
-  if (!screensDir.existsSync()) {
+  if (!Directory(context.resolve('lib')).existsSync()) {
     return usage(
-      'trama: folder lib/screens not found; create '
-      'lib/screens/<name>.dart with `final screen = Screen(...)`',
+      'trama: folder lib not found in ${context.workingDirectory}; run '
+      'trama export at the root of the screens package',
     );
   }
-  final screens = <String>[];
-  final missing = <String>[];
-  for (final relative in _dartFiles(screensDir)) {
-    if (relative.split('/').last.startsWith('_')) continue;
-    final text = File(
-      p.joinAll([screensDir.path, ...relative.split('/')]),
-    ).readAsStringSync();
-    if (_partOf.hasMatch(text)) continue;
-    if (_screen.hasMatch(text)) {
-      screens.add(relative);
-    } else {
-      missing.add('$folder/$relative');
-    }
-  }
-  if (missing.isNotEmpty) {
+  final scan = scanPackage(context.workingDirectory);
+  final problems = scan.moduleProblems;
+  if (problems.isNotEmpty) {
     return usage(
       [
-        'trama: every file in $folder must declare '
-            '`final screen = Screen(...)` (helper files start with "_"):',
-        for (final path in missing) '  $path',
+        'trama: the export cannot create '
+            '${problems.length == 1 ? 'a module' : 'some modules'}:',
+        for (final problem in problems) '  $problem',
       ].join('\n'),
     );
   }
-  if (screens.isEmpty) {
+  if (scan.modules.isEmpty) {
+    final screens = scan.screens;
     return usage(
-      'trama: no screen in $folder; create $folder/<name>.dart with '
-      '`final screen = Screen(...)`',
-    );
-  }
-
-  final catalogPath = p.posix.join(p.posix.dirname(folder), 'catalog.dart');
-  final catalogFile = File(context.resolve(catalogPath));
-  final hasCatalog = catalogFile.existsSync();
-  final catalogText = hasCatalog ? catalogFile.readAsStringSync() : '';
-  if (hasCatalog && !_catalog.hasMatch(catalogText)) {
-    return usage(
-      'trama: $catalogPath must declare '
-      '`final catalog = TramaCatalog(...)` at the top level',
+      screens.isEmpty
+          ? 'trama: no module in lib/; declare a class that extends '
+                'TramaModule, with its namespace and its screens (classes '
+                'that extend Screen), anywhere in lib/'
+          : [
+              'trama: ${screens.length} '
+                  '${screens.length == 1 ? 'class extends' : 'classes extend'} '
+                  'Screen, but no class of lib/ extends TramaModule; declare '
+                  'a module that lists them in `screens`:',
+              for (final screen in screens) '  ${screen.name} (${screen.file})',
+            ].join('\n'),
     );
   }
 
   final script = p.join('.dart_tool', 'trama', 'export.dart');
   File(context.resolve(script))
     ..parent.createSync(recursive: true)
-    ..writeAsStringSync(
-      generateExportScript(
-        package,
-        screens,
-        catalog: hasCatalog,
-        validators: _validators.hasMatch(catalogText),
-        library: library,
-        folder: folder,
-      ),
-    );
+    ..writeAsStringSync(generateExportScript(package, scan, library: library));
 
   final run = await context.runProcess(
     context.dart,
@@ -235,7 +201,9 @@ Future<ProcessOutcome> exportOnce(
   err.writeln(
     code == 254
         ? 'trama: the generated script did not compile; fix the compile error '
-              'above (run dart analyze)'
+              'above (run dart analyze). An error in .dart_tool/trama/export.dart '
+              'means a module cannot be created with `Name()`: every '
+              'TramaModule needs a constructor without arguments'
         : 'trama: the generated script failed with exit code $code; see the '
               'error above',
   );
@@ -246,72 +214,61 @@ Future<ProcessOutcome> exportOnce(
   );
 }
 
-/// Source of `.dart_tool/trama/export.dart` for the screens in [screens]
-/// (paths relative to [folder], `lib/screens` or `lib/trama/screens`, with
-/// `/`). With [catalog], the `catalog` of the `catalog.dart` next to
-/// [folder] validates them, and with [validators], its `validators` list
-/// runs in the export. The script
-/// calls the `runExport` of [library]: `package:trama/export.dart`, over
-/// the basic components, or `package:trama_core/export.dart`, over the
-/// core ones.
+/// Source of `.dart_tool/trama/export.dart` for the classes [scan] found
+/// in the package [package]: it imports the libraries of the modules and
+/// of the screens, creates every module with its constructor without
+/// arguments and calls the `runExport` of [library]
+/// (`package:trama/export.dart`, over the basic components, or
+/// `package:trama_core/export.dart`, over the core ones) with the classes
+/// and their files, so the export writes where each screen is and reports
+/// the screens that no module lists. A private class is passed by name.
 String generateExportScript(
   String package,
-  List<String> screens, {
-  required bool catalog,
-  bool validators = false,
+  PackageScan scan, {
   String library = 'package:trama/export.dart',
-  String folder = 'lib/screens',
 }) {
-  final inLib = folder.substring('lib/'.length);
-  final base = p.posix.dirname(inLib);
-  final prefix = base == '.' ? '' : '$base/';
+  final declared = [...scan.modules, ...scan.screens];
+  final prefixes = <String, String>{};
+  for (final found in declared) {
+    if (!found.isImportable) continue;
+    prefixes.putIfAbsent(found.library!, () => 'i${prefixes.length}');
+  }
+  String? type(ScannedClass found) =>
+      found.isImportable ? '${prefixes[found.library]}.${found.name}' : null;
   final buffer = StringBuffer()
+    ..writeln('// Generated by trama export; do not edit.')
     ..writeln("import 'dart:io';")
     ..writeln()
     ..writeln("import '$library';");
-  if (catalog) {
+  for (final MapEntry(key: file, value: prefix) in prefixes.entries) {
     buffer.writeln(
-      "import 'package:$package/${prefix}catalog.dart' as catalog;",
+      "import 'package:$package/${file.substring('lib/'.length)}' as $prefix;",
     );
-  }
-  for (var i = 0; i < screens.length; i++) {
-    buffer.writeln("import 'package:$package/$inLib/${screens[i]}' as s$i;");
   }
   buffer
     ..writeln()
     ..writeln('Future<void> main(List<String> args) async {')
-    ..writeln('  exitCode = await runExport(args, [');
-  for (var i = 0; i < screens.length; i++) {
+    ..writeln('  exitCode = await runExport(')
+    ..writeln('    args,')
+    ..writeln('    [');
+  for (final module in scan.modules) {
+    buffer.writeln('      ${type(module)}(),');
+  }
+  buffer
+    ..writeln('    ],')
+    ..writeln('    declared: [');
+  for (final found in declared) {
+    final kind = found.isModule ? 'module' : 'screen';
+    final typed = type(found);
     buffer.writeln(
-      "    ScreenEntry('$folder/${screens[i]}', () => s$i.screen),",
+      "      DeclaredClass.$kind('${found.file}', '${found.name}'"
+      "${typed == null ? '' : ', type: $typed'}),",
     );
   }
   buffer
-    ..writeln(
-      "  ], package: '$package'"
-      "${catalog ? ', catalog: catalog.catalog' : ''}"
-      "${validators ? ', validators: catalog.validators' : ''});",
-    )
+    ..writeln('    ],')
+    ..writeln("    package: '$package',")
+    ..writeln('  );')
     ..writeln('}');
   return buffer.toString();
-}
-
-/// The folder of the screens in the package at [root], relative to it with
-/// `/`: `lib/screens`, or `lib/trama/screens` when only that one exists,
-/// as an app with a single package keeps them next to its host.
-String screensFolder(String root) {
-  if (!Directory(p.join(root, 'lib', 'screens')).existsSync() &&
-      Directory(p.join(root, 'lib', 'trama', 'screens')).existsSync()) {
-    return 'lib/trama/screens';
-  }
-  return 'lib/screens';
-}
-
-List<String> _dartFiles(Directory root) {
-  final prefix = root.path.length + 1;
-  return [
-    for (final entity in root.listSync(recursive: true, followLinks: false))
-      if (entity is File && entity.path.endsWith('.dart'))
-        entity.path.substring(prefix).replaceAll(Platform.pathSeparator, '/'),
-  ]..sort();
 }

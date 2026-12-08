@@ -94,7 +94,7 @@ final class _Bundle extends CachingAssetBundle {
 class _Harness {
   _Harness(
     TramaSource remote, {
-    Map<String, Object?> env = const {'usuario': '-'},
+    Map<String, Object?> env = const {'user': '-'},
     DeferResolver? defer,
   }) {
     trama = TramaFlutter(
@@ -138,120 +138,120 @@ Future<void> settle(WidgetTester tester) async {
 
 void main() {
   final files = {
-    ..._publish('loja', {
-      'home': _doc('loja/home', _text('início')),
-      'perfil': _doc(
-        'loja/perfil',
-        _text(_expr(r'"perfil ${params.id} de ${env.usuario}"')),
+    ..._publish('shop', {
+      'home': _doc('shop/home', _text('start')),
+      'profile': _doc(
+        'shop/profile',
+        _text(_expr(r'"profile ${params.id} of ${env.user}"')),
         params: {
           'id': {'type': 'integer', 'required': true},
         },
       ),
-      'vitrine': _doc('loja/vitrine', {
+      'showcase': _doc('shop/showcase', {
         'type': 'column',
         'children': [
-          _text('vitrine'),
+          _text('showcase'),
           {
             'type': 'defer',
-            'source': 'ofertas/destaque',
-            'params': {'mes': 3},
-            'placeholder': _text('carregando ofertas'),
-            'error': _text('sem ofertas'),
+            'source': 'offers/featured',
+            'params': {'month': 3},
+            'placeholder': _text('loading offers'),
+            'error': _text('no offers'),
           },
         ],
       }),
     }),
-    ..._publish('ofertas', {
-      'destaque': _doc(
-        'ofertas/destaque',
-        _text(_expr(r'"ofertas de ${params.mes}"')),
+    ..._publish('offers', {
+      'featured': _doc(
+        'offers/featured',
+        _text(_expr(r'"offers of ${params.month}"')),
         params: {
-          'mes': {'type': 'integer'},
+          'month': {'type': 'integer'},
         },
       ),
     }),
   };
 
   group('TramaScreen', () {
-    testWidgets('placeholder enquanto carrega, depois a tela', (tester) async {
+    testWidgets('placeholder while loading, then the screen', (tester) async {
       final gate = _Gate(MapSource(files));
       final h = _Harness(gate);
       await tester.pumpWidget(
-        h.wrap(const TramaScreen('loja/home', placeholder: Text('aguarde'))),
+        h.wrap(const TramaScreen('shop/home', placeholder: Text('wait'))),
       );
-      expect(find.text('aguarde'), findsOneWidget);
-      expect(find.text('início'), findsNothing);
+      expect(find.text('wait'), findsOneWidget);
+      expect(find.text('start'), findsNothing);
 
       gate.open();
       await tester.pump();
       await tester.pump();
-      expect(find.text('aguarde'), findsNothing);
-      expect(find.text('início'), findsOneWidget);
-      expect(h.opened, ['loja/home']);
+      expect(find.text('wait'), findsNothing);
+      expect(find.text('start'), findsOneWidget);
+      expect(h.opened, ['shop/home']);
       expect(h.observer.of<ScreenLoaded>().single.origin, ScreenOrigin.remote);
       expect(h.errors, isEmpty);
     });
 
-    testWidgets('params e env chegam à tela', (tester) async {
-      final h = _Harness(MapSource(files), env: {'usuario': 'Ari'});
+    testWidgets('params and env reach the screen', (tester) async {
+      final h = _Harness(MapSource(files), env: {'user': 'Ari'});
       await tester.pumpWidget(
-        h.wrap(const TramaScreen('loja/perfil', params: {'id': 7})),
+        h.wrap(const TramaScreen('shop/profile', params: {'id': 7})),
       );
       await tester.pump();
-      expect(find.text('perfil 7 de Ari'), findsOneWidget);
+      expect(find.text('profile 7 of Ari'), findsOneWidget);
 
       await tester.pumpWidget(
         h.wrap(
           const TramaScreen(
-            'loja/perfil',
+            'shop/profile',
             params: {'id': 7},
-            env: {'usuario': 'Bia'},
+            env: {'user': 'Bea'},
           ),
         ),
       );
       await tester.pump();
-      expect(find.text('perfil 7 de Bia'), findsOneWidget);
-      expect(h.opened, ['loja/perfil']);
+      expect(find.text('profile 7 of Bea'), findsOneWidget);
+      expect(h.opened, ['shop/profile']);
 
       await tester.pumpWidget(
-        h.wrap(const TramaScreen('loja/perfil', params: {'id': 7})),
+        h.wrap(const TramaScreen('shop/profile', params: {'id': 7})),
       );
       await tester.pump();
-      expect(find.text('perfil 7 de Ari'), findsOneWidget);
-      expect(h.opened, ['loja/perfil']);
+      expect(find.text('profile 7 of Ari'), findsOneWidget);
+      expect(h.opened, ['shop/profile']);
     });
 
-    testWidgets('erro: errorBuilder e onError', (tester) async {
+    testWidgets('error: errorBuilder and onError', (tester) async {
       final h = _Harness(MapSource(files));
       await tester.pumpWidget(
         h.wrap(
           TramaScreen(
-            'loja/sumiu',
-            placeholder: const Text('aguarde'),
+            'shop/gone',
+            placeholder: const Text('wait'),
             errorBuilder: (context, error) =>
-                Text('falhou: ${(error as TramaError).kind.name}'),
+                Text('failed: ${(error as TramaError).kind.name}'),
           ),
         ),
       );
       await tester.pump();
       await tester.pump();
-      expect(find.text('falhou: load'), findsOneWidget);
+      expect(find.text('failed: load'), findsOneWidget);
       expect(h.errors.single, isA<TramaLoadError>());
-      expect(h.errors.single.documentId, 'loja/sumiu');
+      expect(h.errors.single.documentId, 'shop/gone');
       expect(h.observer.of<ScreenLoadFailed>(), hasLength(1));
     });
 
-    testWidgets('erro padrão mostra a mensagem em debug', (tester) async {
+    testWidgets('default error shows the message in debug', (tester) async {
       final h = _Harness(MapSource(files));
-      await tester.pumpWidget(h.wrap(const TramaScreen('Inválido')));
+      await tester.pumpWidget(h.wrap(const TramaScreen('Invalid')));
       await tester.pump();
       expect(find.textContaining('not a screen id'), findsOneWidget);
       expect(h.errors.single.kind, ErrorKind.load);
     });
 
-    testWidgets('parâmetro obrigatório ausente vira erro', (tester) async {
+    testWidgets('missing required parameter becomes an error', (tester) async {
       final h = _Harness(MapSource(files));
-      await tester.pumpWidget(h.wrap(const TramaScreen('loja/perfil')));
+      await tester.pumpWidget(h.wrap(const TramaScreen('shop/profile')));
       await tester.pump();
       await tester.pump();
       expect(h.errors.single.kind, ErrorKind.load);
@@ -259,59 +259,62 @@ void main() {
       expect(h.opened, isEmpty);
     });
 
-    testWidgets('troca de id descarta a tela anterior e carrega a nova', (
-      tester,
-    ) async {
-      final h = _Harness(MapSource(files));
-      await tester.pumpWidget(h.wrap(const TramaScreen('loja/home')));
-      await tester.pump();
-      expect(find.text('início'), findsOneWidget);
+    testWidgets(
+      'changing the id discards the previous screen and loads the new one',
+      (
+        tester,
+      ) async {
+        final h = _Harness(MapSource(files));
+        await tester.pumpWidget(h.wrap(const TramaScreen('shop/home')));
+        await tester.pump();
+        expect(find.text('start'), findsOneWidget);
 
-      await tester.pumpWidget(
-        h.wrap(const TramaScreen('loja/perfil', params: {'id': 1})),
-      );
-      expect(h.closed, ['loja/home']);
-      await tester.pump();
-      expect(find.text('perfil 1 de -'), findsOneWidget);
+        await tester.pumpWidget(
+          h.wrap(const TramaScreen('shop/profile', params: {'id': 1})),
+        );
+        expect(h.closed, ['shop/home']);
+        await tester.pump();
+        expect(find.text('profile 1 of -'), findsOneWidget);
 
-      await tester.pumpWidget(
-        h.wrap(const TramaScreen('loja/perfil', params: {'id': 2})),
-      );
-      await tester.pump();
-      expect(find.text('perfil 2 de -'), findsOneWidget);
-      expect(h.opened, ['loja/home', 'loja/perfil', 'loja/perfil']);
-      expect(h.closed, ['loja/home', 'loja/perfil']);
-    });
+        await tester.pumpWidget(
+          h.wrap(const TramaScreen('shop/profile', params: {'id': 2})),
+        );
+        await tester.pump();
+        expect(find.text('profile 2 of -'), findsOneWidget);
+        expect(h.opened, ['shop/home', 'shop/profile', 'shop/profile']);
+        expect(h.closed, ['shop/home', 'shop/profile']);
+      },
+    );
 
-    testWidgets('carga antiga que chega depois da troca é ignorada', (
+    testWidgets('a stale load that arrives after the switch is ignored', (
       tester,
     ) async {
       final gate = _Gate(MapSource(files));
       final h = _Harness(gate);
-      await tester.pumpWidget(h.wrap(const TramaScreen('loja/home')));
+      await tester.pumpWidget(h.wrap(const TramaScreen('shop/home')));
       await tester.pumpWidget(
-        h.wrap(const TramaScreen('loja/perfil', params: {'id': 5})),
+        h.wrap(const TramaScreen('shop/profile', params: {'id': 5})),
       );
       gate.open();
       await tester.pump();
       await tester.pump();
-      expect(find.text('início'), findsNothing);
-      expect(find.text('perfil 5 de -'), findsOneWidget);
-      expect(h.opened, ['loja/perfil']);
+      expect(find.text('start'), findsNothing);
+      expect(find.text('profile 5 of -'), findsOneWidget);
+      expect(h.opened, ['shop/profile']);
     });
 
-    testWidgets('dispose descarta o controlador; carga pendente é ignorada', (
+    testWidgets('dispose discards the controller; a pending load is ignored', (
       tester,
     ) async {
       final h = _Harness(MapSource(files));
-      await tester.pumpWidget(h.wrap(const TramaScreen('loja/home')));
+      await tester.pumpWidget(h.wrap(const TramaScreen('shop/home')));
       await tester.pump();
       await tester.pumpWidget(h.wrap(const SizedBox()));
-      expect(h.closed, ['loja/home']);
+      expect(h.closed, ['shop/home']);
 
       final gate = _Gate(MapSource(files));
       final g = _Harness(gate);
-      await tester.pumpWidget(g.wrap(const TramaScreen('loja/home')));
+      await tester.pumpWidget(g.wrap(const TramaScreen('shop/home')));
       await tester.pumpWidget(g.wrap(const SizedBox()));
       gate.open();
       await tester.pump();
@@ -319,40 +322,42 @@ void main() {
       expect(g.errors, isEmpty);
     });
 
-    testWidgets('defer vem do repositório, com os params do nó', (
+    testWidgets('defer comes from the repository, with the node params', (
       tester,
     ) async {
       final h = _Harness(MapSource(files));
-      await tester.pumpWidget(h.wrap(const TramaScreen('loja/vitrine')));
+      await tester.pumpWidget(h.wrap(const TramaScreen('shop/showcase')));
       await tester.pump();
-      expect(find.text('vitrine'), findsOneWidget);
+      expect(find.text('showcase'), findsOneWidget);
       await settle(tester);
-      expect(find.text('ofertas de 3'), findsOneWidget);
+      expect(find.text('offers of 3'), findsOneWidget);
       expect(h.observer.of<ScreenLoaded>().map((e) => e.screen), [
-        'loja/vitrine',
-        'ofertas/destaque',
+        'shop/showcase',
+        'offers/featured',
       ]);
       expect(h.errors, isEmpty);
     });
 
-    testWidgets('resolver próprio substitui o do repositório', (tester) async {
+    testWidgets('own resolver replaces the repository one', (tester) async {
       final h = _Harness(
         MapSource(files),
         defer: TramaDeferLoader(
-          (request) async => _doc('x/y', _text('próprio ${request.source}')),
+          (request) async => _doc('x/y', _text('own ${request.source}')),
         ),
       );
-      await tester.pumpWidget(h.wrap(const TramaScreen('loja/vitrine')));
+      await tester.pumpWidget(h.wrap(const TramaScreen('shop/showcase')));
       await tester.pump();
       await tester.pump();
       await tester.pump();
-      expect(find.text('próprio ofertas/destaque'), findsOneWidget);
+      expect(find.text('own offers/featured'), findsOneWidget);
     });
 
-    testWidgets('TramaScreen.document monta sem repositório', (tester) async {
+    testWidgets('TramaScreen.document builds without a repository', (
+      tester,
+    ) async {
       final trama = TramaFlutter(
         registry: (TramaWidgets()..use(plainWidgets)).freeze(),
-        env: const {'nome': 'Ari'},
+        env: const {'name': 'Ari'},
       );
       expect(trama.repository, isNull);
       expect(trama.defer, isNull);
@@ -362,16 +367,16 @@ void main() {
           child: plainApp(
             home: TramaScreen.document(
               TramaDocument.parse(
-                _doc('dev/tela', _text(_expr(r'"olá ${env.nome}"'))),
+                _doc('dev/screen', _text(_expr(r'"hello ${env.name}"'))),
               ),
             ),
           ),
         ),
       );
-      expect(find.text('olá Ari'), findsOneWidget);
+      expect(find.text('hello Ari'), findsOneWidget);
     });
 
-    testWidgets('sem repositório, TramaScreen(id) dá erro claro', (
+    testWidgets('without a repository, TramaScreen(id) gives a clear error', (
       tester,
     ) async {
       final errors = <TramaError>[];
@@ -382,24 +387,24 @@ void main() {
       await tester.pumpWidget(
         TramaScope(
           trama: trama,
-          child: plainApp(home: const TramaScreen('loja/home')),
+          child: plainApp(home: const TramaScreen('shop/home')),
         ),
       );
       await tester.pump();
       expect(errors.single.message, contains('needs a repository'));
     });
 
-    testWidgets('sem TramaScope lança FlutterError', (tester) async {
-      await tester.pumpWidget(plainApp(home: const TramaScreen('loja/home')));
+    testWidgets('without a TramaScope it throws FlutterError', (tester) async {
+      await tester.pumpWidget(plainApp(home: const TramaScreen('shop/home')));
       expect(tester.takeException(), isA<FlutterError>());
     });
 
-    testWidgets('TramaView continua para quem já tem o controlador', (
+    testWidgets('TramaView stays for those who already have the controller', (
       tester,
     ) async {
       final h = _Harness(MapSource(files));
       final loaded = await h.trama.repository!.load(
-        ScreenId.parse('loja/home'),
+        ScreenId.parse('shop/home'),
       );
       final controller = h.trama.controller(loaded.document);
       addTearDown(controller.dispose);
@@ -407,21 +412,21 @@ void main() {
         h.wrap(
           Column(
             children: [
-              const Text('nativo'),
+              const Text('native'),
               TramaView(controller: controller),
             ],
           ),
         ),
       );
-      expect(find.text('nativo'), findsOneWidget);
-      expect(find.text('início'), findsOneWidget);
+      expect(find.text('native'), findsOneWidget);
+      expect(find.text('start'), findsOneWidget);
     });
   });
 
   group('TramaFlutter', () {
     final registry = (TramaWidgets()..use(plainWidgets)).freeze();
 
-    test('repository e remote juntos são rejeitados', () {
+    test('repository and remote together are rejected', () {
       final repository = TramaRepository(
         registry: registry,
         remote: MapSource(const {}),
@@ -443,47 +448,50 @@ void main() {
       expect(trama.defer, isA<RepositoryDeferResolver>());
     });
 
-    test('pruneCache chega ao repositório e não combina com repository', () {
-      expect(
-        TramaFlutter(
-          registry: registry,
-          remote: MapSource(const {}),
-        ).repository!.pruneCache,
-        isTrue,
-      );
-      expect(
-        TramaFlutter(
-          registry: registry,
-          remote: MapSource(const {}),
-          pruneCache: false,
-        ).repository!.pruneCache,
-        isFalse,
-      );
-      expect(
-        () => TramaFlutter(
-          registry: registry,
-          repository: TramaRepository(
+    test(
+      'pruneCache reaches the repository and does not combine with repository',
+      () {
+        expect(
+          TramaFlutter(
             registry: registry,
             remote: MapSource(const {}),
+          ).repository!.pruneCache,
+          isTrue,
+        );
+        expect(
+          TramaFlutter(
+            registry: registry,
+            remote: MapSource(const {}),
+            pruneCache: false,
+          ).repository!.pruneCache,
+          isFalse,
+        );
+        expect(
+          () => TramaFlutter(
+            registry: registry,
+            repository: TramaRepository(
+              registry: registry,
+              remote: MapSource(const {}),
+            ),
+            pruneCache: false,
           ),
-          pruneCache: false,
-        ),
-        throwsArgumentError,
-      );
-    });
+          throwsArgumentError,
+        );
+      },
+    );
 
-    test('monta o repositório com bundled e cache', () async {
+    test('builds the repository with bundled and cache', () async {
       final trama = TramaFlutter(
         registry: registry,
         remote: MapSource(const {}),
         bundled: MapSource(files),
         cache: StorageCache(MemoryStorage()),
       );
-      final loaded = await trama.repository!.load(ScreenId.parse('loja/home'));
+      final loaded = await trama.repository!.load(ScreenId.parse('shop/home'));
       expect(loaded.origin, ScreenOrigin.bundled);
     });
 
-    test('env do controlador soma o da raiz', () {
+    test('the controller env adds to the root one', () {
       final trama = TramaFlutter(
         registry: registry,
         env: const {'a': 1, 'b': 2},
@@ -499,55 +507,55 @@ void main() {
   });
 
   group('AssetSource', () {
-    test('lê de <root>/<path> no bundle', () async {
+    test('reads from <root>/<path> in the bundle', () async {
       final bundle = _Bundle({
-        'assets/trama/loja/manifest.json': [1, 2, 3],
+        'assets/trama/shop/manifest.json': [1, 2, 3],
       });
       final source = AssetSource('assets/trama', bundle: bundle);
       final response = await source.read(
-        const SourceRequest('loja/manifest.json'),
+        const SourceRequest('shop/manifest.json'),
       );
       expect(response.bytes, [1, 2, 3]);
-      expect(response.metadata['asset'], 'assets/trama/loja/manifest.json');
-      expect(bundle.keys, ['assets/trama/loja/manifest.json']);
+      expect(response.metadata['asset'], 'assets/trama/shop/manifest.json');
+      expect(bundle.keys, ['assets/trama/shop/manifest.json']);
     });
 
-    test('root vazio usa o caminho direto', () async {
+    test('empty root uses the direct path', () async {
       final bundle = _Bundle({
-        'loja/manifest.json': [9],
+        'shop/manifest.json': [9],
       });
       final response = await AssetSource(
         '',
         bundle: bundle,
-      ).read(const SourceRequest('loja/manifest.json'));
+      ).read(const SourceRequest('shop/manifest.json'));
       expect(response.bytes, [9]);
     });
 
-    test('asset ausente lança SourceNotFound', () async {
+    test('missing asset throws SourceNotFound', () async {
       await expectLater(
         AssetSource(
           'assets',
           bundle: _Bundle(const {}),
-        ).read(const SourceRequest('loja/x.json')),
+        ).read(const SourceRequest('shop/x.json')),
         throwsA(
-          isA<SourceNotFound>().having((e) => e.path, 'path', 'loja/x.json'),
+          isA<SourceNotFound>().having((e) => e.path, 'path', 'shop/x.json'),
         ),
       );
     });
 
-    testWidgets('repositório sobre AssetSource carrega a tela', (tester) async {
+    testWidgets('repository over AssetSource loads the screen', (tester) async {
       final bundle = _Bundle({
         for (final MapEntry(:key, :value) in files.entries)
           'assets/trama/$key': value,
       });
       final h = _Harness(AssetSource('assets/trama', bundle: bundle));
-      await tester.pumpWidget(h.wrap(const TramaScreen('loja/home')));
+      await tester.pumpWidget(h.wrap(const TramaScreen('shop/home')));
       await tester.pump();
       await tester.pump();
-      expect(find.text('início'), findsOneWidget);
+      expect(find.text('start'), findsOneWidget);
       expect(bundle.keys, [
-        'assets/trama/loja/manifest.json',
-        'assets/trama/loja/files/home.json',
+        'assets/trama/shop/manifest.json',
+        'assets/trama/shop/files/home.json',
       ]);
     });
   });

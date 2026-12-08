@@ -5,8 +5,6 @@ import 'package:trama/trama.dart';
 import 'package:trama_core/renderer.dart' show Scope;
 import 'package:trama_flutter/trama_flutter.dart';
 
-import 'material_icons.g.dart';
-
 /// The presenter of `dialog`: `showDialog` of Material with the options
 /// of the action (`barrierDismissible`, `true` by default as in Flutter,
 /// `barrierColor`, `barrierLabel`, `useSafeArea`, `useRootNavigator`,
@@ -231,46 +229,94 @@ final class SnackBarRequest extends InheritedWidget {
 ///   ..presenter('modalBottomSheet', presentBrandSheet);
 /// ```
 void materialActions(TramaWidgets registry) => registry
-  ..action(presentAction(MaterialActionSpecs.showDialog, 'dialog'))
-  ..action(
-    presentAction(MaterialActionSpecs.showAdaptiveDialog, 'adaptiveDialog'),
+  ..handler(ShowDialog.fromJson, const PresentHandler<ShowDialog>('dialog'))
+  ..handler(
+    ShowAdaptiveDialog.fromJson,
+    const PresentHandler<ShowAdaptiveDialog>('adaptiveDialog'),
   )
-  ..action(
-    presentAction(MaterialActionSpecs.showModalBottomSheet, 'modalBottomSheet'),
+  ..handler(
+    ShowModalBottomSheet.fromJson,
+    const PresentHandler<ShowModalBottomSheet>('modalBottomSheet'),
   )
-  ..action(
-    const ActionDefinition(MaterialActionSpecs.showSnackBar, _showSnackBar),
+  ..handler(ShowSnackBar.fromJson, const _ShowSnackBarHandler())
+  ..handler(
+    HideCurrentSnackBar.fromJson,
+    const _MessengerHandler<HideCurrentSnackBar>(_hideCurrentSnackBar),
   )
-  ..action(
-    ActionDefinition(
-      MaterialActionSpecs.hideCurrentSnackBar,
-      _messenger((messenger) => messenger.hideCurrentSnackBar()),
-    ),
+  ..handler(
+    RemoveCurrentSnackBar.fromJson,
+    const _MessengerHandler<RemoveCurrentSnackBar>(_removeCurrentSnackBar),
   )
-  ..action(
-    ActionDefinition(
-      MaterialActionSpecs.removeCurrentSnackBar,
-      _messenger((messenger) => messenger.removeCurrentSnackBar()),
-    ),
+  ..handler(
+    ClearSnackBars.fromJson,
+    const _MessengerHandler<ClearSnackBars>(_clearSnackBars),
   )
-  ..action(
-    ActionDefinition(
-      MaterialActionSpecs.clearSnackBars,
-      _messenger((messenger) => messenger.clearSnackBars()),
-    ),
-  )
-  ..action(
-    const ActionDefinition(MaterialActionSpecs.showDatePicker, _datePicker),
-  )
-  ..action(
-    const ActionDefinition(
-      MaterialActionSpecs.showDateRangePicker,
-      _dateRangePicker,
-    ),
-  )
-  ..action(
-    const ActionDefinition(MaterialActionSpecs.showTimePicker, _timePicker),
-  );
+  ..handler(ShowDatePicker.fromJson, const _DatePickerHandler())
+  ..handler(ShowDateRangePicker.fromJson, const _DateRangePickerHandler())
+  ..handler(ShowTimePicker.fromJson, const _TimePickerHandler());
+
+/// The handler of the actions of the `ScaffoldMessenger` of the node that
+/// fired them.
+final class _MessengerHandler<A extends TramaAction>
+    extends TramaActionHandler<A> {
+  const _MessengerHandler(this.run);
+
+  final void Function(ScaffoldMessengerState messenger) run;
+
+  @override
+  Object? handle(A action, ActionCall call) {
+    final context = call.buildContext;
+    if (context == null || !context.mounted) {
+      throw ActionException(
+        '"${action.name}" needs the BuildContext of the screen',
+      );
+    }
+    run(ScaffoldMessenger.of(context));
+    return null;
+  }
+}
+
+void _hideCurrentSnackBar(ScaffoldMessengerState messenger) =>
+    messenger.hideCurrentSnackBar();
+
+void _removeCurrentSnackBar(ScaffoldMessengerState messenger) =>
+    messenger.removeCurrentSnackBar();
+
+void _clearSnackBars(ScaffoldMessengerState messenger) =>
+    messenger.clearSnackBars();
+
+final class _ShowSnackBarHandler extends TramaActionHandler<ShowSnackBar> {
+  const _ShowSnackBarHandler();
+
+  @override
+  Future<Object?> handle(ShowSnackBar action, ActionCall call) =>
+      _showSnackBar(action, call);
+}
+
+final class _DatePickerHandler extends TramaActionHandler<ShowDatePicker> {
+  const _DatePickerHandler();
+
+  @override
+  Future<Object?> handle(ShowDatePicker action, ActionCall call) =>
+      _datePicker(action, call);
+}
+
+final class _DateRangePickerHandler
+    extends TramaActionHandler<ShowDateRangePicker> {
+  const _DateRangePickerHandler();
+
+  @override
+  Future<Object?> handle(ShowDateRangePicker action, ActionCall call) =>
+      _dateRangePicker(action, call);
+}
+
+final class _TimePickerHandler extends TramaActionHandler<ShowTimePicker> {
+  const _TimePickerHandler();
+
+  @override
+  Future<Object?> handle(ShowTimePicker action, ActionCall call) =>
+      _timePicker(action, call);
+}
 
 /// The context of the node that fired the picker action [call].
 BuildContext _pickerContext(ActionCall call) {
@@ -283,30 +329,27 @@ BuildContext _pickerContext(ActionCall call) {
   return context;
 }
 
-/// The day of the argument [key] of [call], an ISO 8601 text.
-DateTime? _dateArg(ActionCall call, String key) =>
-    TramaStyle.dateTime(call[key]);
+/// The day of the argument [value] of a picker, an ISO 8601 text.
+DateTime? _dateArg(Value<String>? value) => TramaStyle.dateTime(value?.value);
 
-DateTime _requiredDate(ActionCall call, String key) =>
-    _dateArg(call, key) ??
+/// The day of the required argument [key] of the picker [action].
+DateTime _requiredDate(
+  TramaAction action,
+  String key,
+  Value<String> value,
+) =>
+    _dateArg(value) ??
     (throw ActionException(
-      '"${call.name}" needs "$key" as an ISO 8601 date, such as 2026-12-04',
+      '"${action.name}" needs "$key" as an ISO 8601 date, such as 2026-12-04',
     ));
 
-/// The icon named by the argument [key] of [call], from the icon sets of
-/// the registry of the screen (or of Material, outside a screen).
-Icon? _iconArg(ActionCall call, String key) {
-  final name = call.string(key);
-  if (name == null) return null;
-  final icons = switch (call.context) {
-    FlutterActionContext(:final controller?) => controller.registry.icons,
-    _ => materialIcons.named,
-  };
-  return switch (icons[name]) {
-    final IconData icon => Icon(icon),
-    _ => null,
-  };
-}
+/// The icon of the argument [key] of [call], written by its code point.
+Icon? _iconArg(ActionCall call, String key) => switch (TramaStyle.icon(
+  call[key],
+)) {
+  final IconData icon => Icon(icon),
+  null => null,
+};
 
 /// The `Locale` of the BCP 47 tag of the argument [key] of [call].
 Locale? _localeArg(ActionCall call, String key) {
@@ -386,16 +429,15 @@ final class _ClosingRoute {
   }
 }
 
-/// The `selectableDayPredicate` of [call] over the locals [names], the
-/// days as ISO 8601 text.
+/// The `selectableDayPredicate` [predicate] of a picker over the locals
+/// [names], the days as ISO 8601 text.
 bool Function(List<DateTime?> days)? _selectable(
-  ActionCall call,
+  Function? predicate,
   List<String> names,
 ) {
-  final expression = call.expression('selectableDayPredicate');
-  if (expression == null) return null;
+  if (predicate == null) return null;
   return (days) => tramaTruthy(
-    expression({
+    evaluateLocals(predicate, {
       for (var i = 0; i < names.length; i++)
         names[i]: switch (days[i]) {
           final DateTime day => TramaStyle.isoDate(day),
@@ -414,13 +456,16 @@ DateTime? _clampDay(DateTime? day, DateTime first, DateTime last) => day == null
     ? last
     : day;
 
-Future<Object?> _datePicker(ActionCall call) async {
+Future<Object?> _datePicker(ShowDatePicker action, ActionCall call) async {
   final context = _pickerContext(call);
   if (call.isCancelled) return null;
-  final first = _requiredDate(call, 'firstDate');
-  final last = _requiredDate(call, 'lastDate');
-  final selectable = _selectable(call, const ['day']);
-  final initial = _clampDay(_dateArg(call, 'initialDate'), first, last);
+  final first = _requiredDate(action, 'firstDate', action.firstDate);
+  final last = _requiredDate(action, 'lastDate', action.lastDate);
+  final selectable = _selectable(
+    action.selectableDayPredicate,
+    ShowDatePicker.dayLocals,
+  );
+  final initial = _clampDay(_dateArg(action.initialDate), first, last);
   final route = _ClosingRoute(call.cancelled);
   final day = await showDatePicker(
     context: context,
@@ -429,7 +474,7 @@ Future<Object?> _datePicker(ActionCall call) async {
         : null,
     firstDate: first,
     lastDate: last,
-    currentDate: _dateArg(call, 'currentDate'),
+    currentDate: _dateArg(action.currentDate),
     initialEntryMode:
         _enumArg(call, 'initialEntryMode', DatePickerEntryMode.values) ??
         DatePickerEntryMode.calendar,
@@ -464,16 +509,18 @@ Future<Object?> _datePicker(ActionCall call) async {
   return day == null ? null : TramaStyle.isoDate(day);
 }
 
-Future<Object?> _dateRangePicker(ActionCall call) async {
+Future<Object?> _dateRangePicker(
+  ShowDateRangePicker action,
+  ActionCall call,
+) async {
   final context = _pickerContext(call);
   if (call.isCancelled) return null;
-  final first = _requiredDate(call, 'firstDate');
-  final last = _requiredDate(call, 'lastDate');
-  final selectable = _selectable(call, const [
-    'day',
-    'selectedStartDay',
-    'selectedEndDay',
-  ]);
+  final first = _requiredDate(action, 'firstDate', action.firstDate);
+  final last = _requiredDate(action, 'lastDate', action.lastDate);
+  final selectable = _selectable(
+    action.selectableDayPredicate,
+    ShowDateRangePicker.rangeLocals,
+  );
   final initial = call['initialDateRange'];
   final start = initial is Map ? TramaStyle.dateTime(initial['start']) : null;
   final end = initial is Map ? TramaStyle.dateTime(initial['end']) : null;
@@ -495,7 +542,7 @@ Future<Object?> _dateRangePicker(ActionCall call) async {
         : range,
     firstDate: first,
     lastDate: last,
-    currentDate: _dateArg(call, 'currentDate'),
+    currentDate: _dateArg(action.currentDate),
     initialEntryMode:
         _enumArg(call, 'initialEntryMode', DatePickerEntryMode.values) ??
         DatePickerEntryMode.calendar,
@@ -536,10 +583,10 @@ Future<Object?> _dateRangePicker(ActionCall call) async {
         };
 }
 
-Future<Object?> _timePicker(ActionCall call) async {
+Future<Object?> _timePicker(ShowTimePicker action, ActionCall call) async {
   final context = _pickerContext(call);
   if (call.isCancelled) return null;
-  final initial = _timeOf(call['initialTime']);
+  final initial = _timeOf(action.initialTime.value);
   if (initial == null) {
     throw ActionException(
       '"showTimePicker" needs "initialTime" as HH:mm, such as 08:30',
@@ -587,10 +634,10 @@ String _timeText(TimeOfDay time) =>
     '${time.hour.toString().padLeft(2, '0')}:'
     '${time.minute.toString().padLeft(2, '0')}';
 
-Future<Object?> _showSnackBar(ActionCall call) {
-  final child = call.node('child');
-  final content = call['content'];
-  final action = call['action'];
+Future<Object?> _showSnackBar(ShowSnackBar step, ActionCall call) {
+  final child = nodeArgumentOf(step.child);
+  final content = step.content;
+  final action = step.action;
   if ((child == null) == (content == null)) {
     throw ActionException(
       '"showSnackBar" needs "child" (a snackBar node) or "content" (its '
@@ -608,12 +655,9 @@ Future<Object?> _showSnackBar(ActionCall call) {
         DocumentCodec.node({
           'type': 'snackBar',
           'slots': {
-            'content': {'type': 'text', 'data': tramaString(content)},
+            'content': {'type': 'text', 'data': content},
             if (action != null)
-              'action': {
-                'type': 'snackBarAction',
-                'label': tramaString(action),
-              },
+              'action': {'type': 'snackBarAction', 'label': action},
           },
         }, 'showSnackBar'),
         const Scope.root(),
@@ -633,17 +677,6 @@ Future<Object?> _showSnackBar(ActionCall call) {
     ),
   );
 }
-
-ActionHandler _messenger(void Function(ScaffoldMessengerState) run) => (call) {
-  final context = call.buildContext;
-  if (context == null || !context.mounted) {
-    throw ActionException(
-      '"${call.name}" needs the BuildContext of the screen',
-    );
-  }
-  run(ScaffoldMessenger.of(context));
-  return null;
-};
 
 /// Shows the trama screen [id] in a Material `showDialog` (the `dialog`
 /// presenter of `materialComponents`) and completes with the value of its

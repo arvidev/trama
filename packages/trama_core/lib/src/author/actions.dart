@@ -3,7 +3,7 @@ part of 'author.dart';
 /// An action of the DSL: one step, or several composed into one value.
 ///
 /// Every event of the DSL takes an `Action` (`onPressed:`, `onChanged:`,
-/// `Screen(onInit:)`, the `on:` of a [Node], the body of a [NamedAction]).
+/// `Screen.onInit`, the `on:` of a [Node], the body of a [NamedAction]).
 /// An action contains others: [Do.all] runs a list in order, [then] chains
 /// the next one, [Do.when] branches, [onError] handles a failure and
 /// [whenComplete] is the `finally`. It becomes the `do` list of the
@@ -19,7 +19,7 @@ part of 'author.dart';
 /// | [Do.get], [Do.post], [Do.fetch], [fetch] | `fetch` |
 /// | [Do.push], [Do.pushNamed], [Do.pushReplacement] and the other methods of the `Navigator` | `push`, `pushReplacement`, `pushAndRemoveUntil`, `popAndPush`, `pop`, `maybePop`, `popUntil`, `canPop` |
 /// | [Do.showGeneralDialog] | `showGeneralDialog` |
-/// | [Do.call], [HostAction] | the name of an app action, such as `shop.toast` |
+/// | an app action, a [TramaAction] (`ShowToast(message: m)`) | its name, such as `shop.toast` |
 /// | [Do.all], [then] | the steps, one after the other |
 ///
 /// Steps run in order; each one sees the state written by the previous
@@ -32,11 +32,11 @@ part of 'author.dart';
 ///
 /// FilledButton(
 ///   child: const Text('Load'),
-///   onPressed: Do.set(loading, true)
+///   onPressed: Do.set(loading, .literal(true))
 ///       .then(Do.get(api, '/orders/$id', into: order))
 ///       .onError((e) => Do.set(failure, e.message))
-///       .whenComplete(Do.set(loading, false))
-///       .then(Do.when(order.neq(null), then: Do.set(details, order.body))),
+///       .whenComplete(Do.set(loading, .literal(false)))
+///       .then(Do.when(order.ok, then: Do.set(details, order.body))),
 /// )
 /// ```
 ///
@@ -52,7 +52,7 @@ sealed class Action {
   /// `a.then(b).then(c)` is the list `[a, b, c]`.
   ///
   /// ```dart
-  /// Do.set(saving, true).then(Do.post(api, '/orders', body: draft))
+  /// Do.set(saving, .literal(true)).then(Do.post(api, '/orders', body: draft))
   /// ```
   Action then(Action next) => _Seq([..._links(this), ..._links(next)]);
 
@@ -67,7 +67,7 @@ sealed class Action {
   /// ```dart
   /// Do.get(api, '/orders', into: orders)
   ///     .onError((e) => Do.set(failure,
-  ///         when(e.isHttp, 'Server said ${e.status}', e.message)))
+  ///         when(e.isHttp, .literal('Server said ${e.status}'), e.message)))
   /// ```
   Action onError(Action Function(ActionError e) handler) =>
       _onLast(this, (step) => _Mod(step, error: handler));
@@ -76,7 +76,7 @@ sealed class Action {
   /// `onErrorDo(Do.nothing)` ignores the failure.
   ///
   /// ```dart
-  /// Do.call(trackSpec, {'name': 'opened'}).onErrorDo(Do.nothing)
+  /// Track(name: 'opened').onErrorDo(Do.nothing)
   /// ```
   Action onErrorDo(Action action) => onError((_) => action);
 
@@ -89,7 +89,8 @@ sealed class Action {
   /// group. A step has a single `finally`.
   ///
   /// ```dart
-  /// Do.post(api, '/orders', body: draft).whenComplete(Do.set(saving, false))
+  /// Do.post(api, '/orders', body: draft)
+  ///     .whenComplete(Do.set(saving, .literal(false)))
   /// ```
   Action whenComplete(Action action) =>
       _onLast(this, (step) => _Mod(step, always: action));
@@ -98,11 +99,12 @@ sealed class Action {
   /// step and is valid in the following steps of the same sequence. Only
   /// steps with a result take it: [Do.run], [Do.fetch] and the verbs,
   /// the navigations that open a route ([Do.push], [Do.showGeneralDialog]
-  /// and the like), [Do.maybePop], [Do.canPop] and [Do.call].
+  /// and the like), [Do.maybePop], [Do.canPop] and the app actions
+  /// ([TramaAction]).
   ///
   /// ```dart
   /// final choice = local<Map<String, Object?>?>('choice');
-  /// Do.push('shop/picker').into(choice)
+  /// Do.push(.id('shop/picker')).into(choice)
   ///     .then(Do.set(selected, choice))
   /// ```
   Action into(Ref<Object?> target) =>
@@ -148,7 +150,7 @@ final class _SetAction extends Action {
   }
 
   final Ref<Object?> target;
-  final Object? value;
+  final Value<Object?> value;
 }
 
 final class _Seq extends Action {
@@ -161,6 +163,32 @@ final class _Block extends Action {
   const _Block(this.steps);
 
   final List<Action> steps;
+}
+
+final class _Parallel extends Action {
+  _Parallel(this.branches) {
+    _wrote(this);
+  }
+
+  final List<Action> branches;
+}
+
+final class _Unawaited extends Action {
+  _Unawaited(this.action) {
+    _wrote(this);
+  }
+
+  final Action action;
+}
+
+/// The locals the last `parallel` generated leaves for the next steps; the
+/// step that wrote it takes them right after its JSON.
+List<_LocalKey>? _pendingExports;
+
+List<_LocalKey>? _takeExports() {
+  final exports = _pendingExports;
+  _pendingExports = null;
+  return exports;
 }
 
 final class _Mod extends Action {
@@ -181,9 +209,9 @@ final class _Mod extends Action {
 /// branches.
 ///
 /// ```dart
-/// If(local<int?>('quantity').neq(null),
+/// If(local<int?>('quantity').isNotNull,
 ///     then: cart.set(cart + local<int>('quantity')),
-///     orElse: toast('Nothing added'))
+///     orElse: ShowToast(message: 'Nothing added'))
 /// ```
 final class If extends Action {
   /// Runs `then` when [condition] is true, else `orElse`.
@@ -193,8 +221,9 @@ final class If extends Action {
     _wrote(this);
   }
 
-  /// An `Expr<bool>` or a constant `bool`.
-  final Object condition;
+  /// An expression, or a constant as `.literal(true)`; true unless `null`
+  /// or `false`.
+  final Value<bool?> condition;
 
   /// The action when [condition] is true, the `then:` of the constructor.
   final Action whenTrue;
@@ -213,8 +242,8 @@ final class If extends Action {
 /// for an answer (for that, register an action of the app).
 ///
 /// ```dart
-/// Emit('order_viewed', {'id': orderId})
-/// Emit.sensitive('signed_in', {'document': cpf})
+/// Emit('order_viewed', .literal({'id': orderId}))
+/// Emit.sensitive('signed_in', .literal({'document': cpf}))
 /// ```
 final class Emit extends Action {
   /// Emits the event [name] with optional [data].
@@ -232,8 +261,8 @@ final class Emit extends Action {
   /// The name of the event, a constant text.
   final String name;
 
-  /// The data of the event; may hold expressions.
-  final Object? data;
+  /// The data of the event, any JSON; may hold expressions.
+  final Value<Object?>? data;
 
   /// Whether [data] is hidden from observers (`"sensitive": true`).
   final bool sensitive;
@@ -241,7 +270,7 @@ final class Emit extends Action {
 
 /// `{"do": "return", "value": ...}`, the same as [Do.returns]: ends the
 /// [NamedAction] it is in and hands [value] to the `into:` (or `result:`)
-/// of whoever called it. In `Screen(onPopRequest:)`, `Return(true)` lets
+/// of whoever called it. In `Screen.onPopRequest`, `Return(true)` lets
 /// the screen close.
 ///
 /// Anywhere else it is an [AuthorException]: in an event it would only stop
@@ -249,7 +278,7 @@ final class Emit extends Action {
 ///
 /// ```dart
 /// final countDone = NamedAction<int>('countDone', build: (_) =>
-///     Return(tasks.where((task) => task['done']).length));
+///     Return(tasks.where((task) => task['done'].cast()).length));
 /// ```
 final class Return extends Action {
   /// Ends the action, handing [value] back.
@@ -258,27 +287,12 @@ final class Return extends Action {
   }
 
   /// What the caller's `result:` receives.
-  final Object? value;
+  final Value<Object?>? value;
 }
 
-/// An action registered by the host app, checked against its [ActionSpec];
-/// [Do.call] writes the same step.
-///
-/// The app pairs the spec with a handler (`ActionDefinition(spec,
-/// handler)`); the screen only names it. The arguments are checked here
-/// (missing required ones, unknown ones, constant types) and again at
-/// export. Design systems usually wrap it in a function:
-///
-/// ```dart
-/// const toastSpec = ActionSpec(
-///   'shop.toast',
-///   args: {'message': Prop(PropType.string, required: true)},
-/// );
-/// Action toast(Object message) =>
-///     HostAction(toastSpec, args: {'message': message});
-///
-/// FilledButton(onPressed: toast('Saved'), child: const Text('Save'))
-/// ```
+/// A step of an action of the SDK, checked against its [ActionSpec]
+/// (`loadMore` and `refresh` of a feed). Internal: app actions are
+/// [TramaAction] classes.
 ///
 /// What the handler returns goes to [result] (normalized to JSON); what it
 /// throws goes to `onError:`. The keys `do`, `as`, `onError` and `finally`
@@ -336,7 +350,7 @@ final class CallMethod extends Action {
   final String method;
 
   /// The arguments, which may hold expressions.
-  final Map<String, Object?> args;
+  final Map<String, Value<Object?>> args;
 
   /// Created with `local('name')`; receives what the method returns.
   final Ref<Object?>? result;
@@ -366,12 +380,11 @@ final class CallMethod extends Action {
 /// );
 ///
 /// final loaded = local<Object?>('loaded');
-/// Screen(
-///   id: 'shop/order',
-///   onInit: Do.run(loadOrder, {'id': orderId}, loaded)
-///       .then(Do.set(order, loaded)),
-///   build: ...,
-/// );
+///
+/// // In the screen class:
+/// @override
+/// Action get onInit =>
+///     Do.run(loadOrder, {'id': orderId}, loaded).then(order.set(loaded));
 /// ```
 ///
 /// Two instances with the same name and different bodies are an
@@ -414,7 +427,7 @@ final class NamedAction<T extends Object?> extends Action {
   /// loadOrder({'id': orderId}, result: loaded)
   /// ```
   Action call(
-    Map<String, Object?> args, {
+    Map<String, Value<Object?>> args, {
     Ref<T>? result,
     Action? onError,
     Action? whenComplete,
@@ -452,7 +465,7 @@ final class _Run extends Action {
   }
 
   final NamedAction<Object?> action;
-  final Map<String, Object?> args;
+  final Map<String, Value<Object?>> args;
   final Ref<Object?>? result;
   final Action? errorAction;
   final Action? finallyAction;
@@ -502,10 +515,10 @@ final class _Fetch extends Action {
 
   final ServiceSpec service;
   final HttpMethod? method;
-  final Object path;
-  final Map<String, Object?>? query;
-  final Map<String, Object?>? headers;
-  final Object? body;
+  final String path;
+  final Map<String, Value<Object?>>? query;
+  final Map<String, Value<Object?>>? headers;
+  final Value<Object?>? body;
   final Ref<Object?>? result;
   final Action? errorAction;
   final Action? finallyAction;
@@ -523,8 +536,9 @@ final class _Fetch extends Action {
 /// leaving the screen cancels the request.
 ///
 /// [service] is the constant [ServiceSpec] (also listed in the catalog of
-/// the screens package); [path] is relative to the service and starts with
-/// `/`, with interpolation allowed (`'/products/$id'`). On 2xx, [result]
+/// the screens package); [path] is a text relative to the service that
+/// starts with `/`, with interpolation allowed (`'/products/$id'`), or an
+/// expression as the whole text (`path.asText`). On 2xx, [result]
 /// receives `{status, body, headers}`; any other status or a network
 /// failure goes to [onError], with `error.type` `http`, `network` or
 /// `timeout`. [whenComplete] is the `finally` of the step.
@@ -532,17 +546,17 @@ final class _Fetch extends Action {
 /// ```dart
 /// final response = local<Map<String, Object?>>('response');
 /// fetch(api, path: '/products/$id', result: response,
-///     onError: failure.set(error['message']),
-///     whenComplete: loading.set(false))
-///   .then(Do.when(response.neq(null), then: product.set(response['body'])))
+///     onError: failure.set(error['message'].cast()),
+///     whenComplete: loading.set(.literal(false)))
+///   .then(Do.when(response.isNotNull, then: product.set(response['body'].cast())))
 /// ```
 Action fetch(
   ServiceSpec service, {
   HttpMethod? method,
-  required Object path,
-  Map<String, Object?>? query,
-  Map<String, Object?>? headers,
-  Object? body,
+  required String path,
+  Map<String, Value<Object?>>? query,
+  Map<String, Value<Object?>>? headers,
+  Value<Object?>? body,
   Ref<Object?>? result,
   Action? onError,
   Action? whenComplete,
@@ -573,10 +587,10 @@ final class _Navigate extends Action {
   }
 
   final ActionSpec spec;
-  final Object? screen;
-  final Map<String, Object?>? params;
-  final Object? route;
-  final Object? arguments;
+  final ScreenTarget? screen;
+  final Map<String, Value<Object?>>? params;
+  final String? route;
+  final Value<Object?>? arguments;
   final Widget? child;
   final Map<String, Object?> extra;
   final Ref<Object?>? result;
@@ -719,6 +733,7 @@ List<Object?> _stepsJson(Action action) {
 
 (String, Ref<Object?>?) _resultOf(Action action) => switch (action) {
   HostAction(:final spec, :final result) => (spec.name, result),
+  TramaAction(:final name) => (name, null),
   _Run(:final action, :final result) => ('action "${action.name}"', result),
   NamedAction<Object?>() => ('action "${action.name}"', null),
   _Fetch(:final result) => ('fetch', result),
@@ -734,6 +749,7 @@ List<Object?> _stepsJson(Action action) {
 
 String _resultOwner(Action step) => switch (step) {
   HostAction() ||
+  TramaAction() ||
   _Run() ||
   NamedAction<Object?>() ||
   CallMethod() ||
@@ -754,7 +770,7 @@ const _resultless = {'pop', 'popUntil'};
 Never _noResult(String what) => _fail(
   'into: goes on a step with a result (Do.run, Do.fetch and the HTTP verbs, '
   'Do.push and the navigations that open a route, Do.maybePop, Do.canPop, '
-  'Do.call, Do.method); $what has none',
+  'an app action, Do.method); $what has none',
 );
 
 _LocalKey _localKey(Ref<Object?> result, String owner) {
@@ -771,7 +787,14 @@ Object? _actionAndResult(
   List<_Binding> bound,
 ) {
   final json = _actionJson(action);
+  final exports = _takeExports();
   if (_recordSources) _stepOf[json] = action;
+  if (exports != null) {
+    for (final local in exports) {
+      gen.localNames[local.name] = 'the result';
+      bound.add(gen.bind(local));
+    }
+  }
   final (owner, result) = _resultOf(action);
   if (result != null) {
     final local = _localKey(result, owner);
@@ -786,12 +809,10 @@ Map<String, Object?> _actionJson(Action action) {
     case _SetAction(:final target, :final value):
       return {'do': 'set', 'path': _path(target, 'set'), 'value': _json(value)};
     case If(:final condition, :final whenTrue, :final whenFalse):
-      final Object when = switch (condition) {
-        bool() => condition,
-        Expr<Object?>() => _top(condition._node),
-        _ => _fail(
-          'If expects an Expr or a bool, not ${condition.runtimeType}',
-        ),
+      final node = _toNode(condition);
+      final Object when = switch (node) {
+        _Lit(value: final bool value) => value,
+        _ => _top(node),
       };
       final otherwise = whenFalse == null
           ? const <Object?>[]
@@ -813,12 +834,19 @@ Map<String, Object?> _actionJson(Action action) {
       if (!_gen!.returnAllowed) {
         _fail(
           'Return only works inside a NamedAction or in '
-          'Screen(onPopRequest:); in an event it would just stop the sequence',
+          'Screen.onPopRequest; in an event it would just stop the sequence',
         );
       }
       return {'do': 'return', if (value != null) 'value': _json(value)};
     case HostAction():
       return _hostJson(action);
+    case TramaAction():
+      return _typedActionJson(action);
+    case NodeEvent():
+      _fail(
+        'an event read from a document cannot be written into a screen; '
+        'decoded nodes only render',
+      );
     case CallMethod():
       return _methodJson(action);
     case NamedAction<Object?>():
@@ -841,11 +869,53 @@ Map<String, Object?> _actionJson(Action action) {
       return _fetchJson(action);
     case _Navigate():
       return _navigateJson(action);
+    case _Parallel():
+      return _parallelJson(action);
+    case _Unawaited(action: final inner):
+      return {
+        'do': 'unawaited',
+        'steps': _gen!.allowingReturn(false, () => _stepsJson(inner)),
+      };
     case _Mod():
       return _modJson(action);
     case _Seq() || _Block() || Handler():
       throw StateError('a sequence reached _actionJson');
   }
+}
+
+Map<String, Object?> _parallelJson(_Parallel action) {
+  final gen = _gen!;
+  final exports = <_LocalKey>[];
+  final branches = <Object?>[];
+  for (final branch in action.branches) {
+    final bound = <_Binding>[];
+    try {
+      branches.add(
+        gen.allowingReturn(false, () {
+          return [
+            for (final step in _flat(branch))
+              _actionAndResult(step, gen, bound),
+          ];
+        }),
+      );
+    } finally {
+      for (final binding in bound.reversed) {
+        gen.unbind(binding);
+      }
+    }
+    for (final binding in bound) {
+      final local = binding.key as _LocalKey;
+      if (exports.any((other) => other.name == local.name)) {
+        _fail(
+          'two branches of Do.parallel set the local "${local.name}"; the '
+          'branches run at the same time, so give each result its own local',
+        );
+      }
+      exports.add(local);
+    }
+  }
+  _pendingExports = exports;
+  return {'do': 'parallel', 'branches': branches};
 }
 
 const _extraKeys = ['as', 'onError', 'finally'];
@@ -875,6 +945,7 @@ Map<String, Object?> _modJson(_Mod action) {
     step = inner.length == 1 ? inner.single : _Block(inner);
   }
   final Map<String, Object?> json;
+  List<_LocalKey>? exports;
   if (step is _Block) {
     if (step.steps.isEmpty) {
       _fail('onError, whenComplete and into need a step; the action is empty');
@@ -883,6 +954,7 @@ Map<String, Object?> _modJson(_Mod action) {
     json = {'do': 'if', 'when': true, 'then': _stepsJson(step)};
   } else {
     json = _actionJson(step);
+    exports = _takeExports();
   }
   final what = json['do'];
   if (into != null) {
@@ -894,17 +966,25 @@ Map<String, Object?> _modJson(_Mod action) {
       _fail('the step "$what" already has onError');
     }
     final handler = error;
-    json['onError'] = _gen!.scoped(
-      [_errorKey],
-      (_) => _stepsJson(handler(const ActionError._())),
+    json['onError'] = _gen!.allowingReturn(
+      what != 'unawaited' && _gen!.returnAllowed,
+      () => _gen!.scoped(
+        [_errorKey],
+        (_) => _stepsJson(handler(const ActionError._())),
+      ),
     );
   }
   if (always != null) {
     if (json.containsKey('finally')) {
       _fail('the step "$what" already has whenComplete');
     }
-    json['finally'] = _stepsJson(always);
+    final cleanup = always;
+    json['finally'] = _gen!.allowingReturn(
+      what != 'unawaited' && _gen!.returnAllowed,
+      () => _stepsJson(cleanup),
+    );
   }
+  _pendingExports = exports;
   return {
     for (final MapEntry(:key, :value) in json.entries)
       if (!_extraKeys.contains(key)) key: value,
@@ -954,7 +1034,6 @@ Map<String, Object?> _methodJson(CallMethod action) {
     if (const {'do', 'target', 'as', 'onError', 'finally'}.contains(key)) {
       _fail('"$key" is reserved and cannot be an argument of "$method"');
     }
-    if (value == null) return;
     json[key] = _json(value);
   });
   return _withExtras(
@@ -1015,27 +1094,23 @@ Map<String, Object?> _fetchJson(_Fetch action) {
   }
   if (service.name.isEmpty) _fail('fetch: the service name is empty');
   final path = action.path;
-  switch (path) {
-    case String() when !_hasMarker(path):
-      final problem = SdkActionSpecs.fetchPathProblem(path);
-      if (problem != null) _badFetchPath(path, problem);
-    case String() when _markerPattern.matchAsPrefix(path) == null:
-      final head = path.substring(0, _markerPattern.firstMatch(path)!.start);
-      if (!head.startsWith('/') || head.startsWith('//')) {
-        _badFetchPath(path, 'does not start with a single "/"');
+  final (text, whole) = _wholeText(path);
+  if (whole == null && !_hasMarker(text)) {
+    final problem = SdkActionSpecs.fetchPathProblem(text);
+    if (problem != null) _badFetchPath(text, problem);
+  } else if (whole == null && _markerPattern.matchAsPrefix(text) == null) {
+    final head = text.substring(0, _markerPattern.firstMatch(text)!.start);
+    if (!head.startsWith('/') || head.startsWith('//')) {
+      _badFetchPath(text, 'does not start with a single "/"');
+    }
+    for (final part in _literalParts(text)) {
+      if (part.contains('://') ||
+          part.contains(r'\') ||
+          part.contains('?') ||
+          part.contains('#')) {
+        _badFetchPath(text, 'has "://", "\\", "?" or "#"');
       }
-      for (final text in _literalParts(path)) {
-        if (text.contains('://') ||
-            text.contains(r'\') ||
-            text.contains('?') ||
-            text.contains('#')) {
-          _badFetchPath(path, 'has "://", "\\", "?" or "#"');
-        }
-      }
-    case String() || Expr<Object?>():
-      break;
-    default:
-      _fail('fetch: path must be a String or an Expr, not ${path.runtimeType}');
+    }
   }
   return _withExtras(
     _sdkJson(SdkActionSpecs.fetch, {
@@ -1088,21 +1163,16 @@ Map<String, Object?> _navigateJson(_Navigate action) {
     case Screen():
       _checkScreenParams(name, screen, action.params ?? const {});
       target = screen.id;
-    case String() when !_hasMarker(screen):
-      if (!ScreenId.isValid(screen)) {
+    case _ScreenId(:final id) when !_hasMarker(id) && !id.contains(_wholeTag):
+      if (!ScreenId.isValid(id)) {
         _fail(
-          '$name: "$screen" is not a screen id; use "namespace/name", as '
+          '$name: "$id" is not a screen id; use "namespace/name", as '
           '"shop/product"',
         );
       }
-      target = screen;
-    case String() || Expr<Object?>():
-      target = screen;
-    default:
-      _fail(
-        '$name: the screen is a Screen, a screen id or an Expr, not '
-        '${screen.runtimeType}',
-      );
+      target = id;
+    case _ScreenId(:final id):
+      target = id;
   }
   Object? node;
   if (child != null) {
@@ -1123,7 +1193,6 @@ Map<String, Object?> _navigateJson(_Navigate action) {
     for (final MapEntry(:key, :value) in action.extra.entries)
       key: switch (value) {
         RouteMatch() => value.toString(),
-        Screen(:final id) when key == 'until' => id,
         _ => value,
       },
   });
@@ -1144,7 +1213,7 @@ Map<String, Object?> _navigateJson(_Navigate action) {
 void _checkScreenParams(
   String action,
   Screen screen,
-  Map<String, Object?> given,
+  Map<String, Value<Object?>> given,
 ) {
   final declared = {for (final param in screen.params) param.name: param};
   for (final MapEntry(:key, :value) in given.entries) {
@@ -1184,7 +1253,7 @@ bool _hasExpression(Object? json) => switch (json) {
 
 Map<String, Object?> _runJson(
   NamedAction<Object?> action,
-  Map<String, Object?> args,
+  Map<String, Value<Object?>> args,
 ) {
   final missing = action.params.where((p) => !args.containsKey(p)).toList();
   final extra = args.keys.where((k) => !action.params.contains(k)).toList();

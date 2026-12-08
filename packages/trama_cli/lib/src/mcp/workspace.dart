@@ -9,6 +9,7 @@ import '../commands/export.dart';
 import '../context.dart';
 import '../dev/project.dart';
 import '../pubspec.dart';
+import '../scan.dart';
 import 'server.dart';
 
 /// A screens package `trama mcp` works on.
@@ -35,17 +36,8 @@ final class ScreensPackage {
   /// The folders whose `.dart` files change the screens or the catalog.
   final List<String> watched;
 
-  /// The folder of the screens, relative to [root]: `lib/screens` or
-  /// `lib/trama/screens`.
-  String get folder => screensFolder(root);
-
-  /// `{"name", "root", "screensFolder", "out"}`.
-  Map<String, Object?> toJson() => {
-    'name': name,
-    'root': root,
-    'screensFolder': folder,
-    'out': out,
-  };
+  /// `{"name", "root", "out"}`.
+  Map<String, Object?> toJson() => {'name': name, 'root': root, 'out': out};
 }
 
 /// The project of `trama mcp` and how its tools run the commands of
@@ -98,8 +90,7 @@ final class McpWorkspace {
     } on FormatException catch (error) {
       throw McpToolError('${error.message} in $root');
     }
-    if (pubspec != null &&
-        Directory(p.join(root, screensFolder(root))).existsSync()) {
+    if (pubspec != null && DevProject.hasModules(root)) {
       return [
         ScreensPackage(
           root: root,
@@ -112,7 +103,8 @@ final class McpWorkspace {
     throw McpToolError(
       'no trama project in $root: run trama mcp at the root of a project '
       'made by trama create, in its app/ or screens/, or in a screens '
-      'package (a pubspec.yaml and lib/screens/), or pass --project <dir>',
+      'package (a pubspec.yaml and a class of lib/ that extends TramaModule), '
+      'or pass --project <dir>',
     );
   }
 
@@ -135,12 +127,22 @@ final class McpWorkspace {
     );
   }
 
-  /// The screens of [package]: the files `trama export` reads, with the id
-  /// written in each one and whether the export in [ScreensPackage.out]
-  /// has it.
+  /// The modules of [package], as `trama export` finds them scanning its
+  /// `lib/`: `{"class", "file", "namespace"}` (the namespace when it is a
+  /// literal).
+  List<Map<String, Object?>> modules(ScreensPackage package) => [
+    for (final module in scanPackage(package.root).modules)
+      {
+        'class': module.name,
+        'file': module.file,
+        'namespace': ?module.namespace,
+      },
+  ];
+
+  /// The screens of [package]: the classes of its `lib/` that extend
+  /// `Screen`, with the file, the id passed to `super` (when it is a
+  /// literal) and whether the export in [ScreensPackage.out] has it.
   List<Map<String, Object?>> screens(ScreensPackage package) {
-    final folder = Directory(p.join(package.root, package.folder));
-    if (!folder.existsSync()) return const [];
     final exported = <String>{};
     final out = Directory(p.join(package.root, package.out));
     if (out.existsSync()) {
@@ -158,28 +160,15 @@ final class McpWorkspace {
         }
       }
     }
-    final result = <Map<String, Object?>>[];
-    final files = [
-      for (final entity in folder.listSync(recursive: true))
-        if (entity is File && entity.path.endsWith('.dart')) entity,
-    ]..sort((a, b) => a.path.compareTo(b.path));
-    for (final file in files) {
-      final relative = p
-          .split(p.relative(file.path, from: package.root))
-          .join('/');
-      final text = file.readAsStringSync();
-      if (p.basename(file.path).startsWith('_') || _partOf.hasMatch(text)) {
-        continue;
-      }
-      final id = _id.firstMatch(text)?.group(1);
-      result.add({
-        'file': relative,
-        'id': ?id,
-        'declaresScreen': _screen.hasMatch(text),
-        if (id != null) 'exported': exported.contains(id),
-      });
-    }
-    return result;
+    return [
+      for (final screen in scanPackage(package.root).screens)
+        {
+          'class': screen.name,
+          'file': screen.file,
+          'id': ?screen.id,
+          if (screen.id case final id?) 'exported': exported.contains(id),
+        },
+    ];
   }
 
   /// `trama check --format json` in [package], writing to [out] (the
@@ -330,7 +319,3 @@ final class McpWorkspace {
     }
   }
 }
-
-final _partOf = RegExp(r'^\s*part\s+of\b', multiLine: true);
-final _screen = RegExp(r'^final\s+(?:Screen\s+)?screen\s*=', multiLine: true);
-final _id = RegExp(r'''Screen\(\s*(?:[^)]*?\s)?id:\s*['"]([^'"]+)['"]''');

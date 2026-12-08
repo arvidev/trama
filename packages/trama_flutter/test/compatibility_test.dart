@@ -1,45 +1,57 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:trama/export.dart' show ExportPlan, ExportPlanner, ScreenEntry;
+import 'package:trama/export.dart' show ExportPlan, ExportPlanner;
+import 'package:trama/testing.dart' show TestModule;
 import 'package:trama/trama.dart' show basicCatalog;
 import 'package:trama/widgets.dart' as dsl;
 import 'package:trama_flutter/trama_flutter.dart';
+import 'package:trama_core/renderer.dart'
+    show ComponentDefinition, RegistryDefinitions;
+import 'package:trama_flutter/src/component.dart' show TramaContext;
 
 import 'support/plain_widgets.dart';
 
 const _rating = ComponentSpec(
-  'loja.avaliacao',
-  props: {'nota': Prop(PropType.integer, required: true)},
+  'shop.rating',
+  props: {'rating': Prop(PropType.integer, required: true)},
 );
 
-final class _Rating extends dsl.StatelessWidget {
+final class _Rating extends dsl.TramaWidget {
   const _Rating();
 
   @override
-  dsl.Widget build(dsl.BuildContext context) =>
-      const dsl.Node(_rating, props: {'nota': 4});
+  String get type => _rating.name;
+
+  @override
+  void encode(dsl.NodeWriter w) => w.config('rating', 4);
 }
 
-Widget _stars(TramaContext c) => Text('★' * (c.integer('nota') ?? 0));
+/// A screen whose root [build] gives.
+final class _Inline extends dsl.Screen {
+  _Inline(super.id, this._build);
 
-/// Exports [screen] as `loja/<name>`, keeping the candidates of
+  final dsl.Widget Function() _build;
+
+  @override
+  dsl.Widget build() => _build();
+}
+
+Widget _stars(TramaContext c) => Text('★' * (c.integer('rating') ?? 0));
+
+/// Exports [screen] as `shop/<name>`, keeping the candidates of
 /// [previous].
 ExportPlan _export(
   String name,
   dsl.Widget Function() screen, {
   ExportPlan? previous,
 }) {
-  final plan =
-      ExportPlanner(
-        catalog: TramaCatalog(components: const [_rating]),
-        base: basicCatalog,
-        package: 'loja_screens',
-      ).plan([
-        ScreenEntry(
-          'lib/screens/$name.dart',
-          () => dsl.Screen(id: 'loja/$name', build: screen),
-        ),
-      ], previous: previous?.manifest);
+  final plan = ExportPlanner(
+    TestModule('shop', [
+      _Inline('shop/$name', screen),
+    ], catalog: TramaCatalog(components: const [_rating])),
+    base: basicCatalog,
+    package: 'shop_screens',
+  ).plan(previous: previous?.manifest);
   if (plan.errors.isNotEmpty) throw StateError('${plan.errors}');
   return plan;
 }
@@ -52,19 +64,19 @@ MapSource _cdn(Map<String, List<ExportPlan>> plans) {
   for (final history in plans.values) {
     for (final plan in history) {
       for (final MapEntry(:key, :value) in plan.files.entries) {
-        if (key != 'manifest.json') files['loja/$key'] = value;
+        if (key != 'manifest.json') files['shop/$key'] = value;
       }
     }
     screens.add(history.last.manifest!.screens.single);
   }
   final manifest = Manifest(
-    namespace: 'loja',
-    package: 'loja_screens',
+    namespace: 'shop',
+    package: 'shop_screens',
     screens: screens,
   );
   return MapSource({
     ...files,
-    'loja/manifest.json': const JsonTramaCodec().encode(manifest.toJson()),
+    'shop/manifest.json': const JsonTramaCodec().encode(manifest.toJson()),
   });
 }
 
@@ -81,8 +93,8 @@ final class _App {
       onError: errors.add,
       errorBuilder: (context, error) => Text(
         error is TramaLoadError && error.kind == ErrorKind.version
-            ? 'atualize o app'
-            : 'erro',
+            ? 'update the app'
+            : 'error',
       ),
     );
   }
@@ -104,59 +116,62 @@ final class _App {
 }
 
 void main() {
-  final textOnly = _export('produto', () => const dsl.Text('Nota 4 de 5'));
-  final rated = _export('produto', _Rating.new, previous: textOnly);
+  final textOnly = _export('product', () => const dsl.Text('Rated 4 of 5'));
+  final rated = _export('product', _Rating.new, previous: textOnly);
   final summary = _export(
-    'resumo',
+    'summary',
     () => const dsl.Fallback(
       child: _Rating(),
-      fallback: dsl.Text('Nota 4 de 5'),
+      fallback: dsl.Text('Rated 4 of 5'),
     ),
   );
-  final blocked = _export('avaliacoes', _Rating.new);
+  final blocked = _export('ratings', _Rating.new);
   final cdn = _cdn({
-    'produto': [textOnly, rated],
-    'resumo': [summary],
-    'avaliacoes': [blocked],
+    'product': [textOnly, rated],
+    'summary': [summary],
+    'ratings': [blocked],
   });
 
-  group('dois apps, capacidades diferentes', () {
-    testWidgets('cada um abre o candidato mais novo que suporta', (
+  group('two apps, different capabilities', () {
+    testWidgets('each one opens the newest candidate it supports', (
       tester,
     ) async {
-      await _App(cdn, withRating: false).open(tester, 'loja/produto');
-      expect(find.text('Nota 4 de 5'), findsOneWidget);
+      await _App(cdn, withRating: false).open(tester, 'shop/product');
+      expect(find.text('Rated 4 of 5'), findsOneWidget);
 
-      await _App(cdn, withRating: true).open(tester, 'loja/produto');
+      await _App(cdn, withRating: true).open(tester, 'shop/product');
       expect(find.text('★★★★'), findsOneWidget);
-      expect(find.text('Nota 4 de 5'), findsNothing);
+      expect(find.text('Rated 4 of 5'), findsNothing);
     });
 
-    testWidgets('com Fallback, o app antigo mostra o substituto', (
+    testWidgets('with Fallback, the old app shows the replacement', (
       tester,
     ) async {
       final old = _App(cdn, withRating: false);
-      await old.open(tester, 'loja/resumo');
-      expect(find.text('Nota 4 de 5'), findsOneWidget);
+      await old.open(tester, 'shop/summary');
+      expect(find.text('Rated 4 of 5'), findsOneWidget);
       expect(
         old.errors.map((error) => error.kind),
         [ErrorKind.unknownComponent],
       );
 
       final current = _App(cdn, withRating: true);
-      await current.open(tester, 'loja/resumo');
+      await current.open(tester, 'shop/summary');
       expect(find.text('★★★★'), findsOneWidget);
       expect(current.errors, isEmpty);
     });
 
-    testWidgets('sem candidato que abre, o app decide pedir a atualização', (
-      tester,
-    ) async {
-      final old = _App(cdn, withRating: false);
-      await old.open(tester, 'loja/avaliacoes');
-      expect(find.text('atualize o app'), findsOneWidget);
-      final error = old.errors.single as TramaLoadError;
-      expect(error.missing, ['component loja.avaliacao v1']);
-    });
+    testWidgets(
+      'with no candidate that opens, the app decides to ask for an update',
+      (
+        tester,
+      ) async {
+        final old = _App(cdn, withRating: false);
+        await old.open(tester, 'shop/ratings');
+        expect(find.text('update the app'), findsOneWidget);
+        final error = old.errors.single as TramaLoadError;
+        expect(error.missing, ['component shop.rating v1']);
+      },
+    );
   });
 }

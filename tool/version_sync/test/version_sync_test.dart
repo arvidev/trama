@@ -253,19 +253,19 @@ plugins:
   test('the pages of the documentation site follow the version', () {
     final root = _workspace(
       _files()
-        ..['website/docs/install.md'] = 'Add `dsl: ^0.9.0`.\n'
+        ..['packages/trama_cli/doc/install.md'] = 'Add `dsl: ^0.9.0`.\n'
         ..['website/i18n/pt-BR/install.mdx'] = 'Adicione `dsl: ^1.0.0`.\n'
-        ..['website/docs/notes.txt'] = 'dsl: ^0.1.0\n',
+        ..['packages/trama_cli/doc/notes.txt'] = 'dsl: ^0.1.0\n',
     );
     expect(checkVersions(root), [
-      'website/docs/install.md: "dsl: ^0.9.0" must be "dsl: ^1.0.0"',
+      'packages/trama_cli/doc/install.md: "dsl: ^0.9.0" must be "dsl: ^1.0.0"',
     ]);
     expect(setVersion(root, '1.1.0'), [
       'packages/core/pubspec.yaml',
       'packages/dsl/pubspec.yaml',
       'example/pubspec.yaml',
       'README.md',
-      'website/docs/install.md',
+      'packages/trama_cli/doc/install.md',
       'website/i18n/pt-BR/install.mdx',
     ]);
     expect(checkVersions(root), isEmpty);

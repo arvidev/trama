@@ -1,16 +1,17 @@
 # Navigation and dialogs
 
 Navigation steps have the names of the Flutter `Navigator`. The target is
-a trama screen (`screen` and `params`) or a route of the app (`route`
-and `arguments`); what the opened route pops comes back in `into:`.
+a trama screen (an instance of its class, or `.id('ns/name')`, with
+`params`) or a route of the app (`route` and `arguments`); what the
+opened route pops comes back in `into:`.
 
 | DSL | Flutter |
 |---|---|
-| `Do.push(other.screen, params: {'id': 7}, into: r)` | `push` |
-| `Do.pushNamed('/profile', arguments: {...}, into: r)` | `pushNamed` |
-| `Do.pushReplacement('shop/done')` | `pushReplacement` |
-| `Do.pushAndRemoveUntil('shop/home', const RouteMatch.first())` | `pushAndRemoveUntil` |
-| `Do.pop(value)`, `Do.maybePop()`, `Do.popUntil(...)` | `pop`, `maybePop`, `popUntil` |
+| `Do.push(ProductScreen(), params: {'id': const .literal(7)}, into: r)`, `Do.push(.id('promo/banner'))` | `push` |
+| `Do.pushNamed('/profile', arguments: .literal({'tab': 2}), into: r)` | `pushNamed` |
+| `Do.pushReplacement(DoneScreen(), result: const .literal(true))` | `pushReplacement` |
+| `Do.pushAndRemoveUntil(HomeScreen(), const .first())` | `pushAndRemoveUntil` |
+| `Do.pop(const .literal(true))`, `Do.maybePop()`, `Do.popUntil(const .first())`, `Do.popUntil(.named('/home'))` | `pop`, `maybePop`, `popUntil` |
 | `Do.showDialog(child: ...)`, `Do.showModalBottomSheet(child: ...)` | Material dialogs |
 | `Do.showSnackBar(SnackBar(content: Text(...)))` | `ScaffoldMessenger` |
 | `Do.showDatePicker(...)`, `Do.showTimePicker(...)` | pickers; ISO 8601 text back |
@@ -18,18 +19,20 @@ and `arguments`); what the opened route pops comes back in `into:`.
 ## There and back
 
 ```dart
-// screens/lib/screens/quantity.dart
+// screens/lib/quantity.dart
 import 'package:trama/widgets.dart';
 
-final quantity = state('quantity', 1);
+final class QuantityScreen extends Screen {
+  QuantityScreen() : super('shop/quantity');
 
-final Screen screen = Screen(
-  id: 'shop/quantity',
-  build: () => Column(
+  late final quantity = state('quantity', 1);
+
+  @override
+  Widget build() => Column(
     children: [
       Text('$quantity'),
       FilledButton(
-        onPressed: Do.set(quantity, quantity + 1),
+        onPressed: Do.set(quantity, quantity + const .literal(1)),
         child: const Text('+'),
       ),
       FilledButton(
@@ -38,21 +41,23 @@ final Screen screen = Screen(
         child: const Text('Done'),
       ),
     ],
-  ),
-);
+  );
+}
 ```
 
 ```dart
-// screens/lib/screens/picker.dart
+// screens/lib/picker.dart
 import 'package:trama/widgets.dart';
 
-import 'quantity.dart' as quantity;
+import 'quantity.dart';
 
-final cart = state('cart', 0);
+final class PickerScreen extends Screen {
+  PickerScreen() : super('shop/picker');
 
-final Screen screen = Screen(
-  id: 'shop/picker',
-  build: () {
+  late final cart = state('cart', 0);
+
+  @override
+  Widget build() {
     final picked = local<int?>('picked');
     final confirm = local<bool?>('confirm');
     return Column(
@@ -60,8 +65,8 @@ final Screen screen = Screen(
         Text('$cart in the cart'),
         FilledButton(
           key: const Key('choose'),
-          onPressed: Do.push(quantity.screen, into: picked).then(
-            Do.when(picked.neq(null), then: Do.set(cart, cart + picked)),
+          onPressed: Do.push(QuantityScreen(), into: picked).then(
+            Do.when(picked.isNotNull, then: Do.set(cart, cart + picked)),
           ),
           child: const Text('Choose'),
         ),
@@ -70,26 +75,32 @@ final Screen screen = Screen(
             barrierDismissible: true,
             child: Center(
               child: FilledButton(
-                onPressed: Do.pop(true),
+                onPressed: Do.pop(const .literal(true)),
                 child: const Text('Empty the cart'),
               ),
             ),
             into: confirm,
-          ).then(Do.when(confirm.eq(true), then: Do.set(cart, 0))),
+          ).then(
+            Do.when(
+              confirm.eq(const .literal(true)),
+              then: Do.set(cart, const .literal(0)),
+            ),
+          ),
           child: const Text('Empty'),
         ),
       ],
     );
-  },
-);
+  }
+}
 ```
 
-- Screens that open each other need the explicit type
-  `final Screen screen = ...` (Dart cannot infer the cycle).
+- The target is a new instance of the screen class (`QuantityScreen()`);
+  creating it only reads its id and params, so screens may open each
+  other freely. An id works too: `Do.push(.id('shop/quantity'))`.
 - `push` passes the `params` the target declares; the export checks them
   (`screen-missing-param`, `screen-param-type`).
-- A constant screen id of the namespace that the package does not export
-  is the error `unknown-screen`.
+- A constant screen id of the namespace that no module of the package
+  lists is the error `unknown-screen`.
 - A dialog with `child:` shares the state of the screen; with `screen:`
   it opens another screen; with `routeName:` a page of the app.
 - `pop` closes the route of the node that fired it (in a dialog, the

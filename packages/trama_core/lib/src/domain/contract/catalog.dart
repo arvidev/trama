@@ -4,10 +4,10 @@ import 'specs.dart';
 /// side knows: the app (what it registered) or the screens (what they may
 /// use).
 ///
-/// - **Screens side.** The `lib/catalog.dart` of a screens package declares
-///   `final catalog = TramaCatalog(...)` with the specs of its design
-///   system; the export merges it with `basicCatalog`, validates every
-///   screen against it and writes the versions into `requires`.
+/// - **Screens side.** The `catalog` of a `TramaModule` holds the specs of
+///   its design system; the export merges it with `basicCatalog`, validates
+///   every screen of the module against it and writes the versions into
+///   `requires`.
 /// - **App side.** `TramaRegistry.catalog` holds what the app registered;
 ///   `Capabilities.of(catalog)` is what the app can open.
 ///
@@ -30,12 +30,10 @@ final class TramaCatalog {
     List<ActionSpec> actions = const [],
     List<FunctionSpec> functions = const [],
     List<ServiceSpec> services = const [],
-    Iterable<String> icons = const [],
   }) : components = _index('component', components, (spec) => spec.name),
        actions = _index('action', actions, (spec) => spec.name),
        functions = _index('function', functions, (spec) => spec.name),
-       services = _index('service', services, (spec) => spec.name),
-       icons = Set.unmodifiable(icons);
+       services = _index('service', services, (spec) => spec.name);
 
   /// One catalog with the specs of all [parts]; a repeated name is an
   /// [ArgumentError].
@@ -44,7 +42,6 @@ final class TramaCatalog {
     actions: [for (final part in parts) ...part.actions.values],
     functions: [for (final part in parts) ...part.functions.values],
     services: [for (final part in parts) ...part.services.values],
-    icons: [for (final part in parts) ...part.icons],
   );
 
   /// Component specs by name.
@@ -58,12 +55,6 @@ final class TramaCatalog {
 
   /// Service specs by name.
   final Map<String, ServiceSpec> services;
-
-  /// The names of the icons of the registered icon sets, such as
-  /// `refresh` or `brand.logo`. A constant icon prop with another name is
-  /// a warning (`unknown-icon`); with no icons at all, names are not
-  /// checked.
-  final Set<String> icons;
 
   static Map<String, T> _index<T>(
     String kind,

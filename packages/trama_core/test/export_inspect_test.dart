@@ -5,6 +5,8 @@ import 'package:test/test.dart';
 import 'package:trama/export.dart';
 import 'package:trama/widgets.dart';
 
+import 'support/inline_screen.dart';
+
 const _toast = ActionSpec(
   'app.toast',
   args: {'message': Prop(PropType.string, required: true)},
@@ -12,12 +14,25 @@ const _toast = ActionSpec(
 
 final _catalog = TramaCatalog(actions: const [_toast]);
 
-final _entries = [
-  ScreenEntry(
-    'lib/screens/home.dart',
-    () => Screen(id: 'shop/home', build: () => const Text('Home')),
-  ),
+List<Screen> _entries() => [
+  InlineScreen(id: 'shop/home', build: () => const Text('Home')),
 ];
+
+/// The module "shop" over [_catalog], whose screens come from [_screens].
+final class _Shop extends TramaModule {
+  _Shop(this._screens);
+
+  final List<Screen> Function() _screens;
+
+  @override
+  String get namespace => 'shop';
+
+  @override
+  TramaCatalog get catalog => _catalog;
+
+  @override
+  List<Screen> get screens => _screens();
+}
 
 void main() {
   late Directory temp;
@@ -26,14 +41,13 @@ void main() {
 
   Future<(int, String, String)> run(
     List<String> args, {
-    List<ScreenEntry>? entries,
+    List<Screen> Function()? entries,
   }) async {
     final out = StringBuffer();
     final err = StringBuffer();
     final code = await runExport(
       ['--out', '${temp.path}/out', ...args],
-      entries ?? _entries,
-      catalog: _catalog,
+      [_Shop(entries ?? _entries)],
       package: 'shop_screens',
       output: out,
       diagnostics: err,
@@ -102,7 +116,6 @@ void main() {
         'services': {
           'shop.api': {'version': 2},
         },
-        'icons': <Object?>[],
       });
       expect(formatCatalogDescription(catalog), endsWith('}\n'));
     });
@@ -212,11 +225,8 @@ void main() {
       () async {
         final (code, _, _) = await run(
           ['--dry-run'],
-          entries: [
-            ScreenEntry(
-              'lib/screens/bad.dart',
-              () => Screen(id: 'bad', build: () => const Text('x')),
-            ),
+          entries: () => [
+            InlineScreen(id: 'bad', build: () => const Text('x')),
           ],
         );
         expect(code, 2);

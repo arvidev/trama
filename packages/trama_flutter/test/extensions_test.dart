@@ -4,53 +4,55 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trama/testing.dart';
 import 'package:trama_flutter/trama_flutter.dart';
+import 'package:trama_core/renderer.dart'
+    show ActionDefinition, RegistryDefinitions;
 
 import 'support/plain_widgets.dart';
 
-const _salvar = ActionSpec('app.salvar', args: {'nome': Prop(PropType.string)});
+const _save = ActionSpec('app.save', args: {'name': Prop(PropType.string)});
 
 Map<String, Object?> expr(String source) => {r'$': source};
 
-Map<String, Object?> _tela = {
+Map<String, Object?> _screen = {
   'sdui': 1,
-  'id': 'ns/perfil',
-  'state': {'nome': '', 'idade': 0, 'salvo': '', 'carrinho': <Object?>[]},
+  'id': 'ns/profile',
+  'state': {'name': '', 'age': 0, 'saved': '', 'cart': <Object?>[]},
   'root': {
     'type': 'column',
     'children': [
-      {'type': 'textField', 'bind': 'nome'},
-      {'type': 'text', 'data': expr("'nome: ' + nome")},
-      {'type': 'text', 'data': expr("'idade: ' + idade")},
-      {'type': 'text', 'data': expr("'salvo: ' + salvo")},
-      {'type': 'text', 'data': expr("'itens: ' + len(carrinho)")},
+      {'type': 'textField', 'bind': 'name'},
+      {'type': 'text', 'data': expr("'name: ' + name")},
+      {'type': 'text', 'data': expr("'age: ' + age")},
+      {'type': 'text', 'data': expr("'saved: ' + saved")},
+      {'type': 'text', 'data': expr("'items: ' + len(cart)")},
       {
         'type': 'filledButton',
         'on': {
-          'pressed': {'do': 'set', 'path': 'idade', 'value': expr('idade - 1')},
+          'pressed': {'do': 'set', 'path': 'age', 'value': expr('age - 1')},
         },
         'children': [
-          {'type': 'text', 'data': 'menos'},
+          {'type': 'text', 'data': 'less'},
         ],
       },
       {
         'type': 'filledButton',
         'on': {
-          'pressed': {'do': 'set', 'path': 'idade', 'value': expr('idade + 1')},
+          'pressed': {'do': 'set', 'path': 'age', 'value': expr('age + 1')},
         },
         'children': [
-          {'type': 'text', 'data': 'mais'},
+          {'type': 'text', 'data': 'more'},
         ],
       },
       {
         'type': 'filledButton',
         'on': {
           'pressed': [
-            {'do': 'app.salvar', 'nome': expr('nome'), 'as': 'r'},
-            {'do': 'set', 'path': 'salvo', 'value': expr('r')},
+            {'do': 'app.save', 'name': expr('name'), 'as': 'r'},
+            {'do': 'set', 'path': 'saved', 'value': expr('r')},
           ],
         },
         'children': [
-          {'type': 'text', 'data': 'salvar'},
+          {'type': 'text', 'data': 'save'},
         ],
       },
     ],
@@ -58,29 +60,29 @@ Map<String, Object?> _tela = {
 };
 
 void main() {
-  testWidgets('middlewares de ação e de estado numa tela real', (tester) async {
+  testWidgets('action and state middlewares on a real screen', (tester) async {
     final recorder = RecordingObserver();
     final handled = <Map<String, Object?>>[];
     final log = <String>[];
     final storage = MemoryStorage({
-      'trama.state/carrinho': utf8.encode('["a","b"]'),
+      'trama.state/cart': utf8.encode('["a","b"]'),
     });
     final registry = TramaWidgets()
       ..use(plainWidgets)
       ..action(
-        ActionDefinition(_salvar, (call) {
+        ActionDefinition(_save, (call) {
           handled.add(call.args);
-          return 'ok:${call.string('nome')}';
+          return 'ok:${call.string('name')}';
         }),
       )
-      ..stateMiddleware(PersistedState(storage, keys: ['carrinho']))
+      ..stateMiddleware(PersistedState(storage, keys: ['cart']))
       ..stateMiddleware(
         StateMiddleware.of((write, next) {
           final value = write.value;
-          if (write.key == 'nome' && value is String) {
+          if (write.key == 'name' && value is String) {
             return next(write.withValue(value.toUpperCase()));
           }
-          if (write.key == 'idade' && value is num && value < 0) {
+          if (write.key == 'age' && value is num && value < 0) {
             return StateWrite.veto;
           }
           return next(write);
@@ -88,64 +90,64 @@ void main() {
       )
       ..actionMiddleware(
         ActionMiddleware.of((invocation, next) async {
-          log.add('antes ${invocation.name}');
+          log.add('before ${invocation.name}');
           final result = await next(
-            invocation.copyWith(args: {...invocation.args, 'origem': 'app'}),
+            invocation.copyWith(args: {...invocation.args, 'origin': 'app'}),
           );
-          log.add('depois $result');
+          log.add('after $result');
           return '$result!';
         }),
       )
       ..observer(recorder);
     final controller = TramaController(
-      document: TramaDocument.parse(_tela),
+      document: TramaDocument.parse(_screen),
       registry: registry.freeze(),
     );
     addTearDown(controller.dispose);
 
     await tester.pumpWidget(plainApp(home: TramaView(controller: controller)));
     await tester.pumpAndSettle();
-    expect(find.text('itens: 2'), findsOneWidget);
+    expect(find.text('items: 2'), findsOneWidget);
 
     await tester.enterText(find.byType(EditableText), 'ana');
     await tester.pump();
-    expect(controller.read('nome'), 'ANA');
-    expect(find.text('nome: ANA'), findsOneWidget);
+    expect(controller.read('name'), 'ANA');
+    expect(find.text('name: ANA'), findsOneWidget);
 
-    await tester.tap(find.text('menos'));
+    await tester.tap(find.text('less'));
     await tester.pump();
-    expect(find.text('idade: 0'), findsOneWidget);
-    await tester.tap(find.text('mais'));
+    expect(find.text('age: 0'), findsOneWidget);
+    await tester.tap(find.text('more'));
     await tester.pump();
-    expect(find.text('idade: 1'), findsOneWidget);
+    expect(find.text('age: 1'), findsOneWidget);
 
-    await tester.tap(find.text('salvar'));
+    await tester.tap(find.text('save'));
     await tester.pumpAndSettle();
-    expect(find.text('salvo: ok:ANA!'), findsOneWidget);
-    expect(handled.single, {'nome': 'ANA', 'origem': 'app'});
-    expect(log, ['antes app.salvar', 'depois ok:ANA']);
+    expect(find.text('saved: ok:ANA!'), findsOneWidget);
+    expect(handled.single, {'name': 'ANA', 'origin': 'app'});
+    expect(log, ['before app.save', 'after ok:ANA']);
 
-    controller.write('nome', 'bia');
+    controller.write('name', 'bea');
     await tester.pump();
-    expect(find.text('nome: BIA'), findsOneWidget);
+    expect(find.text('name: BEA'), findsOneWidget);
 
-    expect(recorder.of<ScreenOpened>().single.screen, 'ns/perfil');
+    expect(recorder.of<ScreenOpened>().single.screen, 'ns/profile');
     expect(recorder.of<ActionCompleted>().single.result, 'ok:ANA!');
     expect(recorder.of<StateChanged>().map((e) => e.path), [
-      'carrinho',
-      'nome',
-      'idade',
-      'salvo',
-      'nome',
+      'cart',
+      'name',
+      'age',
+      'saved',
+      'name',
     ]);
   });
 
-  testWidgets('validadores do registro entram no controller.validate', (
+  testWidgets('registry validators feed controller.validate', (
     tester,
   ) async {
     final registry = TramaWidgets()
       ..use(plainWidgets)
-      ..validator(_ExigeId());
+      ..validator(_RequiresId());
     final controller = TramaController(
       document: TramaDocument.parse({
         'sdui': 1,
@@ -158,10 +160,10 @@ void main() {
   });
 }
 
-final class _ExigeId implements TramaValidator {
+final class _RequiresId implements TramaValidator {
   @override
   List<TramaIssue> validate(TramaDocument document, TramaCatalog catalog) => [
     if (document.id == null)
-      const TramaIssue('missing-id', 'id', 'a tela precisa de id'),
+      const TramaIssue('missing-id', 'id', 'the screen needs an id'),
   ];
 }

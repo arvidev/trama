@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trama_flutter/trama_flutter.dart';
+import 'package:trama_core/renderer.dart'
+    show ActionDefinition, ComponentDefinition, RegistryDefinitions;
+import 'package:trama_flutter/src/component.dart' show TramaContext;
 
 import 'support/plain_widgets.dart';
 
@@ -64,9 +67,9 @@ const probe = ComponentSpec(
   props: {'name': Prop(PropType.string), 'text': Prop(PropType.string)},
 );
 
-const quebrado = ComponentSpec('t.quebrado');
+const broken = ComponentSpec('t.broken');
 
-Widget _quebra(TramaContext c) => throw StateError('boom');
+Widget _breaks(TramaContext c) => throw StateError('boom');
 
 Map<String, Object?> doc(
   Map<String, Object?> root, {
@@ -77,19 +80,21 @@ Map<String, Object?> doc(
 Map<String, Object?> expr(String source) => {r'$': source};
 
 void main() {
-  testWidgets('renderiza texto a partir do estado', (tester) async {
+  testWidgets('renders text from the state', (tester) async {
     final h = Harness(
       doc(
-        {'type': 'text', 'data': expr(r"'Olá, ${nome}'")},
-        state: {'nome': 'Ana'},
+        {'type': 'text', 'data': expr(r"'Hello, ${name}'")},
+        state: {'name': 'Ana'},
       ),
     );
     await h.pump(tester);
-    expect(find.text('Olá, Ana'), findsOneWidget);
+    expect(find.text('Hello, Ana'), findsOneWidget);
     expect(h.errors, isEmpty);
   });
 
-  testWidgets('toque executa ação e condição passa a valer', (tester) async {
+  testWidgets('tap runs an action and the condition starts to hold', (
+    tester,
+  ) async {
     final h = Harness(
       doc(
         {
@@ -102,10 +107,10 @@ void main() {
                 'pressed': {'do': 'set', 'path': 'n', 'value': expr('n + 1')},
               },
               'children': [
-                {'type': 'text', 'data': 'mais'},
+                {'type': 'text', 'data': 'more'},
               ],
             },
-            {'type': 'text', 'if': 'n >= 2', 'data': 'chegou'},
+            {'type': 'text', 'if': 'n >= 2', 'data': 'arrived'},
           ],
         },
         state: {'n': 0},
@@ -113,20 +118,20 @@ void main() {
     );
     await h.pump(tester);
     expect(find.text('total 0'), findsOneWidget);
-    expect(find.text('chegou'), findsNothing);
+    expect(find.text('arrived'), findsNothing);
 
-    await tester.tap(find.text('mais'));
+    await tester.tap(find.text('more'));
     await tester.pump();
     expect(find.text('total 1'), findsOneWidget);
-    expect(find.text('chegou'), findsNothing);
+    expect(find.text('arrived'), findsNothing);
 
-    await tester.tap(find.text('mais'));
+    await tester.tap(find.text('more'));
     await tester.pump();
     expect(find.text('total 2'), findsOneWidget);
-    expect(find.text('chegou'), findsOneWidget);
+    expect(find.text('arrived'), findsOneWidget);
   });
 
-  testWidgets('só o nó que leu o caminho reconstrói', (tester) async {
+  testWidgets('only the node that read the path rebuilds', (tester) async {
     final h = Harness(
       doc(
         {
@@ -134,26 +139,26 @@ void main() {
           'children': [
             {'type': 't.probe', 'name': 'a', 'text': expr('a')},
             {'type': 't.probe', 'name': 'b', 'text': expr('b')},
-            {'type': 't.probe', 'name': 'fixo', 'text': 'fixo'},
+            {'type': 't.probe', 'name': 'fixed', 'text': 'fixed'},
           ],
         },
         state: {'a': 'A1', 'b': 'B1'},
       ),
     );
     await h.pump(tester);
-    expect(h.builds, {'a': 1, 'b': 1, 'fixo': 1});
+    expect(h.builds, {'a': 1, 'b': 1, 'fixed': 1});
 
     h.controller.write('a', 'A2');
     await tester.pump();
     expect(find.text('A2'), findsOneWidget);
-    expect(h.builds, {'a': 2, 'b': 1, 'fixo': 1});
+    expect(h.builds, {'a': 2, 'b': 1, 'fixed': 1});
 
     h.controller.write('a', 'A2');
     await tester.pump();
     expect(h.builds['a'], 2);
   });
 
-  testWidgets('repetição reconstrói só o item alterado', (tester) async {
+  testWidgets('repetition rebuilds only the changed item', (tester) async {
     final h = Harness(
       doc(
         {
@@ -161,37 +166,37 @@ void main() {
           'children': [
             {
               'type': 't.probe',
-              'for': {'each': 'itens', 'key': 'item.id'},
+              'for': {'each': 'items', 'key': 'item.id'},
               'name': expr("'item' + item.id"),
-              'text': expr(r"'${index}: ${item.nome}'"),
+              'text': expr(r"'${index}: ${item.name}'"),
             },
           ],
         },
         state: {
-          'itens': [
-            {'id': 1, 'nome': 'um'},
-            {'id': 2, 'nome': 'dois'},
+          'items': [
+            {'id': 1, 'name': 'one'},
+            {'id': 2, 'name': 'two'},
           ],
         },
       ),
     );
     await h.pump(tester);
-    expect(find.text('0: um'), findsOneWidget);
-    expect(find.text('1: dois'), findsOneWidget);
+    expect(find.text('0: one'), findsOneWidget);
+    expect(find.text('1: two'), findsOneWidget);
 
-    h.controller.write('itens[1].nome', 'DOIS');
+    h.controller.write('items[1].name', 'TWO');
     await tester.pump();
-    expect(find.text('1: DOIS'), findsOneWidget);
+    expect(find.text('1: TWO'), findsOneWidget);
     expect(h.builds, {'item1': 1, 'item2': 2});
 
-    h.controller.write('itens[2]', {'id': 3, 'nome': 'três'});
+    h.controller.write('items[2]', {'id': 3, 'name': 'three'});
     await tester.pump();
-    expect(find.text('2: três'), findsOneWidget);
+    expect(find.text('2: three'), findsOneWidget);
     expect(h.builds, {'item1': 1, 'item2': 2, 'item3': 1});
     expect(h.errors, isEmpty);
   });
 
-  testWidgets('chave de item repetida é reportada', (tester) async {
+  testWidgets('a repeated item key is reported', (tester) async {
     final h = Harness(
       doc(
         {
@@ -199,27 +204,27 @@ void main() {
           'children': [
             {
               'type': 'text',
-              'for': {'each': 'itens', 'key': 'item.id'},
-              'data': expr('item.nome'),
+              'for': {'each': 'items', 'key': 'item.id'},
+              'data': expr('item.name'),
             },
           ],
         },
         state: {
-          'itens': [
-            {'id': 1, 'nome': 'um'},
-            {'id': 1, 'nome': 'outro'},
+          'items': [
+            {'id': 1, 'name': 'one'},
+            {'id': 1, 'name': 'other'},
           ],
         },
       ),
     );
     await h.pump(tester);
-    expect(find.text('um'), findsOneWidget);
-    expect(find.text('outro'), findsOneWidget);
+    expect(find.text('one'), findsOneWidget);
+    expect(find.text('other'), findsOneWidget);
     expect(h.errors.single.kind, ErrorKind.build);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('input com bind escreve e lê o estado', (tester) async {
+  testWidgets('input with bind writes and reads the state', (tester) async {
     final h = Harness(
       doc(
         {
@@ -231,12 +236,12 @@ void main() {
               'on': {
                 'changed': {
                   'do': 'emit',
-                  'name': 'digitou',
+                  'name': 'typed',
                   'data': expr('event'),
                 },
               },
             },
-            {'type': 'text', 'data': expr("'eco: ' + form.email")},
+            {'type': 'text', 'data': expr("'echo: ' + form.email")},
           ],
         },
         state: {
@@ -245,23 +250,23 @@ void main() {
       ),
     );
     await h.pump(tester);
-    expect(find.text('eco: a@b'), findsOneWidget);
+    expect(find.text('echo: a@b'), findsOneWidget);
 
-    await tester.enterText(find.byType(EditableText), 'novo@x');
+    await tester.enterText(find.byType(EditableText), 'new@x');
     await tester.pump();
-    expect(h.controller.read('form.email'), 'novo@x');
-    expect(find.text('eco: novo@x'), findsOneWidget);
-    expect(h.events.single.data, 'novo@x');
+    expect(h.controller.read('form.email'), 'new@x');
+    expect(find.text('echo: new@x'), findsOneWidget);
+    expect(h.events.single.data, 'new@x');
 
-    h.controller.write('form.email', 'servidor@x');
+    h.controller.write('form.email', 'server@x');
     await tester.pump();
     expect(
       tester.widget<EditableText>(find.byType(EditableText)).controller.text,
-      'servidor@x',
+      'server@x',
     );
   });
 
-  testWidgets('bind dentro de repetição e template escreve na origem', (
+  testWidgets('bind inside repetition and template writes to the source', (
     tester,
   ) async {
     final h = Harness(
@@ -270,37 +275,37 @@ void main() {
           'type': 'column',
           'children': [
             {
-              'for': {'each': 'tarefas', 'as': 't', 'key': 't.id'},
-              'use': 'linha',
-              'with': {'tarefa': expr('t')},
+              'for': {'each': 'tasks', 'as': 't', 'key': 't.id'},
+              'use': 'row',
+              'with': {'task': expr('t')},
             },
             {
               'type': 'text',
-              'data': expr("'feitas: ' + len(filter(tarefas, x => x.feita))"),
+              'data': expr("'done: ' + len(filter(tasks, x => x.done))"),
             },
           ],
         },
         state: {
-          'tarefas': [
-            {'id': 1, 'feita': false},
-            {'id': 2, 'feita': false},
+          'tasks': [
+            {'id': 1, 'done': false},
+            {'id': 2, 'done': false},
           ],
         },
         extra: {
           'templates': {
-            'linha': {'type': 'checkbox', 'bind': 'tarefa.feita'},
+            'row': {'type': 'checkbox', 'bind': 'task.done'},
           },
         },
       ),
     );
     await h.pump(tester);
-    expect(find.text('feitas: 0'), findsOneWidget);
+    expect(find.text('done: 0'), findsOneWidget);
 
     await tester.tap(find.byType(PlainCheckbox).last);
     await tester.pump();
-    expect(h.controller.read('tarefas[1].feita'), true);
-    expect(h.controller.read('tarefas[0].feita'), false);
-    expect(find.text('feitas: 1'), findsOneWidget);
+    expect(h.controller.read('tasks[1].done'), true);
+    expect(h.controller.read('tasks[0].done'), false);
+    expect(find.text('done: 1'), findsOneWidget);
     expect(
       tester.widget<PlainCheckbox>(find.byType(PlainCheckbox).last).value,
       true,
@@ -308,24 +313,24 @@ void main() {
     expect(h.errors, isEmpty);
   });
 
-  testWidgets('componente desconhecido usa fallback e reporta', (tester) async {
+  testWidgets('unknown component uses fallback and reports', (tester) async {
     final h = Harness(
       doc({
         'type': 'column',
         'children': [
           {
             'type': 'grafico3d',
-            'fallback': {'type': 'text', 'data': 'sem gráfico'},
+            'fallback': {'type': 'text', 'data': 'no chart'},
           },
-          {'type': 'holograma'},
-          {'type': 'text', 'data': 'resto'},
+          {'type': 'hologram'},
+          {'type': 'text', 'data': 'rest'},
         ],
       }),
     );
     await h.pump(tester);
-    expect(find.text('sem gráfico'), findsOneWidget);
-    expect(find.text('resto'), findsOneWidget);
-    expect(find.textContaining('holograma'), findsOneWidget);
+    expect(find.text('no chart'), findsOneWidget);
+    expect(find.text('rest'), findsOneWidget);
+    expect(find.textContaining('hologram'), findsOneWidget);
     expect(
       h.errors.map((e) => e.kind),
       everyElement(ErrorKind.unknownComponent),
@@ -343,35 +348,37 @@ void main() {
     );
   });
 
-  testWidgets('erro ao construir fica contido no nó', (tester) async {
+  testWidgets('build error stays contained in the node', (tester) async {
     final h = Harness(
       doc({
         'type': 'column',
         'children': [
-          {'type': 't.quebrado'},
-          {'type': 'text', 'data': 'vizinho'},
+          {'type': 't.broken'},
+          {'type': 'text', 'data': 'neighbor'},
         ],
       }),
       setup: (registry) =>
-          registry.component(const ComponentDefinition(quebrado, _quebra)),
+          registry.component(const ComponentDefinition(broken, _breaks)),
     );
     await h.pump(tester);
-    expect(find.text('vizinho'), findsOneWidget);
+    expect(find.text('neighbor'), findsOneWidget);
     expect(h.errors.single.kind, ErrorKind.build);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('erro de expressão vira null e o resto segue', (tester) async {
+  testWidgets('expression error becomes null and the rest goes on', (
+    tester,
+  ) async {
     final h = Harness(
       doc(
         {
           'type': 'column',
           'children': [
-            {'type': 'text', 'data': expr('nome * 2')},
+            {'type': 'text', 'data': expr('name * 2')},
             {'type': 'text', 'data': 'ok'},
           ],
         },
-        state: {'nome': 'Ana'},
+        state: {'name': 'Ana'},
       ),
     );
     await h.pump(tester);
@@ -380,18 +387,18 @@ void main() {
     expect(h.errors.single.nodeId, '@root/0');
   });
 
-  testWidgets('init roda uma vez e ação do host recebe o contexto', (
+  testWidgets('init runs once and the host action receives the context', (
     tester,
   ) async {
     final contexts = <Object?>[];
     final h = Harness(
       doc(
-        {'type': 'text', 'data': expr("'v' + versao")},
-        state: {'versao': 0},
+        {'type': 'text', 'data': expr("'v' + version")},
+        state: {'version': 0},
         extra: {
           'on': {
             'init': [
-              {'do': 'set', 'path': 'versao', 'value': 7},
+              {'do': 'set', 'path': 'version', 'value': 7},
               {'do': 't.registrar'},
             ],
           },
@@ -414,7 +421,7 @@ void main() {
     expect(contexts, hasLength(1));
   });
 
-  testWidgets('ação assíncrona do host alimenta a seguinte', (tester) async {
+  testWidgets('async host action feeds the next one', (tester) async {
     final gate = Completer<Object?>();
     final h = Harness(
       doc(
@@ -425,91 +432,91 @@ void main() {
               'type': 'filledButton',
               'on': {
                 'pressed': [
-                  {'do': 'set', 'path': 'carregando', 'value': true},
-                  {'do': 't.buscar', 'as': 'r'},
-                  {'do': 'set', 'path': 'saldo', 'value': expr('r.saldo')},
-                  {'do': 'set', 'path': 'carregando', 'value': false},
+                  {'do': 'set', 'path': 'loading', 'value': true},
+                  {'do': 't.fetch', 'as': 'r'},
+                  {'do': 'set', 'path': 'balance', 'value': expr('r.balance')},
+                  {'do': 'set', 'path': 'loading', 'value': false},
                 ],
               },
               'children': [
-                {'type': 'text', 'data': 'buscar'},
+                {'type': 'text', 'data': 'fetch'},
               ],
             },
-            {'type': 'circularProgressIndicator', 'if': 'carregando'},
-            {'type': 'text', 'data': expr("'saldo ' + (saldo ?? '-')")},
+            {'type': 'circularProgressIndicator', 'if': 'loading'},
+            {'type': 'text', 'data': expr("'balance ' + (balance ?? '-')")},
           ],
         },
-        state: {'carregando': false, 'saldo': null},
+        state: {'loading': false, 'balance': null},
       ),
       setup: (registry) => registry.action(
-        ActionDefinition(const ActionSpec('t.buscar'), (call) => gate.future),
+        ActionDefinition(const ActionSpec('t.fetch'), (call) => gate.future),
       ),
     );
     await h.pump(tester);
-    await tester.tap(find.text('buscar'));
+    await tester.tap(find.text('fetch'));
     await tester.pump();
     expect(find.byType(PlainProgress), findsOneWidget);
-    expect(find.text('saldo -'), findsOneWidget);
+    expect(find.text('balance -'), findsOneWidget);
 
-    gate.complete({'saldo': 42});
+    gate.complete({'balance': 42});
     await tester.pump();
     await tester.pump();
     expect(find.byType(PlainProgress), findsNothing);
-    expect(find.text('saldo 42'), findsOneWidget);
+    expect(find.text('balance 42'), findsOneWidget);
   });
 
-  testWidgets('env atualiza a tela e replace troca o documento', (
+  testWidgets('env updates the screen and replace swaps the document', (
     tester,
   ) async {
     final h = Harness(
-      doc({'type': 'text', 'data': expr("'oi ' + env.usuario.nome")}),
+      doc({'type': 'text', 'data': expr("'hi ' + env.user.name")}),
       env: {
-        'usuario': {'nome': 'Ana'},
+        'user': {'name': 'Ana'},
       },
     );
     await h.pump(tester);
-    expect(find.text('oi Ana'), findsOneWidget);
+    expect(find.text('hi Ana'), findsOneWidget);
 
-    h.controller.setEnv('usuario', {'nome': 'Bia'});
+    h.controller.setEnv('user', {'name': 'Bea'});
     await tester.pump();
-    expect(find.text('oi Bia'), findsOneWidget);
+    expect(find.text('hi Bea'), findsOneWidget);
 
     h.controller.replace(
-      TramaDocument.parse(doc({'type': 'text', 'data': 'nova tela'})),
+      TramaDocument.parse(doc({'type': 'text', 'data': 'new screen'})),
     );
     await tester.pump();
-    expect(find.text('nova tela'), findsOneWidget);
-    expect(find.text('oi Bia'), findsNothing);
+    expect(find.text('new screen'), findsOneWidget);
+    expect(find.text('hi Bea'), findsNothing);
   });
 
-  testWidgets('slots e lista preguiçosa', (tester) async {
+  testWidgets('slots and lazy list', (tester) async {
     final h = Harness(
       doc({
         'type': 'listView',
         'children': [
           {
-            'type': 't.cartao',
+            'type': 't.card',
             'for': 'range(200)',
             'slots': {
-              'titulo': {'type': 'text', 'data': expr("'linha ' + item")},
+              'title': {'type': 'text', 'data': expr("'row ' + item")},
             },
           },
         ],
       }),
       setup: (registry) => registry.component(
         ComponentDefinition(
-          const ComponentSpec('t.cartao', slots: {'titulo'}),
-          (c) => SizedBox(height: 100, child: c.slot('titulo')),
+          const ComponentSpec('t.card', slots: {'title'}),
+          (c) => SizedBox(height: 100, child: c.slot('title')),
         ),
       ),
     );
     await h.pump(tester);
-    expect(find.text('linha 0'), findsOneWidget);
-    expect(find.text('linha 199'), findsNothing);
+    expect(find.text('row 0'), findsOneWidget);
+    expect(find.text('row 199'), findsNothing);
     expect(tester.widgetList(find.byType(Text)).length, lessThan(30));
   });
 
-  testWidgets('assinaturas são canceladas ao desmontar', (tester) async {
+  testWidgets('subscriptions are cancelled on unmount', (tester) async {
     final h = Harness(
       doc(
         {
@@ -531,12 +538,12 @@ void main() {
 
   group('defer', () {
     Map<String, Object?> screen() => doc(
-      extra: {'id': 'exemplo/home'},
+      extra: {'id': 'example/home'},
       {
         'type': 'column',
         'children': [
           {'type': 'text', 'data': 'topo'},
-          for (final source in ['ofertas', 'extrato'])
+          for (final source in ['offers', 'statement'])
             {
               'type': 'defer',
               'source': source,
@@ -545,17 +552,17 @@ void main() {
                   'type': 'container',
                   'height': 80,
                   'children': [
-                    {'type': 'text', 'data': 'carregando $source'},
+                    {'type': 'text', 'data': 'loading $source'},
                   ],
                 },
-                'error': {'type': 'text', 'data': 'falhou $source'},
+                'error': {'type': 'text', 'data': 'failed $source'},
               },
             },
         ],
       },
     );
 
-    testWidgets('carrega em lote e troca o placeholder', (tester) async {
+    testWidgets('loads in a batch and swaps the placeholder', (tester) async {
       final calls = <List<String>>[];
       final gate = Completer<void>();
       final h = Harness(
@@ -586,58 +593,58 @@ void main() {
       );
       await h.pump(tester);
       expect(find.text('topo'), findsOneWidget);
-      expect(find.text('carregando ofertas'), findsOneWidget);
-      expect(find.text('carregando extrato'), findsOneWidget);
+      expect(find.text('loading offers'), findsOneWidget);
+      expect(find.text('loading statement'), findsOneWidget);
       expect(tester.getSize(find.byType(Container).first).height, 80);
 
       gate.complete();
       await tester.pump();
       await tester.pump();
       expect(calls, [
-        ['ofertas', 'extrato'],
+        ['offers', 'statement'],
       ]);
-      expect(find.text('carregando ofertas'), findsNothing);
-      expect(find.text('ofertas 0'), findsOneWidget);
-      expect(find.text('extrato 0'), findsOneWidget);
+      expect(find.text('loading offers'), findsNothing);
+      expect(find.text('offers 0'), findsOneWidget);
+      expect(find.text('statement 0'), findsOneWidget);
 
-      await tester.tap(find.text('ofertas 0'));
+      await tester.tap(find.text('offers 0'));
       await tester.pump();
-      expect(find.text('ofertas 1'), findsOneWidget);
-      expect(find.text('extrato 0'), findsOneWidget);
+      expect(find.text('offers 1'), findsOneWidget);
+      expect(find.text('statement 0'), findsOneWidget);
       expect(h.errors, isEmpty);
     });
 
-    testWidgets('falha mostra o slot de erro e reporta', (tester) async {
+    testWidgets('failure shows the error slot and reports', (tester) async {
       final h = Harness(
         screen(),
         loader: bySource(
           (requests) async => {
-            'ofertas': doc({'type': 'text', 'data': 'ofertas ok'}),
+            'offers': doc({'type': 'text', 'data': 'offers ok'}),
           },
         ),
       );
       await h.pump(tester);
       await tester.pump();
       await tester.pump();
-      expect(find.text('ofertas ok'), findsOneWidget);
-      expect(find.text('falhou extrato'), findsOneWidget);
+      expect(find.text('offers ok'), findsOneWidget);
+      expect(find.text('failed statement'), findsOneWidget);
       expect(h.errors.single.kind, ErrorKind.defer);
-      expect(h.errors.single.documentId, 'exemplo/home');
+      expect(h.errors.single.documentId, 'example/home');
       expect(h.errors.single.nodeId, '@root/2');
     });
 
-    testWidgets('erros nos filhos saem com o id do documento filho', (
+    testWidgets('errors in children go out with the id of the child document', (
       tester,
     ) async {
       final h = Harness(
         screen(),
         loader: bySource(
           (requests) async => {
-            'ofertas': doc(
-              {'type': 't.nada'},
-              extra: {'id': 'ofertas/destaque'},
+            'offers': doc(
+              {'type': 't.none'},
+              extra: {'id': 'offers/featured'},
             ),
-            'extrato': doc({'type': 't.nada'}),
+            'statement': doc({'type': 't.none'}),
           },
         ),
       );
@@ -647,39 +654,41 @@ void main() {
       expect(
         [for (final error in h.errors) (error.kind, error.documentId)],
         unorderedEquals([
-          (ErrorKind.unknownComponent, 'ofertas/destaque'),
-          (ErrorKind.unknownComponent, 'extrato'),
+          (ErrorKind.unknownComponent, 'offers/featured'),
+          (ErrorKind.unknownComponent, 'statement'),
         ]),
       );
     });
 
-    testWidgets('filho acompanha o env do pai e solta ao sair', (tester) async {
+    testWidgets('child follows the parent env and lets go on exit', (
+      tester,
+    ) async {
       final h = Harness(
         doc({
           'type': 'column',
           'children': [
-            {'type': 'text', 'data': expr("'pai ' + env.usuario.nome")},
-            {'type': 'defer', 'source': 'ofertas'},
+            {'type': 'text', 'data': expr("'parent ' + env.user.name")},
+            {'type': 'defer', 'source': 'offers'},
           ],
         }),
         env: {
-          'usuario': {'nome': 'Ana'},
-          'saldo': 10,
+          'user': {'name': 'Ana'},
+          'balance': 10,
         },
         loader: bySource(
           (requests) async => {
-            'ofertas': doc({
+            'offers': doc({
               'type': 'column',
               'children': [
                 {
                   'type': 't.probe',
-                  'name': 'nome',
-                  'text': expr("'filho ' + env.usuario.nome"),
+                  'name': 'name',
+                  'text': expr("'child ' + env.user.name"),
                 },
                 {
                   'type': 't.probe',
-                  'name': 'saldo',
-                  'text': expr("'saldo ' + env.saldo"),
+                  'name': 'balance',
+                  'text': expr("'balance ' + env.balance"),
                 },
               ],
             }),
@@ -689,63 +698,63 @@ void main() {
       await h.pump(tester);
       await tester.pump();
       await tester.pump();
-      expect(find.text('filho Ana'), findsOneWidget);
-      final saldoBuilds = h.builds['saldo'];
+      expect(find.text('child Ana'), findsOneWidget);
+      final saldoBuilds = h.builds['balance'];
 
-      h.controller.setEnv('usuario', {'nome': 'Bia'});
+      h.controller.setEnv('user', {'name': 'Bea'});
       await tester.pump();
-      expect(find.text('pai Bia'), findsOneWidget);
-      expect(find.text('filho Bia'), findsOneWidget);
-      expect(h.builds['saldo'], saldoBuilds);
+      expect(find.text('parent Bea'), findsOneWidget);
+      expect(find.text('child Bea'), findsOneWidget);
+      expect(h.builds['balance'], saldoBuilds);
 
-      h.controller.setEnv('saldo', 25);
+      h.controller.setEnv('balance', 25);
       await tester.pump();
-      expect(find.text('saldo 25'), findsOneWidget);
+      expect(find.text('balance 25'), findsOneWidget);
 
       h.controller.replace(
-        TramaDocument.parse(doc({'type': 'text', 'data': 'fim'})),
+        TramaDocument.parse(doc({'type': 'text', 'data': 'end'})),
       );
       await tester.pump();
       expect(h.controller.subscriptionCount, 0);
-      h.controller.setEnv('saldo', 30);
+      h.controller.setEnv('balance', 30);
       await tester.pump();
       expect(h.errors, isEmpty);
     });
   });
 
-  testWidgets('erros de nó saem com o id do documento', (tester) async {
+  testWidgets('node errors go out with the document id', (tester) async {
     final h = Harness(
       doc(
         {
           'type': 'column',
           'children': [
-            {'type': 't.nada'},
-            {'type': 't.quebrado'},
+            {'type': 't.none'},
+            {'type': 't.broken'},
             {'type': 'text', 'data': expr('1 / x.y')},
           ],
         },
-        extra: {'id': 'exemplo/contador'},
+        extra: {'id': 'example/counter'},
       ),
       setup: (registry) =>
-          registry.component(const ComponentDefinition(quebrado, _quebra)),
+          registry.component(const ComponentDefinition(broken, _breaks)),
     );
     await h.pump(tester);
     expect(
       [for (final error in h.errors) (error.kind, error.documentId)],
       [
-        (ErrorKind.unknownComponent, 'exemplo/contador'),
-        (ErrorKind.build, 'exemplo/contador'),
-        (ErrorKind.expression, 'exemplo/contador'),
+        (ErrorKind.unknownComponent, 'example/counter'),
+        (ErrorKind.build, 'example/counter'),
+        (ErrorKind.expression, 'example/counter'),
       ],
     );
   });
 
-  group('contrato do componente em debug', () {
+  group('component contract in debug', () {
     const spec = ComponentSpec(
-      't.cartao',
-      props: {'titulo': Prop(PropType.string)},
+      't.card',
+      props: {'title': Prop(PropType.string)},
       events: {'tap'},
-      slots: {'rodape'},
+      slots: {'footer'},
     );
 
     Future<Object?> render(
@@ -754,10 +763,10 @@ void main() {
     ) async {
       final h = Harness(
         doc({
-          'type': 't.cartao',
-          'titulo': 'Olá',
+          'type': 't.card',
+          'title': 'Hello',
           'slots': {
-            'rodape': {'type': 'text', 'data': 'rodapé'},
+            'footer': {'type': 'text', 'data': 'footer'},
           },
         }),
         setup: (registry) =>
@@ -771,33 +780,33 @@ void main() {
     Matcher violation(String fragment) => isA<AssertionError>().having(
       (e) => '${e.message}',
       'message',
-      allOf(contains('"t.cartao"'), contains(fragment)),
+      allOf(contains('"t.card"'), contains(fragment)),
     );
 
-    testWidgets('lendo só o declarado não dispara', (tester) async {
+    testWidgets('reading only what is declared does not fire', (tester) async {
       final error = await render(
         tester,
         (c) => GestureDetector(
           onTap: c.handler('tap'),
           child: Column(
-            children: [Text(c.string('titulo') ?? ''), ?c.slot('rodape')],
+            children: [Text(c.string('title') ?? ''), ?c.slot('footer')],
           ),
         ),
       );
       expect(error, isNull);
-      expect(find.text('Olá'), findsOneWidget);
-      expect(find.text('rodapé'), findsOneWidget);
+      expect(find.text('Hello'), findsOneWidget);
+      expect(find.text('footer'), findsOneWidget);
     });
 
-    testWidgets('prop não declarada', (tester) async {
+    testWidgets('undeclared prop', (tester) async {
       final error = await render(
         tester,
-        (c) => Text(c.string('subtitulo') ?? ''),
+        (c) => Text(c.string('subtitle') ?? ''),
       );
-      expect(error, violation('the prop "subtitulo"'));
+      expect(error, violation('the prop "subtitle"'));
     });
 
-    testWidgets('evento não declarado', (tester) async {
+    testWidgets('undeclared event', (tester) async {
       final error = await render(
         tester,
         (c) => GestureDetector(
@@ -808,7 +817,7 @@ void main() {
       expect(error, violation('the event "longPress"'));
     });
 
-    testWidgets('slot não declarado', (tester) async {
+    testWidgets('undeclared slot', (tester) async {
       final error = await render(
         tester,
         (c) => c.slot('topo') ?? const SizedBox(),
@@ -816,14 +825,14 @@ void main() {
       expect(error, violation('the slot "topo"'));
     });
 
-    testWidgets('bind sem bind no spec', (tester) async {
+    testWidgets('bind without bind in the spec', (tester) async {
       final error = await render(tester, (c) => Text('${c.binding?.value}'));
       expect(error, violation('the bind'));
     });
   });
 
-  group('concorrência e cancelamento', () {
-    Map<String, Object?> botao(Object? tap) => doc(
+  group('concurrency and cancellation', () {
+    Map<String, Object?> button(Object? tap) => doc(
       {
         'type': 'column',
         'children': [
@@ -831,30 +840,30 @@ void main() {
             'type': 'filledButton',
             'on': {'pressed': tap},
             'children': [
-              {'type': 'text', 'data': 'pagar'},
+              {'type': 'text', 'data': 'pay'},
             ],
           },
-          {'type': 'text', 'data': expr("'pagos ' + pagos")},
+          {'type': 'text', 'data': expr("'paid ' + paid")},
         ],
       },
-      state: {'pagos': 0, 'carregando': false},
+      state: {'paid': 0, 'loading': false},
     );
 
-    List<Object?> pagar() => [
-      {'do': 'set', 'path': 'carregando', 'value': true},
+    List<Object?> pay() => [
+      {'do': 'set', 'path': 'loading', 'value': true},
       {
-        'do': 't.pagar',
-        'finally': {'do': 'set', 'path': 'carregando', 'value': false},
+        'do': 't.pay',
+        'finally': {'do': 'set', 'path': 'loading', 'value': false},
       },
-      {'do': 'set', 'path': 'pagos', 'value': expr('pagos + 1')},
+      {'do': 'set', 'path': 'paid', 'value': expr('paid + 1')},
     ];
 
-    testWidgets('toque duplo com drop paga uma vez', (tester) async {
+    testWidgets('double tap with drop pays once', (tester) async {
       final gates = <Completer<Object?>>[];
       final h = Harness(
-        botao(pagar()),
+        button(pay()),
         setup: (registry) => registry.action(
-          ActionDefinition(const ActionSpec('t.pagar'), (call) {
+          ActionDefinition(const ActionSpec('t.pay'), (call) {
             final gate = Completer<Object?>();
             gates.add(gate);
             return gate.future;
@@ -862,37 +871,37 @@ void main() {
         ),
       );
       await h.pump(tester);
-      await tester.tap(find.text('pagar'));
+      await tester.tap(find.text('pay'));
       await tester.pump(const Duration(milliseconds: 50));
-      await tester.tap(find.text('pagar'));
+      await tester.tap(find.text('pay'));
       await tester.pump();
       expect(gates, hasLength(1));
-      expect(h.controller.read('carregando'), true);
+      expect(h.controller.read('loading'), true);
 
       gates.single.complete(null);
       await tester.pump();
       await tester.pump();
-      expect(find.text('pagos 1'), findsOneWidget);
-      expect(h.controller.read('carregando'), false);
+      expect(find.text('paid 1'), findsOneWidget);
+      expect(h.controller.read('loading'), false);
 
-      await tester.tap(find.text('pagar'));
+      await tester.tap(find.text('pay'));
       await tester.pump();
       gates.last.complete(null);
       await tester.pump();
       await tester.pump();
       expect(gates, hasLength(2));
-      expect(find.text('pagos 2'), findsOneWidget);
+      expect(find.text('paid 2'), findsOneWidget);
       expect(h.errors, isEmpty);
     });
 
-    testWidgets('policy queue no JSON paga cada toque, em ordem', (
+    testWidgets('policy queue in JSON pays each tap, in order', (
       tester,
     ) async {
       final gates = <Completer<Object?>>[];
       final h = Harness(
-        botao({'do': pagar(), 'policy': 'queue'}),
+        button({'do': pay(), 'policy': 'queue'}),
         setup: (registry) => registry.action(
-          ActionDefinition(const ActionSpec('t.pagar'), (call) {
+          ActionDefinition(const ActionSpec('t.pay'), (call) {
             final gate = Completer<Object?>();
             gates.add(gate);
             return gate.future;
@@ -900,63 +909,66 @@ void main() {
         ),
       );
       await h.pump(tester);
-      await tester.tap(find.text('pagar'));
+      await tester.tap(find.text('pay'));
       await tester.pump(const Duration(milliseconds: 50));
-      await tester.tap(find.text('pagar'));
+      await tester.tap(find.text('pay'));
       await tester.pump();
       gates.single.complete(null);
       await tester.pump();
       expect(gates, hasLength(2));
       gates.last.complete(null);
       await tester.pump();
-      expect(find.text('pagos 2'), findsOneWidget);
+      expect(find.text('paid 2'), findsOneWidget);
     });
 
-    testWidgets('sair da tela cancela a ação, roda o finally e cala o erro', (
-      tester,
-    ) async {
-      final gate = Completer<Object?>();
-      ActionCall? recebida;
-      final h = Harness(
-        botao([
-          ...pagar(),
-          {'do': 'emit', 'name': 'pago'},
-        ]),
-        setup: (registry) => registry.action(
-          ActionDefinition(const ActionSpec('t.pagar'), (call) {
-            recebida = call;
-            return gate.future;
-          }),
-        ),
-      );
-      await h.pump(tester);
-      await tester.tap(find.text('pagar'));
-      await tester.pump();
-      expect(recebida!.isCancelled, false);
-      expect(recebida!.buildContext, isA<BuildContext>());
+    testWidgets(
+      'leaving the screen cancels the action, runs the finally and silences the error',
+      (
+        tester,
+      ) async {
+        final gate = Completer<Object?>();
+        ActionCall? received;
+        final h = Harness(
+          button([
+            ...pay(),
+            {'do': 'emit', 'name': 'paid'},
+          ]),
+          setup: (registry) => registry.action(
+            ActionDefinition(const ActionSpec('t.pay'), (call) {
+              received = call;
+              return gate.future;
+            }),
+          ),
+        );
+        await h.pump(tester);
+        await tester.tap(find.text('pay'));
+        await tester.pump();
+        expect(received!.isCancelled, false);
+        expect(received!.buildContext, isA<BuildContext>());
 
-      await tester.pumpWidget(const SizedBox());
-      h.controller.dispose();
-      await tester.pump();
-      expect(recebida!.isCancelled, true);
-      gate.completeError(StateError('cancelado'));
-      await tester.pump();
-      expect(h.controller.read('carregando'), false);
-      expect(h.controller.read('pagos'), 0);
-      expect(h.events, isEmpty);
-      expect(h.errors, isEmpty);
-    });
+        await tester.pumpWidget(const SizedBox());
+        h.controller.dispose();
+        await tester.pump();
+        expect(received!.isCancelled, true);
+        gate.completeError(StateError('cancelled'));
+        await tester.pump();
+        expect(h.controller.read('loading'), false);
+        expect(h.controller.read('paid'), 0);
+        expect(h.events, isEmpty);
+        expect(h.errors, isEmpty);
+      },
+    );
 
-    testWidgets('dispatch do app roda on.<nome> da tela', (tester) async {
+    testWidgets('app dispatch runs on.<name> of the screen', (tester) async {
       final h = Harness(
         doc(
-          {'type': 'text', 'data': expr("'saldo ' + saldo")},
-          state: {'saldo': 0},
+          {'type': 'text', 'data': expr("'balance ' + balance")},
+          state: {'balance': 0},
           extra: {
             'on': {
-              'saldo.atualizado': {
+              'balance.updated': {
                 'do': 'set',
-                'path': 'saldo',
+                'path': 'balance',
                 'value': expr('event'),
               },
             },
@@ -964,39 +976,39 @@ void main() {
         ),
       );
       await h.pump(tester);
-      await h.controller.dispatch('saldo.atualizado', 30);
+      await h.controller.dispatch('balance.updated', 30);
       await tester.pump();
-      expect(find.text('saldo 30'), findsOneWidget);
-      await h.controller.dispatch('outro', 1);
+      expect(find.text('balance 30'), findsOneWidget);
+      await h.controller.dispatch('other', 1);
       expect(h.errors, isEmpty);
     });
   });
 
-  testWidgets('dois defer com o mesmo source e params diferentes', (
+  testWidgets('two defers with the same source and different params', (
     tester,
   ) async {
     final h = Harness(
       doc({
         'type': 'column',
         'children': [
-          for (final mes in [1, 2])
+          for (final month in [1, 2])
             {
               'type': 'defer',
-              'source': 'fatura',
-              'params': {'mes': mes},
+              'source': 'invoice',
+              'params': {'month': month},
             },
         ],
       }),
       loader: TramaDeferLoader(
         (request) async =>
-            doc({'type': 'text', 'data': 'fatura ${request.params['mes']}'}),
+            doc({'type': 'text', 'data': 'invoice ${request.params['month']}'}),
       ),
     );
     await h.pump(tester);
     await tester.pump();
     await tester.pump();
-    expect(find.text('fatura 1'), findsOneWidget);
-    expect(find.text('fatura 2'), findsOneWidget);
+    expect(find.text('invoice 1'), findsOneWidget);
+    expect(find.text('invoice 2'), findsOneWidget);
     expect(h.errors, isEmpty);
   });
 }

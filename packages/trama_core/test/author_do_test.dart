@@ -8,36 +8,93 @@ import 'package:test/test.dart';
 import 'package:trama/trama.dart' show basicCatalog;
 import 'package:trama_core/renderer.dart'
     show
-        ActionDefinition,
+        ActionCall,
         CallStep,
         IfStep,
         RunStep,
         SetStep,
         TramaDocument,
         TramaError,
+        TramaActionHandler,
+        TramaActionHandlers,
         TramaEvent,
         TramaRegistry,
         TramaSession,
         sdkActions,
         tramaValidate;
 import 'package:trama_core/testing.dart';
-import 'package:trama_core/trama.dart' show SdkActionSpecs;
 import 'package:trama/widgets.dart';
 
 import 'support/core_functions.dart';
+import 'support/inline_screen.dart';
 
-const _api = ServiceSpec('teste.api');
-const _toast = ActionSpec(
-  'teste.toast',
-  args: {'message': Prop(PropType.string, required: true)},
-);
-const _scan = ActionSpec('teste.scan');
+const _api = ServiceSpec('test.api');
+
+/// The `test.toast` app action.
+final class _Toast extends TramaAction {
+  _Toast(this.message);
+
+  factory _Toast.fromJson(ArgsReader r) => _Toast(r.requireText('message'));
+
+  final String message;
+
+  @override
+  String get name => 'test.toast';
+
+  @override
+  void encode(ArgsWriter w) => w.text('message', message);
+}
+
+/// The `test.scan` app action, without arguments.
+final class _Scan extends TramaAction {
+  _Scan();
+
+  factory _Scan.fromJson(ArgsReader r) => _Scan();
+
+  @override
+  String get name => 'test.scan';
+
+  @override
+  void encode(ArgsWriter w) {}
+}
+
+/// The `show*` action of a design system: the content arguments plus an
+/// option of its own.
+final class _SideSheet extends TramaAction {
+  _SideSheet({this.child, this.routeName, this.arguments, this.width});
+
+  factory _SideSheet.fromJson(ArgsReader r) => _SideSheet(
+    child: r.node('child'),
+    routeName: r.config.string('route'),
+    arguments: r.any('arguments'),
+    width: r.config.number('width'),
+  );
+
+  final Widget? child;
+  final String? routeName;
+  final Value<Object?>? arguments;
+  final double? width;
+
+  @override
+  String get name => 'test.showSideSheet';
+
+  @override
+  void encode(ArgsWriter w) => w
+    ..node('child', child)
+    ..config('route', routeName)
+    ..value('arguments', arguments)
+    ..config('width', width);
+}
 
 final _catalog = TramaCatalog.merge([
   basicCatalog,
   TramaCatalog(
     services: const [_api],
-    actions: const [_toast, _scan, _sideSheet],
+    actions: [
+      actionSpecOf(_Toast.fromJson),
+      actionSpecOf(_Scan.fromJson),
+      actionSpecOf(_SideSheet.fromJson),
+    ],
   ),
 ]);
 
@@ -62,10 +119,10 @@ final _load = NamedAction<Object?>(
   },
 );
 
-final _choice = Screen(
-  id: 'teste/escolha',
+final _choice = InlineScreen(
+  id: 'test/choice',
   params: [param<int>('max')],
-  build: () => const Text('escolha'),
+  build: () => const Text('choice'),
 );
 
 Matcher _authorError(String fragment) => throwsA(
@@ -78,8 +135,11 @@ Matcher _authorError(String fragment) => throwsA(
 
 Map<String, Object?> _x(String source) => {r'$': source};
 
-Screen _screen(Action action) =>
-    Screen(id: 'teste/do', on: {'go': action}, build: () => const Text('x'));
+Screen _screen(Action action) => InlineScreen(
+  id: 'test/do',
+  on: {'go': action},
+  build: () => const Text('x'),
+);
 
 Map<String, Object?> _document(Screen screen) {
   final json = jsonDecode(jsonEncode(screen.toJson())) as Map<String, Object?>;
@@ -109,8 +169,8 @@ final class _Run {
     final registry = TramaRegistry<void>()
       ..use(sdkActions)
       ..service(_api, service)
-      ..action(ActionDefinition(_toast, (call) => toasts.add(call['message'])))
-      ..action(ActionDefinition(_scan, (_) => 'CODE-7'));
+      ..handler(_Toast.fromJson, _ToastHandler(toasts))
+      ..handler(_Scan.fromJson, const _ScanHandler());
     final snapshot = registry.freeze();
     session = TramaSession(
       document: TramaDocument.parse(_document(_screen(action))),
@@ -134,32 +194,47 @@ final class _Run {
   Object? operator [](String path) => session.read(path);
 }
 
-const _sideSheet = ActionSpec(
-  'teste.showSideSheet',
-  args: {...SdkActionSpecs.contentArgs, 'width': Prop(PropType.number)},
-);
+final class _ToastHandler extends TramaActionHandler<_Toast> {
+  const _ToastHandler(this.toasts);
+
+  final List<Object?> toasts;
+
+  @override
+  Object? handle(_Toast action, ActionCall call) {
+    toasts.add(action.message);
+    return null;
+  }
+}
+
+final class _ScanHandler extends TramaActionHandler<_Scan> {
+  const _ScanHandler();
+
+  @override
+  Object? handle(_Scan action, ActionCall call) => 'CODE-7';
+}
 
 extension on DoActions {
-  Action showSideSheet({Widget? child}) => present(_sideSheet, child: child);
+  Action showSideSheet({Widget? child}) => _SideSheet(child: child);
 }
 
 void main() {
-  group('os exemplos do pedido', () {
-    test('Do.run(load, {"id": 1}, r) gera o run com as', () {
+  group('the examples of the request', () {
+    test('Do.run(load, {"id": 1}, r) generates the run with as', () {
       final r = local<Object?>('r');
-      final steps = _go(Do.run(_load, {'id': 1}, r)) as List<Object?>;
+      final steps =
+          _go(Do.run(_load, {'id': const .literal(1)}, r)) as List<Object?>;
       expect(
         jsonEncode(steps.single),
         '{"do":"run","name":"load","args":{"id":1},"as":"r"}',
       );
     });
 
-    test('fetch com onError e finally escrito em cadeia', () {
+    test('fetch with onError and finally written as a chain', () {
       final order = local<HttpResult>('order');
-      final action = Do.set(_loading, true)
+      final action = Do.set(_loading, const .literal(true))
           .then(Do.get(_api, '/orders/1', into: order))
           .onError((e) => Do.set(_failure, when(e.isHttp, e.status, e.message)))
-          .whenComplete(Do.set(_loading, false))
+          .whenComplete(Do.set(_loading, const .literal(false)))
           // The chain of the documentation of `Action`, as written there:
           // this test checks its JSON.
           // ignore: trama_lint/result_after_on_error
@@ -170,7 +245,7 @@ void main() {
           {'do': 'set', 'path': 'loading', 'value': true},
           {
             'do': 'fetch',
-            'service': 'teste.api',
+            'service': 'test.api',
             'path': '/orders/1',
             'as': 'order',
             'onError': [
@@ -194,19 +269,19 @@ void main() {
         _wire(action),
         _wire(
           Do.all([
-            _loading.set(true),
+            _loading.set(const .literal(true)),
             fetch(
               _api,
               path: '/orders/1',
               result: classic,
               onError: _failure.set(
                 when(
-                  error['type'].eq('http'),
+                  error['type'].eq(const .literal('http')),
                   error['data']['status'],
                   error['message'],
                 ),
               ),
-              whenComplete: _loading.set(false),
+              whenComplete: _loading.set(const .literal(false)),
             ),
             _details.set(classic['body']),
           ]),
@@ -215,26 +290,29 @@ void main() {
     });
   });
 
-  group('Do: cada construção gera o JSON do protocolo', () {
+  group('Do: each construct generates the protocol JSON', () {
     final r = local<HttpResult>('r');
     final out = local<Object?>('out');
 
     final cases = <String, (Action, Object?)>{
       'set': (
-        Do.set(_count, _count + 1),
+        Do.set(_count, _count + const .literal(1)),
         [
           {'do': 'set', 'path': 'count', 'value': _x('count + 1')},
         ],
       ),
       'all': (
-        Do.all([Do.set(_count, 1), Do.emit('a')]),
+        Do.all([Do.set(_count, const .literal(1)), Do.emit('a')]),
         [
           {'do': 'set', 'path': 'count', 'value': 1},
           {'do': 'emit', 'name': 'a'},
         ],
       ),
-      'when sem senão': (
-        Do.when(_count > 1, then: Do.set(_done, true)),
+      'when without else': (
+        Do.when(
+          _count > const .literal(1),
+          then: Do.set(_done, const .literal(true)),
+        ),
         [
           {
             'do': 'if',
@@ -245,32 +323,40 @@ void main() {
           },
         ],
       ),
-      'when com senão': (
+      'when with else': (
         Do.when(
-          true,
-          then: Do.emit('sim'),
-          orElse: Do.all([Do.emit('nao'), Do.set(_done, false)]),
+          const .literal(true),
+          then: Do.emit('yes'),
+          orElse: Do.all([
+            Do.emit('no'),
+            Do.set(_done, const .literal(false)),
+          ]),
         ),
         [
           {
             'do': 'if',
             'when': true,
             'then': [
-              {'do': 'emit', 'name': 'sim'},
+              {'do': 'emit', 'name': 'yes'},
             ],
             'else': [
-              {'do': 'emit', 'name': 'nao'},
+              {'do': 'emit', 'name': 'no'},
               {'do': 'set', 'path': 'done', 'value': false},
             ],
           },
         ],
       ),
       'get': (
-        Do.get(_api, '/items', query: {'q': 'a'}, headers: {'x-a': '1'}),
+        Do.get(
+          _api,
+          '/items',
+          query: {'q': const .literal('a')},
+          headers: {'x-a': const .literal('1')},
+        ),
         [
           {
             'do': 'fetch',
-            'service': 'teste.api',
+            'service': 'test.api',
             'path': '/items',
             'query': {'q': 'a'},
             'headers': {'x-a': '1'},
@@ -278,11 +364,11 @@ void main() {
         ],
       ),
       'post': (
-        Do.post(_api, '/items', body: {'n': _count}, into: r),
+        Do.post(_api, '/items', body: .literal({'n': _count}), into: r),
         [
           {
             'do': 'fetch',
-            'service': 'teste.api',
+            'service': 'test.api',
             'method': 'POST',
             'path': '/items',
             'body': {'n': _x('count')},
@@ -291,11 +377,11 @@ void main() {
         ],
       ),
       'put': (
-        Do.put(_api, '/items/1', body: true),
+        Do.put(_api, '/items/1', body: const .literal(true)),
         [
           {
             'do': 'fetch',
-            'service': 'teste.api',
+            'service': 'test.api',
             'method': 'PUT',
             'path': '/items/1',
             'body': true,
@@ -303,11 +389,11 @@ void main() {
         ],
       ),
       'patch': (
-        Do.patch(_api, '/items/1', body: {'done': true}),
+        Do.patch(_api, '/items/1', body: const .literal({'done': true})),
         [
           {
             'do': 'fetch',
-            'service': 'teste.api',
+            'service': 'test.api',
             'method': 'PATCH',
             'path': '/items/1',
             'body': {'done': true},
@@ -319,47 +405,55 @@ void main() {
         [
           {
             'do': 'fetch',
-            'service': 'teste.api',
+            'service': 'test.api',
             'method': 'DELETE',
             'path': '/items/1',
           },
         ],
       ),
-      'fetch genérico': (
+      'generic fetch': (
         Do.fetch(_api, '/items', method: .head),
         [
           {
             'do': 'fetch',
-            'service': 'teste.api',
+            'service': 'test.api',
             'method': 'HEAD',
             'path': '/items',
           },
         ],
       ),
-      'push com Screen, params e into': (
-        Do.push(_choice, params: {'max': 3}, into: out),
+      'push with Screen, params and into': (
+        Do.push(_choice, params: {'max': const .literal(3)}, into: out),
         [
           {
             'do': 'push',
-            'screen': 'teste/escolha',
+            'screen': 'test/choice',
             'params': {'max': 3},
             'as': 'out',
           },
         ],
       ),
-      'pushReplacement por id': (
-        Do.pushReplacement('teste/escolha', params: {'max': 1}, result: 0),
+      'pushReplacement by id': (
+        Do.pushReplacement(
+          const .id('test/choice'),
+          params: {'max': const .literal(1)},
+          result: const .literal(0),
+        ),
         [
           {
             'do': 'pushReplacement',
-            'screen': 'teste/escolha',
+            'screen': 'test/choice',
             'params': {'max': 1},
             'result': 0,
           },
         ],
       ),
       'pushNamed': (
-        Do.pushNamed('/profile', arguments: {'tab': 2}, into: out),
+        Do.pushNamed(
+          '/profile',
+          arguments: const .literal({'tab': 2}),
+          into: out,
+        ),
         [
           {
             'do': 'push',
@@ -375,47 +469,53 @@ void main() {
           {'do': 'pushReplacement', 'route': '/home'},
         ],
       ),
-      'pushAndRemoveUntil com RouteMatch.first': (
+      'pushAndRemoveUntil with RouteMatch.first': (
         Do.pushAndRemoveUntil(
-          'teste/escolha',
+          const .id('test/choice'),
           const RouteMatch.first(),
-          params: {'max': 1},
+          params: {'max': const .literal(1)},
         ),
         [
           {
             'do': 'pushAndRemoveUntil',
-            'screen': 'teste/escolha',
+            'screen': 'test/choice',
             'params': {'max': 1},
             'until': 'first',
           },
         ],
       ),
-      'pushNamedAndRemoveUntil com Screen': (
-        Do.pushNamedAndRemoveUntil('/login', _choice),
+      'pushNamedAndRemoveUntil with Screen': (
+        Do.pushNamedAndRemoveUntil('/login', .named(_choice.id)),
         [
           {
             'do': 'pushAndRemoveUntil',
             'route': '/login',
-            'until': 'teste/escolha',
+            'until': 'test/choice',
           },
         ],
       ),
-      'popAndPush e popAndPushNamed': (
+      'popAndPush and popAndPushNamed': (
         Do.popAndPush(
-          'teste/escolha',
-          params: {'max': 1},
-        ).then(Do.popAndPushNamed('/x', arguments: 1, result: true)),
+          const .id('test/choice'),
+          params: {'max': const .literal(1)},
+        ).then(
+          Do.popAndPushNamed(
+            '/x',
+            arguments: const .literal(1),
+            result: const .literal(true),
+          ),
+        ),
         [
           {
             'do': 'popAndPush',
-            'screen': 'teste/escolha',
+            'screen': 'test/choice',
             'params': {'max': 1},
           },
           {'do': 'popAndPush', 'route': '/x', 'arguments': 1, 'result': true},
         ],
       ),
       'pop': (
-        Do.pop({'n': _count}),
+        Do.pop(.literal({'n': _count})),
         [
           {
             'do': 'pop',
@@ -423,10 +523,10 @@ void main() {
           },
         ],
       ),
-      'maybePop, popUntil e canPop': (
-        Do.maybePop(1)
+      'maybePop, popUntil and canPop': (
+        Do.maybePop(const .literal(1))
             .into(out)
-            .then(Do.popUntil('/home'))
+            .then(Do.popUntil(const .named('/home')))
             .then(Do.canPop(local('back'))),
         [
           {'do': 'maybePop', 'result': 1, 'as': 'out'},
@@ -434,46 +534,47 @@ void main() {
           {'do': 'canPop', 'as': 'back'},
         ],
       ),
-      'showGeneralDialog com child': (
+      'showGeneralDialog with child': (
         Do.showGeneralDialog(
-          child: const Text('Oi'),
+          child: const Text('Hi'),
           barrierDismissible: true,
-          barrierLabel: 'Fechar',
+          barrierLabel: 'Close',
           transitionDuration: const Duration(milliseconds: 150),
           into: out,
         ),
         [
           {
             'do': 'showGeneralDialog',
-            'child': {'type': 'text', 'data': 'Oi'},
+            'child': {'type': 'text', 'data': 'Hi'},
             'barrierDismissible': true,
-            'barrierLabel': 'Fechar',
+            'barrierLabel': 'Close',
             'transitionDuration': 150,
             'as': 'out',
           },
         ],
       ),
-      'showGeneralDialog com screen': (
-        Do.showGeneralDialog(screen: _choice, params: {'max': 2}),
+      'showGeneralDialog with screen': (
+        Do.showGeneralDialog(
+          screen: _choice,
+          params: {'max': const .literal(2)},
+        ),
         [
           {
             'do': 'showGeneralDialog',
-            'screen': 'teste/escolha',
+            'screen': 'test/choice',
             'params': {'max': 2},
           },
         ],
       ),
-      'present: o show* de um design system': (
-        Do.present(
-          _sideSheet,
+      'the show* action of a design system': (
+        _SideSheet(
           routeName: '/filters',
-          arguments: {'q': 'a'},
-          options: {'width': 320},
-          into: out,
-        ),
+          arguments: const .literal({'q': 'a'}),
+          width: 320,
+        ).into(out),
         [
           {
-            'do': 'teste.showSideSheet',
+            'do': 'test.showSideSheet',
             'route': '/filters',
             'arguments': {'q': 'a'},
             'width': 320,
@@ -481,17 +582,17 @@ void main() {
           },
         ],
       ),
-      'extensão em DoActions': (
-        Do.showSideSheet(child: const Text('Oi')),
+      'extension on DoActions': (
+        Do.showSideSheet(child: const Text('Hi')),
         [
           {
-            'do': 'teste.showSideSheet',
-            'child': {'type': 'text', 'data': 'Oi'},
+            'do': 'test.showSideSheet',
+            'child': {'type': 'text', 'data': 'Hi'},
           },
         ],
       ),
       'emit': (
-        Do.emit('viewed', {'n': 1}),
+        Do.emit('viewed', const .literal({'n': 1})),
         [
           {
             'do': 'emit',
@@ -500,10 +601,10 @@ void main() {
           },
         ],
       ),
-      'call': (
-        Do.call(_toast, {'message': 'oi'}, out),
+      'an app action': (
+        _Toast('hi').into(out),
         [
-          {'do': 'teste.toast', 'message': 'oi', 'as': 'out'},
+          {'do': 'test.toast', 'message': 'hi', 'as': 'out'},
         ],
       ),
       'nothing': (Do.nothing, null),
@@ -513,56 +614,59 @@ void main() {
       test(name, () => expect(_go(value.$1), value.$2));
     });
 
-    test('returns dentro de NamedAction e run sem args', () {
-      final pronto = NamedAction<bool>(
-        'pronto',
-        build: (_) => Do.returns(true),
+    test('returns inside a NamedAction and run without args', () {
+      final ready = NamedAction<bool>(
+        'ready',
+        build: (_) => Do.returns(const .literal(true)),
       );
       final ok = local<bool?>('ok');
       final json = _document(
-        _screen(Do.run(pronto).into(ok).then(Do.set(_done, ok))),
+        _screen(Do.run(ready).into(ok).then(Do.set(_done, ok))),
       );
       expect(json['actions'], {
-        'pronto': [
+        'ready': [
           {'do': 'return', 'value': true},
         ],
       });
       expect(json['on'], {
         'go': [
-          {'do': 'run', 'name': 'pronto', 'as': 'ok'},
+          {'do': 'run', 'name': 'ready', 'as': 'ok'},
           {'do': 'set', 'path': 'done', 'value': _x('ok')},
         ],
       });
     });
 
-    test('returns fora de NamedAction é erro', () {
-      expect(() => _go(Do.returns(1)), _authorError('Return only works'));
+    test('returns outside a NamedAction is an error', () {
+      expect(
+        () => _go(Do.returns(const .literal(1))),
+        _authorError('Return only works'),
+      );
     });
 
-    test('caminho com interpolação e push por Expr', () {
+    test('path with interpolation and push by Expr', () {
       final id = state('id', 'a');
       expect(_go(Do.get(_api, '/items/$id')), [
         {
           'do': 'fetch',
-          'service': 'teste.api',
+          'service': 'test.api',
           'path': _x(r"'/items/${id}'"),
         },
       ]);
-      expect(_go(Do.push(id.cast<String>())), [
+      expect(_go(Do.push(.id(id.asText))), [
         {'do': 'push', 'screen': _x('id')},
       ]);
     });
 
-    test('push confere os params da Screen', () {
+    test('push checks the params of the Screen', () {
       expect(
         () => _go(Do.push(_choice)),
         _authorError('requires the parameter "max"'),
       );
     });
 
-    test('alvos de navegação conferidos na geração', () {
+    test('navigation targets checked at generation', () {
       expect(
-        () => _go(Do.push('semnamespace')),
+        () => _go(Do.push(const .id('nonamespace'))),
         _authorError('is not a screen id'),
       );
       expect(
@@ -575,71 +679,61 @@ void main() {
         _authorError('and only one of them'),
       );
       expect(
-        () => _go(Do.pop(1).into(local('x'))),
+        () => _go(Do.pop(const .literal(1)).into(local('x'))),
         _authorError('"pop" has none'),
-      );
-      expect(
-        () => _go(Do.present(_sideSheet, options: {'width': 'wide'})),
-        _authorError('and only one of them'),
-      );
-      expect(
-        () => _go(
-          Do.present(_sideSheet, screen: _choice, options: {'width': 'wide'}),
-        ),
-        throwsA(isA<AuthorException>()),
       );
     });
   });
 
-  group('encadeamento', () {
-    test('then é plano e associa da esquerda para a direita', () {
-      final a = Do.set(_count, 1);
-      final b = Do.set(_count, 2);
-      final c = Do.set(_count, 3);
+  group('chaining', () {
+    test('then is flat and associates left to right', () {
+      final a = Do.set(_count, const .literal(1));
+      final b = Do.set(_count, const .literal(2));
+      final c = Do.set(_count, const .literal(3));
       final flat = _wire(a.then(b).then(c));
       expect(_wire(a.then(b.then(c))), flat);
       expect(_wire(Do.all([a, b, c])), flat);
     });
 
-    test('onError, whenComplete e into vão no último passo da cadeia', () {
+    test('onError, whenComplete and into go on the last step of the chain', () {
       final r = local<HttpResult>('r');
       expect(
         _go(
-          Do.set(_count, 1)
+          Do.set(_count, const .literal(1))
               .then(Do.get(_api, '/a'))
               .into(r)
               .onErrorDo(Do.nothing)
-              .whenComplete(Do.emit('fim')),
+              .whenComplete(Do.emit('end')),
         ),
         [
           {'do': 'set', 'path': 'count', 'value': 1},
           {
             'do': 'fetch',
-            'service': 'teste.api',
+            'service': 'test.api',
             'path': '/a',
             'as': 'r',
             'onError': <Object?>[],
             'finally': [
-              {'do': 'emit', 'name': 'fim'},
+              {'do': 'emit', 'name': 'end'},
             ],
           },
         ],
       );
     });
 
-    test('a ordem das chaves não depende da ordem das chamadas', () {
+    test('the key order does not depend on the call order', () {
       Action base() => Do.get(_api, '/a');
       final r = local<HttpResult>('r');
       final expected = _wire(
         base()
             .into(r)
             .onError((e) => Do.set(_failure, e.message))
-            .whenComplete(Do.emit('fim')),
+            .whenComplete(Do.emit('end')),
       );
       expect(
         _wire(
           base()
-              .whenComplete(Do.emit('fim'))
+              .whenComplete(Do.emit('end'))
               .onError((e) => Do.set(_failure, e.message))
               .into(r),
         ),
@@ -652,68 +746,68 @@ void main() {
             path: '/a',
             result: r,
             onError: _failure.set(error['message']),
-            whenComplete: Do.emit('fim'),
+            whenComplete: Do.emit('end'),
           ),
         ),
         expected,
       );
     });
 
-    test('Do.all com onError e whenComplete protege o grupo inteiro', () {
+    test('Do.all with onError and whenComplete protects the whole group', () {
       final action = Do.all([
         Do.get(_api, '/a'),
-        Do.set(_done, true),
-      ]).onError((e) => Do.set(_failure, e.type)).whenComplete(Do.emit('fim'));
+        Do.set(_done, const .literal(true)),
+      ]).onError((e) => Do.set(_failure, e.type)).whenComplete(Do.emit('end'));
       expect(_go(action), [
         {
           'do': 'if',
           'when': true,
           'then': [
-            {'do': 'fetch', 'service': 'teste.api', 'path': '/a'},
+            {'do': 'fetch', 'service': 'test.api', 'path': '/a'},
             {'do': 'set', 'path': 'done', 'value': true},
           ],
           'onError': [
             {'do': 'set', 'path': 'failure', 'value': _x('error.type')},
           ],
           'finally': [
-            {'do': 'emit', 'name': 'fim'},
+            {'do': 'emit', 'name': 'end'},
           ],
         },
       ]);
     });
 
-    test('Do.all de um passo recebe o onError no próprio passo', () {
+    test('a one-step Do.all gets the onError on the step itself', () {
       expect(
         _wire(Do.all([Do.get(_api, '/a')]).onErrorDo(Do.nothing)),
         _wire(Do.get(_api, '/a').onErrorDo(Do.nothing)),
       );
     });
 
-    test('then dentro de onError, then e senão', () {
+    test('then inside onError, then and else', () {
       expect(
         _go(
           Do.get(_api, '/a').onError(
-            (e) => Do.set(_failure, e.message).then(Do.emit('falhou')),
+            (e) => Do.set(_failure, e.message).then(Do.emit('failed')),
           ),
         ),
         [
           {
             'do': 'fetch',
-            'service': 'teste.api',
+            'service': 'test.api',
             'path': '/a',
             'onError': [
               {'do': 'set', 'path': 'failure', 'value': _x('error.message')},
-              {'do': 'emit', 'name': 'falhou'},
+              {'do': 'emit', 'name': 'failed'},
             ],
           },
         ],
       );
     });
 
-    test('policy e debounce vão no evento inteiro', () {
+    test('policy and debounce go on the whole event', () {
       final search = Do.get(_api, '/s').then(Do.emit('ok'));
       final steps = [
-        {'do': 'fetch', 'service': 'teste.api', 'path': '/s'},
+        {'do': 'fetch', 'service': 'test.api', 'path': '/s'},
         {'do': 'emit', 'name': 'ok'},
       ];
       expect(_go(search.policy(.restart)), {
@@ -747,7 +841,7 @@ void main() {
       expect(_go(search.policy(.drop)), steps);
     });
 
-    test('policy dentro de uma sequência é erro', () {
+    test('policy inside a sequence is an error', () {
       expect(
         () => _go(Do.all([Do.emit('a').policy(.restart)])),
         _authorError('whole action of an event'),
@@ -759,10 +853,10 @@ void main() {
     });
   });
 
-  group('erros de autoria', () {
-    test('into só em passo com resultado', () {
+  group('authoring errors', () {
+    test('into only on a step with a result', () {
       expect(
-        () => _go(Do.set(_count, 1).into(local('x'))),
+        () => _go(Do.set(_count, const .literal(1)).into(local('x'))),
         _authorError('into: goes on a step with a result'),
       );
       expect(
@@ -771,7 +865,7 @@ void main() {
       );
     });
 
-    test('onError, whenComplete e into repetidos', () {
+    test('repeated onError, whenComplete and into', () {
       final step = Do.get(_api, '/a');
       expect(
         () => _go(step.onErrorDo(Do.nothing).onErrorDo(Do.nothing)),
@@ -793,7 +887,7 @@ void main() {
       );
     });
 
-    test('ActionError fora do onError é erro', () {
+    test('ActionError outside onError is an error', () {
       late ActionError leaked;
       final action = Do.get(_api, '/a')
           .onError((e) {
@@ -808,14 +902,14 @@ void main() {
       );
     });
 
-    test('ação vazia com onError é erro', () {
+    test('an empty action with onError is an error', () {
       expect(
         () => _go(Do.nothing.onErrorDo(Do.emit('x'))),
         _authorError('the action is empty'),
       );
     });
 
-    test('local de dentro de Do.all protegido não vaza', () {
+    test('a local inside a protected Do.all does not leak', () {
       final r = local<HttpResult>('r');
       expect(
         () => _go(
@@ -829,24 +923,27 @@ void main() {
     });
   });
 
-  group('ActionError e HttpResult viram expressões', () {
-    test('membros de ActionError', () {
+  group('ActionError and HttpResult become expressions', () {
+    test('ActionError members', () {
       final steps = _go(
         Do.get(_api, '/a').onError(
           (e) => Do.all([
-            Do.set(_log, [
-              e.type,
-              e.message,
-              e.data,
-              e.status,
-              e.body,
-              e.headers,
-              e.isHttp,
-              e.isNetwork,
-              e.isTimeout,
-              e.isType('payment'),
-              e.value,
-            ]),
+            Do.set(
+              _log,
+              .literal([
+                e.type,
+                e.message,
+                e.data,
+                e.status,
+                e.body,
+                e.headers,
+                e.isHttp,
+                e.isNetwork,
+                e.isTimeout,
+                e.isType('payment'),
+                e.value,
+              ]),
+            ),
           ]),
         ),
       );
@@ -868,14 +965,14 @@ void main() {
       ]);
     });
 
-    test('campos de HttpResult', () {
+    test('HttpResult fields', () {
       final r = local<HttpResult>('r');
       final steps = _go(
         Do.get(
           _api,
           '/a',
           into: r,
-        ).then(Do.set(_log, [r.status, r.body, r.headers, r.ok])),
+        ).then(Do.set(_log, .literal([r.status, r.body, r.headers, r.ok]))),
       ) as List<Object?>;
       expect((steps.last as Map<String, Object?>)['value'], [
         _x('r.status'),
@@ -886,30 +983,30 @@ void main() {
     });
   });
 
-  group('equivale às formas clássicas', () {
+  group('equals the classic forms', () {
     final r = local<HttpResult>('r');
     final pairs = <String, (Action, Action)>{
-      'set': (Do.set(_count, 2), _count.set(2)),
+      'set': (Do.set(_count, const .literal(2)), _count.set(const .literal(2))),
       'when': (
         Do.when(_done, then: Do.emit('a'), orElse: Do.emit('b')),
         If(_done, then: Emit('a'), orElse: Emit('b')),
       ),
       'run': (
-        Do.run(_load, {'id': 1}, local('x')),
-        _load({'id': 1}, result: local('x')),
+        Do.run(_load, {'id': const .literal(1)}, local('x')),
+        _load({'id': const .literal(1)}, result: local('x')),
       ),
       'get': (
         Do.get(_api, '/a', into: r),
         fetch(_api, path: '/a', result: r),
       ),
       'post': (
-        Do.post(_api, '/a', body: 1),
-        fetch(_api, method: .post, path: '/a', body: 1),
+        Do.post(_api, '/a', body: const .literal(1)),
+        fetch(_api, method: .post, path: '/a', body: const .literal(1)),
       ),
-      'emit': (Do.emit('a', 1), Emit('a', 1)),
-      'call': (
-        Do.call(_toast, {'message': 'm'}).onErrorDo(Do.nothing),
-        HostAction(_toast, args: const {'message': 'm'}, onError: Do.nothing),
+      'emit': (Do.emit('a', const .literal(1)), Emit('a', const .literal(1))),
+      'an app action': (
+        _Toast('m').onErrorDo(Do.nothing),
+        _Toast('m').onError((_) => Do.nothing),
       ),
       'whenComplete': (
         Do.get(_api, '/a').whenComplete(Do.emit('f')),
@@ -921,26 +1018,30 @@ void main() {
     });
   });
 
-  group('roda numa TramaSession', () {
+  group('runs in a TramaSession', () {
     Action loadOrder() {
       final order = local<HttpResult>('order');
-      return Do.set(_loading, true)
+      return Do.set(_loading, const .literal(true))
           .then(Do.get(_api, '/orders/1', into: order))
           .onError(
             (e) => Do.set(
               _failure,
-              when(e.isHttp, 'HTTP ${e.status}', 'Falhou: ${e.type}'),
+              when(
+                e.isHttp,
+                .literal('HTTP ${e.status}'),
+                .literal('Failed: ${e.type}'),
+              ),
             ),
           )
-          .whenComplete(Do.set(_loading, false))
+          .whenComplete(Do.set(_loading, const .literal(false)))
           // Unguarded on purpose: the HTTP error test checks that the
           // sequence goes on with the local null.
           // ignore: trama_lint/result_after_on_error
           .then(Do.set(_details, order.body))
-          .then(Do.set(_done, true));
+          .then(Do.set(_done, const .literal(true)));
     }
 
-    test('sucesso: into, then e whenComplete', () async {
+    test('success: into, then and whenComplete', () async {
       final run = _Run(loadOrder());
       run.service.replyJson('GET', '/orders/1', 200, {'id': 1});
       await run.go();
@@ -952,10 +1053,10 @@ void main() {
     });
 
     test(
-      'erro HTTP: e.isHttp e e.status no onError, finally e segue',
+      'HTTP error: e.isHttp and e.status in onError, finally, and it goes on',
       () async {
         final run = _Run(loadOrder());
-        run.service.replyJson('GET', '/orders/1', 503, {'erro': 'x'});
+        run.service.replyJson('GET', '/orders/1', 503, {'error': 'x'});
         await run.go();
         expect(run['failure'], 'HTTP 503');
         expect(run['details'], isNull);
@@ -965,20 +1066,20 @@ void main() {
       },
     );
 
-    test('erro de rede: e.isHttp falso', () async {
+    test('network error: e.isHttp is false', () async {
       final run = _Run(loadOrder());
       run.service.fail('GET', '/orders/1', StateError('offline'));
       await run.go();
-      expect(run['failure'], 'Falhou: network');
+      expect(run['failure'], 'Failed: network');
       expect(run['loading'], isFalse);
     });
 
-    test('sem onError o finally roda e a sequência para', () async {
+    test('without onError the finally runs and the sequence stops', () async {
       final run = _Run(
-        Do.set(_loading, true)
+        Do.set(_loading, const .literal(true))
             .then(Do.get(_api, '/x'))
-            .whenComplete(Do.set(_loading, false))
-            .then(Do.set(_done, true)),
+            .whenComplete(Do.set(_loading, const .literal(false)))
+            .then(Do.set(_done, const .literal(true))),
       );
       run.service.replyJson('GET', '/x', 500, null);
       await run.go();
@@ -987,66 +1088,72 @@ void main() {
       expect(run.errors, hasLength(1));
     });
 
-    test('then encadeado roda em ordem', () async {
+    test('a chained then runs in order', () async {
       final run = _Run(
         Do.set(
-          _count,
-          1,
-        ).then(Do.set(_count, _count * 10)).then(Do.set(_count, _count + 2)),
+              _count,
+              const .literal(1),
+            )
+            .then(Do.set(_count, _count * const .literal(10)))
+            .then(Do.set(_count, _count + const .literal(2))),
       );
       await run.go();
       expect(run['count'], 12);
     });
 
-    test('run com into recebe o returns', () async {
+    test('run with into receives the returns', () async {
       final r = local<Object?>('r');
-      final run = _Run(Do.run(_load, {'id': 1}, r).then(Do.set(_item, r)));
-      run.service.replyJson('GET', '/items/1', 200, {'nome': 'Café'});
+      final run = _Run(
+        Do.run(_load, {'id': const .literal(1)}, r).then(Do.set(_item, r)),
+      );
+      run.service.replyJson('GET', '/items/1', 200, {'name': 'Coffee'});
       await run.go();
       expect(run.service.requests.single.path, '/items/1');
-      expect(run['item'], {'nome': 'Café'});
+      expect(run['item'], {'name': 'Coffee'});
     });
 
-    test('when com senão', () async {
+    test('when with else', () async {
       Action pick() => Do.when(
-        _count > 5,
-        then: Do.set(_item, 'grande'),
-        orElse: Do.set(_item, 'pequeno'),
+        _count > const .literal(5),
+        then: Do.set(_item, const .literal('big')),
+        orElse: Do.set(_item, const .literal('small')),
       );
       final run = _Run(pick());
       await run.go();
-      expect(run['item'], 'pequeno');
+      expect(run['item'], 'small');
       run.session.write('count', 9);
       await run.go();
-      expect(run['item'], 'grande');
+      expect(run['item'], 'big');
     });
 
-    test('push com resultado e pushNamed', () async {
+    test('push with a result and pushNamed', () async {
       final choice = local<Map<String, Object?>?>('choice');
       final back = local<Object?>('back');
       final run = _Run(
-        Do.push(_choice, params: {'max': 3}, into: choice)
+        Do.push(_choice, params: {'max': const .literal(3)}, into: choice)
             .then(Do.set(_item, choice['qty']))
             .then(Do.pushNamed('/help', into: back))
             .then(Do.set(_details, back)),
         results: {
-          'teste/escolha': {'qty': 2},
-          '/help': 'lido',
+          'test/choice': {'qty': 2},
+          '/help': 'read',
         },
       );
       await run.go();
-      expect(run.navigator.pushed, ['teste/escolha', '/help']);
+      expect(run.navigator.pushed, ['test/choice', '/help']);
       expect(run['item'], 2);
-      expect(run['details'], 'lido');
+      expect(run['details'], 'read');
     });
 
-    test('Do.all protegido captura a falha do segundo passo', () async {
+    test('a protected Do.all catches the failure of the second step', () async {
       final run = _Run(
         Do.all([
-          Do.set(_count, 1),
-          Do.get(_api, '/x'),
-          Do.set(_count, 2),
-        ]).onError((e) => Do.set(_failure, e.status)).then(Do.set(_done, true)),
+              Do.set(_count, const .literal(1)),
+              Do.get(_api, '/x'),
+              Do.set(_count, const .literal(2)),
+            ])
+            .onError((e) => Do.set(_failure, e.status))
+            .then(Do.set(_done, const .literal(true))),
       );
       run.service.replyJson('GET', '/x', 404, null);
       await run.go();
@@ -1056,25 +1163,26 @@ void main() {
       expect(run.errors, isEmpty);
     });
 
-    test('call com into, emit e onErrorDo(Do.nothing)', () async {
+    test('call with into, emit and onErrorDo(Do.nothing)', () async {
       final code = local<String?>('code');
       final run = _Run(
-        Do.call(_scan, const {}, code)
-            .then(Do.call(_toast, {'message': 'lido $code'}))
-            .then(Do.emit('scanned', {'code': code}))
-            .then(Do.get(_api, '/falha').onErrorDo(Do.nothing))
-            .then(Do.set(_done, true)),
+        _Scan()
+            .into(code)
+            .then(_Toast('read $code'))
+            .then(Do.emit('scanned', .literal({'code': code})))
+            .then(Do.get(_api, '/fail').onErrorDo(Do.nothing))
+            .then(Do.set(_done, const .literal(true))),
       );
-      run.service.replyJson('GET', '/falha', 500, null);
+      run.service.replyJson('GET', '/fail', 500, null);
       await run.go();
-      expect(run.toasts, ['lido CODE-7']);
+      expect(run.toasts, ['read CODE-7']);
       expect(run.events.single.name, 'scanned');
       expect(run.events.single.data, {'code': 'CODE-7'});
       expect(run['done'], isTrue);
       expect(run.errors, isEmpty);
     });
 
-    test('o documento lê os mesmos passos que o codec conhece', () {
+    test('the document reads the same steps the codec knows', () {
       final json = _document(_screen(loadOrder()));
       final steps = TramaDocument.parse(json).on['go']!.steps;
       expect(steps[0], isA<SetStep>());
@@ -1090,9 +1198,197 @@ void main() {
       ).on['go']!.steps.single;
       expect(guarded, isA<IfStep>());
       final run = TramaDocument.parse(
-        _document(_screen(Do.run(_load, {'id': 1}, local('r')))),
+        _document(
+          _screen(Do.run(_load, {'id': const .literal(1)}, local('r'))),
+        ),
       ).on['go']!.steps.single;
       expect(run, isA<RunStep>().having((s) => s.resultName, 'as', 'r'));
+    });
+  });
+
+  group('parallel and unawaited', () {
+    test('parallel writes its branches; a chain is one branch', () {
+      expect(
+        _go(
+          Do.parallel([
+            _Toast('a').then(_Toast('b')),
+            _Toast('c'),
+          ]),
+        ),
+        [
+          {
+            'do': 'parallel',
+            'branches': [
+              [
+                {'do': 'test.toast', 'message': 'a'},
+                {'do': 'test.toast', 'message': 'b'},
+              ],
+              [
+                {'do': 'test.toast', 'message': 'c'},
+              ],
+            ],
+          },
+        ],
+      );
+    });
+
+    test('the results of the branches are readable after the group', () {
+      final a = local<String?>('a');
+      final b = local<String?>('b');
+      expect(
+        _go(
+          Do.all([
+            Do.parallel([_Scan().into(a), _Scan().into(b)]),
+            Do.set(_item, a),
+            Do.set(_details, b),
+          ]),
+        ),
+        [
+          {
+            'do': 'parallel',
+            'branches': [
+              [
+                {'do': 'test.scan', 'as': 'a'},
+              ],
+              [
+                {'do': 'test.scan', 'as': 'b'},
+              ],
+            ],
+          },
+          {'do': 'set', 'path': 'item', 'value': _x('a')},
+          {'do': 'set', 'path': 'details', 'value': _x('b')},
+        ],
+      );
+    });
+
+    test('a branch cannot read the result of another one', () {
+      final a = local<String?>('a');
+      expect(
+        () => _go(Do.parallel([_Scan().into(a), Do.set(_item, a)])),
+        throwsA(isA<AuthorException>()),
+      );
+    });
+
+    test('two branches with the same local is an error', () {
+      final a = local<String?>('a');
+      expect(
+        () => _go(Do.parallel([_Scan().into(a), _Scan().into(a)])),
+        _authorError('two branches of Do.parallel set the local "a"'),
+      );
+    });
+
+    test('onError and whenComplete go on the whole group', () {
+      expect(
+        _go(
+          Do.parallel([
+                _Toast('a'),
+                _Toast('b'),
+              ])
+              .onErrorDo(_Toast('failed'))
+              .whenComplete(Do.set(_done, const .literal(true))),
+        ),
+        [
+          {
+            'do': 'parallel',
+            'branches': [
+              [
+                {'do': 'test.toast', 'message': 'a'},
+              ],
+              [
+                {'do': 'test.toast', 'message': 'b'},
+              ],
+            ],
+            'onError': [
+              {'do': 'test.toast', 'message': 'failed'},
+            ],
+            'finally': [
+              {'do': 'set', 'path': 'done', 'value': true},
+            ],
+          },
+        ],
+      );
+    });
+
+    test('unawaited keeps its steps, onError and whenComplete', () {
+      final code = local<String?>('code');
+      expect(
+        _go(
+          Do.all([
+            Do.unawaited(
+              _Scan().into(code).then(Do.set(_item, code)),
+            ).onErrorDo(Do.nothing),
+            _Toast('next'),
+          ]),
+        ),
+        [
+          {
+            'do': 'unawaited',
+            'steps': [
+              {'do': 'test.scan', 'as': 'code'},
+              {'do': 'set', 'path': 'item', 'value': _x('code')},
+            ],
+            'onError': <Object?>[],
+          },
+          {'do': 'test.toast', 'message': 'next'},
+        ],
+      );
+    });
+
+    test('the result of unawaited is not readable after it', () {
+      final code = local<String?>('code');
+      expect(
+        () => _go(
+          Do.all([Do.unawaited(_Scan().into(code)), Do.set(_item, code)]),
+        ),
+        throwsA(isA<AuthorException>()),
+      );
+    });
+
+    test('into on parallel or unawaited is an error', () {
+      final out = local<Object?>('out');
+      expect(
+        () => _go(Do.parallel([_Toast('a')]).into(out)),
+        _authorError('into: goes on a step with a result'),
+      );
+      expect(
+        () => _go(Do.unawaited(_Toast('a')).into(out)),
+        _authorError('into: goes on a step with a result'),
+      );
+    });
+
+    test('Return inside parallel or unawaited is an error', () {
+      for (final wrap in <Action Function(Action)>[
+        (step) => Do.parallel([step]),
+        Do.unawaited,
+        (step) => Do.unawaited(_Toast('a')).onErrorDo(step),
+      ]) {
+        final action = NamedAction<int>(
+          'n',
+          build: (_) => wrap(Do.returns(const .literal(1))),
+        );
+        expect(
+          () => _go(Do.run(action)),
+          _authorError('Return only works'),
+        );
+      }
+    });
+
+    test('runs: branches at once, unawaited on its own', () async {
+      final run = _Run(
+        Do.all([
+          Do.unawaited(_Toast('background')),
+          Do.parallel([
+            Do.get(_api, '/a').onErrorDo(Do.nothing),
+            Do.get(_api, '/b').onErrorDo(Do.nothing),
+          ]),
+          Do.set(_done, const .literal(true)),
+        ]),
+      );
+      await run.go();
+      expect(run.service.requests.map((r) => r.path), ['/a', '/b']);
+      expect(run.toasts, ['background']);
+      expect(run['done'], true);
+      expect(run.errors, isEmpty);
     });
   });
 }

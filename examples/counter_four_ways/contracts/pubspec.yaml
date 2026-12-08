@@ -1,0 +1,12 @@
+name: counter_four_ways_contracts
+description: What the trama screens of the counter_four_ways example may use from the app besides the basic catalog.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  trama: ^0.0.2

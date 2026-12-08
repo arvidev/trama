@@ -27,7 +27,7 @@
 /// | [constraints] | `"constraints"` | a map of `minWidth`, `maxWidth`, `minHeight`, `maxHeight` |
 /// | [offset] | `"offset"` | `[x, y]` |
 /// | [size] | `"size"` | `[width, height]` |
-/// | [icon] | `"icon"` | an icon name of a registered icon set (`refresh`, `brand.logo`) |
+/// | [icon] | `"icon"` | the fields of Flutter's `IconData`: `{"codePoint": 57669, "fontFamily": "MaterialIcons"}`, plus `fontPackage` and `matchTextDirection` when set |
 /// | [image] | `"image"` | a URL or an asset name |
 /// | [buttonStyle] | `"buttonStyle"` | a map of `ButtonStyle` fields, each a value or a map by state |
 /// | [inputDecoration] | `"inputDecoration"` | a map of the non-widget fields of `InputDecoration` |
@@ -189,9 +189,11 @@ sealed class PropType {
   /// A `Size`: `[width, height]`.
   static const PropType size = ValueType._('size', _isPair, ['array']);
 
-  /// An `IconData`: the name of an icon of a registered icon set, such as
-  /// `refresh` or `brand.logo`.
-  static const PropType icon = ValueType._('icon', _isName, ['string']);
+  /// An `IconData`, by the fields of Flutter's `IconData`: a map with the
+  /// integer `codePoint` and, when set, `fontFamily`, `fontPackage` (texts)
+  /// and `matchTextDirection` (a boolean), such as
+  /// `{"codePoint": 57669, "fontFamily": "MaterialIcons"}`.
+  static const PropType icon = ValueType._('icon', _isIcon, ['object']);
 
   /// An `ImageProvider`: a URL or the name of an asset.
   static const PropType image = ValueType._('image', _isText, ['string']);
@@ -760,7 +762,18 @@ bool _isNumber(Object? value) => value is num;
 
 bool _isText(Object value) => value is String;
 
-bool _isName(Object value) => value is String && value.isNotEmpty;
+bool _isIcon(Object value) =>
+    value is Map &&
+    value['codePoint'] is int &&
+    (value['codePoint'] as int) >= 0 &&
+    value.keys.every(
+      (key) => switch (key) {
+        'codePoint' => true,
+        'fontFamily' || 'fontPackage' => value[key] is String,
+        'matchTextDirection' => value[key] is bool,
+        _ => false,
+      },
+    );
 
 bool _isPair(Object value) =>
     value is List && value.length == 2 && value.every(_isNumber);

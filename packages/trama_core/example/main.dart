@@ -9,6 +9,7 @@ import 'app.dart';
 import 'design_system.dart' as ds;
 import 'screens/confirm.dart' as confirm;
 import 'screens/order_details.dart' as order_details;
+import 'shop_module.dart';
 
 /// How a page is built, exported, loaded and run, end to end, without
 /// Flutter: `dart run example/main.dart`.
@@ -43,8 +44,10 @@ Future<Walkthrough> runWalkthrough(StringSink out) async {
   const pretty = JsonEncoder.withIndent('  ');
 
   title('Contracts of the design system (example/design_system.dart)');
-  line('component ${ds.orderLine.name} props ${ds.orderLine.props.keys}');
-  line('action    ${ds.toastSpec.name} args ${ds.toastSpec.args.keys}');
+  final orderLine = specOf(ds.OrderLine.fromJson);
+  final toast = actionSpecOf(ds.ShowToast.fromJson);
+  line('component ${orderLine.name} props ${orderLine.props.keys}');
+  line('action    ${toast.name} args ${toast.args.keys}');
   line('function  ${ds.moneySpec.name}(amount, currency?)');
   line(
     'service   ${ds.ordersApi.name} timeout ${ds.ordersApi.timeout!.inSeconds}s',
@@ -58,13 +61,13 @@ Future<Walkthrough> runWalkthrough(StringSink out) async {
   line('effects: fetch, push (screen and route), pop, shop.toast, emit');
 
   title('The JSON of the page: screen.toJson()');
-  final json = order_details.screen.toJson();
+  final json = order_details.OrderDetailsScreen().toJson();
   out.writeln(pretty.convert(json));
-  final confirmJson = confirm.screen.toJson();
+  final confirmJson = confirm.ConfirmScreen().toJson();
   line('shop/confirm: ${jsonEncode(confirmJson)}');
 
   title('Validation against the catalog: tramaValidate');
-  final catalog = TramaCatalog.merge([basicCatalog, ds.catalog]);
+  final catalog = TramaCatalog.merge([basicCatalog, ds.shopCatalog]);
   final document = TramaDocument.parse(jsonDecode(jsonEncode(json)) as Object);
   final confirmDocument = TramaDocument.parse(
     jsonDecode(jsonEncode(confirmJson)) as Object,
@@ -100,20 +103,25 @@ Future<Walkthrough> runWalkthrough(StringSink out) async {
   }
 
   title('Export: what `trama export` plans and writes');
-  final plan =
-      ExportPlanner(
-        catalog: ds.catalog,
-        base: basicCatalog,
-        package: 'shop_screens',
-      ).plan(
-        [
-          ScreenEntry(
-            'lib/screens/order_details.dart',
-            () => order_details.screen,
-          ),
-          ScreenEntry('lib/screens/confirm.dart', () => confirm.screen),
-        ],
-      );
+  // `trama export` finds the classes scanning lib/ and says where each one
+  // is, for the `source` of the manifest.
+  final plan = ExportPlanner(
+    ShopModule(),
+    base: basicCatalog,
+    declared: [
+      DeclaredClass.screen(
+        'example/screens/order_details.dart',
+        'OrderDetailsScreen',
+        type: order_details.OrderDetailsScreen,
+      ),
+      DeclaredClass.screen(
+        'example/screens/confirm.dart',
+        'ConfirmScreen',
+        type: confirm.ConfirmScreen,
+      ),
+    ],
+    package: 'shop_screens',
+  ).plan();
   for (final diagnostic in plan.diagnostics) {
     line(diagnostic.format());
   }
@@ -278,10 +286,12 @@ Future<Walkthrough> runWalkthrough(StringSink out) async {
   title('Exporting for real');
   line('a screens package is a pure Dart package that depends on trama:');
   line('  pubspec.yaml');
-  line('  lib/catalog.dart          final catalog = TramaCatalog(...)');
-  line('  lib/screens/order_details.dart   final screen = Screen(...)');
-  line('  lib/screens/confirm.dart         final screen = Screen(...)');
-  line('  lib/screens/_shared.dart  helpers start with "_" and are skipped');
+  line('  lib/shop_module.dart      class ShopModule extends TramaModule');
+  line('  lib/orders/order_details_screen.dart');
+  line('                            class OrderDetailsScreen extends Screen');
+  line('  lib/orders/confirm_screen.dart');
+  line('                            class ConfirmScreen extends Screen');
+  line('  (any folder of lib/: trama export finds the modules by scanning it)');
   line('then, at its root:');
   line('  trama export --out build/trama');
   line('  trama check                    (CI: fails when stale)');

@@ -10,5 +10,8 @@ pubspec.lock
 
 # FVM Version Cache
 .fvm/
-# Documentos internos ficam só na máquina local
+# Internal documents stay on the local machine only
 /docs/
+
+# Generated from STABILITY.md by website/scripts/sync-stability.mjs
+/packages/trama_cli/doc/reference/stability.md

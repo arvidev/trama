@@ -5,7 +5,6 @@ import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
@@ -14,9 +13,10 @@ import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 
 import '../dsl.dart';
 
-/// A public `state('x', ...)` of a screen file that the file never reads
-/// nor writes. Local and private states are left to `unused_element` and
-/// `unused_local_variable` of the analyzer.
+/// A `state('x', ...)` field of a screen class (or a public top-level one
+/// of a file that declares a screen) that the library never reads nor
+/// writes. Local and private top-level states are left to `unused_element`
+/// and `unused_local_variable` of the analyzer.
 final class UnusedState extends AnalysisRule {
   /// Creates the rule.
   UnusedState()
@@ -31,7 +31,8 @@ final class UnusedState extends AnalysisRule {
   static const code = LintCode(
     'unused_state',
     "The state '{0}' is never read nor written.",
-    correctionMessage: 'Try removing it, or listing it in Screen(state: ...).',
+    correctionMessage:
+        'Try removing it, or listing it in the extraState of the screen.',
     severity: DiagnosticSeverity.WARNING,
   );
 
@@ -62,7 +63,8 @@ final class UnusedParam extends AnalysisRule {
   static const code = LintCode(
     'unused_param',
     "The parameter '{0}' is never read.",
-    correctionMessage: 'Try removing it and its entry in Screen(params: ...).',
+    correctionMessage:
+        'Try removing it and its entry in the params of the screen.',
     severity: DiagnosticSeverity.WARNING,
   );
 
@@ -81,18 +83,19 @@ final class UnusedParam extends AnalysisRule {
 /// The declarations made with the function [function] (`state` or
 /// `param`) in [unit] that [library] does not use.
 ///
-/// A public declaration is checked only in a screen file (`lib/screens/`
-/// or `lib/trama/screens/`, not a `_*.dart` helper), which other libraries
-/// import for its `screen`, not for its states; a public one elsewhere may be used by
-/// other libraries. Local and private ones are checked when
-/// [checkPrivate] is true: a state is then already reported by
-/// `unused_local_variable` or `unused_element`, while a parameter listed
-/// in `Screen(params: ...)` is not.
+/// A field of a class that extends `Screen` is always checked: the
+/// handles of a screen are its fields. A public top-level declaration is
+/// checked only in a file that declares a screen class ([inScreenFile]),
+/// which other libraries import for its screen, not for its states; a
+/// public one elsewhere may be used by other libraries. Local and private
+/// top-level ones are checked when [checkPrivate] is true: a state is then
+/// already reported by `unused_local_variable` or `unused_element`, while
+/// a parameter listed in the `params` of the screen is not.
 List<VariableDeclaration> unusedDeclarations(
   CompilationUnit unit,
   Iterable<CompilationUnit> library,
   String function, {
-  required bool inScreensFolder,
+  required bool inScreenFile,
   required bool checkPrivate,
 }) {
   final candidates = <Element, VariableDeclaration>{};
@@ -105,7 +108,8 @@ List<VariableDeclaration> unusedDeclarations(
       }
       final private = declaration.name.lexeme.startsWith('_');
       final local = element is LocalVariableElement;
-      if ((local || private) ? checkPrivate : inScreensFolder) {
+      if (element is FieldElement ||
+          ((local || private) ? checkPrivate : inScreenFile)) {
         candidates[element] = declaration;
       }
     }),
@@ -131,14 +135,13 @@ final class _Visitor extends SimpleAstVisitor<void> {
 
   @override
   void visitCompilationUnit(CompilationUnit node) {
-    final source = SourceFile.of(context);
     final unused = unusedDeclarations(
       node,
       [for (final unit in context.allUnits) unit.unit],
       function,
-      // A helper file (`_*.dart`) holds what the screens that import it
-      // share: its public states are read there, not here.
-      inScreensFolder: source.screenPath != null && !source.isHelper,
+      // A file without a screen class (a helper) holds what the screens
+      // that import it share: its public states are read there, not here.
+      inScreenFile: coreSubclasses(node, 'Screen').isNotEmpty,
       checkPrivate: function == 'param',
     );
     for (final declaration in unused) {
@@ -158,11 +161,19 @@ final class _Declarations extends RecursiveAstVisitor<void> {
   @override
   void visitVariableDeclaration(VariableDeclaration node) {
     final element = node.declaredFragment?.element;
-    if (element is TopLevelVariableElement || element is LocalVariableElement) {
+    if (element is TopLevelVariableElement ||
+        element is LocalVariableElement ||
+        (element is FieldElement && !element.isStatic && _inScreen(node))) {
       found(node, element!);
     }
     super.visitVariableDeclaration(node);
   }
+}
+
+/// Whether [node] is declared in a class that extends `Screen`.
+bool _inScreen(AstNode node) {
+  final owner = node.thisOrAncestorOfType<ClassDeclaration>();
+  return owner != null && extendsCore(owner, 'Screen');
 }
 
 final class _References extends RecursiveAstVisitor<void> {
@@ -178,26 +189,36 @@ final class _References extends RecursiveAstVisitor<void> {
     if (element is PropertyAccessorElement) element = element.variable;
     if (element == null || !candidates.contains(element)) return;
     if (node.inDeclarationContext()) return;
-    // A parameter listed in Screen(params: ...) is declared, not read.
+    // A parameter listed in the params of the screen is declared, not read.
     if (function == 'param' && _inScreenParams(node)) return;
     used.add(element);
   }
 
+  /// Whether [node] is an entry of the list the `params` getter of a
+  /// screen class returns.
   static bool _inScreenParams(SimpleIdentifier node) {
-    if (node.parent case ListLiteral(
-      parent: NamedArgument(
-        name: Token(lexeme: 'params'),
-        parent: ArgumentList(parent: final InstanceCreationExpression screen),
-      ),
-    )) {
-      return createdCoreClass(screen, {'Screen'}) != null;
+    final list = node.parent;
+    if (list is! ListLiteral) return false;
+    final getter = switch (list.parent) {
+      ExpressionFunctionBody(parent: final MethodDeclaration method) => method,
+      ReturnStatement(
+        parent: Block(
+          parent: BlockFunctionBody(parent: final MethodDeclaration method),
+        ),
+      ) =>
+        method,
+      _ => null,
+    };
+    if (getter == null || !getter.isGetter || getter.name.lexeme != 'params') {
+      return false;
     }
-    return false;
+    final owner = getter.thisOrAncestorOfType<ClassDeclaration>();
+    return owner != null && extendsCore(owner, 'Screen');
   }
 }
 
 /// Removes an unused state or parameter (and, for a parameter, its entries
-/// in `Screen(params: ...)`).
+/// in the `params` of the screen).
 final class RemoveUnusedDeclaration extends ResolvedCorrectionProducer {
   /// Creates the fix for [context].
   RemoveUnusedDeclaration({required super.context});
@@ -238,6 +259,7 @@ final class RemoveUnusedDeclaration extends ResolvedCorrectionProducer {
       if (list.variables.length > 1) {
         builder.addDeletion(range.nodeInList(list.variables, declaration));
       } else if (whole is TopLevelVariableDeclaration ||
+          whole is FieldDeclaration ||
           whole is VariableDeclarationStatement) {
         builder.addDeletion(utils.getLinesRange(range.node(whole!)));
       }

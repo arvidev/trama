@@ -71,9 +71,9 @@ final class _SlowStorage implements TramaStorage {
 }
 
 void main() {
-  group('B1 run recursivo', () {
+  group('B1 recursive run', () {
     test(
-      'falha com erro claro depois de Protocol.maxRunDepth níveis',
+      'fails with a clear error after Protocol.maxRunDepth levels',
       () async {
         final errors = <TramaError>[];
         final session = _open({
@@ -102,7 +102,7 @@ void main() {
     );
 
     test(
-      'o onError de quem chamou recebe a falha e a sequência segue',
+      'the caller onError receives the failure and the sequence goes on',
       () async {
         final errors = <TramaError>[];
         final session = _open({
@@ -137,7 +137,7 @@ void main() {
     );
 
     test(
-      'recursão exponencial cede ao event loop e o dispose cancela',
+      'exponential recursion yields to the event loop and dispose cancels it',
       () async {
         final session = _open({
           'state': {'n': 0},
@@ -169,7 +169,7 @@ void main() {
       },
     );
 
-    test('validação: recursive-action é erro sem condição e aviso com', () {
+    test('validation: recursive-action is an error without a condition and a warning with one', () {
       final document = TramaDocument.parse({
         'sdui': 1,
         'root': {'type': 'box'},
@@ -216,7 +216,7 @@ void main() {
       '/%zz',
     ];
 
-    test('fetchPathProblem recusa saídas do caminho-base', () {
+    test('fetchPathProblem rejects escapes from the base path', () {
       for (final path in bad) {
         expect(SdkActionSpecs.fetchPathProblem(path), isNotNull, reason: path);
       }
@@ -225,7 +225,7 @@ void main() {
       }
     });
 
-    test('o runtime recusa sem chamar o serviço', () async {
+    test('the runtime rejects without calling the service', () async {
       final api = FakeService();
       final errors = <TramaError>[];
       final session = _open(
@@ -255,7 +255,7 @@ void main() {
       expect(errors.first.message, contains('relative to the service'));
     });
 
-    test('a validação acusa fetch-path constante e em interpolação', () {
+    test('validation flags a constant and an interpolated fetch-path', () {
       final document = TramaDocument.parse({
         'sdui': 1,
         'root': {'type': 'box'},
@@ -301,9 +301,9 @@ void main() {
     });
   });
 
-  group('I1 e I2 PersistedState', () {
+  group('I1 and I2 PersistedState', () {
     test(
-      'escrita do estado inteiro não apaga chave que a tela não declara',
+      'writing the whole state does not erase a key the screen does not declare',
       () async {
         final storage = MemoryStorage({
           'trama.state/cart': _bytes({
@@ -332,26 +332,29 @@ void main() {
       },
     );
 
-    test('a tela que declara a chave e a tira do estado apaga', () async {
-      final storage = MemoryStorage({
-        'trama.state/cart': _bytes([1]),
-      });
-      final persisted = PersistedState(storage, keys: ['cart']);
-      final session = _open({
-        'state': {'cart': <Object?>[]},
-        'on': {
-          'reset': [
-            {'do': 'set', 'path': 'state', 'value': <String, Object?>{}},
-          ],
-        },
-      }, registry: _registry((r) => r.stateMiddleware(persisted)));
-      await session.start();
-      await session.dispatch('reset');
-      await persisted.flush();
-      expect(storage.entries, isEmpty);
-    });
+    test(
+      'a screen that declares the key and removes it from the state erases it',
+      () async {
+        final storage = MemoryStorage({
+          'trama.state/cart': _bytes([1]),
+        });
+        final persisted = PersistedState(storage, keys: ['cart']);
+        final session = _open({
+          'state': {'cart': <Object?>[]},
+          'on': {
+            'reset': [
+              {'do': 'set', 'path': 'state', 'value': <String, Object?>{}},
+            ],
+          },
+        }, registry: _registry((r) => r.stateMiddleware(persisted)));
+        await session.start();
+        await session.dispatch('reset');
+        await persisted.flush();
+        expect(storage.entries, isEmpty);
+      },
+    );
 
-    test('chave que não é identificador é lida literalmente', () async {
+    test('a key that is not an identifier is read literally', () async {
       final storage = MemoryStorage();
       final persisted = PersistedState(storage, keys: ['user-prefs', 'null']);
       final session = _open({
@@ -381,59 +384,62 @@ void main() {
     });
   });
 
-  group('I3 constantes congeladas', () {
-    test('o estado inicial e os args constantes não mudam por fora', () async {
-      Object? failure;
-      final registry = _registry(
-        (r) => r.action(
-          ActionDefinition(const ActionSpec('app.m'), (call) {
-            try {
-              (call.args['body']! as Map)['x'] = 'changed';
-            } on UnsupportedError catch (error) {
-              failure = error;
-            }
-            return null;
-          }),
-        ),
-      );
-      final document = TramaDocument.parse({
-        'sdui': 1,
-        'root': {'type': 'x'},
-        'state': {
+  group('I3 frozen constants', () {
+    test(
+      'the initial state and the constant args do not change from outside',
+      () async {
+        Object? failure;
+        final registry = _registry(
+          (r) => r.action(
+            ActionDefinition(const ActionSpec('app.m'), (call) {
+              try {
+                (call.args['body']! as Map)['x'] = 'changed';
+              } on UnsupportedError catch (error) {
+                failure = error;
+              }
+              return null;
+            }),
+          ),
+        );
+        final document = TramaDocument.parse({
+          'sdui': 1,
+          'root': {'type': 'x'},
+          'state': {
+            'form': {'a': 1},
+          },
+          'on': {
+            'go': [
+              {
+                'do': 'app.m',
+                'body': {'x': 1},
+              },
+            ],
+          },
+        });
+        TramaSession open() => TramaSession(
+          document: document,
+          functions: registry.functions,
+          actions: registry.actions,
+        );
+        final first = open();
+        expect(
+          () => (first.read('form')! as Map)['a'] = 999,
+          throwsUnsupportedError,
+        );
+        await first.dispatch('go');
+        expect(failure, isA<UnsupportedError>());
+        first.write('form.a', 2);
+        expect(first.read('form.a'), 2);
+        expect(open().read('form.a'), 1);
+        expect(document.initialState, {
           'form': {'a': 1},
-        },
-        'on': {
-          'go': [
-            {
-              'do': 'app.m',
-              'body': {'x': 1},
-            },
-          ],
-        },
-      });
-      TramaSession open() => TramaSession(
-        document: document,
-        functions: registry.functions,
-        actions: registry.actions,
-      );
-      final first = open();
-      expect(
-        () => (first.read('form')! as Map)['a'] = 999,
-        throwsUnsupportedError,
-      );
-      await first.dispatch('go');
-      expect(failure, isA<UnsupportedError>());
-      first.write('form.a', 2);
-      expect(first.read('form.a'), 2);
-      expect(open().read('form.a'), 1);
-      expect(document.initialState, {
-        'form': {'a': 1},
-      });
-    });
+        });
+      },
+    );
   });
 
-  group('I4 e I5 limites de formato', () {
-    test('interpolação aninhada é ExpressionException, não estouro', () {
+  group('I4 and I5 format limits', () {
+    test('nested interpolation is an ExpressionException, not an overflow', () {
       var source = '1';
       for (var i = 0; i < 3000; i++) {
         source = "'\${$source}'";
@@ -449,7 +455,7 @@ void main() {
       expect(TramaExpr.parse(ok), isA<TramaExpr>());
     });
 
-    test('JSON profundo é TramaFormatException', () {
+    test('deep JSON is a TramaFormatException', () {
       const depth = 20000;
       final lists =
           '{"sdui":1,"root":{"type":"x","p":${'[' * depth}1${']' * depth}}}';
@@ -473,7 +479,7 @@ void main() {
       }
     });
 
-    test('literal inteiro grande é erro de expressão e de formato', () {
+    test('a huge integer literal is an expression and format error', () {
       expect(
         () => TramaExpr.parse('99999999999999999999'),
         throwsA(isA<ExpressionException>()),
@@ -492,7 +498,7 @@ void main() {
   });
 
   group('I6 round', () {
-    test('casas decimais limitadas e resultado correto', () {
+    test('limited decimal places and a correct result', () {
       final session = _open({});
       expect(_eval(session, 'round(1.23456, 3)'), 1.235);
       expect(_eval(session, 'round(123456.789, 2)'), 123456.79);
@@ -519,33 +525,36 @@ void main() {
     });
   });
 
-  group('I7 orçamento de avaliação', () {
-    test('função exponencial e lista de listas falham dentro do orçamento', () {
-      final session = _open({
-        'functions': {
-          'f': '(n) => n == 0 ? 0 : f(n - 1) + f(n - 1)',
-          'twice': '(s) => s + s',
-        },
-      });
-      final watch = Stopwatch()..start();
-      expect(() => _eval(session, 'f(30)'), _expressionError('budget'));
-      expect(
-        () => _eval(session, 'len(map(range(10000), (i) => range(10000)))'),
-        _expressionError('budget'),
-      );
-      expect(
-        () => _eval(
-          session,
-          "${'twice(' * 30}'ab'${')' * 30}",
-        ),
-        _expressionError('budget'),
-      );
-      expect(watch.elapsedMilliseconds, lessThan(5000));
-      expect(_eval(session, 'f(5)'), 0);
-      expect(_eval(session, 'len(range(10000))'), 10000);
-    });
+  group('I7 evaluation budget', () {
+    test(
+      'an exponential function and a list of lists fail within the budget',
+      () {
+        final session = _open({
+          'functions': {
+            'f': '(n) => n == 0 ? 0 : f(n - 1) + f(n - 1)',
+            'twice': '(s) => s + s',
+          },
+        });
+        final watch = Stopwatch()..start();
+        expect(() => _eval(session, 'f(30)'), _expressionError('budget'));
+        expect(
+          () => _eval(session, 'len(map(range(10000), (i) => range(10000)))'),
+          _expressionError('budget'),
+        );
+        expect(
+          () => _eval(
+            session,
+            "${'twice(' * 30}'ab'${')' * 30}",
+          ),
+          _expressionError('budget'),
+        );
+        expect(watch.elapsedMilliseconds, lessThan(5000));
+        expect(_eval(session, 'f(5)'), 0);
+        expect(_eval(session, 'len(range(10000))'), 10000);
+      },
+    );
 
-    test('o orçamento é configurável no registro', () {
+    test('the budget is configurable in the registry', () {
       final session = _open(
         {},
         registry: _registry(
@@ -562,28 +571,31 @@ void main() {
   });
 
   group('I8 finally', () {
-    test('falha no finally é relatada e não engole o return', () async {
-      final errors = <TramaError>[];
-      final session = _open({
-        'actions': {
-          'f': [
-            {
-              'do': 'return',
-              'value': 42,
-              'finally': [
-                {'do': 'nope.missing'},
-              ],
-            },
-          ],
-        },
-      }, errors: errors);
-      expect(await session.run('f'), 42);
-      expect(errors.single.message, contains('nope.missing'));
-    });
+    test(
+      'a failure in finally is reported and does not swallow the return',
+      () async {
+        final errors = <TramaError>[];
+        final session = _open({
+          'actions': {
+            'f': [
+              {
+                'do': 'return',
+                'value': 42,
+                'finally': [
+                  {'do': 'nope.missing'},
+                ],
+              },
+            ],
+          },
+        }, errors: errors);
+        expect(await session.run('f'), 42);
+        expect(errors.single.message, contains('nope.missing'));
+      },
+    );
   });
 
   group('I9 sensitive', () {
-    test('service por expressão também omite os detalhes', () async {
+    test('a service given by expression also omits the details', () async {
       final errors = <TramaError>[];
       final api = FakeService()
         ..fail('POST', '/pay', Exception('card=4111111111111111'));
@@ -630,7 +642,7 @@ void main() {
     });
   });
 
-  group('I10 onError de run e if', () {
+  group('I10 onError of run and if', () {
     Map<String, Object?> handled(Map<String, Object?> step) => {
       ...step,
       'onError': [
@@ -642,7 +654,7 @@ void main() {
       ],
     };
 
-    test('if pega a falha de um passo do ramo', () async {
+    test('if catches the failure of a step in the branch', () async {
       final errors = <TramaError>[];
       final session = _open({
         'state': {'handled': null, 'after': false},
@@ -665,7 +677,7 @@ void main() {
       expect(errors, isEmpty);
     });
 
-    test('run pega a falha de qualquer nível e o as fica nulo', () async {
+    test('run catches the failure at any level and as stays null', () async {
       final errors = <TramaError>[];
       final session = _open({
         'state': {'handled': null, 'result': 'x', 'inner': false},
@@ -696,7 +708,7 @@ void main() {
       expect(errors, isEmpty);
     });
 
-    test('o onError mais interno vence e quem chamou nem vê', () async {
+    test('the innermost onError wins and the caller never sees it', () async {
       final session = _open({
         'state': {'handled': null, 'inner': null},
         'actions': {
@@ -721,7 +733,7 @@ void main() {
     });
 
     test(
-      'sem onError no caminho, relata uma vez com o local interno',
+      'with no onError on the way, it reports once with the inner location',
       () async {
         final errors = <TramaError>[];
         final session = _open({
@@ -744,7 +756,7 @@ void main() {
       },
     );
 
-    test('falha dentro do onError sobe para o onError de fora', () async {
+    test('a failure inside onError goes up to the outer onError', () async {
       final session = _open({
         'state': {'handled': null},
         'on': {
@@ -769,46 +781,52 @@ void main() {
     });
   });
 
-  group('M1 a M7 sessão e estado', () {
-    test('M1 flush logo após a escrita espera o save agendado', () async {
-      final storage = _SlowStorage();
-      final persisted = PersistedState(storage, keys: ['cart']);
-      final session = _open({
-        'state': {'cart': 0},
-      }, registry: _registry((r) => r.stateMiddleware(persisted)));
-      await session.start();
-      session.write('cart', 5);
-      await persisted.flush();
-      expect(storage.data, {'trama.state/cart': '5'});
-    });
+  group('M1 to M7 session and state', () {
+    test(
+      'M1 flush right after the write waits for the scheduled save',
+      () async {
+        final storage = _SlowStorage();
+        final persisted = PersistedState(storage, keys: ['cart']);
+        final session = _open({
+          'state': {'cart': 0},
+        }, registry: _registry((r) => r.stateMiddleware(persisted)));
+        await session.start();
+        session.write('cart', 5);
+        await persisted.flush();
+        expect(storage.data, {'trama.state/cart': '5'});
+      },
+    );
 
-    test('M2 valor restaurado de outro tipo não entra e é relatado', () async {
-      final storage = MemoryStorage({'trama.state/cart': _bytes('oops')});
-      final persisted = PersistedState(storage, keys: ['cart']);
-      final errors = <TramaError>[];
-      final session = _open(
-        {
-          'state': {
-            'cart': {'items': <Object?>[]},
+    test(
+      'M2 a restored value of another type is not accepted and is reported',
+      () async {
+        final storage = MemoryStorage({'trama.state/cart': _bytes('oops')});
+        final persisted = PersistedState(storage, keys: ['cart']);
+        final errors = <TramaError>[];
+        final session = _open(
+          {
+            'state': {
+              'cart': {'items': <Object?>[]},
+            },
+            'on': {
+              'init': [
+                {'do': 'set', 'path': 'cart.items[0]', 'value': 1},
+              ],
+            },
           },
-          'on': {
-            'init': [
-              {'do': 'set', 'path': 'cart.items[0]', 'value': 1},
-            ],
-          },
-        },
-        registry: _registry((r) => r.stateMiddleware(persisted)),
-        errors: errors,
-      );
-      await session.start();
-      expect(session.read('cart'), {
-        'items': [1],
-      });
-      expect(errors.single.kind, ErrorKind.extension);
-      expect(errors.single.message, contains('not restored'));
-    });
+          registry: _registry((r) => r.stateMiddleware(persisted)),
+          errors: errors,
+        );
+        await session.start();
+        expect(session.read('cart'), {
+          'items': [1],
+        });
+        expect(errors.single.kind, ErrorKind.extension);
+        expect(errors.single.message, contains('not restored'));
+      },
+    );
 
-    test('M3 filho de CancelSignal.never não escuta o pai', () {
+    test('M3 a child of CancelSignal.never does not listen to the parent', () {
       var registered = 0;
       runZoned(
         () {
@@ -829,7 +847,7 @@ void main() {
       return parent.cancelled.then((_) => expect(child.isCancelled, isTrue));
     });
 
-    test('M4 child() de sessão descartada já nasce descartado', () {
+    test('M4 child() of a disposed session is born disposed', () {
       final session = _open({})..dispose();
       final child = session.child(
         TramaDocument.parse({
@@ -841,7 +859,7 @@ void main() {
     });
 
     test(
-      'M5 replace revalida params, cancela sequências e checa dispose',
+      'M5 replace revalidates params, cancels sequences and checks dispose',
       () async {
         final api = FakeService()
           ..reply(
@@ -906,32 +924,35 @@ void main() {
       },
     );
 
-    test('M6 listener que lança não impede os outros nem o set', () async {
-      final errors = <TramaError>[];
-      final session = _open({
-        'state': {'a': 0},
-        'on': {
-          'go': [
-            {'do': 'set', 'path': 'a', 'value': 1},
-            {'do': 'set', 'path': 'a', 'value': 2},
-          ],
-        },
-      }, errors: errors);
-      var second = 0;
-      session.subscribe([
-        ['state', 'a'],
-      ], () => throw StateError('boom'));
-      session.subscribe([
-        ['state', 'a'],
-      ], () => second++);
-      await session.dispatch('go');
-      expect(session.read('a'), 2);
-      expect(second, 2);
-      expect(errors, hasLength(2));
-      expect(errors.first.kind, ErrorKind.extension);
-    });
+    test(
+      'M6 a listener that throws does not stop the others or the set',
+      () async {
+        final errors = <TramaError>[];
+        final session = _open({
+          'state': {'a': 0},
+          'on': {
+            'go': [
+              {'do': 'set', 'path': 'a', 'value': 1},
+              {'do': 'set', 'path': 'a', 'value': 2},
+            ],
+          },
+        }, errors: errors);
+        var second = 0;
+        session.subscribe([
+          ['state', 'a'],
+        ], () => throw StateError('boom'));
+        session.subscribe([
+          ['state', 'a'],
+        ], () => second++);
+        await session.dispatch('go');
+        expect(session.read('a'), 2);
+        expect(second, 2);
+        expect(errors, hasLength(2));
+        expect(errors.first.kind, ErrorKind.extension);
+      },
+    );
 
-    test('M6 store sem callback relança depois de chamar todos', () {
+    test('M6 a store without a callback rethrows after calling all', () {
       final store = TramaStore(state: {'a': 0});
       var second = 0;
       store.subscribe([
@@ -945,7 +966,7 @@ void main() {
       expect(store.state['a'], 1);
     });
 
-    test('M7 índice double, NaN, infinito e lambda no estado', () async {
+    test('M7 double index, NaN, infinity and lambda in the state', () async {
       final errors = <TramaError>[];
       final session = _open({
         'state': {
@@ -981,8 +1002,8 @@ void main() {
     });
   });
 
-  group('M13 chave de desempate', () {
-    test('não colide com uma chave real', () {
+  group('M13 tie-break key', () {
+    test('does not collide with a real key', () {
       final errors = <TramaError>[];
       final session = _open({
         'state': {
@@ -1015,7 +1036,7 @@ void main() {
   });
 
   group('handle(owner:)', () {
-    test('aceita texto e número como dono, comparando por valor', () async {
+    test('accepts text and number as the owner, comparing by value', () async {
       final api = FakeService()
         ..reply(
           'GET',

@@ -6,7 +6,7 @@ import 'package:trama/trama.dart';
 final _catalog = TramaCatalog.merge([
   basicCatalog,
   TramaCatalog(
-    components: const [ComponentSpec('exemplo.cartao', version: 2)],
+    components: const [ComponentSpec('example.card', version: 2)],
     actions: const [ActionSpec('app.toast')],
     functions: const [FunctionSpec('app.brl', version: 3)],
   ),
@@ -45,30 +45,30 @@ ManifestCandidate _candidate(
 );
 
 Manifest _manifest(Map<String, List<ManifestCandidate>> screens) => Manifest(
-  namespace: 'exemplo',
+  namespace: 'example',
   package: 'example_screens',
   screens: [
     for (final MapEntry(:key, :value) in screens.entries)
       ManifestEntry(
         id: key,
-        source: 'lib/screens/${key.split('/').last}.dart',
+        source: 'lib/${key.split('/').last}.dart',
         candidates: value,
       ),
   ],
 );
 
-const _exemplo = '''
+const _example = '''
 {
   "manifest": 1,
-  "namespace": "exemplo",
+  "namespace": "example",
   "package": "example_screens",
   "screens": [
     {
-      "id": "exemplo/contador",
-      "source": "lib/screens/contador.dart",
+      "id": "example/counter",
+      "source": "lib/counter.dart",
       "candidates": [
         {
-          "file": "files/contador.3222e5f451b2.json",
+          "file": "files/counter.3222e5f451b2.json",
           "hash": "3222e5f451b2f62a5ec44ad8ec40392e9658970643e89fffcdf20a579ec8a561",
           "bytes": 2620,
           "requires": {
@@ -88,40 +88,40 @@ const _exemplo = '''
 void main() {
   group('requirementsOf', () {
     test(
-      'lista componentes, ações do host e funções com a versão do catálogo',
+      'lists components, host actions and functions with the catalog version',
       () {
         final document = TramaDocument.parse(<String, Object?>{
           'sdui': 1,
-          'state': {'x': 1, 'itens': <Object?>[]},
-          'functions': {'dobro': '(v) => max(v, 0) * 2'},
+          'state': {'x': 1, 'items': <Object?>[]},
+          'functions': {'double': '(v) => max(v, 0) * 2'},
           'actions': {
             'a': [
               {'do': 'set', 'path': 'x', 'value': 1},
               {
                 'do': 'if',
                 'when': 'x > 0',
-                'then': {'do': 'app.toast', 'message': 'oi'},
+                'then': {'do': 'app.toast', 'message': 'hi'},
               },
               {'do': 'run', 'name': 'a'},
               {'do': 'emit', 'name': 'e'},
-              {'do': 'app.desconhecida'},
+              {'do': 'app.unknown'},
             ],
           },
           'root': {
             'type': 'column',
             'children': [
               {
-                'type': 'exemplo.cartao',
-                'titulo': {r'$': 'app.brl(dobro(x))'},
+                'type': 'example.card',
+                'title': {r'$': 'app.brl(double(x))'},
               },
               {
-                'type': 'grafico',
+                'type': 'chart',
                 'fallback': {
                   'type': 'text',
-                  'text': {r'$': 'str(len(itens))'},
+                  'text': {r'$': 'str(len(items))'},
                 },
               },
-              {'type': 'defer', 'source': 'ofertas/destaque'},
+              {'type': 'defer', 'source': 'offers/featured'},
             ],
           },
         });
@@ -131,10 +131,10 @@ void main() {
         expect(requires.components, {
           'column': 1,
           'defer': 1,
-          'exemplo.cartao': 2,
+          'example.card': 2,
           'text': 1,
         });
-        expect(requires.actions, {'app.desconhecida': 1, 'app.toast': 1});
+        expect(requires.actions, {'app.unknown': 1, 'app.toast': 1});
         expect(requires.functions, {
           'app.brl': 3,
           'len': 1,
@@ -144,26 +144,26 @@ void main() {
         expect(requires.components.keys.toList(), [
           'column',
           'defer',
-          'exemplo.cartao',
+          'example.card',
           'text',
         ]);
       },
     );
 
-    test('documento de tarefas', () {
+    test('a task document', () {
       final document = TramaDocument.parse(<String, Object?>{
         'sdui': 1,
-        'state': {'nova': '', 'tarefas': <Object?>[]},
+        'state': {'draft': '', 'tasks': <Object?>[]},
         'actions': {
-          'adicionar': {
+          'addTask': {
             'do': 'if',
-            'when': 'isNotEmpty(trim(nova))',
+            'when': 'isNotEmpty(trim(draft))',
             'then': {
               'do': 'set',
-              'path': 'tarefas',
-              'value': {r'$': 'append(tarefas, trim(nova))'},
+              'path': 'tasks',
+              'value': {r'$': 'append(tasks, trim(draft))'},
             },
-            'else': {'do': 'app.toast', 'message': 'Digite um título'},
+            'else': {'do': 'app.toast', 'message': 'Enter a title'},
           },
         },
         'root': {
@@ -175,10 +175,10 @@ void main() {
                 {
                   'type': 'text',
                   'text': {
-                    r'$': 'isEmpty(tarefas) ? "Nada" : str(len(filter(tarefas, t => !t.feita)))',
+                    r'$': 'isEmpty(tasks) ? "Nothing" : str(len(filter(tasks, t => !t.done)))',
                   },
                 },
-                {'type': 'input', 'bind': 'nova'},
+                {'type': 'input', 'bind': 'draft'},
               ],
             },
           ],
@@ -207,18 +207,18 @@ void main() {
     final requires = Requirements(
       sdui: 1,
       expr: 1,
-      components: {'text': 1, 'exemplo.cartao': 2},
+      components: {'text': 1, 'example.card': 2},
       actions: {'app.toast': 1},
       functions: {'app.brl': 1},
     );
 
-    test('missingFrom vazio quando o app tem tudo', () {
+    test('missingFrom is empty when the app has everything', () {
       expect(
         requires.missingFrom(
           _caps(
             sdui: [1, 2],
             expr: 2,
-            components: {'text': 1, 'exemplo.cartao': 3, 'box': 1},
+            components: {'text': 1, 'example.card': 3, 'box': 1},
             actions: {'app.toast': 1},
             functions: {'app.brl': 1},
           ),
@@ -227,55 +227,55 @@ void main() {
       );
     });
 
-    test('missingFrom aponta o que falta, inclusive por versão', () {
+    test('missingFrom reports what is missing, including by version', () {
       expect(
         requires.missingFrom(
           _caps(
             sdui: [2, 3],
             expr: 0,
-            components: {'text': 1, 'exemplo.cartao': 1},
+            components: {'text': 1, 'example.card': 1},
           ),
         ),
         [
           'sdui 1',
           'expr 1',
-          'component exemplo.cartao v2',
+          'component example.card v2',
           'action app.toast v1',
           'function app.brl v1',
         ],
       );
     });
 
-    test('missingFrom com capabilities vazias aponta tudo', () {
+    test('missingFrom with empty capabilities reports everything', () {
       expect(requires.missingFrom(_caps(sdui: [0, 0], expr: 0)), hasLength(6));
     });
 
-    test('missingFrom confere serviços', () {
-      final comServico = Requirements(
+    test('missingFrom checks services', () {
+      final withService = Requirements(
         sdui: 1,
         expr: 1,
-        services: {'cartoes': 2},
+        services: {'cards': 2},
       );
-      expect(comServico.missingFrom(_caps()), ['service cartoes v2']);
-      expect(comServico.missingFrom(_caps(services: {'cartoes': 1})), [
-        'service cartoes v2',
+      expect(withService.missingFrom(_caps()), ['service cards v2']);
+      expect(withService.missingFrom(_caps(services: {'cards': 1})), [
+        'service cards v2',
       ]);
-      expect(comServico.missingFrom(_caps(services: {'cartoes': 2})), isEmpty);
+      expect(withService.missingFrom(_caps(services: {'cards': 2})), isEmpty);
     });
 
-    test('fromJson sem services vale vazio', () {
-      final antigo = Requirements.fromJson({
+    test('fromJson without services is empty', () {
+      final old = Requirements.fromJson({
         'sdui': 1,
         'expr': 1,
         'components': <String, Object?>{},
         'actions': <String, Object?>{},
         'functions': <String, Object?>{},
       });
-      expect(antigo.services, isEmpty);
-      expect(antigo.toJson()['services'], isEmpty);
+      expect(old.services, isEmpty);
+      expect(old.toJson()['services'], isEmpty);
     });
 
-    test('toJson e fromJson fazem ida e volta', () {
+    test('toJson and fromJson round trip', () {
       final json =
           jsonDecode(jsonEncode(requires.toJson())) as Map<String, Object?>;
       expect(Requirements.fromJson(json).toJson(), requires.toJson());
@@ -288,12 +288,12 @@ void main() {
         'services',
       ]);
       expect((json['components']! as Map).keys.toList(), [
-        'exemplo.cartao',
+        'example.card',
         'text',
       ]);
     });
 
-    group('categoria desconhecida (falha fechada)', () {
+    group('unknown category (fails closed)', () {
       final json = <String, Object?>{
         'actions': <String, Object?>{},
         'components': {'text': 1},
@@ -301,30 +301,38 @@ void main() {
         'functions': <String, Object?>{},
         'sdui': 1,
         'services': <String, Object?>{},
-        'templates': {'loja.card': 1},
+        'templates': {'shop.card': 1},
       };
 
-      test('fromJson guarda a chave em unknown', () {
+      test('fromJson keeps the key in unknown', () {
         final lido = Requirements.fromJson(json);
         expect(lido.unknown, {
-          'templates': {'loja.card': 1},
+          'templates': {'shop.card': 1},
         });
         expect(lido.components, {'text': 1});
       });
 
-      test('missingFrom não abre, mesmo com o app tendo todo o resto', () {
-        final lido = Requirements.fromJson(json);
-        expect(
-          lido.missingFrom(
-            _caps(sdui: [1, 9], expr: 9, components: {'text': 9}),
-          ),
-          ['unknown requirement templates'],
-        );
-        final semChave = Requirements.fromJson({...json}..remove('templates'));
-        expect(semChave.missingFrom(_caps(components: {'text': 1})), isEmpty);
-      });
+      test(
+        'missingFrom does not open, even with the app having everything else',
+        () {
+          final lido = Requirements.fromJson(json);
+          expect(
+            lido.missingFrom(
+              _caps(sdui: [1, 9], expr: 9, components: {'text': 9}),
+            ),
+            ['unknown requirement templates'],
+          );
+          final withoutKey = Requirements.fromJson(
+            {...json}..remove('templates'),
+          );
+          expect(
+            withoutKey.missingFrom(_caps(components: {'text': 1})),
+            isEmpty,
+          );
+        },
+      );
 
-      test('várias chaves desconhecidas aparecem em ordem', () {
+      test('several unknown keys appear in order', () {
         final lido = Requirements.fromJson({
           ...json,
           'zeta': true,
@@ -337,7 +345,7 @@ void main() {
         ]);
       });
 
-      test('toJson devolve a chave como veio, em ordem', () {
+      test('toJson returns the key as it came, in order', () {
         final volta = Requirements.fromJson(json).toJson();
         expect(volta, json);
         expect(volta.keys.toList(), [
@@ -351,17 +359,17 @@ void main() {
         ]);
       });
 
-      test('o construtor recusa categoria conhecida em unknown', () {
+      test('the constructor rejects a known category in unknown', () {
         expect(
           () => Requirements(sdui: 1, expr: 1, unknown: {'components': {}}),
           throwsArgumentError,
         );
       });
 
-      test('select pula o candidato e abre o anterior', () {
+      test('select skips the candidate and opens the previous one', () {
         final entry = ManifestEntry(
-          id: 'exemplo/home',
-          source: 'lib/screens/home.dart',
+          id: 'example/home',
+          source: 'lib/home.dart',
           candidates: [
             ManifestCandidate(
               file: 'files/home.novo.json',
@@ -375,11 +383,11 @@ void main() {
         expect(entry.select(_caps(components: {'text': 1}))?.hash, 'a' * 64);
       });
 
-      test('merge mantém a chave desconhecida do manifesto anterior', () {
+      test('merge keeps the unknown key of the previous manifest', () {
         final anterior = Manifest.parse(
           jsonEncode(
             _manifest({
-              'exemplo/home': [
+              'example/home': [
                 ManifestCandidate(
                   file: 'files/home.novo.json',
                   hash: 'b' * 64,
@@ -390,14 +398,14 @@ void main() {
             }).toJson(),
           ),
         );
-        final junto = _manifest({
-          'exemplo/home': [_candidate('a' * 64)],
+        final together = _manifest({
+          'example/home': [_candidate('a' * 64)],
         }).merge(anterior);
-        final candidatos = junto.entry('exemplo/home')!.candidates;
-        expect(candidatos, hasLength(2));
-        expect(candidatos.last.requires.unknown, contains('templates'));
+        final candidates = together.entry('example/home')!.candidates;
+        expect(candidates, hasLength(2));
+        expect(candidates.last.requires.unknown, contains('templates'));
         expect(
-          (junto.toJson()['screens']! as List).single,
+          (together.toJson()['screens']! as List).single,
           containsPair(
             'candidates',
             contains(
@@ -408,7 +416,7 @@ void main() {
       });
     });
 
-    test('fromJson inválido é TramaFormatException', () {
+    test('invalid fromJson is a TramaFormatException', () {
       expect(
         () => Requirements.fromJson({'sdui': 1, 'expr': 1}),
         throwsA(
@@ -433,56 +441,56 @@ void main() {
   });
 
   group('Manifest', () {
-    test('parse do formato publicado', () {
-      final manifest = Manifest.parse(_exemplo);
-      expect(manifest.namespace, 'exemplo');
+    test('parse of the published format', () {
+      final manifest = Manifest.parse(_example);
+      expect(manifest.namespace, 'example');
       expect(manifest.package, 'example_screens');
-      final entry = manifest.entry('exemplo/contador')!;
-      expect(entry.source, 'lib/screens/contador.dart');
+      final entry = manifest.entry('example/counter')!;
+      expect(entry.source, 'lib/counter.dart');
       final candidate = entry.candidates.single;
-      expect(candidate.file, 'files/contador.3222e5f451b2.json');
+      expect(candidate.file, 'files/counter.3222e5f451b2.json');
       expect(candidate.bytes, 2620);
       expect(candidate.requires.functions, {'app.brl': 1, 'max': 1});
-      expect(manifest.entry('exemplo/nada'), isNull);
+      expect(manifest.entry('example/nothing'), isNull);
     });
 
-    test('toJson faz ida e volta com parse', () {
-      final manifest = Manifest.parse(_exemplo);
+    test('toJson round trips with parse', () {
+      final manifest = Manifest.parse(_example);
       final again = Manifest.parse(jsonEncode(manifest.toJson()));
       expect(again.toJson(), manifest.toJson());
       expect(
-        Manifest.parse(jsonDecode(_exemplo) as Object).toJson(),
+        Manifest.parse(jsonDecode(_example) as Object).toJson(),
         manifest.toJson(),
       );
     });
 
-    test('telas ordenadas por id', () {
+    test('screens sorted by id', () {
       final manifest = _manifest({
-        'exemplo/tarefas': [_candidate('bbbb')],
-        'exemplo/contador': [_candidate('aaaa')],
+        'example/tasks': [_candidate('bbbb')],
+        'example/counter': [_candidate('aaaa')],
       });
       expect(manifest.screens.map((s) => s.id), [
-        'exemplo/contador',
-        'exemplo/tarefas',
+        'example/counter',
+        'example/tasks',
       ]);
     });
 
-    test('tela de outro namespace ou repetida é erro', () {
+    test('a screen of another namespace, or a repeated one, is an error', () {
       expect(
         () => _manifest({
-          'ofertas/destaque': [_candidate('aaaa')],
+          'offers/featured': [_candidate('aaaa')],
         }),
         throwsArgumentError,
       );
       expect(
         () => Manifest(
-          namespace: 'exemplo',
+          namespace: 'example',
           package: 'p',
           screens: [
             for (var i = 0; i < 2; i++)
               ManifestEntry(
-                id: 'exemplo/home',
-                source: 'lib/screens/home.dart',
+                id: 'example/home',
+                source: 'lib/home.dart',
                 candidates: [_candidate('aaaa')],
               ),
           ],
@@ -491,8 +499,8 @@ void main() {
       );
     });
 
-    test('parse inválido', () {
-      final json = jsonDecode(_exemplo) as Map<String, Object?>;
+    test('invalid parse', () {
+      final json = jsonDecode(_example) as Map<String, Object?>;
       expect(
         () => Manifest.parse({...json, 'manifest': 2}),
         throwsA(
@@ -504,7 +512,7 @@ void main() {
         ),
       );
       expect(
-        () => Manifest.parse({...json, 'namespace': 'ofertas'}),
+        () => Manifest.parse({...json, 'namespace': 'offers'}),
         throwsA(isA<TramaFormatException>()),
       );
       expect(() => Manifest.parse('{'), throwsA(isA<TramaFormatException>()));
@@ -513,8 +521,8 @@ void main() {
           ...json,
           'screens': [
             {
-              'id': 'exemplo/x',
-              'source': 'lib/screens/x.dart',
+              'id': 'example/x',
+              'source': 'lib/x.dart',
               'candidates': <Object?>[],
             },
           ],
@@ -530,15 +538,15 @@ void main() {
     });
 
     test('namespaceOf', () {
-      expect(Manifest.namespaceOf('exemplo/home'), 'exemplo');
-      expect(Manifest.namespaceOf('exemplo/cartoes/fatura'), 'exemplo');
-      expect(Manifest.namespaceOf('ofertas/destaque-1'), 'ofertas');
+      expect(Manifest.namespaceOf('example/home'), 'example');
+      expect(Manifest.namespaceOf('example/cards/invoice'), 'example');
+      expect(Manifest.namespaceOf('offers/featured-1'), 'offers');
       for (final id in [
         'home',
-        'Exemplo/home',
-        'exemplo/',
+        'Example/home',
+        'example/',
         '/home',
-        'exemplo//x',
+        'example//x',
       ]) {
         expect(() => Manifest.namespaceOf(id), throwsArgumentError, reason: id);
       }
@@ -546,66 +554,69 @@ void main() {
   });
 
   group('merge', () {
-    test('candidato novo primeiro e os antigos com assinatura nova depois', () {
-      final previous = _manifest({
-        'exemplo/home': [
-          _candidate('b000', components: {'text': 2}),
-          _candidate('a000', components: {'text': 1}),
-        ],
-      });
-      final current = _manifest({
-        'exemplo/home': [
-          _candidate('c000', components: {'text': 3}),
-        ],
-      });
-      final merged = current.merge(previous);
-      expect(merged.entry('exemplo/home')!.candidates.map((c) => c.hash), [
-        'c000',
-        'b000',
-        'a000',
-      ]);
-    });
+    test(
+      'the new candidate first and the old ones with a new signature after',
+      () {
+        final previous = _manifest({
+          'example/home': [
+            _candidate('b000', components: {'text': 2}),
+            _candidate('a000', components: {'text': 1}),
+          ],
+        });
+        final current = _manifest({
+          'example/home': [
+            _candidate('c000', components: {'text': 3}),
+          ],
+        });
+        final merged = current.merge(previous);
+        expect(merged.entry('example/home')!.candidates.map((c) => c.hash), [
+          'c000',
+          'b000',
+          'a000',
+        ]);
+      },
+    );
 
-    test('keep limita o número de candidatos', () {
+    test('keep limits the number of candidates', () {
       final previous = _manifest({
-        'exemplo/home': [
+        'example/home': [
           for (var v = 4; v >= 1; v--)
             _candidate('${v}000', components: {'text': v}),
         ],
       });
       final current = _manifest({
-        'exemplo/home': [
+        'example/home': [
           _candidate('9000', components: {'text': 9}),
         ],
       });
       expect(
         current
             .merge(previous, keep: 3)
-            .entry('exemplo/home')!
+            .entry('example/home')!
             .candidates
             .map((c) => c.hash),
         ['9000', '4000', '3000'],
       );
       expect(
-        current.merge(previous, keep: 1).entry('exemplo/home')!.candidates,
+        current.merge(previous, keep: 1).entry('example/home')!.candidates,
         hasLength(1),
       );
       expect(
-        current.merge(previous).entry('exemplo/home')!.candidates,
+        current.merge(previous).entry('example/home')!.candidates,
         hasLength(5),
       );
       expect(() => current.merge(previous, keep: 0), throwsRangeError);
     });
 
-    test('keepFor guarda o mais novo e o de cada versão, sem keep', () {
+    test('keepFor keeps the newest and one for each version, without keep', () {
       final previous = _manifest({
-        'exemplo/home': [
+        'example/home': [
           for (var v = 4; v >= 1; v--)
             _candidate('${v}000', components: {'text': v}),
         ],
       });
       final current = _manifest({
-        'exemplo/home': [
+        'example/home': [
           _candidate('9000', components: {'text': 9}),
         ],
       });
@@ -613,7 +624,7 @@ void main() {
         for (final candidate
             in current
                 .merge(previous, keep: 1, keepFor: apps)
-                .entry('exemplo/home')!
+                .entry('example/home')!
                 .candidates)
           candidate.hash,
       ];
@@ -634,21 +645,21 @@ void main() {
       expect(hashes([_caps()]), ['9000']);
     });
 
-    test('candidato antigo com o mesmo hash e outro requires fica', () {
+    test('an old candidate with the same hash and other requires stays', () {
       final previous = _manifest({
-        'exemplo/home': [
+        'example/home': [
           _candidate('aaaa', components: {'text': 2}),
           _candidate('bbbb', components: {'text': 1}),
         ],
       });
       final current = _manifest({
-        'exemplo/home': [
+        'example/home': [
           _candidate('aaaa', components: {'text': 3}),
         ],
       });
       final candidates = current
           .merge(previous)
-          .entry('exemplo/home')!
+          .entry('example/home')!
           .candidates;
       expect(candidates.map((c) => c.hash), ['aaaa', 'aaaa', 'bbbb']);
       expect(
@@ -657,33 +668,33 @@ void main() {
       );
     });
 
-    test('candidato antigo idêntico ao novo é descartado', () {
+    test('an old candidate identical to the new one is discarded', () {
       final previous = _manifest({
-        'exemplo/home': [
+        'example/home': [
           _candidate('aaaa', components: {'text': 1}),
         ],
       });
       final current = _manifest({
-        'exemplo/home': [
+        'example/home': [
           _candidate('aaaa', components: {'text': 1}),
         ],
       });
       expect(
-        current.merge(previous).entry('exemplo/home')!.candidates,
+        current.merge(previous).entry('example/home')!.candidates,
         hasLength(1),
       );
     });
 
-    test('versão do spec sobe sem mudar a tela: keepFor guarda o antigo', () {
+    test('the spec version goes up without the screen changing: keepFor keeps the old one', () {
       // The same file, now asking for shop.card v2 because the spec of
       // the component went up; the app that opened it before has v1.
       final previous = _manifest({
-        'exemplo/home': [
+        'example/home': [
           _candidate('aaaa', components: {'shop.card': 1}),
         ],
       });
       final current = _manifest({
-        'exemplo/home': [
+        'example/home': [
           _candidate('aaaa', components: {'shop.card': 2}),
         ],
       });
@@ -695,98 +706,104 @@ void main() {
           _caps(components: {'shop.card': 2}),
         ],
       );
-      final entry = merged.entry('exemplo/home')!;
+      final entry = merged.entry('example/home')!;
       expect(entry.candidates, hasLength(2));
       expect(entry.select(old)!.requires.components, {'shop.card': 1});
       expect(entry.select(old)!.file, entry.candidates.first.file);
     });
 
-    test('assinatura de requires repetida é descartada', () {
+    test('a repeated requires signature is discarded', () {
       final previous = _manifest({
-        'exemplo/home': [
+        'example/home': [
           _candidate('bbbb', components: {'text': 1}),
           _candidate('cccc', components: {'text': 2}),
           _candidate('dddd', components: {'text': 2}),
         ],
       });
       final current = _manifest({
-        'exemplo/home': [
+        'example/home': [
           _candidate('aaaa', components: {'text': 1}),
         ],
       });
       expect(
         current
             .merge(previous)
-            .entry('exemplo/home')!
+            .entry('example/home')!
             .candidates
             .map((c) => c.hash),
         ['aaaa', 'cccc'],
       );
     });
 
-    test('telas que saíram do pacote saem do manifesto; novas entram', () {
-      final previous = _manifest({
-        'exemplo/antiga': [_candidate('aaaa')],
-        'exemplo/home': [
-          _candidate('bbbb', components: {'box': 1}),
-        ],
-      });
-      final current = _manifest({
-        'exemplo/home': [_candidate('cccc')],
-        'exemplo/nova': [_candidate('dddd')],
-      });
-      final merged = current.merge(previous);
-      expect(merged.screens.map((s) => s.id), ['exemplo/home', 'exemplo/nova']);
-      expect(merged.entry('exemplo/home')!.candidates, hasLength(2));
-      expect(merged.entry('exemplo/nova')!.candidates, hasLength(1));
-      expect(merged.package, 'example_screens');
-    });
+    test(
+      'screens that left the package leave the manifest; new ones enter',
+      () {
+        final previous = _manifest({
+          'example/old': [_candidate('aaaa')],
+          'example/home': [
+            _candidate('bbbb', components: {'box': 1}),
+          ],
+        });
+        final current = _manifest({
+          'example/home': [_candidate('cccc')],
+          'example/new': [_candidate('dddd')],
+        });
+        final merged = current.merge(previous);
+        expect(merged.screens.map((s) => s.id), [
+          'example/home',
+          'example/new',
+        ]);
+        expect(merged.entry('example/home')!.candidates, hasLength(2));
+        expect(merged.entry('example/new')!.candidates, hasLength(1));
+        expect(merged.package, 'example_screens');
+      },
+    );
 
-    test('namespace diferente é erro', () {
-      final ofertas = Manifest(
-        namespace: 'ofertas',
+    test('a different namespace is an error', () {
+      final offers = Manifest(
+        namespace: 'offers',
         package: 'p',
         screens: const [],
       );
-      expect(() => _manifest({}).merge(ofertas), throwsArgumentError);
+      expect(() => _manifest({}).merge(offers), throwsArgumentError);
     });
   });
 
   group('select', () {
     final entry = ManifestEntry(
-      id: 'exemplo/home',
-      source: 'lib/screens/home.dart',
+      id: 'example/home',
+      source: 'lib/home.dart',
       candidates: [
-        _candidate('cccc', components: {'text': 1, 'exemplo.cartao': 3}),
-        _candidate('bbbb', components: {'text': 1, 'exemplo.cartao': 2}),
-        _candidate('aaaa', components: {'text': 1, 'exemplo.cartao': 1}),
+        _candidate('cccc', components: {'text': 1, 'example.card': 3}),
+        _candidate('bbbb', components: {'text': 1, 'example.card': 2}),
+        _candidate('aaaa', components: {'text': 1, 'example.card': 1}),
       ],
     );
 
-    test('app novo escolhe o candidato mais novo', () {
+    test('a new app chooses the newest candidate', () {
       expect(
-        entry.select(_caps(components: {'text': 1, 'exemplo.cartao': 3}))!.hash,
+        entry.select(_caps(components: {'text': 1, 'example.card': 3}))!.hash,
         'cccc',
       );
     });
 
-    test('app antigo escolhe o candidato mais velho compatível', () {
+    test('an old app chooses the oldest compatible candidate', () {
       expect(
-        entry.select(_caps(components: {'text': 1, 'exemplo.cartao': 1}))!.hash,
+        entry.select(_caps(components: {'text': 1, 'example.card': 1}))!.hash,
         'aaaa',
       );
       expect(
-        entry.select(_caps(components: {'text': 1, 'exemplo.cartao': 2}))!.hash,
+        entry.select(_caps(components: {'text': 1, 'example.card': 2}))!.hash,
         'bbbb',
       );
     });
 
-    test('Manifest.select deixa só o candidato de cada app', () {
-      final manifest = _manifest({'exemplo/home': entry.candidates});
+    test('Manifest.select leaves only the candidate of each app', () {
+      final manifest = _manifest({'example/home': entry.candidates});
       expect(
         manifest
-            .select(_caps(components: {'text': 1, 'exemplo.cartao': 2}))
-            .entry('exemplo/home')!
+            .select(_caps(components: {'text': 1, 'example.card': 2}))
+            .entry('example/home')!
             .candidates
             .map((c) => c.hash),
         ['bbbb'],
@@ -794,18 +811,18 @@ void main() {
       expect(
         manifest
             .select(_caps(components: {'text': 1}))
-            .entry('exemplo/home')!
+            .entry('example/home')!
             .candidates
             .map((c) => c.hash),
         ['cccc'],
       );
     });
 
-    test('nenhum compatível devolve null', () {
+    test('none compatible returns null', () {
       expect(entry.select(_caps(components: {'text': 1})), isNull);
       expect(
         entry.select(
-          _caps(sdui: [2, 2], components: {'text': 1, 'exemplo.cartao': 3}),
+          _caps(sdui: [2, 2], components: {'text': 1, 'example.card': 3}),
         ),
         isNull,
       );
@@ -813,11 +830,11 @@ void main() {
   });
 
   group('Capabilities', () {
-    test('of reflete as versões do catálogo e o protocolo do SDK', () {
+    test('of reflects the catalog versions and the SDK protocol', () {
       final caps = Capabilities.of(
         TramaCatalog.merge([
           _catalog,
-          TramaCatalog(services: const [ServiceSpec('cartoes', version: 2)]),
+          TramaCatalog(services: const [ServiceSpec('cards', version: 2)]),
         ]),
       );
       expect(caps.protocol, (
@@ -825,7 +842,7 @@ void main() {
         max: Protocol.maxVersion,
       ));
       expect(caps.grammar, Protocol.grammarVersion);
-      expect(caps.components['exemplo.cartao'], 2);
+      expect(caps.components['example.card'], 2);
       expect(caps.components['text'], 1);
       expect(caps.actions, {
         'app.toast': 1,
@@ -835,14 +852,14 @@ void main() {
         for (final spec in materialActionSpecs) spec.name: 1,
       });
       expect(caps.functions['app.brl'], 3);
-      expect(caps.services, {'cartoes': 2});
+      expect(caps.services, {'cards': 2});
     });
 
-    test('toJson e fromJson fazem ida e volta, com chaves ordenadas', () {
+    test('toJson and fromJson round trip, with sorted keys', () {
       final caps = _caps(
         sdui: [1, 2],
         components: {'z.b': 1, 'a.b': 2},
-        services: {'cartoes': 1},
+        services: {'cards': 1},
       );
       final json =
           jsonDecode(jsonEncode(caps.toJson())) as Map<String, Object?>;
@@ -852,20 +869,20 @@ void main() {
         'expr': 1,
         'functions': <String, Object?>{},
         'sdui': [1, 2],
-        'services': {'cartoes': 1},
+        'services': {'cards': 1},
       });
       expect(Capabilities.fromJson(json).toJson(), caps.toJson());
       expect((json['components']! as Map).keys.toList(), ['a.b', 'z.b']);
     });
 
-    test('fromJson aceita sdui como inteiro e mapas ausentes', () {
+    test('fromJson accepts sdui as an integer and absent maps', () {
       final caps = Capabilities.fromJson({'sdui': 1, 'expr': 1});
       expect(caps.protocol, (min: 1, max: 1));
       expect(caps.components, isEmpty);
       expect(caps.services, isEmpty);
     });
 
-    test('fromJson inválido é TramaFormatException com o caminho', () {
+    test('invalid fromJson is a TramaFormatException with the path', () {
       Matcher at(String path) => throwsA(
         isA<TramaFormatException>().having((e) => e.path, 'path', path),
       );
@@ -875,9 +892,9 @@ void main() {
         () => Capabilities.fromJson({
           'sdui': 1,
           'expr': 1,
-          'services': {'cartoes': '2'},
+          'services': {'cards': '2'},
         }),
-        at('services.cartoes'),
+        at('services.cards'),
       );
     });
   });

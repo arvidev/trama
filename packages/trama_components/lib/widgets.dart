@@ -7,10 +7,11 @@
 /// `textSpan`, `image` and `icon`; the lazy `listView`, `gridView`,
 /// `pageView`, `customScrollView` and slivers; `dismissible`; the implicit
 /// animations; `hero`, `gestureDetector`, `semantics`, `popScope` and
-/// `radioGroup`) and the `coreWidgets` of `trama_flutter`. Importing only this library brings neither Material
-/// nor the icon font: `icon` shows the icon sets the app registers, and a
-/// design system registers its own builders for the other components, on
-/// the same specs of `package:trama`.
+/// `radioGroup`) and the `coreWidgets` of `trama_flutter`. `icon` builds
+/// the `IconData` from the code point of the node, so the app keeps the
+/// whole icon font (`flutter build --no-tree-shake-icons`); a design system
+/// registers its own builders for the other components, on the same
+/// classes of `package:trama`.
 ///
 /// ```dart
 /// import 'package:trama/trama.dart';
@@ -19,7 +20,7 @@
 ///
 /// final registry = (TramaWidgets()
 ///       ..use(widgetComponents)
-///       ..component(const ComponentDefinition(filledButtonSpec, brandButton)))
+///       ..node(t.FilledButton.fromJson, const BrandButtonBuilder()))
 ///     .freeze();
 /// ```
 ///

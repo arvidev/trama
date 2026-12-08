@@ -1,0 +1,48 @@
+import '{{contracts}}/contracts.dart';
+import '{{screens}}/{{namespace}}_module.dart';
+import '{{screens}}/home.dart';
+import 'package:test/test.dart';
+import 'package:trama/export.dart' show planModule;
+import 'package:trama/testing.dart';
+import 'package:trama/trama.dart';
+
+void main() {
+  test('the module exports every screen without problems', () {
+    final plan = planModule({{Prefix}}Module());
+    expect(plan.diagnostics, isEmpty, reason: plan.diagnostics.join('\n'));
+  });
+
+  test('the button greets the name typed in the field', () async {
+    final observer = RecordingObserver();
+    final registry =
+        (TramaRegistry<void>()
+              ..handler(ShowToast.fromJson, const _NoToast())
+              ..observer(observer))
+            .freeze();
+    final session = TramaSession(
+      document: TramaDocument.parse(HomeScreen().toJson()),
+      actions: registry.actions,
+      extensions: registry.extensions,
+    );
+    await session.start();
+
+    session.write('name', 'Ada');
+    TramaNode? button;
+    session.document.root.visit((node) {
+      if (node.id == 'greet') button = node;
+    });
+    await session.handle(button!.on['pressed']!, TramaSession.rootScope);
+
+    final toast = observer.of<ActionStarted>().single;
+    expect(toast.name, '{{prefix}}.toast');
+    expect(toast.args, {'message': 'Hello, Ada!'});
+  });
+}
+
+/// Runs `{{prefix}}.toast` without showing anything.
+final class _NoToast extends TramaActionHandler<ShowToast> {
+  const _NoToast();
+
+  @override
+  Object? handle(ShowToast action, ActionCall call) => null;
+}

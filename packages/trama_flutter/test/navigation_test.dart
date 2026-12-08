@@ -29,21 +29,21 @@ final _files = publishScreens('ns', {
   'a': {
     'sdui': 1,
     'id': 'ns/a',
-    'state': {'cor': '-', 'volta': '-', 'erro': '-'},
+    'state': {'color': '-', 'returned': '-', 'failure': '-'},
     'root': _column([
-      _text(_expr(r"'cor ${cor}'")),
-      _text(_expr(r"'volta ${volta}'")),
-      _text(_expr(r"'erro ${erro}'")),
-      _button('nativa', [
+      _text(_expr(r"'color ${color}'")),
+      _text(_expr(r"'returned ${returned}'")),
+      _text(_expr(r"'failure ${failure}'")),
+      _button('native', [
         {
           'do': 'push',
-          'route': '/nativa',
-          'arguments': {'de': 'a'},
+          'route': '/native',
+          'arguments': {'from': 'a'},
           'as': 'r',
         },
-        {'do': 'set', 'path': 'cor', 'value': _expr("r ?? 'nada'")},
+        {'do': 'set', 'path': 'color', 'value': _expr("r ?? 'nothing'")},
       ]),
-      _button('abrir b', [
+      _button('open b', [
         {
           'do': 'push',
           'screen': 'ns/b',
@@ -52,23 +52,23 @@ final _files = publishScreens('ns', {
         },
         {
           'do': 'set',
-          'path': 'volta',
-          'value': _expr("r == null ? 'nada' : r.soma"),
+          'path': 'returned',
+          'value': _expr("r == null ? 'nothing' : r.sum"),
         },
       ]),
-      _button('trocar', [
+      _button('swap', [
         {
           'do': 'pushReplacement',
           'screen': 'ns/b',
           'params': {'n': 9},
         },
       ]),
-      _button('fechar a', [
+      _button('close a', [
         {
           'do': 'pop',
           'result': 'a',
           'onError': [
-            {'do': 'set', 'path': 'erro', 'value': _expr('error.type')},
+            {'do': 'set', 'path': 'failure', 'value': _expr('error.type')},
           ],
         },
       ]),
@@ -82,13 +82,13 @@ final _files = publishScreens('ns', {
     },
     'root': _column([
       _text(_expr(r"'b ${params.n}'")),
-      _button('fechar b', [
+      _button('close b', [
         {
           'do': 'pop',
-          'result': {'soma': _expr('params.n + 1')},
+          'result': {'sum': _expr('params.n + 1')},
         },
       ]),
-      _button('c de b', [
+      _button('c from b', [
         {'do': 'push', 'screen': 'ns/c'},
       ]),
     ]),
@@ -96,23 +96,23 @@ final _files = publishScreens('ns', {
   'c': {
     'sdui': 1,
     'id': 'ns/c',
-    'state': {'erro': '-', 'pode': '-', 'fechou': '-'},
+    'state': {'failure': '-', 'can': '-', 'closed': '-'},
     'root': _column([
       _text('c'),
-      _text(_expr(r"'erro ${erro}'")),
-      _text(_expr(r"'pode ${pode}'")),
-      _button('até a', [
+      _text(_expr(r"'failure ${failure}'")),
+      _text(_expr(r"'can ${can}'")),
+      _button('until a', [
         {'do': 'popUntil', 'until': 'ns/a'},
       ]),
-      _button('até a primeira', [
+      _button('until the first', [
         {'do': 'popUntil', 'until': 'first'},
       ]),
-      _button('até sumida', [
+      _button('until missing', [
         {
           'do': 'popUntil',
-          'until': 'ns/sumida',
+          'until': 'ns/missing',
           'onError': [
-            {'do': 'set', 'path': 'erro', 'value': _expr('error.type')},
+            {'do': 'set', 'path': 'failure', 'value': _expr('error.type')},
           ],
         },
       ]),
@@ -124,38 +124,38 @@ final _files = publishScreens('ns', {
           'until': 'first',
         },
       ]),
-      _button('recibo', [
+      _button('receipt', [
         {
           'do': 'popAndPush',
-          'route': '/nativa',
-          'arguments': 'recibo',
-          'result': 'trocou',
+          'route': '/native',
+          'arguments': 'receipt',
+          'result': 'swapped',
         },
       ]),
-      _button('pode voltar', [
+      _button('can go back', [
         {'do': 'canPop', 'as': 'r'},
-        {'do': 'set', 'path': 'pode', 'value': _expr('r')},
+        {'do': 'set', 'path': 'can', 'value': _expr('r')},
       ]),
-      _button('talvez', [
-        {'do': 'maybePop', 'result': 'talvez', 'as': 'r'},
+      _button('maybe', [
+        {'do': 'maybePop', 'result': 'maybe', 'as': 'r'},
       ]),
     ]),
   },
-  'dialogos': {
+  'dialogs': {
     'sdui': 1,
-    'id': 'ns/dialogos',
+    'id': 'ns/dialogs',
     'state': {'n': 0, 'r': '-'},
     'root': _column([
       _text(_expr(r"'n ${n}'")),
       _text(_expr(r"'r ${r}'")),
-      _button('diálogo', [
+      _button('dialog', [
         {
           'do': 'showGeneralDialog',
           'barrierDismissible': true,
           'transitionDuration': 0,
           'child': _column([
-            _text(_expr(r"'no diálogo ${n}'")),
-            _button('mais', [
+            _text(_expr(r"'in dialog ${n}'")),
+            _button('more', [
               {'do': 'set', 'path': 'n', 'value': _expr('n + 1')},
             ]),
             _button('ok', [
@@ -164,30 +164,30 @@ final _files = publishScreens('ns', {
           ]),
           'as': 'x',
         },
-        {'do': 'set', 'path': 'r', 'value': _expr("x ?? 'nada'")},
+        {'do': 'set', 'path': 'r', 'value': _expr("x ?? 'nothing'")},
       ]),
-      _button('diálogo tela', [
+      _button('dialog screen', [
         {
           'do': 'showGeneralDialog',
           'screen': 'ns/b',
           'params': {'n': 1},
           'as': 'x',
         },
-        {'do': 'set', 'path': 'r', 'value': _expr('x.soma')},
+        {'do': 'set', 'path': 'r', 'value': _expr('x.sum')},
       ]),
-      _button('diálogo página', [
+      _button('dialog page', [
         {
           'do': 'showGeneralDialog',
-          'route': '/pagina',
+          'route': '/page',
           'arguments': 'arg',
           'as': 'x',
         },
         {'do': 'set', 'path': 'r', 'value': _expr('x')},
       ]),
-      _button('diálogo que some', [
+      _button('dialog that vanishes', [
         {
           'do': 'showGeneralDialog',
-          'child': _text('vai sumir'),
+          'child': _text('will vanish'),
           'as': 'x',
         },
       ]),
@@ -200,26 +200,26 @@ final _files = publishScreens('ns', {
               {
                 'do': 'showGeneralDialog',
                 'transitionDuration': 0,
-                'child': _text('só um'),
+                'child': _text('just one'),
               },
             ],
           },
         },
-        'children': [_text('diálogo restart')],
+        'children': [_text('dialog restart')],
       },
     ]),
   },
-  'guarda': {
+  'guard': {
     'sdui': 1,
-    'id': 'ns/guarda',
-    'state': {'sujo': false, 'pedidos': 0},
-    'canPop': _expr('!sujo'),
+    'id': 'ns/guard',
+    'state': {'dirty': false, 'requests': 0},
+    'canPop': _expr('!dirty'),
     'on': {
       'popRequest': [
-        {'do': 'set', 'path': 'pedidos', 'value': _expr('pedidos + 1')},
+        {'do': 'set', 'path': 'requests', 'value': _expr('requests + 1')},
         {
           'do': 'if',
-          'when': 'pedidos >= 2',
+          'when': 'requests >= 2',
           'then': [
             {'do': 'return', 'value': true},
           ],
@@ -227,17 +227,17 @@ final _files = publishScreens('ns', {
       ],
     },
     'root': _column([
-      _text(_expr(r"'pedidos ${pedidos}'")),
-      _button('sujar', [
-        {'do': 'set', 'path': 'sujo', 'value': true},
+      _text(_expr(r"'requests ${requests}'")),
+      _button('make dirty', [
+        {'do': 'set', 'path': 'dirty', 'value': true},
       ]),
     ]),
   },
-  'com_defer': {
+  'with_defer': {
     'sdui': 1,
-    'id': 'ns/com_defer',
+    'id': 'ns/with_defer',
     'root': _column([
-      _text('pai'),
+      _text('parent'),
       {
         'type': 'defer',
         'source': 'ns/b',
@@ -245,11 +245,11 @@ final _files = publishScreens('ns', {
       },
     ]),
   },
-  'trava': {
+  'lock': {
     'sdui': 1,
-    'id': 'ns/trava',
+    'id': 'ns/lock',
     'canPop': false,
-    'root': _text('travada'),
+    'root': _text('locked'),
   },
 });
 
@@ -267,12 +267,12 @@ class _Native extends StatelessWidget {
       children: [
         Text('$title $args'),
         PlainButton(
-          label: 'voltar $title',
+          label: 'back $title',
           onTap: () => Navigator.of(context).pop(result),
         ),
         if (onTrama != null)
           PlainButton(
-            label: 'trama de $title',
+            label: 'trama from $title',
             onTap: () async {
               final value = await onTrama!(context);
               if (context.mounted) _received.add(value);
@@ -333,10 +333,10 @@ class _Harness {
     child: plainApp(
       home: home,
       onGenerateRoute: (settings) => switch (settings.name) {
-        '/nativa' => plainRoute<Object?>(
+        '/native' => plainRoute<Object?>(
           (_) => _Native(
-            title: 'nativa',
-            result: 'azul',
+            title: 'native',
+            result: 'blue',
             onTrama: (context) =>
                 openTramaScreen(context, 'ns/b', params: {'n': 4}),
           ),
@@ -348,7 +348,7 @@ class _Harness {
   );
 
   Widget home() => _Native(
-    title: 'início',
+    title: 'start',
     onTrama: (context) =>
         Navigator.of(context)
             .push<Object?>(TramaPage.route('ns/a', trama: trama)),
@@ -389,71 +389,74 @@ Future<void> _tap(WidgetTester tester, String text) async {
 void main() {
   setUp(_received.clear);
 
-  testWidgets('trama abre rota nativa; o pop(valor) volta em as e muda o '
-      'texto', (tester) async {
-    final h = _Harness();
-    await tester.pumpWidget(h.app(const TramaScreen('ns/a')));
-    await tester.pumpAndSettle();
-    expect(find.text('cor -'), findsOneWidget);
+  testWidgets(
+    'trama opens a native route; pop(value) comes back in as and changes the '
+    'text',
+    (tester) async {
+      final h = _Harness();
+      await tester.pumpWidget(h.app(const TramaScreen('ns/a')));
+      await tester.pumpAndSettle();
+      expect(find.text('color -'), findsOneWidget);
 
-    await _tap(tester, 'nativa');
-    expect(find.text('nativa {de: a}'), findsOneWidget);
-    await _tap(tester, 'voltar nativa');
+      await _tap(tester, 'native');
+      expect(find.text('native {from: a}'), findsOneWidget);
+      await _tap(tester, 'back native');
 
-    expect(find.text('cor azul'), findsOneWidget);
-    expect(h.navigations, ['push /nativa']);
-    expect(h.observer.of<Navigated>().single.result, 'azul');
-    expect(h.errors, isEmpty);
-  });
+      expect(find.text('color blue'), findsOneWidget);
+      expect(h.navigations, ['push /native']);
+      expect(h.observer.of<Navigated>().single.result, 'blue');
+      expect(h.errors, isEmpty);
+    },
+  );
 
-  testWidgets('onRoute do TramaFlutter resolve a rota antes do pushNamed', (
+  testWidgets('TramaFlutter onRoute resolves the route before pushNamed', (
     tester,
   ) async {
     final h = _Harness(
-      onRoute: (settings) => settings.name == '/nativa'
+      onRoute: (settings) => settings.name == '/native'
           ? plainRoute<Object?>(
-              (_) => const _Native(title: 'resolvida', result: 'rosa'),
+              (_) => const _Native(title: 'resolved', result: 'pink'),
             )
           : null,
     );
     await tester.pumpWidget(h.app(const TramaScreen('ns/a')));
     await tester.pumpAndSettle();
-    await _tap(tester, 'nativa');
-    expect(find.text('resolvida null'), findsOneWidget);
-    await _tap(tester, 'voltar resolvida');
-    expect(find.text('cor rosa'), findsOneWidget);
+    await _tap(tester, 'native');
+    expect(find.text('resolved null'), findsOneWidget);
+    await _tap(tester, 'back resolved');
+    expect(find.text('color pink'), findsOneWidget);
   });
 
-  testWidgets('voltar pelo sistema na rota nativa devolve null', (
+  testWidgets('system back on the native route returns null', (
     tester,
   ) async {
     final h = _Harness();
     await tester.pumpWidget(h.app(const TramaScreen('ns/a')));
     await tester.pumpAndSettle();
-    await _tap(tester, 'nativa');
+    await _tap(tester, 'native');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('cor nada'), findsOneWidget);
+    expect(find.text('color nothing'), findsOneWidget);
   });
 
-  testWidgets('trama abre trama com params; o pop(valor) volta para a '
-      'primeira', (tester) async {
+  testWidgets('trama opens trama with params; pop(value) goes back to the '
+      'first', (tester) async {
     final h = _Harness();
     await tester.pumpWidget(h.app(const TramaScreen('ns/a')));
     await tester.pumpAndSettle();
 
-    await _tap(tester, 'abrir b');
+    await _tap(tester, 'open b');
     expect(find.text('b 2'), findsOneWidget);
-    await _tap(tester, 'fechar b');
+    await _tap(tester, 'close b');
 
     expect(find.text('b 2'), findsNothing);
-    expect(find.text('volta 3'), findsOneWidget);
-    expect(h.navigations, ['push ns/b', 'pop {soma: 3}']);
+    expect(find.text('returned 3'), findsOneWidget);
+    expect(h.navigations, ['push ns/b', 'pop {sum: 3}']);
     expect(h.observer.of<ScreenClosed>().map((e) => e.screen), ['ns/b']);
     expect(h.errors, isEmpty);
   });
 
-  testWidgets('pageRoute do TramaFlutter monta a rota da TramaPage', (
+  testWidgets('TramaFlutter pageRoute builds the TramaPage route', (
     tester,
   ) async {
     final settings = <RouteSettings>[];
@@ -465,240 +468,18 @@ void main() {
     );
     await tester.pumpWidget(h.app(const TramaScreen('ns/a')));
     await tester.pumpAndSettle();
-    await _tap(tester, 'abrir b');
+    await _tap(tester, 'open b');
     expect(find.text('b 2'), findsOneWidget);
     expect(settings.single.name, 'ns/b');
     expect(settings.single.arguments, {'n': 2});
-    await _tap(tester, 'fechar b');
-    expect(find.text('volta 3'), findsOneWidget);
+    await _tap(tester, 'close b');
+    expect(find.text('returned 3'), findsOneWidget);
   });
 
-  testWidgets('nativo empurra TramaPage e recebe o pop pelo Future do '
-      'push', (tester) async {
-    final h = _Harness();
-    late BuildContext native;
-    await tester.pumpWidget(
-      h.app(
-        Builder(
-          builder: (context) {
-            native = context;
-            return const Text('nativo');
-          },
-        ),
-      ),
-    );
-    final result = Navigator.of(native)
-        .push(TramaPage.route('ns/b', params: {'n': 5}));
-    await tester.pumpAndSettle();
-    expect(find.text('b 5'), findsOneWidget);
-    await _tap(tester, 'fechar b');
-    expect(await result, {'soma': 6});
-    expect(find.text('nativo'), findsOneWidget);
-
-    final again = openTramaScreen(native, 'ns/b', params: {'n': 1});
-    await tester.pumpAndSettle();
-    await _tap(tester, 'fechar b');
-    expect(await again, {'soma': 2});
-  });
-
-  testWidgets('cadeia nativa → trama → nativa → trama volta em ordem, com '
-      'o botão voltar do sistema', (tester) async {
-    final h = _Harness();
-    await tester.pumpWidget(h.app(h.home()));
-    expect(find.text('início null'), findsOneWidget);
-
-    await _tap(tester, 'trama de início');
-    expect(find.text('cor -'), findsOneWidget);
-
-    await _tap(tester, 'nativa');
-    expect(find.text('nativa {de: a}'), findsOneWidget);
-
-    await _tap(tester, 'trama de nativa');
-    expect(find.text('b 4'), findsOneWidget);
-
-    await _tap(tester, 'fechar b');
-    expect(find.text('nativa {de: a}'), findsOneWidget);
-    expect(_received, [
-      {'soma': 5},
-    ]);
-
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.text('cor nada'), findsOneWidget);
-
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.text('início null'), findsOneWidget);
-    expect(_received, [
-      {'soma': 5},
-      null,
-    ]);
-    expect(h.navigations, ['push /nativa', 'pop {soma: 5}']);
-    expect(h.errors, isEmpty);
-  });
-
-  testWidgets('pushReplacement troca a tela; quem abriu recebe null', (
-    tester,
-  ) async {
-    final h = _Harness();
-    await tester.pumpWidget(h.app(h.home()));
-    await _tap(tester, 'trama de início');
-    await _tap(tester, 'trocar');
-
-    expect(find.text('b 9'), findsOneWidget);
-    expect(find.text('cor -'), findsNothing);
-    expect(_received, [null]);
-    expect(h.observer.of<ScreenClosed>().map((e) => e.screen), ['ns/a']);
-
-    await _tap(tester, 'fechar b');
-    expect(find.text('início null'), findsOneWidget);
-    expect(h.navigations, ['replace ns/b', 'pop {soma: 10}']);
-  });
-
-  testWidgets('pop na primeira rota é erro claro', (tester) async {
-    final h = _Harness();
-    await tester.pumpWidget(h.app(const TramaScreen('ns/a')));
-    await tester.pumpAndSettle();
-    await _tap(tester, 'fechar a');
-    expect(find.text('erro action'), findsOneWidget);
-    expect(find.text('cor -'), findsOneWidget);
-  });
-
-  testWidgets('filho de defer navega com o navegador da tela pai', (
-    tester,
-  ) async {
-    final h = _Harness();
-    late BuildContext native;
-    await tester.pumpWidget(
-      h.app(
-        Builder(
-          builder: (context) {
-            native = context;
-            return const Text('nativo');
-          },
-        ),
-      ),
-    );
-    final result = openTramaScreen(native, 'ns/com_defer');
-    await tester.pumpAndSettle();
-    expect(find.text('pai'), findsOneWidget);
-    expect(find.text('b 7'), findsOneWidget);
-    await _tap(tester, 'fechar b');
-    expect(find.text('nativo'), findsOneWidget);
-    expect(await result, {'soma': 8});
-  });
-
-  testWidgets('TramaView embutida navega com o FlutterNavigator recebido', (
-    tester,
-  ) async {
-    final h = _Harness();
-    final document = TramaDocument.parse(
-      jsonDecode(utf8.decode(_files['ns/files/a.json']!)) as Object,
-    );
-    final controller = h.trama.controller(document);
-    addTearDown(controller.dispose);
-    await tester.pumpWidget(
-      h.app(
-        Builder(
-          builder: (context) => TramaView(
-            controller: controller,
-            navigator: FlutterNavigator(context),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await _tap(tester, 'abrir b');
-    await _tap(tester, 'fechar b');
-    expect(find.text('volta 3'), findsOneWidget);
-    expect(controller.navigator, isA<FlutterNavigator>());
-  });
-
-  testWidgets('TramaView sem navegador navega sobre a própria rota (M6)', (
-    tester,
-  ) async {
-    final h = _Harness();
-    final document = TramaDocument.parse(
-      jsonDecode(utf8.decode(_files['ns/files/a.json']!)) as Object,
-    );
-    final controller = h.trama.controller(document);
-    addTearDown(controller.dispose);
-    await tester.pumpWidget(h.app(TramaView(controller: controller)));
-    await _tap(tester, 'abrir b');
-    expect(find.text('b 2'), findsOneWidget);
-    await _tap(tester, 'fechar b');
-    expect(find.text('volta 3'), findsOneWidget);
-    expect(controller.navigator, isA<FlutterNavigator>());
-    expect(h.errors, isEmpty);
-  });
-
-  group('métodos do Navigator', () {
-    Future<void> abrirC(WidgetTester tester, _Harness h) async {
-      await tester.pumpWidget(h.app(h.home()));
-      await _tap(tester, 'trama de início');
-      await _tap(tester, 'abrir b');
-      await _tap(tester, 'c de b');
-      expect(find.text('c'), findsOneWidget);
-    }
-
-    testWidgets('popUntil por id de tela atravessa rotas trama', (
-      tester,
-    ) async {
-      final h = _Harness();
-      await abrirC(tester, h);
-      await _tap(tester, 'até a');
-      expect(find.text('cor -'), findsOneWidget);
-      expect(find.text('volta nada'), findsOneWidget);
-    });
-
-    testWidgets('popUntil first volta à rota nativa inicial', (tester) async {
-      final h = _Harness();
-      await abrirC(tester, h);
-      await _tap(tester, 'até a primeira');
-      expect(find.text('início null'), findsOneWidget);
-    });
-
-    testWidgets('popUntil sem rota com o nome para na primeira e falha', (
-      tester,
-    ) async {
-      final h = _Harness();
-      await tester.pumpWidget(h.app(const TramaScreen('ns/c')));
-      await tester.pumpAndSettle();
-      await _tap(tester, 'até sumida');
-      expect(find.text('erro route-match'), findsOneWidget);
-    });
-
-    testWidgets('pushAndRemoveUntil deixa só a primeira por baixo', (
-      tester,
-    ) async {
-      final h = _Harness();
-      await abrirC(tester, h);
-      await _tap(tester, 'login');
-      expect(find.text('b 0'), findsOneWidget);
-      await _tap(tester, 'fechar b');
-      expect(find.text('início null'), findsOneWidget);
-    });
-
-    testWidgets('popAndPush com rota nomeada', (tester) async {
-      final h = _Harness();
-      await abrirC(tester, h);
-      await _tap(tester, 'recibo');
-      expect(find.text('nativa recibo'), findsOneWidget);
-      await _tap(tester, 'voltar nativa');
-      expect(find.text('b 2'), findsOneWidget);
-    });
-
-    testWidgets('canPop e maybePop', (tester) async {
-      final h = _Harness();
-      await abrirC(tester, h);
-      await _tap(tester, 'pode voltar');
-      expect(find.text('pode true'), findsOneWidget);
-      await _tap(tester, 'talvez');
-      expect(find.text('b 2'), findsOneWidget);
-      expect(h.errors, isEmpty);
-    });
-
-    testWidgets('maybePop respeita a guarda da tela', (tester) async {
+  testWidgets(
+    'a host page pushes TramaPage and receives the pop through the push '
+    'Future',
+    (tester) async {
       final h = _Harness();
       late BuildContext native;
       await tester.pumpWidget(
@@ -706,29 +487,268 @@ void main() {
           Builder(
             builder: (context) {
               native = context;
-              return const Text('nativo');
+              return const Text('host page');
             },
           ),
         ),
       );
-      unawaited(openTramaScreen(native, 'ns/trava'));
+      final result = Navigator.of(native)
+          .push(TramaPage.route('ns/b', params: {'n': 5}));
+      await tester.pumpAndSettle();
+      expect(find.text('b 5'), findsOneWidget);
+      await _tap(tester, 'close b');
+      expect(await result, {'sum': 6});
+      expect(find.text('host page'), findsOneWidget);
+
+      final again = openTramaScreen(native, 'ns/b', params: {'n': 1});
+      await tester.pumpAndSettle();
+      await _tap(tester, 'close b');
+      expect(await again, {'sum': 2});
+    },
+  );
+
+  testWidgets('chain native → trama → native → trama goes back in order, with '
+      'the system back button', (tester) async {
+    final h = _Harness();
+    await tester.pumpWidget(h.app(h.home()));
+    expect(find.text('start null'), findsOneWidget);
+
+    await _tap(tester, 'trama from start');
+    expect(find.text('color -'), findsOneWidget);
+
+    await _tap(tester, 'native');
+    expect(find.text('native {from: a}'), findsOneWidget);
+
+    await _tap(tester, 'trama from native');
+    expect(find.text('b 4'), findsOneWidget);
+
+    await _tap(tester, 'close b');
+    expect(find.text('native {from: a}'), findsOneWidget);
+    expect(_received, [
+      {'sum': 5},
+    ]);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('color nothing'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('start null'), findsOneWidget);
+    expect(_received, [
+      {'sum': 5},
+      null,
+    ]);
+    expect(h.navigations, ['push /native', 'pop {sum: 5}']);
+    expect(h.errors, isEmpty);
+  });
+
+  testWidgets(
+    'pushReplacement swaps the screen; whoever opened it receives null',
+    (
+      tester,
+    ) async {
+      final h = _Harness();
+      await tester.pumpWidget(h.app(h.home()));
+      await _tap(tester, 'trama from start');
+      await _tap(tester, 'swap');
+
+      expect(find.text('b 9'), findsOneWidget);
+      expect(find.text('color -'), findsNothing);
+      expect(_received, [null]);
+      expect(h.observer.of<ScreenClosed>().map((e) => e.screen), ['ns/a']);
+
+      await _tap(tester, 'close b');
+      expect(find.text('start null'), findsOneWidget);
+      expect(h.navigations, ['replace ns/b', 'pop {sum: 10}']);
+    },
+  );
+
+  testWidgets('pop on the first route is a clear error', (tester) async {
+    final h = _Harness();
+    await tester.pumpWidget(h.app(const TramaScreen('ns/a')));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'close a');
+    expect(find.text('failure action'), findsOneWidget);
+    expect(find.text('color -'), findsOneWidget);
+  });
+
+  testWidgets('defer child navigates with the navigator of the parent screen', (
+    tester,
+  ) async {
+    final h = _Harness();
+    late BuildContext native;
+    await tester.pumpWidget(
+      h.app(
+        Builder(
+          builder: (context) {
+            native = context;
+            return const Text('host page');
+          },
+        ),
+      ),
+    );
+    final result = openTramaScreen(native, 'ns/with_defer');
+    await tester.pumpAndSettle();
+    expect(find.text('parent'), findsOneWidget);
+    expect(find.text('b 7'), findsOneWidget);
+    await _tap(tester, 'close b');
+    expect(find.text('host page'), findsOneWidget);
+    expect(await result, {'sum': 8});
+  });
+
+  testWidgets(
+    'embedded TramaView navigates with the received FlutterNavigator',
+    (
+      tester,
+    ) async {
+      final h = _Harness();
+      final document = TramaDocument.parse(
+        jsonDecode(utf8.decode(_files['ns/files/a.json']!)) as Object,
+      );
+      final controller = h.trama.controller(document);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        h.app(
+          Builder(
+            builder: (context) => TramaView(
+              controller: controller,
+              navigator: FlutterNavigator(context),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _tap(tester, 'open b');
+      await _tap(tester, 'close b');
+      expect(find.text('returned 3'), findsOneWidget);
+      expect(controller.navigator, isA<FlutterNavigator>());
+    },
+  );
+
+  testWidgets(
+    'TramaView without a navigator navigates over its own route (M6)',
+    (
+      tester,
+    ) async {
+      final h = _Harness();
+      final document = TramaDocument.parse(
+        jsonDecode(utf8.decode(_files['ns/files/a.json']!)) as Object,
+      );
+      final controller = h.trama.controller(document);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(h.app(TramaView(controller: controller)));
+      await _tap(tester, 'open b');
+      expect(find.text('b 2'), findsOneWidget);
+      await _tap(tester, 'close b');
+      expect(find.text('returned 3'), findsOneWidget);
+      expect(controller.navigator, isA<FlutterNavigator>());
+      expect(h.errors, isEmpty);
+    },
+  );
+
+  group('Navigator methods', () {
+    Future<void> openC(WidgetTester tester, _Harness h) async {
+      await tester.pumpWidget(h.app(h.home()));
+      await _tap(tester, 'trama from start');
+      await _tap(tester, 'open b');
+      await _tap(tester, 'c from b');
+      expect(find.text('c'), findsOneWidget);
+    }
+
+    testWidgets('popUntil by screen id crosses trama routes', (
+      tester,
+    ) async {
+      final h = _Harness();
+      await openC(tester, h);
+      await _tap(tester, 'until a');
+      expect(find.text('color -'), findsOneWidget);
+      expect(find.text('returned nothing'), findsOneWidget);
+    });
+
+    testWidgets('popUntil first goes back to the initial native route', (
+      tester,
+    ) async {
+      final h = _Harness();
+      await openC(tester, h);
+      await _tap(tester, 'until the first');
+      expect(find.text('start null'), findsOneWidget);
+    });
+
+    testWidgets(
+      'popUntil with no route of that name stops at the first and fails',
+      (
+        tester,
+      ) async {
+        final h = _Harness();
+        await tester.pumpWidget(h.app(const TramaScreen('ns/c')));
+        await tester.pumpAndSettle();
+        await _tap(tester, 'until missing');
+        expect(find.text('failure route-match'), findsOneWidget);
+      },
+    );
+
+    testWidgets('pushAndRemoveUntil leaves only the first one underneath', (
+      tester,
+    ) async {
+      final h = _Harness();
+      await openC(tester, h);
+      await _tap(tester, 'login');
+      expect(find.text('b 0'), findsOneWidget);
+      await _tap(tester, 'close b');
+      expect(find.text('start null'), findsOneWidget);
+    });
+
+    testWidgets('popAndPush with a named route', (tester) async {
+      final h = _Harness();
+      await openC(tester, h);
+      await _tap(tester, 'receipt');
+      expect(find.text('native receipt'), findsOneWidget);
+      await _tap(tester, 'back native');
+      expect(find.text('b 2'), findsOneWidget);
+    });
+
+    testWidgets('canPop and maybePop', (tester) async {
+      final h = _Harness();
+      await openC(tester, h);
+      await _tap(tester, 'can go back');
+      expect(find.text('can true'), findsOneWidget);
+      await _tap(tester, 'maybe');
+      expect(find.text('b 2'), findsOneWidget);
+      expect(h.errors, isEmpty);
+    });
+
+    testWidgets('maybePop respects the screen guard', (tester) async {
+      final h = _Harness();
+      late BuildContext native;
+      await tester.pumpWidget(
+        h.app(
+          Builder(
+            builder: (context) {
+              native = context;
+              return const Text('host page');
+            },
+          ),
+        ),
+      );
+      unawaited(openTramaScreen(native, 'ns/lock'));
       await tester.pumpAndSettle();
       final navigator = FlutterNavigator(
-        tester.element(find.text('travada')),
+        tester.element(find.text('locked')),
       );
       expect(await navigator.maybePop('x'), isTrue);
       await tester.pumpAndSettle();
-      expect(find.text('travada'), findsOneWidget);
+      expect(find.text('locked'), findsOneWidget);
     });
 
-    testWidgets('pages abre página Flutter dentro do pageRoute', (
+    testWidgets('pages opens a Flutter page inside the pageRoute', (
       tester,
     ) async {
       final settings = <RouteSettings>[];
       final h = _Harness(
         pages: {
-          '/nativa': (context, arguments) =>
-              _Native(title: 'página $arguments', result: 'verde'),
+          '/native': (context, arguments) =>
+              _Native(title: 'page $arguments', result: 'green'),
         },
         pageRoute: (page, routeSettings) {
           settings.add(routeSettings);
@@ -737,14 +757,14 @@ void main() {
       );
       await tester.pumpWidget(h.app(const TramaScreen('ns/a')));
       await tester.pumpAndSettle();
-      await _tap(tester, 'nativa');
-      expect(find.text('página {de: a} {de: a}'), findsOneWidget);
-      expect(settings.single.name, '/nativa');
-      await _tap(tester, 'voltar página {de: a}');
-      expect(find.text('cor verde'), findsOneWidget);
+      await _tap(tester, 'native');
+      expect(find.text('page {from: a} {from: a}'), findsOneWidget);
+      expect(settings.single.name, '/native');
+      await _tap(tester, 'back page {from: a}');
+      expect(find.text('color green'), findsOneWidget);
     });
 
-    testWidgets('onGenerateRoute abre tela trama pelo nome', (tester) async {
+    testWidgets('onGenerateRoute opens a trama screen by name', (tester) async {
       final h = _Harness();
       late BuildContext native;
       await tester.pumpWidget(
@@ -752,7 +772,7 @@ void main() {
           Builder(
             builder: (context) {
               native = context;
-              return const Text('nativo');
+              return const Text('host page');
             },
           ),
         ),
@@ -762,40 +782,40 @@ void main() {
       ).pushNamed<Object?>('ns/b', arguments: {'n': 3});
       await tester.pumpAndSettle();
       expect(find.text('b 3'), findsOneWidget);
-      await _tap(tester, 'fechar b');
-      expect(await result, {'soma': 4});
+      await _tap(tester, 'close b');
+      expect(await result, {'sum': 4});
       expect(h.trama.onGenerateRoute(const RouteSettings(name: '/x')), isNull);
     });
   });
 
-  group('navegador próprio', () {
+  group('own navigator', () {
     setUp(_RecordingNavigator.calls.clear);
 
-    testWidgets('por namespace vence o do app', (tester) async {
+    testWidgets('per namespace wins over the app one', (tester) async {
       final h = _Harness(
         navigator: (context) => _RecordingNavigator('app', context),
         navigators: {'ns': (context) => _RecordingNavigator('ns', context)},
       );
       await tester.pumpWidget(h.app(const TramaScreen('ns/a')));
       await tester.pumpAndSettle();
-      await _tap(tester, 'abrir b');
-      await _tap(tester, 'fechar b');
-      expect(find.text('volta 3'), findsOneWidget);
-      expect(_RecordingNavigator.calls, ['ns push ns/b', 'ns pop {soma: 3}']);
+      await _tap(tester, 'open b');
+      await _tap(tester, 'close b');
+      expect(find.text('returned 3'), findsOneWidget);
+      expect(_RecordingNavigator.calls, ['ns push ns/b', 'ns pop {sum: 3}']);
     });
 
-    testWidgets('do app quando o namespace não tem um', (tester) async {
+    testWidgets('the app one when the namespace has none', (tester) async {
       final h = _Harness(
         navigator: (context) => _RecordingNavigator('app', context),
-        navigators: {'outro': (context) => _RecordingNavigator('x', context)},
+        navigators: {'other': (context) => _RecordingNavigator('x', context)},
       );
       await tester.pumpWidget(h.app(const TramaScreen('ns/a')));
       await tester.pumpAndSettle();
-      await _tap(tester, 'abrir b');
+      await _tap(tester, 'open b');
       expect(_RecordingNavigator.calls, ['app push ns/b']);
     });
 
-    testWidgets('TramaScreen(navigator:) vence todos', (tester) async {
+    testWidgets('TramaScreen(navigator:) wins over all', (tester) async {
       final h = _Harness(
         navigator: (context) => _RecordingNavigator('app', context),
       );
@@ -804,17 +824,19 @@ void main() {
           Builder(
             builder: (context) => TramaScreen(
               'ns/a',
-              navigator: _RecordingNavigator('tela', context),
+              navigator: _RecordingNavigator('screen', context),
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      await _tap(tester, 'abrir b');
-      expect(_RecordingNavigator.calls.first, 'tela push ns/b');
+      await _tap(tester, 'open b');
+      expect(_RecordingNavigator.calls.first, 'screen push ns/b');
     });
 
-    testWidgets('TramaView sem navegador usa o do app', (tester) async {
+    testWidgets('TramaView without a navigator uses the app one', (
+      tester,
+    ) async {
       final h = _Harness(
         navigator: (context) => _RecordingNavigator('app', context),
       );
@@ -824,14 +846,14 @@ void main() {
       final controller = h.trama.controller(document);
       addTearDown(controller.dispose);
       await tester.pumpWidget(h.app(TramaView(controller: controller)));
-      await _tap(tester, 'abrir b');
+      await _tap(tester, 'open b');
       expect(controller.navigator, isA<_RecordingNavigator>());
       expect(_RecordingNavigator.calls, ['app push ns/b']);
     });
   });
 
   group('showGeneralDialog', () {
-    Future<_Harness> abrir(
+    Future<_Harness> openDialogs(
       WidgetTester tester, {
       Map<String, TramaPageBuilder> pages = const {},
     }) async {
@@ -840,88 +862,90 @@ void main() {
       await tester.pumpAndSettle();
       unawaited(
         Navigator.of(
-          tester.element(find.text('início null')),
-        ).push<Object?>(TramaPage.route('ns/dialogos', trama: h.trama)),
+          tester.element(find.text('start null')),
+        ).push<Object?>(TramaPage.route('ns/dialogs', trama: h.trama)),
       );
       await tester.pumpAndSettle();
       expect(find.text('n 0'), findsOneWidget);
       return h;
     }
 
-    testWidgets('child lê e escreve o estado da tela, e o pop fecha o '
-        'diálogo com o valor', (tester) async {
-      final h = await abrir(tester);
-      await _tap(tester, 'diálogo');
-      expect(find.text('no diálogo 0'), findsOneWidget);
-      await _tap(tester, 'mais');
-      expect(find.text('no diálogo 1'), findsOneWidget);
+    testWidgets('child reads and writes the screen state, and pop closes the '
+        'dialog with the value', (tester) async {
+      final h = await openDialogs(tester);
+      await _tap(tester, 'dialog');
+      expect(find.text('in dialog 0'), findsOneWidget);
+      await _tap(tester, 'more');
+      expect(find.text('in dialog 1'), findsOneWidget);
       expect(find.text('n 1'), findsOneWidget);
       await _tap(tester, 'ok');
-      expect(find.text('no diálogo 1'), findsNothing);
+      expect(find.text('in dialog 1'), findsNothing);
       expect(find.text('r 10'), findsOneWidget);
       expect(find.text('n 1'), findsOneWidget);
       expect(h.navigations, ['present generalDialog', 'pop 10']);
       expect(h.errors, isEmpty);
     });
 
-    testWidgets('a barreira fecha o diálogo com null', (tester) async {
-      await abrir(tester);
-      await _tap(tester, 'diálogo');
+    testWidgets('the barrier closes the dialog with null', (tester) async {
+      await openDialogs(tester);
+      await _tap(tester, 'dialog');
       await tester.tapAt(const Offset(790, 590));
       await tester.pumpAndSettle();
-      expect(find.text('no diálogo 0'), findsNothing);
-      expect(find.text('r nada'), findsOneWidget);
+      expect(find.text('in dialog 0'), findsNothing);
+      expect(find.text('r nothing'), findsOneWidget);
     });
 
-    testWidgets('screen abre outra tela trama como diálogo', (tester) async {
-      final h = await abrir(tester);
-      await _tap(tester, 'diálogo tela');
+    testWidgets('screen opens another trama screen as a dialog', (
+      tester,
+    ) async {
+      final h = await openDialogs(tester);
+      await _tap(tester, 'dialog screen');
       expect(find.text('b 1'), findsOneWidget);
-      await _tap(tester, 'fechar b');
+      await _tap(tester, 'close b');
       expect(find.text('b 1'), findsNothing);
       expect(find.text('r 2'), findsOneWidget);
       expect(h.errors, isEmpty);
     });
 
-    testWidgets('route abre página de pages como diálogo', (tester) async {
-      await abrir(
+    testWidgets('route opens a page from pages as a dialog', (tester) async {
+      await openDialogs(
         tester,
         pages: {
-          '/pagina': (context, arguments) =>
-              _Native(title: 'página $arguments', result: 'escolhida'),
+          '/page': (context, arguments) =>
+              _Native(title: 'page $arguments', result: 'chosen'),
         },
       );
-      await _tap(tester, 'diálogo página');
-      expect(find.text('página arg arg'), findsOneWidget);
-      await _tap(tester, 'voltar página arg');
-      expect(find.text('r escolhida'), findsOneWidget);
+      await _tap(tester, 'dialog page');
+      expect(find.text('page arg arg'), findsOneWidget);
+      await _tap(tester, 'back page arg');
+      expect(find.text('r chosen'), findsOneWidget);
     });
 
-    testWidgets('route fora de pages é erro', (tester) async {
-      final h = await abrir(tester);
-      await _tap(tester, 'diálogo página');
+    testWidgets('route outside pages is an error', (tester) async {
+      final h = await openDialogs(tester);
+      await _tap(tester, 'dialog page');
       expect(h.errors.single.message, contains('TramaFlutter.pages'));
     });
 
-    testWidgets('descartar a tela fecha o diálogo aberto por ela', (
+    testWidgets('discarding the screen closes the dialog it opened', (
       tester,
     ) async {
-      await abrir(tester);
-      await _tap(tester, 'diálogo que some');
-      expect(find.text('vai sumir'), findsOneWidget);
+      await openDialogs(tester);
+      await _tap(tester, 'dialog that vanishes');
+      expect(find.text('will vanish'), findsOneWidget);
       final screen = tester.element(find.text('n 0'));
       final route = ModalRoute.of(screen)!;
       route.navigator!.removeRoute(route);
       await tester.pumpAndSettle();
-      expect(find.text('vai sumir'), findsNothing);
+      expect(find.text('will vanish'), findsNothing);
     });
 
-    testWidgets('restart antes do primeiro quadro fecha o diálogo '
-        'cancelado', (tester) async {
-      final h = await abrir(tester);
+    testWidgets('restart before the first frame closes the cancelled '
+        'dialog', (tester) async {
+      final h = await openDialogs(tester);
       final button = tester.widget<PlainButton>(
         find.ancestor(
-          of: find.text('diálogo restart'),
+          of: find.text('dialog restart'),
           matching: find.byType(PlainButton),
         ),
       );
@@ -929,14 +953,14 @@ void main() {
       await tester.idle();
       button.onTap!();
       await tester.pumpAndSettle();
-      expect(find.text('só um'), findsOneWidget);
+      expect(find.text('just one'), findsOneWidget);
       expect(h.errors, isEmpty);
     });
 
-    testWidgets('sem presenter registrado é erro', (tester) async {
+    testWidgets('without a registered presenter is an error', (tester) async {
       final h = _Harness();
       final document = TramaDocument.parse(
-        jsonDecode(utf8.decode(_files['ns/files/dialogos.json']!)) as Object,
+        jsonDecode(utf8.decode(_files['ns/files/dialogs.json']!)) as Object,
       );
       final controller = TramaController(
         document: document,
@@ -953,13 +977,13 @@ void main() {
       );
       addTearDown(controller.dispose);
       await tester.pumpWidget(h.app(TramaView(controller: controller)));
-      await _tap(tester, 'diálogo');
+      await _tap(tester, 'dialog');
       expect(h.errors.single.message, contains('not a TramaPresenter'));
     });
   });
 
-  group('guarda de saída', () {
-    testWidgets('canPop falso bloqueia o voltar e o maybePop', (tester) async {
+  group('exit guard', () {
+    testWidgets('canPop false blocks back and maybePop', (tester) async {
       final h = _Harness();
       late BuildContext native;
       await tester.pumpWidget(
@@ -967,29 +991,29 @@ void main() {
           Builder(
             builder: (context) {
               native = context;
-              return const Text('nativo');
+              return const Text('host page');
             },
           ),
         ),
       );
-      final result = openTramaScreen(native, 'ns/trava');
+      final result = openTramaScreen(native, 'ns/lock');
       await tester.pumpAndSettle();
-      expect(find.text('travada'), findsOneWidget);
+      expect(find.text('locked'), findsOneWidget);
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('travada'), findsOneWidget);
+      expect(find.text('locked'), findsOneWidget);
 
-      await Navigator.of(tester.element(find.text('travada'))).maybePop();
+      await Navigator.of(tester.element(find.text('locked'))).maybePop();
       await tester.pumpAndSettle();
-      expect(find.text('travada'), findsOneWidget);
+      expect(find.text('locked'), findsOneWidget);
 
-      Navigator.of(tester.element(find.text('travada'))).pop('forçado');
+      Navigator.of(tester.element(find.text('locked'))).pop('forced');
       await tester.pumpAndSettle();
-      expect(await result, 'forçado');
+      expect(await result, 'forced');
     });
 
-    testWidgets('canPop reativo e popRequest com return true fecha', (
+    testWidgets('reactive canPop and popRequest with return true closes', (
       tester,
     ) async {
       final h = _Harness();
@@ -999,30 +1023,30 @@ void main() {
           Builder(
             builder: (context) {
               native = context;
-              return const Text('nativo');
+              return const Text('host page');
             },
           ),
         ),
       );
 
-      var result = openTramaScreen(native, 'ns/guarda');
+      var result = openTramaScreen(native, 'ns/guard');
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('nativo'), findsOneWidget);
+      expect(find.text('host page'), findsOneWidget);
       expect(await result, isNull);
 
-      result = openTramaScreen(native, 'ns/guarda');
+      result = openTramaScreen(native, 'ns/guard');
       await tester.pumpAndSettle();
-      await _tap(tester, 'sujar');
+      await _tap(tester, 'make dirty');
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('pedidos 1'), findsOneWidget);
+      expect(find.text('requests 1'), findsOneWidget);
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('nativo'), findsOneWidget);
+      expect(find.text('host page'), findsOneWidget);
       expect(await result, isNull);
       expect(h.errors, isEmpty);
     });

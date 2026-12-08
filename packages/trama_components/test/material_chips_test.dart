@@ -3,17 +3,26 @@ import 'package:material_ui/material_ui.dart';
 
 import 'support/material_harness.dart';
 
-Map<String, Object?> _icon(String name) => {'type': 'icon', 'icon': name};
+Map<String, Object?> _icon(IconData icon) => {
+  'type': 'icon',
+  'icon': {
+    'codePoint': icon.codePoint,
+    'fontFamily': icon.fontFamily,
+    if (icon.matchTextDirection) 'matchTextDirection': true,
+  },
+};
 
 void main() {
-  testWidgets('actionChip e chip: props, eventos e animação', (tester) async {
+  testWidgets('actionChip and chip: props, events and animation', (
+    tester,
+  ) async {
     final s = await show(tester, {
       'type': 'wrap',
       'children': [
         {
           'type': 'actionChip',
           'variant': 'elevated',
-          'tooltip': 'Enviar',
+          'tooltip': 'Send',
           'elevation': 3,
           'backgroundColor': '#FFEEEEEE',
           'labelPadding': 4,
@@ -28,31 +37,31 @@ void main() {
           'on': {
             'pressed': [emit('pressed')],
           },
-          'slots': {'avatar': _icon('share'), 'label': label('Enviar')},
+          'slots': {'avatar': _icon(Icons.share), 'label': label('Send')},
         },
         {
           'type': 'actionChip',
           'enabled': false,
           'on': {
-            'pressed': [emit('nunca')],
+            'pressed': [emit('never')],
           },
-          'slots': {'label': label('Desligado')},
+          'slots': {'label': label('Off')},
         },
         {
           'type': 'chip',
-          'deleteButtonTooltipMessage': 'Tirar',
+          'deleteButtonTooltipMessage': 'Remove',
           'deleteIconColor': '#FFFF0000',
           'on': {
             'deleted': [emit('deleted')],
           },
-          'slots': {'label': label('Ana'), 'deleteIcon': _icon('close')},
+          'slots': {'label': label('Ana'), 'deleteIcon': _icon(Icons.close)},
         },
       ],
     });
     final chips = tester
         .widgetList<ActionChip>(find.byType(ActionChip))
         .toList();
-    expect(chips[0].tooltip, 'Enviar');
+    expect(chips[0].tooltip, 'Send');
     expect(chips[0].elevation, 3);
     expect(chips[0].backgroundColor, const Color(0xFFEEEEEE));
     expect(chips[0].labelPadding, const EdgeInsets.all(4));
@@ -70,16 +79,16 @@ void main() {
     );
     expect(chips[1].onPressed, isNull);
     final chip = one<Chip>(tester);
-    expect(chip.deleteButtonTooltipMessage, 'Tirar');
+    expect(chip.deleteButtonTooltipMessage, 'Remove');
     expect(chip.deleteIconColor, const Color(0xFFFF0000));
 
-    await tester.tap(find.text('Enviar'));
+    await tester.tap(find.text('Send'));
     await tester.tap(find.byIcon(Icons.close));
     await tester.pump();
     expect(s.names, ['pressed', 'deleted']);
   });
 
-  testWidgets('choiceChip e filterChip: bind, selected e enabled', (
+  testWidgets('choiceChip and filterChip: bind, selected and enabled', (
     tester,
   ) async {
     final s = await show(
@@ -108,23 +117,23 @@ void main() {
           },
           {
             'type': 'filterChip',
-            'bind': 'abertos',
+            'bind': 'open',
             'checkmarkColor': '#FF0000FF',
             'on': {
-              'selected': [emit('filtro', expr('event'))],
-              'deleted': [emit('apagado')],
+              'selected': [emit('filter', expr('event'))],
+              'deleted': [emit('deleted')],
             },
-            'slots': {'label': label('Abertos')},
+            'slots': {'label': label('Open')},
           },
           {
             'type': 'filterChip',
-            'bind': 'abertos',
+            'bind': 'open',
             'enabled': false,
-            'slots': {'label': label('Travado')},
+            'slots': {'label': label('Locked')},
           },
         ],
       },
-      state: {'size': 'G', 'abertos': false},
+      state: {'size': 'G', 'open': false},
     );
     var choices = tester
         .widgetList<ChoiceChip>(find.byType(ChoiceChip))
@@ -147,17 +156,17 @@ void main() {
     expect(choices[0].selected, isTrue);
     expect(choices[1].selected, isFalse);
 
-    await tester.tap(find.text('Abertos'));
+    await tester.tap(find.text('Open'));
     await tester.pump();
-    expect(s.read('abertos'), isTrue);
-    expect(s.data('filtro'), [true]);
+    expect(s.read('open'), isTrue);
+    expect(s.data('filter'), [true]);
     expect(
       tester.widgetList<FilterChip>(find.byType(FilterChip)).first.selected,
       isTrue,
     );
   });
 
-  testWidgets('inputChip: selecionável, pressionável e apagável', (
+  testWidgets('inputChip: selectable, pressable and deletable', (
     tester,
   ) async {
     final s = await show(
@@ -167,37 +176,37 @@ void main() {
         'children': [
           {
             'type': 'inputChip',
-            'id': 'contato',
-            'bind': 'marcado',
+            'id': 'contact',
+            'bind': 'checked',
             'on': {
               'deleted': [emit('deleted')],
             },
             'slots': {
-              'avatar': _icon('person'),
+              'avatar': _icon(Icons.person),
               'label': label('ana@example.com'),
-              'deleteIcon': _icon('close'),
+              'deleteIcon': _icon(Icons.close),
             },
           },
           {
             'type': 'inputChip',
             'isEnabled': false,
             'on': {
-              'pressed': [emit('nunca')],
+              'pressed': [emit('never')],
             },
-            'slots': {'label': label('desligado')},
+            'slots': {'label': label('off')},
           },
         ],
       },
-      state: {'marcado': false},
+      state: {'checked': false},
     );
     final chips = tester.widgetList<InputChip>(find.byType(InputChip)).toList();
     expect(chips[0].selected, isFalse);
     expect(chips[1].isEnabled, isFalse);
     await tester.tap(find.text('ana@example.com'));
     await tester.pump();
-    expect(s.read('marcado'), isTrue);
+    expect(s.read('checked'), isTrue);
     await tester.tap(find.byIcon(Icons.close));
-    await tester.tap(find.text('desligado'));
+    await tester.tap(find.text('off'));
     await tester.pump();
     expect(s.names, ['deleted']);
   });

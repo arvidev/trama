@@ -191,7 +191,7 @@ void main() {
     expect(pause['reason'], 'breakpoint');
     expect(pause['breakpoint'], 'greet');
     // The place of the DSL, from the source map trama dev exported.
-    expect(pause['source'], startsWith('screens/lib/screens/home.dart:'));
+    expect(pause['source'], startsWith('screens/lib/home.dart:'));
 
     final value = await json('trama_eval', {
       'expression': 'name',
@@ -237,15 +237,15 @@ void main() {
 
     // A breakpoint on the line of the DSL that writes the toast.
     final lines = File(
-      p.join(root, 'screens', 'lib', 'screens', 'home.dart'),
+      p.join(root, 'screens', 'lib', 'home.dart'),
     ).readAsLinesSync();
-    final line = lines.indexWhere((text) => text.contains('toast(')) + 1;
+    final line = lines.indexWhere((text) => text.contains('ShowToast(')) + 1;
     final byLine = await json('trama_breakpoints', {
       'set': [
         {
           'id': 'line',
           'kind': 'action',
-          'location': 'screens/lib/screens/home.dart:$line',
+          'location': 'screens/lib/home.dart:$line',
         },
       ],
     });
@@ -253,7 +253,7 @@ void main() {
       (byLine['breakpoints']! as List).first,
       containsPair(
         'source',
-        startsWith('screens/lib/screens/home.dart:$line:'),
+        startsWith('screens/lib/home.dart:$line:'),
       ),
     );
     File(tap).writeAsStringSync('');
@@ -262,7 +262,7 @@ void main() {
     expect(atLine['breakpoint'], 'line');
     expect(
       atLine['source'],
-      startsWith('screens/lib/screens/home.dart:$line:'),
+      startsWith('screens/lib/home.dart:$line:'),
     );
     expect(await json('trama_resume'), {'resumed': true});
 

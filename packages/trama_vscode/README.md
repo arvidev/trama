@@ -3,9 +3,9 @@
 Debug trama screens in VS Code. When a Dart or Flutter debug session runs
 an app with the trama agent (debug and profile builds), the extension
 starts a `trama` debug session under it. Breakpoints on the lines of the
-screens DSL (`lib/screens/*.dart` of the screens package) are verified
-against the source maps that `trama export` writes next to each screen
-(`files/<name>.<hash>.map.json`).
+screens DSL (the files of the screen classes, in any folder of `lib/` of
+the screens package) are verified against the source maps that `trama
+export` writes next to each screen (`files/<name>.<hash>.map.json`).
 
 The extension only debugs. It needs the Dart extension and works with any
 Dart or Flutter launch configuration; there is nothing to configure.

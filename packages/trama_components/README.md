@@ -28,8 +28,8 @@ flutter pub add trama_flutter trama_components material_ui
 ```
 
 Add `trama` too (`flutter pub add trama`) to swap the builder of a
-component of the catalog: it has the specs (`filledButtonSpec`,
-`textSpec`...).
+component of the catalog: it has the specs (`basicCatalog`, or
+`specOf(FilledButton.fromJson)`...).
 
 ## Quick start
 
@@ -54,9 +54,9 @@ void main() {
 
 - [Components reference](https://trama.arvidev.com/docs/reference/components/): every
   component with its variants, events, slots, methods and `bind`
-- [Components](https://trama.arvidev.com/docs/guides/components/): swapping a builder for your
+- [Components](https://trama.arvidev.com/docs/reference/components/): swapping a builder for your
   design system, icons, theme tokens, apps without Material
-- [Forms and lists](https://trama.arvidev.com/docs/guides/forms-and-lists/)
+- [Forms and lists](https://trama.arvidev.com/docs/reference/forms-and-lists/)
 - [API reference](https://trama.arvidev.com/api/trama_components/)
 
 ## The packages of trama

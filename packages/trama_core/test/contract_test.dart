@@ -3,7 +3,7 @@ import 'package:trama/trama.dart';
 
 void main() {
   group('PropType', () {
-    test('tipos primitivos aceitam só o próprio valor', () {
+    test('primitive types accept only their own value', () {
       expect(PropType.string.accepts('a'), true);
       expect(PropType.string.accepts(1), false);
       expect(PropType.number.accepts(1), true);
@@ -21,7 +21,7 @@ void main() {
       expect(PropType.any.accepts(Object()), true);
     });
 
-    test('color aceita #RRGGBB e #AARRGGBB', () {
+    test('color accepts #RRGGBB and #AARRGGBB', () {
       expect(PropType.color.accepts('#9E9E9E'), true);
       expect(PropType.color.accepts('#ff9e9e9e'), true);
       expect(PropType.color.accepts('#9E9'), false);
@@ -30,7 +30,7 @@ void main() {
       expect(PropType.color.accepts(0xFF9E9E9E), false);
     });
 
-    test('insets aceita número, [h, v] e [l, t, r, b]', () {
+    test('insets accepts a number, [h, v] and [l, t, r, b]', () {
       expect(PropType.insets.accepts(8), true);
       expect(PropType.insets.accepts([8, 4]), true);
       expect(PropType.insets.accepts([1, 2, 3, 4.5]), true);
@@ -39,7 +39,7 @@ void main() {
       expect(PropType.insets.accepts('8'), false);
     });
 
-    test('oneOf aceita só os valores listados', () {
+    test('oneOf accepts only the listed values', () {
       const type = PropType.oneOf(['bold', 700]);
       expect(type.accepts('bold'), true);
       expect(type.accepts(700), true);
@@ -47,7 +47,7 @@ void main() {
       expect(type.accepts(701), false);
     });
 
-    test('cada tipo é um subtipo sealed', () {
+    test('each type is a sealed subtype', () {
       String kind(PropType type) => switch (type) {
         StringType() => 'string',
         NumberType() => 'number',
@@ -80,7 +80,7 @@ void main() {
       }
     });
 
-    test('null equivale a ausente e é aceito por todo tipo', () {
+    test('null means absent and every type accepts it', () {
       expect(PropType.string.accepts(null), true);
       expect(PropType.color.accepts(null), true);
       expect(const PropType.oneOf(['a']).accepts(null), true);
@@ -96,8 +96,8 @@ void main() {
   });
 
   group('specs', () {
-    test('valores padrão', () {
-      const spec = ComponentSpec('app.cartao');
+    test('default values', () {
+      const spec = ComponentSpec('app.card');
       expect(spec.props, isEmpty);
       expect(spec.events, isEmpty);
       expect(spec.slots, isEmpty);
@@ -105,46 +105,46 @@ void main() {
       expect(spec.bind, isNull);
       expect(spec.version, 1);
       expect(const ActionSpec('app.toast').version, 1);
-      expect(const FunctionSpec('app.brl').version, 1);
+      expect(const FunctionSpec('app.price').version, 1);
     });
 
-    test('ServiceSpec tem nome e versão', () {
-      const spec = ServiceSpec('cartoes', version: 2);
-      expect(spec.name, 'cartoes');
+    test('ServiceSpec has a name and a version', () {
+      const spec = ServiceSpec('cards', version: 2);
+      expect(spec.name, 'cards');
       expect(spec.version, 2);
       expect(const ServiceSpec('x').version, 1);
     });
 
-    test('aridade da função', () {
-      const fixa = FunctionSpec('f', minArgs: 1, maxArgs: 2);
-      expect(fixa.acceptsArity(0), false);
-      expect(fixa.acceptsArity(1), true);
-      expect(fixa.acceptsArity(2), true);
-      expect(fixa.acceptsArity(3), false);
-      const livre = FunctionSpec('g');
-      expect(livre.acceptsArity(0), true);
-      expect(livre.acceptsArity(10), true);
+    test('function arity', () {
+      const fixed = FunctionSpec('f', minArgs: 1, maxArgs: 2);
+      expect(fixed.acceptsArity(0), false);
+      expect(fixed.acceptsArity(1), true);
+      expect(fixed.acceptsArity(2), true);
+      expect(fixed.acceptsArity(3), false);
+      const free = FunctionSpec('g');
+      expect(free.acceptsArity(0), true);
+      expect(free.acceptsArity(10), true);
     });
   });
 
   group('TramaCatalog', () {
-    test('indexa por nome', () {
+    test('indexes by name', () {
       final catalog = TramaCatalog(
-        components: const [ComponentSpec('app.cartao')],
+        components: const [ComponentSpec('app.card')],
         actions: const [ActionSpec('app.toast')],
-        functions: const [FunctionSpec('app.brl')],
+        functions: const [FunctionSpec('app.price')],
       );
-      expect(catalog.components.keys, ['app.cartao']);
+      expect(catalog.components.keys, ['app.card']);
       expect(catalog.actions.keys, ['app.toast']);
-      expect(catalog.functions.keys, ['app.brl']);
+      expect(catalog.functions.keys, ['app.price']);
     });
 
-    test('nome repetido lança ArgumentError', () {
+    test('a repeated name throws ArgumentError', () {
       expect(
         () => TramaCatalog(
           components: const [
-            ComponentSpec('app.cartao'),
-            ComponentSpec('app.cartao'),
+            ComponentSpec('app.card'),
+            ComponentSpec('app.card'),
           ],
         ),
         throwsArgumentError,
@@ -162,17 +162,17 @@ void main() {
       );
     });
 
-    test('merge junta as partes', () {
+    test('merge joins the parts', () {
       final merged = TramaCatalog.merge([
         basicCatalog,
         TramaCatalog(
-          components: const [ComponentSpec('app.cartao')],
+          components: const [ComponentSpec('app.card')],
           actions: const [ActionSpec('app.toast')],
-          functions: const [FunctionSpec('app.brl')],
+          functions: const [FunctionSpec('app.price')],
         ),
       ]);
       expect(merged.components, contains('text'));
-      expect(merged.components, contains('app.cartao'));
+      expect(merged.components, contains('app.card'));
       expect(merged.actions.keys, [
         'fetch',
         ...SdkActionSpecs.navigation.map((spec) => spec.name),
@@ -180,11 +180,11 @@ void main() {
         ...materialActionSpecs.map((spec) => spec.name),
         'app.toast',
       ]);
-      expect(merged.functions, contains('app.brl'));
+      expect(merged.functions, contains('app.price'));
       expect(merged.functions, contains('len'));
     });
 
-    test('merge com nome repetido lança ArgumentError', () {
+    test('merge with a repeated name throws ArgumentError', () {
       expect(
         () => TramaCatalog.merge([
           basicCatalog,
@@ -201,7 +201,7 @@ void main() {
       );
     });
 
-    test('mapas não podem ser alterados', () {
+    test('the maps cannot be changed', () {
       expect(
         () => basicCatalog.components['x'] = const ComponentSpec('x'),
         throwsUnsupportedError,

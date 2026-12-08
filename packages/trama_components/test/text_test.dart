@@ -1,7 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:trama_flutter/trama_flutter.dart';
 
 import 'support/harness.dart';
 
@@ -24,10 +23,10 @@ Map<String, TapGestureRecognizer> _taps(InlineSpan root) {
 }
 
 void main() {
-  testWidgets('text: as props novas do construtor', (tester) async {
+  testWidgets('text: the new constructor props', (tester) async {
     await plain(tester, {
       'type': 'text',
-      'data': 'olá',
+      'data': 'hello',
       'strutStyle': {'fontSize': 14, 'height': 1.5, 'forceStrutHeight': true},
       'textDirection': 'rtl',
       'locale': 'pt-BR',
@@ -54,7 +53,7 @@ void main() {
     expect(text.selectionColor, const Color(0x3300FF00));
   });
 
-  testWidgets('text rich: spans com estilo, for e toque', (tester) async {
+  testWidgets('text rich: styled spans, for and tap', (tester) async {
     final screen = await plain(
       tester,
       {
@@ -65,11 +64,11 @@ void main() {
         'slots': {
           'textSpan': {
             'type': 'textSpan',
-            'text': 'Leia ',
+            'text': 'Read ',
             'children': [
               {
                 'type': 'textSpan',
-                'text': 'os termos',
+                'text': 'the terms',
                 'style': {'decoration': 'underline'},
                 'on': {
                   'tap': [set('taps', expr('taps + 1'))],
@@ -96,12 +95,12 @@ void main() {
     final root = text.textSpan! as TextSpan;
     expect(
       root.toPlainText(includeSemanticsLabels: false),
-      'Leia os termos a b',
+      'Read the terms a b',
     );
     final terms = root.children![0] as TextSpan;
     expect(terms.style?.decoration, TextDecoration.underline);
     expect((root.children![2] as TextSpan).semanticsLabel, 'item b');
-    _taps(root)['os termos']!.onTap!();
+    _taps(root)['the terms']!.onTap!();
     await tester.pump();
     expect(screen.read('taps'), 1);
     screen.controller.write('items', ['c']);
@@ -110,12 +109,12 @@ void main() {
       (one<Text>(tester).textSpan! as TextSpan).toPlainText(
         includeSemanticsLabels: false,
       ),
-      'Leia os termos c',
+      'Read the terms c',
     );
     expect(screen.errors, isEmpty);
   });
 
-  testWidgets('textSpan sozinho vira Text.rich', (tester) async {
+  testWidgets('a lone textSpan becomes Text.rich', (tester) async {
     await plain(tester, {
       'type': 'textSpan',
       'text': 'a',
@@ -131,12 +130,12 @@ void main() {
     expect(span.locale, const Locale('en'));
   });
 
-  testWidgets('icon: as props novas', (tester) async {
+  testWidgets('icon: the new props', (tester) async {
     await plain(
       tester,
       {
         'type': 'icon',
-        'icon': 'star',
+        'icon': {'codePoint': 0xe838, 'fontFamily': 'MaterialIcons'},
         'fill': 1,
         'weight': 600,
         'grade': 25,
@@ -153,7 +152,6 @@ void main() {
         'blendMode': 'multiply',
         'fontWeight': 'bold',
       },
-      setup: (registry) => registry.icons(const IconSet({'star': _star})),
     );
     final icon = one<Icon>(tester);
     expect(icon.icon, _star);
@@ -170,7 +168,61 @@ void main() {
     expect(icon.fontWeight, FontWeight.bold);
   });
 
-  testWidgets('image: memory, file, rede com cabeçalhos e as props comuns', (
+  testWidgets(
+    'image: memory, file, network with headers and the common props',
+    (
+      tester,
+    ) async {
+      await plain(tester, {
+        'type': 'column',
+        'children': [
+          {
+            'type': 'image',
+            'variant': 'memory',
+            'bytes': _png,
+            'scale': 2,
+            'repeat': 'repeatX',
+            'centerSlice': [0, 0, 1, 1],
+            'filterQuality': 'none',
+            'colorBlendMode': 'srcIn',
+            'matchTextDirection': true,
+            'gaplessPlayback': true,
+            'isAntiAlias': true,
+          },
+          {'type': 'image', 'variant': 'file', 'file': '/tmp/a.png'},
+          {
+            'type': 'image',
+            'variant': 'network',
+            'src': 'https://cdn.example.com/a.png',
+            'headers': {'Authorization': 'x'},
+            'cacheWidth': 100,
+            'slots': {
+              'error': {'type': 'sizedBox'},
+            },
+          },
+        ],
+      });
+      final images = all<Image>(tester);
+      final memory = images[0];
+      expect((memory.image as MemoryImage).scale, 2);
+      expect((memory.image as MemoryImage).bytes, hasLength(greaterThan(8)));
+      expect(memory.repeat, ImageRepeat.repeatX);
+      expect(memory.centerSlice, const Rect.fromLTRB(0, 0, 1, 1));
+      expect(memory.filterQuality, FilterQuality.none);
+      expect(memory.colorBlendMode, BlendMode.srcIn);
+      expect(memory.matchTextDirection, isTrue);
+      expect(memory.gaplessPlayback, isTrue);
+      expect(memory.isAntiAlias, isTrue);
+      expect(images[1].image, isA<FileImage>());
+      final network = images[2].image as ResizeImage;
+      expect(network.width, 100);
+      expect((network.imageProvider as NetworkImage).headers, {
+        'Authorization': 'x',
+      });
+    },
+  );
+
+  testWidgets('image: the frame and loading templates wrap the image', (
     tester,
   ) async {
     await plain(tester, {
@@ -180,44 +232,42 @@ void main() {
           'type': 'image',
           'variant': 'memory',
           'bytes': _png,
-          'scale': 2,
-          'repeat': 'repeatX',
-          'centerSlice': [0, 0, 1, 1],
-          'filterQuality': 'none',
-          'colorBlendMode': 'srcIn',
-          'matchTextDirection': true,
-          'gaplessPlayback': true,
-          'isAntiAlias': true,
+          'slots': {
+            'frame': {
+              'type': 'column',
+              'children': [
+                {'type': 'text', 'if': 'frame == null', 'data': 'waiting'},
+                {'type': 'builderChild'},
+              ],
+            },
+          },
         },
-        {'type': 'image', 'variant': 'file', 'file': '/tmp/a.png'},
         {
           'type': 'image',
           'variant': 'network',
           'src': 'https://cdn.example.com/a.png',
-          'headers': {'Authorization': 'x'},
-          'cacheWidth': 100,
           'slots': {
+            'loading': {
+              'type': 'column',
+              'children': [
+                {
+                  'type': 'text',
+                  'if': 'loadingProgress == null',
+                  'data': 'loaded',
+                },
+                {'type': 'builderChild'},
+              ],
+            },
             'error': {'type': 'sizedBox'},
           },
         },
       ],
     });
     final images = all<Image>(tester);
-    final memory = images[0];
-    expect((memory.image as MemoryImage).scale, 2);
-    expect((memory.image as MemoryImage).bytes, hasLength(greaterThan(8)));
-    expect(memory.repeat, ImageRepeat.repeatX);
-    expect(memory.centerSlice, const Rect.fromLTRB(0, 0, 1, 1));
-    expect(memory.filterQuality, FilterQuality.none);
-    expect(memory.colorBlendMode, BlendMode.srcIn);
-    expect(memory.matchTextDirection, isTrue);
-    expect(memory.gaplessPlayback, isTrue);
-    expect(memory.isAntiAlias, isTrue);
-    expect(images[1].image, isA<FileImage>());
-    final network = images[2].image as ResizeImage;
-    expect(network.width, 100);
-    expect((network.imageProvider as NetworkImage).headers, {
-      'Authorization': 'x',
-    });
+    expect(images[0].frameBuilder, isNotNull);
+    expect(images[0].loadingBuilder, isNull);
+    expect(images[1].loadingBuilder, isNotNull);
+    expect(find.text('waiting'), findsOneWidget);
+    expect(find.byType(RawImage), findsNWidgets(2));
   });
 }

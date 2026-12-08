@@ -24,14 +24,40 @@ import 'dart:io';
 import 'package:flutter/widgets.dart' as flutter;
 import 'package:trama/widgets.dart';
 
-final screen = Screen(id: 'shop/home', build: () => const Text('home'));
+final class HomeScreen extends Screen {
+  HomeScreen() : super('shop/home');
+
+  @override
+  Widget build() => const Text('home');
+}
 final flutter.Widget? native = null;
 final exists = File('a').existsSync();
 ''';
-    final path = inPackage('lib/screens/home.dart');
+    final path = inPackage('lib/features/home/home_screen.dart');
     newFile(path, code);
     await assertDiagnosticsInFile(path, [
       lintAt(code, "'dart:io'"),
+      lintAt(code, "'package:flutter/widgets.dart'"),
+    ]);
+  }
+
+  Future<void> test_module_importing_flutter() async {
+    const code = r'''
+import 'package:flutter/widgets.dart' as flutter;
+import 'package:trama/widgets.dart';
+
+final class ShopModule extends TramaModule {
+  @override
+  String get namespace => 'shop';
+
+  @override
+  List<Screen> get screens => [];
+}
+final flutter.Widget? native = null;
+''';
+    final path = inPackage('lib/shop_module.dart');
+    newFile(path, code);
+    await assertDiagnosticsInFile(path, [
       lintAt(code, "'package:flutter/widgets.dart'"),
     ]);
   }
@@ -41,7 +67,16 @@ final exists = File('a').existsSync();
 import 'package:flutter/widgets.dart';
 import 'package:trama/widgets.dart' as dsl;
 
-const card = dsl.ComponentSpec('shop.card');
+final class ShopCard extends dsl.TramaWidget {
+  const ShopCard();
+
+  @override
+  String get type => 'shop.card';
+
+  @override
+  void encode(dsl.NodeWriter w) {}
+}
+
 const Placeholder? none = null;
 ''';
     final path = inPackage('lib/contracts.dart');
@@ -66,7 +101,7 @@ const Placeholder? none = null;
 import 'package:flutter/widgets.dart';
 import 'package:trama/widgets.dart' as dsl;
 
-const card = dsl.ComponentSpec('shop.card');
+const api = dsl.ServiceSpec('shop.api');
 const Placeholder? none = null;
 ''';
     final path = inPackage('test/card_test.dart');
@@ -80,15 +115,47 @@ const Placeholder? none = null;
 import 'package:flutter/widgets.dart' as flutter;
 import 'package:trama/widgets.dart';
 
-final screen = Screen(id: 'shop/home', build: () => const Text('home'));
+final class HomeScreen extends Screen {
+  HomeScreen() : super('shop/home');
+
+  @override
+  Widget build() => const Text('home');
+}
 ''',
       r'''
 import 'package:trama/widgets.dart';
 
-final screen = Screen(id: 'shop/home', build: () => const Text('home'));
+final class HomeScreen extends Screen {
+  HomeScreen() : super('shop/home');
+
+  @override
+  Widget build() => const Text('home');
+}
 ''',
       RemoveFlutterImport.new,
-      path: inPackage('lib/screens/home.dart'),
+      path: inPackage('lib/features/home/home_screen.dart'),
     );
+  }
+
+  Future<void> test_action_contract_importing_flutter() async {
+    const code = r'''
+import 'dart:io';
+import 'package:trama/widgets.dart';
+
+final class ShowToast extends TramaAction {
+  ShowToast();
+
+  @override
+  String get name => 'shop.toast';
+
+  @override
+  void encode(ArgsWriter w) {}
+}
+
+final Directory? none = null;
+''';
+    final path = inPackage('lib/actions.dart');
+    newFile(path, code);
+    await assertDiagnosticsInFile(path, [lintAt(code, "'dart:io'")]);
   }
 }

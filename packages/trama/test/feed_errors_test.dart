@@ -1,6 +1,8 @@
 import 'package:test/test.dart';
 import 'package:trama/widgets.dart';
 
+import 'support/inline_screen.dart';
+
 const _api = ServiceSpec('shop.api');
 
 /// A screen with a feed whose `args` has a key with the name of a state.
@@ -18,10 +20,14 @@ Screen _screenWithArg(String argName) {
         '/products',
         query: {'category': page.arg<String>(argName), 'cursor': page.cursor},
         into: r,
-      ).then(Do.returns({'items': r.body['items'], 'next': r.body['next']}));
+      ).then(
+        Do.returns(
+          .literal({'items': r.body['items'], 'next': r.body['next']}),
+        ),
+      );
     },
   );
-  return Screen(
+  return InlineScreen(
     id: 'shop/catalog',
     build: () => ListView(
       feed: products,

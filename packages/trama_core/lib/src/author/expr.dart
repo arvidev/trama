@@ -92,6 +92,13 @@ final class _Param extends _N {
   late final ParamRef<Object?> ref;
 }
 
+/// A value of a decoded node (a `CompiledProp`, or the `TramaExpr` of a
+/// `bind`): it exists only on the device and is never written back.
+final class _Compiled extends _N {
+  const _Compiled(this.value);
+  final Object value;
+}
+
 final class _FunctionCall extends _N {
   const _FunctionCall(this.function, this.args);
   final DocFunction<Object?> function;
@@ -106,37 +113,44 @@ final class _FunctionCall extends _N {
 ///
 /// | Dart | expression |
 /// |---|---|
-/// | `a + b`, `a - b`, `a * b`, `a / b`, `a % b`, `-a` (numbers, [NumExpr]) | the same |
+/// | `a + b`, `a - b`, `a * b`, `a / b`, `a % b`, `-a` (numbers, [NumExpr], [IntExpr], [DoubleExpr]) | the same |
 /// | `a < b`, `a <= b`, `a > b`, `a >= b` | the same |
 /// | `a + b` on texts ([StringExpr]) | concatenation |
-/// | `a.eq(b)`, `a.neq(b)` | `a == b`, `a != b` (deep equality) |
+/// | `a.eq(b)`, `a.neq(b)` ([ExprOps]) | `a == b`, `a != b` (deep equality) |
+/// | `a.isNull`, `a.isNotNull` | `a == null`, `a != null` |
 /// | `a.and(b)`, `a.or(b)`, `a.not()` | `a && b`, `a \|\| b`, `!a` |
-/// | `a.orElse(b)` | `a ?? b` |
+/// | `a.orElse(b)` ([NullableExpr]) | `a ?? b` |
 /// | `when(c, a, b)` | `c ? a : b` |
-/// | `a['key']`, `a[0]`, `a.field<T>('key')` | `a.key`, `a[0]` |
+/// | `a['key']`, `a.at(i)`, `a.field<T>('key')` | `a.key`, `a[i]` |
 /// | `'Hi, $name'` | `'Hi, ${name}'` |
 ///
-/// The type argument `T` only helps the Dart side (which operators apply,
-/// what a widget accepts); nothing is checked at runtime.
+/// An expression is a [Value]: a variable prop of type `Value<T>` takes an
+/// `Expr<T>` as it is (`Checkbox(value: accepted)`). The type argument `T`
+/// is what the compiler checks against the prop and against the other side
+/// of an operator; nothing is checked at runtime. A constant takes the
+/// place of an expression as `.literal(x)` (`count + .literal(1)`,
+/// `status.eq(.literal('done'))`), and [cast] retypes an expression whose
+/// type the compiler does not know (`item['price'].cast<num>()`).
 ///
 /// `==` throws: in Dart it would compare the two expression objects while
 /// generating and freeze the answer into the document; use [eq]. For the
-/// same reason expressions are not `bool`: `if (count > 3)` does not
+/// same reason expressions are not `bool`: `if (count > .literal(3))` does not
 /// compile, use [Visibility], `If` or [when].
 ///
 /// `toString()` returns a marker that, inside a Dart string
 /// (`'Hello, $name'`), becomes an interpolation when generated. So any text
 /// prop accepts interpolated expressions (`'$count taps'` becomes
-/// `{"$": "'${count} taps'"}`):
+/// `{"$": "'${count} taps'"}`), and [asText] gives the expression itself
+/// as the whole text:
 ///
 /// ```dart
 /// final count = state('count', 0);
 /// Text('$count taps');
-/// Text(when(count.eq(1), 'one', 'many'));
-/// Visibility(visible: count >= 3, child: const Text('Enough'));
+/// Text(when(count.eq(.literal(1)), .literal('one'), .literal('many')).asText);
+/// Visibility(visible: count >= .literal(3), child: const Text('Enough'));
 /// ```
-final class Expr<T extends Object?> {
-  Expr._(this._node);
+final class Expr<T extends Object?> extends Value<T> {
+  Expr._(this._node) : super._();
 
   final _N _node;
 
@@ -144,34 +158,37 @@ final class Expr<T extends Object?> {
   /// `count + 1`. Handy in tests of helpers that build expressions.
   String get source => _withGen((_) => _top(_node));
 
-  /// `this == other`: deep equality, so lists and maps compare by content.
-  Expr<bool> eq(Object? other) => Expr._(_Binary('==', _node, _toNode(other)));
-
-  /// `this != other`.
-  Expr<bool> neq(Object? other) => Expr._(_Binary('!=', _node, _toNode(other)));
-
   /// `this && other`. Values count as true unless `null` or `false`.
-  Expr<bool> and(Object? other) => Expr._(_Binary('&&', _node, _toNode(other)));
+  Expr<bool> and(Value<bool?> other) =>
+      Expr._(_Binary('&&', _node, _toNode(other)));
 
   /// `this || other`.
-  Expr<bool> or(Object? other) => Expr._(_Binary('||', _node, _toNode(other)));
+  Expr<bool> or(Value<bool?> other) =>
+      Expr._(_Binary('||', _node, _toNode(other)));
 
   /// `!this`.
   Expr<bool> not() => Expr._(_Unary('!', _node));
 
-  /// `this ?? other`: [other] when this is `null`, as a default for state
-  /// that is not loaded yet (`failure.orElse('')`).
-  Expr<T> orElse(Object? other) => Expr._(_Binary('??', _node, _toNode(other)));
-
   /// The same expression typed as [R]; nothing changes in the JSON. Use it
   /// to reach the operators of another type, as
-  /// `item['price'].cast<num>() * 2`.
+  /// `item['price'].cast<num>() * .literal(2)`, or where a prop expects a
+  /// type the compiler does not know the expression has
+  /// (`Text(item['name'].cast<String>().asText)`).
   Expr<R> cast<R extends Object?>() => Expr._(_node);
 
-  /// `this[key]`, or `this.key` when [key] is an identifier. [key] may be
-  /// a text, an integer index or another expression. Reading a missing key,
-  /// an index out of range or a field of `null` gives `null`.
-  Expr<Object?> operator [](Object key) => Expr._(_access(_node, key));
+  /// `this.key` when [key] is an identifier, else `this['key']`. A text
+  /// with an interpolated expression (`'$field'`) is a computed key.
+  /// Reading a missing key or a field of `null` gives `null`.
+  Expr<Object?> operator [](String key) => Expr._(_access(_node, key));
+
+  /// `this[key]`: [key] is an index of a list (`.literal(0)`, an
+  /// `Expr<int>`) or a key of a map computed by an expression. An index
+  /// out of range gives `null`.
+  ///
+  /// ```dart
+  /// Text(rows.at(.literal(0))['name'].cast<String>().asText)
+  /// ```
+  Expr<Object?> at(Value<Object?> key) => Expr._(_Index(_node, _toNode(key)));
 
   /// `this.key`, typed as [R]: `order.field<List<Object?>>('items')` can
   /// feed a `ForEach`.
@@ -187,6 +204,14 @@ final class Expr<T extends Object?> {
   @override
   int get hashCode => identityHashCode(this);
 
+  /// This expression as the whole of a text prop: `Text(name.asText)` is
+  /// written as `{"$": "name"}`, where `Text('$name')` is the
+  /// interpolation `{"$": "'${name}'"}`. Both show the same text; this one
+  /// keeps the value of the expression as it is until the component turns
+  /// it into text. Inside a longer text it is an interpolation as any
+  /// other.
+  String get asText => '$_wholeTag${_mark(this)}';
+
   @override
   String toString() => _mark(this);
 }
@@ -199,7 +224,7 @@ final class Expr<T extends Object?> {
 ///
 /// ```dart
 /// final cart = state<Map<String, Object?>>('cart', {'items': []});
-/// cart['coupon'].set('WELCOME');
+/// cart['coupon'].set(.literal('WELCOME'));
 /// ForEach(cart.field<List<Object?>>('items'), (item) => Checkbox(
 ///   bind: item.field<bool?>('selected'),
 /// ));
@@ -211,7 +236,10 @@ final class Ref<T extends Object?> extends Expr<T> {
   Ref._(super._node) : super._();
 
   @override
-  Ref<Object?> operator [](Object key) => Ref._(_access(_node, key));
+  Ref<Object?> operator [](String key) => Ref._(_access(_node, key));
+
+  @override
+  Ref<Object?> at(Value<Object?> key) => Ref._(_Index(_node, _toNode(key)));
 
   @override
   Ref<R> field<R extends Object?>(String key) =>
@@ -219,34 +247,57 @@ final class Ref<T extends Object?> extends Expr<T> {
 
   @override
   Ref<R> cast<R extends Object?>() => Ref._(_node);
+}
 
+/// Writing to a [Ref]: `ref.set(value)`. An extension, so the type of the
+/// value is checked against the type the reference has where it is written
+/// (a `Ref<int>` takes a `Value<int>`, never a text).
+extension RefSet<T extends Object?> on Ref<T> {
   /// `{"do": "set", "path": ..., "value": ...}`: writes [value] (a constant
-  /// or an expression evaluated when the step runs) at this path. The write
-  /// is visible to the next step and rebuilds what reads the path.
+  /// as `.literal(x)`, or an expression evaluated when the step runs) at
+  /// this path. The write is visible to the next step and rebuilds what
+  /// reads the path.
   ///
   /// ```dart
-  /// FilledButton(onPressed: count.set(count + 1), child: Text('+'))
+  /// FilledButton(onPressed: count.set(count + .literal(1)), child: Text('+'))
+  /// FilledButton(onPressed: query.set(.literal('')), child: Text('Clear'))
   /// ```
-  Action set(Object? value) => _SetAction(this, value);
+  Action set(Value<T> value) => _SetAction(this, value);
+}
 
-  bool _fits(PropType? type) {
-    if (type == null || <Object>[] is List<T>) return true;
-    return switch (type) {
-      StringType() => <T>[] is List<String?>,
-      BooleanType() => <T>[] is List<bool?>,
-      NumberType() => <T>[] is List<num?>,
-      IntegerType() => <T>[] is List<int?>,
-      ListType() => <T>[] is List<List<Object?>?>,
-      MapType() => <T>[] is List<Map<Object?, Object?>?>,
-      ColorType() ||
-      InsetsType() ||
-      AnyType() ||
-      OneOfType() ||
-      ValueType() ||
-      StatesType() ||
-      NodeType() => true,
-    };
-  }
+/// Equality on any expression, typed by the expression: the other side of
+/// `a.eq(b)` is a `Value` of the type of `a`.
+extension ExprOps<T extends Object?> on Expr<T> {
+  /// `this == other`: deep equality, so lists and maps compare by content.
+  /// [isNull] and [isNotNull] test for `null`.
+  ///
+  /// ```dart
+  /// Visibility(visible: status.eq(.literal('done')), child: ...)
+  /// ```
+  Expr<bool> eq(Value<T?> other) =>
+      Expr._(_Binary('==', _node, _toNode(other)));
+
+  /// `this != other`.
+  Expr<bool> neq(Value<T?> other) =>
+      Expr._(_Binary('!=', _node, _toNode(other)));
+
+  /// `this == null`.
+  Expr<bool> get isNull => Expr._(_Binary('==', _node, const _Lit(null)));
+
+  /// `this != null`: a state that is loaded, a local that a step filled.
+  ///
+  /// ```dart
+  /// Visibility(visible: failure.isNotNull, child: Text(failure.asText))
+  /// ```
+  Expr<bool> get isNotNull => Expr._(_Binary('!=', _node, const _Lit(null)));
+}
+
+/// `??` on an expression that may be `null`.
+extension NullableExpr<T extends Object> on Expr<T?> {
+  /// `this ?? other`: [other] when this is `null`, as a default for state
+  /// that is not loaded yet (`failure.orElse(.literal(''))`).
+  Expr<T> orElse(Value<T> other) =>
+      Expr._(_Binary('??', _node, _toNode(other)));
 }
 
 /// A state of the screen, created with [state]. It is collected
@@ -286,15 +337,15 @@ final class StateRef<T extends Object?> extends Ref<T> {
 /// It lives as long as the screen; to keep it across sessions register a
 /// `PersistedState` in the app.
 ///
-/// Declare states as top-level `final`s next to the screen; the same
-/// object may be shared by helper widgets. Two states with the same name
+/// Declare states as `late final` fields of the screen class; the same
+/// object may be passed to helper widgets. Two states with the same name
 /// and different initial values in one screen are an [AuthorException].
 ///
 /// ```dart
-/// final query = state('query', '');
-/// final items = state<List<Object?>>('items', []);
-/// final selected = state<Map<String, Object?>?>('selected', null);
-/// final password = state('password', '', sensitive: true);
+/// late final query = state('query', '');
+/// late final items = state<List<Object?>>('items', []);
+/// late final selected = state<Map<String, Object?>?>('selected', null);
+/// late final password = state('password', '', sensitive: true);
 /// ```
 StateRef<T> state<T extends Object?>(
   String name,
@@ -317,7 +368,7 @@ StateRef<T> state<T extends Object?>(
 }
 
 /// A variable filled by the `into:` of an action ([Do.run], [Do.get] and
-/// the other HTTP verbs, [Do.push], [Do.call], [Action.into]) or the
+/// the other HTTP verbs, [Do.push], an app action, [Action.into]) or the
 /// `result:` of the classic forms; valid in the following steps of the same
 /// sequence. It becomes `as` in the JSON. Type it with what the step
 /// produces: [HttpResult] for requests, the `T` of a [NamedAction].
@@ -349,7 +400,7 @@ final Ref<Map<String, Object?>> env = Ref._(_Root(Protocol.envRoot));
 
 /// The data of the event, inside the actions of a node event: the text of
 /// `TextField(onChanged:)`, the value of a `Checkbox`, or the `data` the
-/// app passes to `dispatch(name, data)` for a `Screen(on:)` handler.
+/// app passes to `dispatch(name, data)` for a `Screen.on` handler.
 /// Outside an event handler it is an [AuthorException]; pass it as an
 /// argument to a [NamedAction] or [DocFunction].
 final Ref<Object?> event = Ref._(_Bound(_eventKey));
@@ -366,53 +417,104 @@ final Ref<Object?> event = Ref._(_Bound(_eventKey));
 ///
 /// ```dart
 /// fetch(api, path: '/orders', onError: failure.set(when(
-///     error['type'].eq('http'),
+///     error['type'].eq(const .literal('http')),
 ///     'Server said ${error['data']['status']}', error['message'])))
 /// ```
 final Ref<Map<String, Object?>> error = Ref._(_Bound(_errorKey));
 
-/// Arithmetic and comparison operators on number expressions. The right
-/// side may be a number or another expression. Division by zero fails at
-/// runtime with an expression error.
+/// Arithmetic and comparison operators on number expressions. The other
+/// side is a number expression or a constant as `.literal(x)`. Division by
+/// zero fails at runtime with an expression error. [IntExpr] and
+/// [DoubleExpr] keep the type of integers and doubles.
 ///
 /// ```dart
 /// final total = price * quantity + shipping;
-/// Visibility(visible: total > 100, child: const Text('Free shipping'));
+/// Visibility(visible: total > .literal(100), child: const Text('Free shipping'));
 /// ```
-extension NumExpr<T extends num?> on Expr<T> {
+extension NumExpr on Expr<num?> {
   /// `this + other`.
-  Expr<num> operator +(Object other) => _op('+', other);
+  Expr<num> operator +(Value<num?> other) => _numOp(this, '+', other);
 
   /// `this - other`.
-  Expr<num> operator -(Object other) => _op('-', other);
+  Expr<num> operator -(Value<num?> other) => _numOp(this, '-', other);
 
   /// `this * other`.
-  Expr<num> operator *(Object other) => _op('*', other);
+  Expr<num> operator *(Value<num?> other) => _numOp(this, '*', other);
 
   /// `this % other`.
-  Expr<num> operator %(Object other) => _op('%', other);
+  Expr<num> operator %(Value<num?> other) => _numOp(this, '%', other);
 
   /// `this / other`.
-  Expr<double> operator /(Object other) => _op('/', other);
+  Expr<double> operator /(Value<num?> other) => _numOp(this, '/', other);
 
   /// `-this`.
   Expr<num> operator -() => Expr._(_Unary('-', _node));
 
   /// `this < other`.
-  Expr<bool> operator <(Object other) => _op('<', other);
+  Expr<bool> operator <(Value<num?> other) => _numOp(this, '<', other);
 
   /// `this <= other`.
-  Expr<bool> operator <=(Object other) => _op('<=', other);
+  Expr<bool> operator <=(Value<num?> other) => _numOp(this, '<=', other);
 
   /// `this > other`.
-  Expr<bool> operator >(Object other) => _op('>', other);
+  Expr<bool> operator >(Value<num?> other) => _numOp(this, '>', other);
 
   /// `this >= other`.
-  Expr<bool> operator >=(Object other) => _op('>=', other);
-
-  Expr<R> _op<R extends Object?>(String op, Object other) =>
-      Expr._(_Binary(op, _node, _toNode(other)));
+  Expr<bool> operator >=(Value<num?> other) => _numOp(this, '>=', other);
 }
+
+/// The operators of [NumExpr] on integers that give an integer: `count +
+/// .literal(1)` is an `Expr<int>`, so it can be written back to a
+/// `Ref<int>`.
+///
+/// ```dart
+/// count.set(count + .literal(1))
+/// ```
+extension IntExpr on Expr<int?> {
+  /// `this + other`.
+  Expr<int> operator +(Value<int?> other) => _numOp(this, '+', other);
+
+  /// `this - other`.
+  Expr<int> operator -(Value<int?> other) => _numOp(this, '-', other);
+
+  /// `this * other`.
+  Expr<int> operator *(Value<int?> other) => _numOp(this, '*', other);
+
+  /// `this % other`.
+  Expr<int> operator %(Value<int?> other) => _numOp(this, '%', other);
+
+  /// `-this`.
+  Expr<int> operator -() => Expr._(_Unary('-', _node));
+}
+
+/// The operators of [NumExpr] on doubles, which give a double whatever
+/// number is on the other side.
+///
+/// ```dart
+/// final total = price * quantity; // price: Expr<double>, quantity: Expr<int>
+/// ```
+extension DoubleExpr on Expr<double?> {
+  /// `this + other`.
+  Expr<double> operator +(Value<num?> other) => _numOp(this, '+', other);
+
+  /// `this - other`.
+  Expr<double> operator -(Value<num?> other) => _numOp(this, '-', other);
+
+  /// `this * other`.
+  Expr<double> operator *(Value<num?> other) => _numOp(this, '*', other);
+
+  /// `this % other`.
+  Expr<double> operator %(Value<num?> other) => _numOp(this, '%', other);
+
+  /// `-this`.
+  Expr<double> operator -() => Expr._(_Unary('-', _node));
+}
+
+Expr<R> _numOp<R extends Object?>(
+  Expr<Object?> left,
+  String op,
+  Value<Object?> right,
+) => Expr._(_Binary(op, left._node, _toNode(right)));
 
 /// Text operations on string expressions, mapped to the built-in functions
 /// (`len`, `isEmpty`, `isNotEmpty`, `trim`, `upper`, `lower`, `contains`).
@@ -420,11 +522,12 @@ extension NumExpr<T extends num?> on Expr<T> {
 /// [invoke].
 ///
 /// ```dart
-/// FilledButton(enabled: name.trim().isNotEmpty, onPressed: ..., child: ...)
+/// Visibility(visible: name.trim().isNotEmpty, child: ...)
+/// Text((first + .literal(' ') + last).asText)
 /// ```
 extension StringExpr on Expr<String?> {
   /// `this + other`, concatenation.
-  Expr<String> operator +(Object? other) =>
+  Expr<String> operator +(Value<String?> other) =>
       Expr._(_Binary('+', _node, _toNode(other)));
 
   /// `len(this)`.
@@ -446,7 +549,7 @@ extension StringExpr on Expr<String?> {
   Expr<String> toLowerCase() => Expr._(_Call('lower', [_node]));
 
   /// `contains(this, other)`.
-  Expr<bool> contains(Object other) =>
+  Expr<bool> contains(Value<String> other) =>
       Expr._(_Call('contains', [_node, _toNode(other)]));
 }
 
@@ -461,7 +564,7 @@ extension StringExpr on Expr<String?> {
 /// ```dart
 /// final tasks = state<List<Object?>>('tasks', []);
 /// Text('${tasks.where((t) => t['done'].not()).length} left');
-/// tasks.set(tasks.append({'title': title, 'done': false}));
+/// tasks.set(tasks.append(.literal({'title': title, 'done': false})));
 /// ```
 extension ListExpr<E extends Object?> on Expr<List<E>?> {
   /// `len(this)`.
@@ -474,56 +577,60 @@ extension ListExpr<E extends Object?> on Expr<List<E>?> {
   Expr<bool> get isNotEmpty => Expr._(_Call('isNotEmpty', [_node]));
 
   /// `filter(this, it => test)`.
-  Expr<List<E>> where(Object? Function(Ref<E> it) test) =>
+  Expr<List<E>> where(Value<bool?> Function(Ref<E> it) test) =>
       Expr._(_Call('filter', [_node, _lambda(test)]));
 
   /// `map(this, it => f)`.
-  Expr<List<R>> map<R extends Object?>(Object? Function(Ref<E> it) f) =>
+  Expr<List<R>> map<R extends Object?>(Value<R> Function(Ref<E> it) f) =>
       Expr._(_Call('map', [_node, _lambda(f)]));
 
   /// `any(this, it => test)`.
-  Expr<bool> any(Object? Function(Ref<E> it) test) =>
+  Expr<bool> any(Value<bool?> Function(Ref<E> it) test) =>
       Expr._(_Call('any', [_node, _lambda(test)]));
 
   /// `all(this, it => test)`.
-  Expr<bool> every(Object? Function(Ref<E> it) test) =>
+  Expr<bool> every(Value<bool?> Function(Ref<E> it) test) =>
       Expr._(_Call('all', [_node, _lambda(test)]));
 
   /// `find(this, it => test)`: the first match or `null`.
-  Expr<E> firstWhere(Object? Function(Ref<E> it) test) =>
+  Expr<E> firstWhere(Value<bool?> Function(Ref<E> it) test) =>
       Expr._(_Call('find', [_node, _lambda(test)]));
 
   /// `append(this, item)`: a new list with [item] at the end.
-  Expr<List<E>> append(Object? item) =>
+  Expr<List<E>> append(Value<E> item) =>
       Expr._(_Call('append', [_node, _toNode(item)]));
 
   /// `removeAt(this, index)`: a new list without the item at [index].
-  Expr<List<E>> removeAt(Object index) =>
+  Expr<List<E>> removeAt(Value<int> index) =>
       Expr._(_Call('removeAt', [_node, _toNode(index)]));
 
-  _N _lambda(Object? Function(Ref<E> it) body) =>
+  _N _lambda(Value<Object?> Function(Ref<E> it) body) =>
       _Lambda(1, (params) => body(Ref<E>._(params[0])));
 }
 
-/// `test ? then : otherwise`. Constants of value types work as branches.
+/// `test ? then : otherwise`, the same as [Value.when] with positional
+/// arguments. The branches are values of the same type: expressions,
+/// constants as `.literal(x)` or value classes of the DSL.
 ///
 /// The Dart `?:` cannot be used on an expression (it is not a `bool`);
 /// `when` is its replacement. [test] is true unless `null` or `false`.
 ///
 /// ```dart
-/// Text(when(count.eq(1), '1 item', '$count items'))
+/// Text(when(count.eq(.literal(1)), .literal('1 item'), .literal('$count items')).asText)
 /// ```
 Expr<R> when<R extends Object?>(
-  Object? test,
-  Object? then,
-  Object? otherwise,
+  Value<bool?> test,
+  Value<R> then,
+  Value<R> otherwise,
 ) => Expr._(_Cond(_toNode(test), _toNode(then), _toNode(otherwise)));
 
-/// A text with interpolation: `concat(['Hello, ', name])` → `'Hello, ${name}'`.
+/// A text with interpolation: `concat(['Hello, ', '$name'])` →
+/// `'Hello, ${name}'`.
 ///
 /// Usually a Dart string with `$` does the same (`'Hello, $name'`); `concat`
-/// is for parts built in a loop. `null` parts become empty text.
-Expr<String> concat(List<Object?> parts) {
+/// is for parts built in a loop. An expression that is `null` becomes an
+/// empty text.
+Expr<String> concat(List<String> parts) {
   final out = <Object>[];
   void text(String value) {
     if (out.isNotEmpty && out.last is String) {
@@ -558,7 +665,7 @@ Expr<String> concat(List<Object?> parts) {
 ///
 /// ```dart
 /// const moneySpec = FunctionSpec('shop.money', minArgs: 1, maxArgs: 2);
-/// Expr<String> money(Object amount, [Object? currency]) =>
+/// Expr<String> money(Value<num> amount, [Value<String>? currency]) =>
 ///     invoke(moneySpec.name, [amount, ?currency]);
 ///
 /// Text('Total: ${money(total, env['currency'])}')
@@ -568,7 +675,7 @@ Expr<String> concat(List<Object?> parts) {
 /// catalog (`unknown-function`, `function-arity`).
 Expr<R> invoke<R extends Object?>(
   String function, [
-  List<Object?> args = const [],
+  List<Value<Object?>> args = const [],
 ]) {
   _plain(function, 'function name');
   if (!RegExp(r'^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$')
@@ -579,7 +686,8 @@ Expr<R> invoke<R extends Object?>(
 }
 
 /// A constant value as an expression, to start a chain of operators
-/// from a constant: `lit(100) - discount`.
+/// from a constant: `lit(100) - discount`. Where a [Value] is expected,
+/// `.literal(x)` does the same.
 Expr<T> lit<T extends Object?>(T value) => Expr._(_toNode(value));
 
 /// An expression written by hand. It is parsed by the real grammar right
@@ -602,11 +710,11 @@ Expr<T> raw<T extends Object?>(String source) {
 }
 
 /// `max(a, b)`: the larger of two numbers.
-Expr<num> maxOf(Object a, Object b) =>
+Expr<num> maxOf(Value<num?> a, Value<num?> b) =>
     Expr._(_Call('max', [_toNode(a), _toNode(b)]));
 
 /// `min(a, b)`: the smaller of two numbers.
-Expr<num> minOf(Object a, Object b) =>
+Expr<num> minOf(Value<num?> a, Value<num?> b) =>
     Expr._(_Call('min', [_toNode(a), _toNode(b)]));
 
 String _mapKey(Object? key) {
@@ -633,6 +741,8 @@ _N _toNode(Object? value) {
     case _Wire():
       final expr = value._dynamic;
       return expr != null ? expr._node : _toNode(value._constant);
+    case _Literal(:final literal):
+      return _toNode(literal);
     case null || bool():
       return _Lit(value);
     case num():
@@ -642,7 +752,9 @@ _N _toNode(Object? value) {
     case Duration(:final inMilliseconds):
       return _Lit(inMilliseconds);
     case String():
-      return _hasMarker(value) ? _interpolation(value) : _Lit(value);
+      final (text, whole) = _wholeText(value);
+      if (whole != null) return whole;
+      return _hasMarker(text) ? _interpolation(text) : _Lit(text);
     case List<Object?>():
       return _ListLit([for (final item in value) _toNode(item)]);
     case Map<Object?, Object?>():
@@ -666,6 +778,7 @@ _N _toNode(Object? value) {
 }
 
 _N _interpolation(String text) {
+  text = text.replaceAll(_wholeTag, '');
   final parts = <Object>[];
   var index = 0;
   for (final match in _markerPattern.allMatches(text)) {

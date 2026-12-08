@@ -7,17 +7,78 @@ import 'package:trama_core/trama.dart'
     show Manifest, ManifestCandidate, ManifestEntry;
 import 'package:trama/widgets.dart';
 
-import 'fixtures/author/catalog.dart';
-import 'fixtures/author/contador.dart' as contador;
+import 'fixtures/author/catalog.dart' as fixture;
+import 'fixtures/author/counter.dart' as counter;
 import 'fixtures/author/home.dart' as home;
-import 'fixtures/author/ofertas.dart' as ofertas;
-import 'fixtures/author/tarefas.dart' as tarefas;
+import 'fixtures/author/offers.dart' as offers;
+import 'fixtures/author/tasks.dart' as tasks;
 
-final _screens = [
-  ScreenEntry('lib/screens/contador.dart', () => contador.screen),
-  ScreenEntry('lib/screens/home.dart', () => home.screen),
-  ScreenEntry('lib/screens/tarefas.dart', () => tarefas.screen),
+import 'package:trama_core/testing.dart' show TestModule;
+
+import 'support/inline_screen.dart';
+import 'support/spec_node.dart';
+
+List<Screen> _screens() => [
+  counter.CounterScreen(),
+  home.HomeScreen(),
+  tasks.TasksScreen(),
 ];
+
+List<Screen> _first() => [counter.CounterScreen()];
+
+final _declared = [
+  DeclaredClass.screen(
+    'lib/example/counter.dart',
+    'CounterScreen',
+    type: counter.CounterScreen,
+  ),
+  DeclaredClass.screen(
+    'lib/example/home.dart',
+    'HomeScreen',
+    type: home.HomeScreen,
+  ),
+  DeclaredClass.screen(
+    'lib/example/tasks.dart',
+    'TasksScreen',
+    type: tasks.TasksScreen,
+  ),
+  DeclaredClass.screen(
+    'lib/offers/offers.dart',
+    'OffersScreen',
+    type: offers.OffersScreen,
+  ),
+  DeclaredClass.module('lib/example/module.dart', '_Module', type: _Module),
+];
+
+/// The module "example" whose screens come from [_screens], called by the
+/// export.
+final class _Module extends TramaModule {
+  _Module(this._screens, {TramaCatalog? catalog})
+    : catalog = catalog ?? fixture.catalog;
+
+  final List<Screen> Function() _screens;
+
+  @override
+  String get namespace => 'example';
+
+  @override
+  final TramaCatalog catalog;
+
+  @override
+  List<Screen> get screens => _screens();
+}
+
+/// The module "offers", with [offers.OffersScreen].
+final class _Offers extends TramaModule {
+  @override
+  String get namespace => 'offers';
+
+  @override
+  TramaCatalog get catalog => fixture.catalog;
+
+  @override
+  List<Screen> get screens => [offers.OffersScreen()];
+}
 
 final class _Run {
   _Run(this.code, this.output, this.errors);
@@ -31,16 +92,48 @@ late Directory _temp;
 
 String get _out => '${_temp.path}/out';
 
+/// Exports the module "example" with [screens]; an [InlineScreen] is in
+/// [inline], when given.
 Future<_Run> _export(
-  List<ScreenEntry> entries, [
+  List<Screen> Function() screens, [
   List<String> extra = const [],
+  String? inline,
+]) => _exportModules([_Module(screens)], extra, inline);
+
+/// Exports [modules]; by default the export knows where the classes the
+/// modules list are (as `trama export` does), and with [declared], where
+/// every class of [declared] is, listed or not.
+Future<_Run> _exportModules(
+  List<TramaModule> modules, [
+  List<String> extra = const [],
+  String? inline,
+  List<DeclaredClass>? declared,
 ]) async {
   final output = StringBuffer();
   final errors = StringBuffer();
+  final listed = <Type>{
+    for (final module in modules) module.runtimeType,
+    for (final module in modules)
+      ...() {
+        try {
+          return [for (final screen in module.screens) screen.runtimeType];
+        } on Object {
+          return const <Type>[];
+        }
+      }(),
+  };
   final code = await runExport(
     ['--out', _out, ...extra],
-    entries,
-    catalog: catalogo,
+    modules,
+    declared: [
+      ...(declared ??
+          [
+            for (final item in _declared)
+              if (listed.contains(item.type)) item,
+          ]),
+      if (inline != null)
+        DeclaredClass.screen(inline, 'InlineScreen', type: InlineScreen),
+    ],
     package: 'example_screens',
     output: output,
     diagnostics: errors,
@@ -60,11 +153,11 @@ Map<String, List<int>> _tree(String root) {
   };
 }
 
-Manifest _manifest([String namespace = 'exemplo']) =>
+Manifest _manifest([String namespace = 'example']) =>
     Manifest.parse(File('$_out/$namespace/manifest.json').readAsStringSync());
 
 Screen _simple(String id, String text) =>
-    Screen(id: id, build: () => Text(text));
+    InlineScreen(id: id, build: () => Text(text));
 
 void main() {
   setUp(() async {
@@ -72,8 +165,8 @@ void main() {
   });
   tearDown(() => _temp.delete(recursive: true));
 
-  group('saída', () {
-    test('layout por namespace com arquivos nomeados pelo hash', () async {
+  group('output', () {
+    test('layout per namespace with files named by hash', () async {
       final run = await _export(_screens);
       expect(run.code, 0, reason: run.errors);
       expect(run.errors, isEmpty);
@@ -82,71 +175,73 @@ void main() {
       final tree = _tree(_out);
       final files = tree.keys.toList()..sort();
       expect(files, hasLength(4));
-      expect(files.last, 'exemplo/manifest.json');
+      expect(files.last, 'example/manifest.json');
       final pattern = RegExp(
-        r'^exemplo/files/(contador|home|tarefas)\.[0-9a-f]{12}\.json$',
+        r'^example/files/(counter|home|tasks)\.[0-9a-f]{12}\.json$',
       );
       for (final file in files.take(3)) {
         expect(file, matches(pattern));
       }
 
       final manifest = _manifest();
-      expect(manifest.namespace, 'exemplo');
+      expect(manifest.namespace, 'example');
       expect(manifest.package, 'example_screens');
       expect(manifest.screens.map((s) => s.id), [
-        'exemplo/contador',
-        'exemplo/home',
-        'exemplo/tarefas',
+        'example/counter',
+        'example/home',
+        'example/tasks',
       ]);
       for (final screen in manifest.screens) {
         final name = screen.id.split('/').last;
-        expect(screen.source, 'lib/screens/$name.dart');
+        expect(screen.source, 'lib/example/$name.dart');
         expect(screen.candidates, hasLength(1));
         final candidate = screen.candidates.single;
         expect(
           candidate.file,
           'files/$name.${candidate.hash.substring(0, 12)}.json',
         );
-        final bytes = tree['exemplo/${candidate.file}']!;
+        final bytes = tree['example/${candidate.file}']!;
         expect(candidate.hash, sha256(bytes));
         expect(candidate.bytes, bytes.length);
         final text = utf8.decode(bytes);
         expect(text, canonicalJson(jsonDecode(text)));
         expect((jsonDecode(text) as Map)['id'], screen.id);
       }
-      final contadorRequires = manifest
-          .entry('exemplo/contador')!
+      final counterRequires = manifest
+          .entry('example/counter')!
           .candidates
           .single
           .requires;
-      expect(contadorRequires.functions, {'app.brl': 1, 'max': 1});
+      expect(counterRequires.functions, {'app.brl': 1, 'max': 1});
       expect(
-        utf8.decode(tree['exemplo/manifest.json']!),
+        utf8.decode(tree['example/manifest.json']!),
         canonicalJson(manifest.toJson()),
       );
     });
 
-    test('id com mais de um segmento vira subpasta em files', () async {
-      final run = await _export([
-        ScreenEntry(
-          r'lib\screens\cartoes\fatura.dart',
-          () => _simple('exemplo/cartoes/fatura', 'Fatura'),
-        ),
-      ]);
-      expect(run.code, 0, reason: run.errors);
-      final entry = _manifest().screens.single;
-      expect(entry.source, 'lib/screens/cartoes/fatura.dart');
-      expect(
-        entry.candidates.single.file,
-        matches(RegExp(r'^files/cartoes/fatura\.[0-9a-f]{12}\.json$')),
-      );
-      expect(
-        File('$_out/exemplo/${entry.candidates.single.file}').existsSync(),
-        isTrue,
-      );
-    });
+    test(
+      'an id with more than one segment becomes a subfolder in files',
+      () async {
+        final run = await _export(
+          () => [_simple('example/cards/invoice', 'Invoice')],
+          const [],
+          r'lib\example\cards\invoice.dart',
+        );
+        expect(run.code, 0, reason: run.errors);
+        final entry = _manifest().screens.single;
+        expect(entry.source, 'lib/example/cards/invoice.dart');
+        expect(
+          entry.candidates.single.file,
+          matches(RegExp(r'^files/cards/invoice\.[0-9a-f]{12}\.json$')),
+        );
+        expect(
+          File('$_out/example/${entry.candidates.single.file}').existsSync(),
+          isTrue,
+        );
+      },
+    );
 
-    test('duas exportações seguidas geram bytes idênticos', () async {
+    test('two exports in a row produce identical bytes', () async {
       expect((await _export(_screens)).code, 0);
       final first = _tree(_out);
       final again = await _export(_screens);
@@ -159,10 +254,12 @@ void main() {
       }
     });
 
-    test('package ausente usa o namespace', () async {
+    test('a missing package uses the namespace', () async {
       final code = await runExport(
         ['--out', _out],
-        [ScreenEntry('lib/screens/a.dart', () => _simple('solo/a', 'A'))],
+        [
+          TestModule('solo', [_simple('solo/a', 'A')]),
+        ],
         output: StringBuffer(),
         diagnostics: StringBuffer(),
       );
@@ -170,18 +267,17 @@ void main() {
       expect(_manifest('solo').package, 'solo');
     });
 
-    test('tela acima de 64 KiB gera aviso e é exportada', () async {
-      final run = await _export([
-        ScreenEntry(
-          'lib/screens/grande.dart',
-          () => _simple('exemplo/grande', 'x' * (70 * 1024)),
-        ),
-      ]);
+    test('a screen over 64 KiB warns and is exported', () async {
+      final run = await _export(
+        () => [_simple('example/large', 'x' * (70 * 1024))],
+        const [],
+        'lib/example/large.dart',
+      );
       expect(run.code, 0);
       expect(
         run.errors,
         contains(
-          'trama: lib/screens/grande.dart (exemplo/grande): warning size',
+          'trama: lib/example/large.dart (example/large): warning size',
         ),
       );
       expect(run.errors, contains('Defer'));
@@ -189,7 +285,7 @@ void main() {
   });
 
   group('--check', () {
-    test('0 quando em dia', () async {
+    test('0 when up to date', () async {
       expect((await _export(_screens)).code, 0);
       final before = _tree(_out);
       final run = await _export(_screens, ['--check']);
@@ -198,33 +294,37 @@ void main() {
       expect(_tree(_out).keys, unorderedEquals(before.keys));
     });
 
-    test('1 quando um arquivo muda, falta ou sobra, sem escrever', () async {
-      expect((await _export(_screens)).code, 0);
-      final manifest = _manifest();
-      final home = manifest.entry('exemplo/home')!.candidates.single.file;
-      final tarefas = manifest.entry('exemplo/tarefas')!.candidates.single.file;
-      File('$_out/exemplo/$home').writeAsStringSync('{}\n');
-      File('$_out/exemplo/$tarefas').deleteSync();
-      File('$_out/exemplo/files/velha.000000000000.json').writeAsStringSync('');
-      final before = _tree(_out);
+    test(
+      '1 when a file changes, is missing or is left over, without writing',
+      () async {
+        expect((await _export(_screens)).code, 0);
+        final manifest = _manifest();
+        final home = manifest.entry('example/home')!.candidates.single.file;
+        final tasks = manifest.entry('example/tasks')!.candidates.single.file;
+        File('$_out/example/$home').writeAsStringSync('{}\n');
+        File('$_out/example/$tasks').deleteSync();
+        File('$_out/example/files/stale.000000000000.json')
+            .writeAsStringSync('');
+        final before = _tree(_out);
 
-      final run = await _export(_screens, ['--check']);
-      expect(run.code, 1);
-      expect(run.errors, contains('output out of date in $_out/exemplo:'));
-      expect(run.errors, contains('  $home (different)'));
-      expect(run.errors, contains('  $tarefas (missing)'));
-      expect(
-        run.errors,
-        contains('  files/velha.000000000000.json (left over)'),
-      );
-      expect(run.errors, contains('run: trama export --out $_out'));
-      expect(run.errors, isNot(contains('contador')));
-      final after = _tree(_out);
-      expect(after.keys, unorderedEquals(before.keys));
-      expect(after['exemplo/$home'], before['exemplo/$home']);
-    });
+        final run = await _export(_screens, ['--check']);
+        expect(run.code, 1);
+        expect(run.errors, contains('output out of date in $_out/example:'));
+        expect(run.errors, contains('  $home (different)'));
+        expect(run.errors, contains('  $tasks (missing)'));
+        expect(
+          run.errors,
+          contains('  files/stale.000000000000.json (left over)'),
+        );
+        expect(run.errors, contains('run: trama export --out $_out'));
+        expect(run.errors, isNot(contains('counter')));
+        final after = _tree(_out);
+        expect(after.keys, unorderedEquals(before.keys));
+        expect(after['example/$home'], before['example/$home']);
+      },
+    );
 
-    test('1 quando a pasta não existe', () async {
+    test('1 when the folder does not exist', () async {
       final run = await _export(_screens, ['--check']);
       expect(run.code, 1);
       expect(run.errors, contains('manifest.json (missing)'));
@@ -232,216 +332,272 @@ void main() {
     });
   });
 
-  group('telas inválidas', () {
-    test('erro de validação: código 2 com código e caminho', () async {
-      final run = await _export([
-        ScreenEntry(
-          'lib/screens/mapa.dart',
-          () => Screen(
-            id: 'exemplo/mapa',
+  group('invalid screens', () {
+    test('validation error: code 2 with code and path', () async {
+      final run = await _export(
+        () => [
+          InlineScreen(
+            id: 'example/map',
             build: () => const Column(
               // A component outside the catalog on purpose: the export
               // must refuse it.
-              // ignore: trama_lint/component_outside_contract
-              children: [Text('Mapa'), Node(ComponentSpec('exemplo.mapa'))],
+              children: [Text('Map'), SpecNode(ComponentSpec('example.map'))],
             ),
           ),
-        ),
-      ]);
+        ],
+        const [],
+        'lib/example/map.dart',
+      );
       expect(run.code, 2);
       expect(
         run.errors,
         contains(
-          'trama: lib/screens/mapa.dart (exemplo/mapa): error unknown-component '
+          'trama: lib/example/map.dart (example/map): error unknown-component '
           'at root.children[1]: ',
         ),
       );
-      expect(run.errors, contains('lib/catalog.dart'));
+      expect(run.errors, contains('the catalog of the module'));
       expect(run.errors, contains('nothing was written'));
       expect(Directory(_out).existsSync(), isFalse);
     });
 
-    test('ids duplicados', () async {
-      final run = await _export([
-        ScreenEntry('lib/screens/a.dart', () => _simple('exemplo/x', 'A')),
-        ScreenEntry('lib/screens/b.dart', () => _simple('exemplo/x', 'B')),
-      ]);
+    test('duplicate ids', () async {
+      final run = await _export(
+        () => [_simple('example/x', 'A'), _simple('example/x', 'B')],
+        const [],
+        'lib/example/x.dart',
+      );
       expect(run.code, 2);
       expect(
         run.errors,
         contains(
-          'trama: lib/screens/b.dart (exemplo/x): error duplicate-id: the id '
-          'is also used by lib/screens/a.dart',
+          'trama: lib/example/x.dart (example/x): error duplicate-id: the id '
+          'is also used by InlineScreen (lib/example/x.dart)',
         ),
       );
     });
 
-    test('id sem namespace', () async {
-      final run = await _export([
-        ScreenEntry('lib/screens/a.dart', () => _simple('semnamespace', 'A')),
-      ]);
+    test('an id without a namespace', () async {
+      final run = await _export(() => [_simple('nonamespace', 'A')]);
       expect(run.code, 2);
-      expect(run.errors, contains('trama: lib/screens/a.dart: error dsl'));
+      expect(run.errors, contains('trama: lib/example/module.dart: error dsl'));
       expect(run.errors, contains('"namespace/name"'));
     });
 
-    test('dois namespaces no mesmo pacote', () async {
-      final run = await _export([
-        ..._screens,
-        ScreenEntry('lib/screens/ofertas.dart', () => ofertas.screen),
-      ]);
+    test('an id outside the module namespace', () async {
+      final run = await _export(
+        () => [..._screens(), offers.OffersScreen()],
+      );
       expect(run.code, 2);
       expect(
         run.errors,
         contains(
-          'trama: lib/screens/ofertas.dart (ofertas/destaque): error namespace: '
-          'the namespace "ofertas" differs from "exemplo"',
+          'trama: lib/offers/offers.dart (offers/featured): error '
+          'namespace: the id is outside the namespace "example" of _Module',
         ),
       );
-      expect(run.errors, isNot(contains('(exemplo/home): error')));
+      expect(run.errors, contains('"example/featured"'));
+      expect(run.errors, isNot(contains('(example/home): error')));
+      expect(Directory(_out).existsSync(), isFalse);
     });
 
-    test('tela não determinística', () async {
+    test('a non-deterministic screen', () async {
       var count = 0;
-      final run = await _export([
-        ScreenEntry(
-          'lib/screens/relogio.dart',
-          () => Screen(
-            id: 'exemplo/relogio',
+      final run = await _export(
+        () => [
+          InlineScreen(
+            id: 'example/clock',
             build: () =>
-                Column(children: [const Text('Hora'), Text('${count++}')]),
+                Column(children: [const Text('Time'), Text('${count++}')]),
           ),
-        ),
-      ]);
+        ],
+        const [],
+        'lib/example/clock.dart',
+      );
       expect(run.code, 2);
       expect(
         run.errors,
         contains(
-          'trama: lib/screens/relogio.dart (exemplo/relogio): error '
+          'trama: lib/example/clock.dart (example/clock): error '
           'non-deterministic at root.children[1].data:',
         ),
       );
       expect(run.errors, contains('DateTime.now()'));
     });
 
-    test('erro ao obter a tela', () async {
-      final run = await _export([
-        ScreenEntry('lib/screens/a.dart', () => throw StateError('quebrou')),
+    test('error getting the screens of the module', () async {
+      final run = await _export(() => throw StateError('broke'));
+      expect(run.code, 2);
+      expect(
+        run.errors,
+        contains('trama: lib/example/module.dart: error load'),
+      );
+      expect(run.errors, contains('broke'));
+    });
+
+    test('a screen no module lists', () async {
+      final run = await _exportModules(
+        [_Module(_first)],
+        const [],
+        null,
+        _declared,
+      );
+      expect(run.code, 2);
+      expect(
+        run.errors,
+        contains(
+          'trama: lib/example/home.dart: error unlisted-screen: the class '
+          'HomeScreen extends Screen, but no module lists it; add '
+          'HomeScreen() to the `screens` of a TramaModule',
+        ),
+      );
+      expect(run.errors, contains('lib/example/tasks.dart'));
+      expect(run.errors, contains('lib/offers/offers.dart'));
+      expect(run.errors, contains('3 problems; nothing was written'));
+      expect(Directory(_out).existsSync(), isFalse);
+    });
+
+    test('two modules with the same namespace', () async {
+      final run = await _exportModules([
+        _Module(() => [..._screens(), offers.OffersScreen()]),
+        _Module(() => [_simple('example/another', 'x')]),
       ]);
       expect(run.code, 2);
-      expect(run.errors, contains('trama: lib/screens/a.dart: error load'));
-      expect(run.errors, contains('quebrou'));
+      expect(run.errors, contains('error duplicate-namespace'));
+      expect(run.errors, contains('the namespace "example" is used by'));
+    });
+
+    test('two modules: a folder and a manifest per namespace', () async {
+      final run = await _exportModules([_Module(_screens), _Offers()]);
+      expect(run.code, 0, reason: run.errors);
+      expect(run.output, contains('3 screens exported to $_out/example'));
+      expect(run.output, contains('1 screen exported to $_out/offers'));
+      expect(_manifest().screens, hasLength(3));
+      final offers = _manifest('offers');
+      expect(offers.package, 'example_screens');
+      expect(offers.screens.single.source, 'lib/offers/offers.dart');
+
+      final check = await _exportModules(
+        [_Module(_screens), _Offers()],
+        ['--check'],
+      );
+      expect(check.code, 0, reason: check.errors);
+      expect(check.output, contains('output up to date in $_out/offers'));
+    });
+
+    test('no module is a usage error', () async {
+      final run = await _exportModules(const []);
+      expect(run.code, 64);
+      expect(run.errors, contains('no module found'));
     });
   });
 
-  group('limpeza segura', () {
-    test('preserva arquivos que o manifesto não lista', () async {
+  group('safe cleanup', () {
+    test('keeps files the manifest does not list', () async {
       expect((await _export(_screens)).code, 0);
-      File('$_out/exemplo/LEIA-ME.txt').writeAsStringSync('meu');
-      File('$_out/exemplo/files/meu.json').writeAsStringSync('{}');
-      File('$_out/outro.txt').writeAsStringSync('raiz');
-      expect((await _export(_screens.take(2).toList())).code, 0);
+      File('$_out/example/README.txt').writeAsStringSync('mine');
+      File('$_out/example/files/mine.json').writeAsStringSync('{}');
+      File('$_out/other.txt').writeAsStringSync('root');
+      expect((await _export(() => _screens().take(2).toList())).code, 0);
       final tree = _tree(_out);
       expect(
         tree.keys,
         containsAll([
-          'exemplo/LEIA-ME.txt',
-          'exemplo/files/meu.json',
-          'outro.txt',
+          'example/README.txt',
+          'example/files/mine.json',
+          'other.txt',
         ]),
       );
-      expect(tree.keys.where((path) => path.contains('tarefas')), isEmpty);
+      expect(tree.keys.where((path) => path.contains('tasks')), isEmpty);
     });
 
-    test('recusa pasta não vazia sem manifesto do trama', () async {
-      Directory('$_out/exemplo').createSync(recursive: true);
-      File('$_out/exemplo/main.dart').writeAsStringSync('void main() {}');
+    test('refuses a non-empty folder without a trama manifest', () async {
+      Directory('$_out/example').createSync(recursive: true);
+      File('$_out/example/main.dart').writeAsStringSync('void main() {}');
       final run = await _export(_screens);
       expect(run.code, 64);
       expect(run.errors, contains('has no trama manifest.json'));
-      expect(_tree(_out).keys, ['exemplo/main.dart']);
+      expect(_tree(_out).keys, ['example/main.dart']);
     });
 
-    test('recusa manifest.json que não é do trama', () async {
-      Directory('$_out/exemplo').createSync(recursive: true);
-      File('$_out/exemplo/manifest.json').writeAsStringSync('{"name": "x"}');
+    test('refuses a manifest.json that is not from trama', () async {
+      Directory('$_out/example').createSync(recursive: true);
+      File('$_out/example/manifest.json').writeAsStringSync('{"name": "x"}');
       final run = await _export(_screens);
       expect(run.code, 64);
-      expect(_tree(_out).keys, ['exemplo/manifest.json']);
+      expect(_tree(_out).keys, ['example/manifest.json']);
     });
 
-    test('pasta existente vazia é aceita', () async {
-      Directory('$_out/exemplo/files').createSync(recursive: true);
+    test('an existing empty folder is accepted', () async {
+      Directory('$_out/example/files').createSync(recursive: true);
       expect((await _export(_screens)).code, 0);
     });
 
-    test('tela alterada apaga o arquivo antigo', () async {
-      var text = 'primeira';
-      final entries = [
-        ScreenEntry(
-          'lib/screens/cartoes/fatura.dart',
-          () => _simple('exemplo/cartoes/fatura', text),
-        ),
-      ];
+    test('a changed screen deletes the old file', () async {
+      var text = 'first';
+      List<Screen> entries() => [_simple('example/cards/invoice', text)];
       expect((await _export(entries)).code, 0);
       final old = _manifest().screens.single.candidates.single.file;
-      text = 'segunda';
+      text = 'second';
       final run = await _export(entries);
       expect(run.code, 0);
       expect(run.output, contains('1 removed'));
       final current = _manifest().screens.single.candidates.single.file;
       expect(current, isNot(old));
-      expect(File('$_out/exemplo/$old').existsSync(), isFalse);
-      expect(File('$_out/exemplo/$current').existsSync(), isTrue);
+      expect(File('$_out/example/$old').existsSync(), isFalse);
+      expect(File('$_out/example/$current').existsSync(), isTrue);
     });
 
-    test('não apaga fora de files/ mesmo que o manifesto liste', () async {
-      expect((await _export(_screens)).code, 0);
-      final manifest = _manifest();
-      final tampered = Manifest(
-        namespace: 'exemplo',
-        package: manifest.package,
-        screens: [
-          ...manifest.screens,
-          ManifestEntry(
-            id: 'exemplo/fora',
-            source: 'lib/screens/fora.dart',
-            candidates: [
-              ManifestCandidate(
-                file: '../outro.txt',
-                hash: 'a' * 64,
-                bytes: 1,
-                requires: manifest.screens.first.candidates.first.requires,
-              ),
-            ],
-          ),
-        ],
-      );
-      File('$_out/exemplo/manifest.json')
-          .writeAsStringSync(canonicalJson(tampered.toJson()));
-      File('$_out/outro.txt').writeAsStringSync('raiz');
-      expect((await _export(_screens)).code, 0);
-      expect(File('$_out/outro.txt').existsSync(), isTrue);
-    });
+    test(
+      'does not delete outside files/ even if the manifest lists it',
+      () async {
+        expect((await _export(_screens)).code, 0);
+        final manifest = _manifest();
+        final tampered = Manifest(
+          namespace: 'example',
+          package: manifest.package,
+          screens: [
+            ...manifest.screens,
+            ManifestEntry(
+              id: 'example/outside',
+              source: 'lib/example/outside.dart',
+              candidates: [
+                ManifestCandidate(
+                  file: '../other.txt',
+                  hash: 'a' * 64,
+                  bytes: 1,
+                  requires: manifest.screens.first.candidates.first.requires,
+                ),
+              ],
+            ),
+          ],
+        );
+        File('$_out/example/manifest.json')
+            .writeAsStringSync(canonicalJson(tampered.toJson()));
+        File('$_out/other.txt').writeAsStringSync('root');
+        expect((await _export(_screens)).code, 0);
+        expect(File('$_out/other.txt').existsSync(), isTrue);
+      },
+    );
   });
 
   group('--previous', () {
     Future<String> previousWith(List<Map<String, Object?>> candidates) async {
-      final path = '${_temp.path}/anterior.json';
+      final path = '${_temp.path}/previous.json';
       File(path).writeAsStringSync(
         canonicalJson({
           'manifest': 1,
-          'namespace': 'exemplo',
+          'namespace': 'example',
           'package': 'example_screens',
           'screens': [
             {
-              'id': 'exemplo/contador',
-              'source': 'lib/screens/contador.dart',
+              'id': 'example/counter',
+              'source': 'lib/example/counter.dart',
               'candidates': candidates,
             },
             {
-              'id': 'exemplo/sumiu',
-              'source': 'lib/screens/sumiu.dart',
+              'id': 'example/gone',
+              'source': 'lib/example/gone.dart',
               'candidates': [candidates.first],
             },
           ],
@@ -454,7 +610,7 @@ void main() {
       String hash, {
       Map<String, int> components = const {'text': 1},
     }) => {
-      'file': 'files/contador.${hash.substring(0, 12)}.json',
+      'file': 'files/counter.${hash.substring(0, 12)}.json',
       'hash': hash,
       'bytes': 10,
       'requires': {
@@ -466,10 +622,10 @@ void main() {
       },
     };
 
-    test('mantém o antigo de requires diferente, mesmo com o hash '
-        'igual', () async {
+    test('keeps the old one with different requires, even with the same '
+        'hash', () async {
       expect((await _export(_screens)).code, 0);
-      final current = _manifest().entry('exemplo/contador')!.candidates.single;
+      final current = _manifest().entry('example/counter')!.candidates.single;
       final sameRequires = candidate('b' * 64)
         ..['requires'] = current.requires.toJson();
       final sameHash = candidate(current.hash, components: {'box': 1});
@@ -479,18 +635,18 @@ void main() {
       final run = await _export(_screens, ['--previous', path, '--keep', '5']);
       expect(run.code, 0, reason: run.errors);
       final manifest = _manifest();
-      expect(manifest.entry('exemplo/sumiu'), isNull);
-      final candidates = manifest.entry('exemplo/contador')!.candidates;
+      expect(manifest.entry('example/gone'), isNull);
+      final candidates = manifest.entry('example/counter')!.candidates;
       expect(candidates.map((c) => c.hash), [
         current.hash,
         current.hash,
         'c' * 64,
       ]);
       expect(candidates[1].requires.components, {'box': 1});
-      expect(manifest.entry('exemplo/home')!.candidates, hasLength(1));
+      expect(manifest.entry('example/home')!.candidates, hasLength(1));
     });
 
-    test('--check com --previous confere o manifesto mesclado', () async {
+    test('--check with --previous checks the merged manifest', () async {
       expect((await _export(_screens)).code, 0);
       final path = await previousWith([candidate('c' * 64)]);
       expect((await _export(_screens, ['--previous', path])).code, 0);
@@ -502,34 +658,34 @@ void main() {
       expect(alone.errors, contains('manifest.json (different)'));
     });
 
-    test('--keep limita os candidatos', () async {
+    test('--keep limits the candidates', () async {
       expect((await _export(_screens)).code, 0);
       final path = await previousWith([candidate('c' * 64)]);
       final run = await _export(_screens, ['--previous', path, '--keep', '1']);
       expect(run.code, 0);
-      expect(_manifest().entry('exemplo/contador')!.candidates, hasLength(1));
+      expect(_manifest().entry('example/counter')!.candidates, hasLength(1));
     });
 
-    test('arquivo ausente ou inválido é erro de uso', () async {
+    test('a missing or invalid file is a usage error', () async {
       final missing = await _export(_screens, [
         '--previous',
-        '${_temp.path}/nao-existe.json',
+        '${_temp.path}/does-not-exist.json',
       ]);
       expect(missing.code, 64);
       expect(missing.errors, contains('run without --previous'));
-      final path = '${_temp.path}/ruim.json';
+      final path = '${_temp.path}/bad.json';
       File(path).writeAsStringSync('{"manifest": 9}');
       final invalid = await _export(_screens, ['--previous', path]);
       expect(invalid.code, 64);
       expect(invalid.errors, contains('is not a trama manifest'));
     });
 
-    test('manifesto de outro namespace é erro de uso', () async {
-      final path = '${_temp.path}/outro.json';
+    test('a manifest from another namespace is a usage error', () async {
+      final path = '${_temp.path}/other.json';
       File(path).writeAsStringSync(
         canonicalJson({
           'manifest': 1,
-          'namespace': 'ofertas',
+          'namespace': 'offers',
           'package': 'x',
           'screens': <Object?>[],
         }),
@@ -540,26 +696,26 @@ void main() {
     });
   });
 
-  group('compatibilidade', () {
+  group('compatibility', () {
     const oldHash =
         'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc';
 
-    /// A published manifest whose only screen is `exemplo/contador`, with
+    /// A published manifest whose only screen is `example/counter`, with
     /// a candidate that only needs `text`.
     String published() {
-      final path = '${_temp.path}/publicado.json';
+      final path = '${_temp.path}/published.json';
       File(path).writeAsStringSync(
         canonicalJson({
           'manifest': 1,
-          'namespace': 'exemplo',
+          'namespace': 'example',
           'package': 'example_screens',
           'screens': [
             {
-              'id': 'exemplo/contador',
-              'source': 'lib/screens/contador.dart',
+              'id': 'example/counter',
+              'source': 'lib/example/counter.dart',
               'candidates': [
                 {
-                  'file': 'files/contador.cccccccccccc.json',
+                  'file': 'files/counter.cccccccccccc.json',
                   'hash': oldHash,
                   'bytes': 10,
                   'requires': {
@@ -591,9 +747,9 @@ void main() {
       return path;
     }
 
-    test('--keep-for guarda o candidato que a versão abre', () async {
+    test('--keep-for keeps the candidate the version opens', () async {
       final run = await _export(
-        [_screens.first],
+        _first,
         [
           '--previous',
           published(),
@@ -602,45 +758,43 @@ void main() {
         ],
       );
       expect(run.code, 0, reason: run.errors);
-      final candidates = _manifest().entry('exemplo/contador')!.candidates;
+      final candidates = _manifest().entry('example/counter')!.candidates;
       expect(candidates, hasLength(2));
       expect(candidates.last.hash, oldHash);
       expect(run.output, contains('app-1.0: older #1'));
     });
 
-    test('--check com --keep-for aceita o arquivo antigo guardado', () async {
+    test('--check with --keep-for accepts the kept old file', () async {
       final flags = ['--previous', published(), '--keep-for', textOnlyApp()];
-      expect((await _export([_screens.first], flags)).code, 0);
+      expect((await _export(_first, flags)).code, 0);
       // The older file, copied from the CDN next to the new ones.
-      File('$_out/exemplo/files/contador.cccccccccccc.json')
+      File('$_out/example/files/counter.cccccccccccc.json')
         ..createSync(recursive: true)
         ..writeAsStringSync('{}');
 
-      final check = await _export([_screens.first], ['--check', ...flags]);
+      final check = await _export(_first, ['--check', ...flags]);
       expect(check.code, 0, reason: check.errors);
       expect(check.output, contains('output up to date'));
 
       // Without the flags, the export keeps no older candidate.
-      final alone = await _export([_screens.first], ['--check']);
+      final alone = await _export(_first, ['--check']);
       expect(alone.code, 1);
-      expect(alone.errors, contains('contador.cccccccccccc.json (left over)'));
+      expect(alone.errors, contains('counter.cccccccccccc.json (left over)'));
     });
 
-    test('a versão de um spec sobe sem mudar a tela: a versão antiga do app '
-        'segue abrindo', () async {
+    test('a spec version goes up without changing the screen: the old app '
+        'version keeps opening it', () async {
       Future<_Run> export(int version, [List<String> extra = const []]) async {
-        final spec = ComponentSpec('exemplo.card', version: version);
+        final spec = ComponentSpec('example.card', version: version);
         final output = StringBuffer();
         final errors = StringBuffer();
         final code = await runExport(
           ['--out', _out, ...extra],
           [
-            ScreenEntry(
-              'lib/screens/card.dart',
-              () => Screen(id: 'exemplo/card', build: () => Node(spec)),
-            ),
+            TestModule('example', [
+              InlineScreen(id: 'example/card', build: () => SpecNode(spec)),
+            ], catalog: TramaCatalog(components: [spec])),
           ],
-          catalog: TramaCatalog(components: [spec]),
           package: 'example_screens',
           output: output,
           diagnostics: errors,
@@ -654,15 +808,15 @@ void main() {
           jsonEncode({
             'sdui': [1, 1],
             'expr': 1,
-            'components': {'exemplo.card': version},
+            'components': {'example.card': version},
           }),
         );
         return path;
       }
 
       expect((await export(1)).code, 0);
-      final published = '${_temp.path}/publicado.json';
-      File('$_out/exemplo/manifest.json').copySync(published);
+      final published = '${_temp.path}/published.json';
+      File('$_out/example/manifest.json').copySync(published);
 
       final flags = [
         '--previous',
@@ -674,24 +828,24 @@ void main() {
       final run = await export(2, flags);
       expect(run.code, 0, reason: run.errors);
       expect(run.errors, isNot(contains('requires-grew')));
-      final candidates = _manifest().entry('exemplo/card')!.candidates;
+      final candidates = _manifest().entry('example/card')!.candidates;
       expect(
         [for (final c in candidates) c.requires.components],
         [
-          {'exemplo.card': 2},
-          {'exemplo.card': 1},
+          {'example.card': 2},
+          {'example.card': 1},
         ],
       );
       expect(candidates.first.file, candidates.last.file);
       expect((await export(2, ['--check', ...flags])).code, 0);
     });
 
-    test('requires-grew com --capabilities: só o que uma versão perde de '
-        'fato', () async {
-      // An app that has everything the new contador needs.
-      expect((await _export([_screens.first])).code, 0);
+    test('requires-grew with --capabilities: only what a version actually '
+        'loses', () async {
+      // An app that has everything the new counter needs.
+      expect((await _export(_first)).code, 0);
       final needs = _manifest()
-          .entry('exemplo/contador')!
+          .entry('example/counter')!
           .candidates
           .single
           .requires;
@@ -710,7 +864,7 @@ void main() {
       // Without app versions, the export guesses: the app that opened the
       // published candidate had only `text`.
       final guess = await _export(
-        [_screens.first],
+        _first,
         ['--previous', published(), '--keep', '1'],
       );
       expect(guess.code, 0, reason: guess.errors);
@@ -719,7 +873,7 @@ void main() {
 
       // With the released version, which has it all: nothing to warn.
       final known = await _export(
-        [_screens.first],
+        _first,
         ['--previous', published(), '--keep', '1', '--capabilities', fullApp],
       );
       expect(known.code, 0, reason: known.errors);
@@ -728,7 +882,7 @@ void main() {
 
       // With one that lacks it: a warning that names the version.
       final lost = await _export(
-        [_screens.first],
+        _first,
         [
           '--previous',
           published(),
@@ -745,9 +899,9 @@ void main() {
       );
     });
 
-    test('--require-compatible falha com 3 e não escreve', () async {
+    test('--require-compatible fails with 3 and writes nothing', () async {
       final run = await _export(
-        [_screens.first],
+        _first,
         [
           '--previous',
           published(),
@@ -761,16 +915,16 @@ void main() {
       expect(run.code, 3);
       expect(
         run.errors,
-        contains('app-1.0: exemplo/contador has no candidate it opens'),
+        contains('app-1.0: example/counter has no candidate it opens'),
       );
       expect(Directory(_out).existsSync(), isFalse);
     });
 
     test(
-      '--require-compatible passa quando --keep-for guarda a versão',
+      '--require-compatible passes when --keep-for keeps the version',
       () async {
         final run = await _export(
-          [_screens.first],
+          _first,
           [
             '--previous',
             published(),
@@ -783,9 +937,9 @@ void main() {
       },
     );
 
-    test('--require-compatible aponta a tela que saiu', () async {
+    test('--require-compatible points at the screen that left', () async {
       final run = await _export(
-        [ScreenEntry('lib/screens/home.dart', () => home.screen)],
+        () => [home.HomeScreen()],
         [
           '--previous',
           published(),
@@ -797,11 +951,11 @@ void main() {
       expect(run.code, 3);
       expect(
         run.errors,
-        contains('app-1.0: exemplo/contador left the manifest'),
+        contains('app-1.0: example/counter left the manifest'),
       );
     });
 
-    test('combinações inválidas são erro de uso', () async {
+    test('invalid combinations are a usage error', () async {
       final app = textOnlyApp();
       for (final (args, message) in [
         (['--keep-for', app], '--keep-for needs --previous'),
@@ -842,29 +996,28 @@ void main() {
     });
   });
 
-  group('opções', () {
-    test('opção desconhecida', () async {
-      final run = await _export(_screens, ['--saida']);
+  group('options', () {
+    test('unknown option', () async {
+      final run = await _export(_screens, ['--bogus']);
       expect(run.code, 64);
-      expect(run.errors, contains('unknown option "--saida"'));
+      expect(run.errors, contains('unknown option "--bogus"'));
     });
 
-    test('--keep inválido', () async {
+    test('invalid --keep', () async {
       final run = await _export(_screens, ['--keep', '0']);
       expect(run.code, 64);
     });
 
-    test('--out=valor é aceito', () async {
+    test('--out=value is accepted', () async {
       final output = StringBuffer();
       final code = await runExport(
         ['--out=$_out/x'],
-        _screens,
-        catalog: catalogo,
+        [_Module(_screens)],
         output: output,
         diagnostics: StringBuffer(),
       );
       expect(code, 0);
-      expect(File('$_out/x/exemplo/manifest.json').existsSync(), isTrue);
+      expect(File('$_out/x/example/manifest.json').existsSync(), isTrue);
     });
 
     test('--help', () async {
@@ -873,10 +1026,10 @@ void main() {
       expect(run.output, contains('usage: trama export'));
     });
 
-    test('sem telas', () async {
-      final run = await _export(const []);
-      expect(run.code, 64);
-      expect(run.errors, contains('no screen'));
+    test('a module without screens', () async {
+      final run = await _export(() => const []);
+      expect(run.code, 2);
+      expect(run.errors, contains('error no-screens'));
     });
   });
 }

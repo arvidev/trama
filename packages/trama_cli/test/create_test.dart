@@ -196,8 +196,8 @@ void main() {
       'pubspec.yaml',
       'screens/.dart_tool/trama/export.dart',
       'screens/analysis_options.yaml',
-      'screens/lib/catalog.dart',
-      'screens/lib/screens/home.dart',
+      'screens/lib/home.dart',
+      'screens/lib/shop_module.dart',
       'screens/pubspec.yaml',
       'screens/test/home_test.dart',
     ]);
@@ -243,37 +243,53 @@ void main() {
     expect(
       _read(root, 'contracts/lib/contracts.dart'),
       allOf([
-        contains("const shopBadge = ComponentSpec(\n  'shop.badge',"),
-        contains("const showToast = ActionSpec(\n  'shop.toast',"),
+        contains('final class ShopBadge extends TramaWidget {'),
+        contains("String get type => 'shop.badge';"),
+        contains('final class ShowToast extends TramaAction {'),
+        contains("String get name => 'shop.toast';"),
+        contains('components: [\n    specOf(ShopBadge.fromJson),'),
+        contains('actions: [actionSpecOf(ShowToast.fromJson)],'),
         contains("const shopApi = ServiceSpec('shop.api');"),
         contains('final shopCatalog = TramaCatalog('),
       ]),
     );
     expect(
-      _read(root, 'screens/lib/screens/home.dart'),
+      _read(root, 'screens/lib/home.dart'),
       allOf([
         contains("import 'package:shop_contracts/widgets.dart';"),
-        contains("id: 'shop/home'"),
+        contains('final class HomeScreen extends Screen {'),
+        contains("HomeScreen() : super('shop/home');"),
         contains('bind: name'),
         contains('Visibility('),
         contains("key: (step) => step['id']"),
-        contains(r"onPressed: toast('Hello, $name!')"),
+        contains(r"onPressed: ShowToast(message: 'Hello, $name!')"),
       ]),
     );
     expect(
       _read(root, 'screens/test/home_test.dart'),
       allOf([
-        contains("import 'package:shop_screens/screens/home.dart' as home;"),
+        contains("import 'package:shop_screens/home.dart';"),
+        contains("import 'package:shop_screens/shop_module.dart';"),
         contains("import 'package:test/test.dart';"),
         contains("import 'package:trama/testing.dart';"),
+        contains('planModule(ShopModule())'),
+      ]),
+    );
+    expect(
+      _read(root, 'screens/lib/shop_module.dart'),
+      allOf([
+        contains('final class ShopModule extends TramaModule {'),
+        contains("String get namespace => 'shop';"),
+        contains('TramaCatalog get catalog => shopCatalog;'),
+        contains('List<Screen> get screens => [HomeScreen()];'),
       ]),
     );
     expect(
       _read(root, 'app/lib/trama/host.dart'),
       allOf([
         contains('TramaFlutter buildTrama({TramaService? api})'),
-        contains('..component(const ComponentDefinition(shopBadge, badge))'),
-        contains('..action(const ActionDefinition(showToast, toast))'),
+        contains('..node(ShopBadge.fromJson, const ShopBadgeBuilder())'),
+        contains('..handler(ShowToast.fromJson, const ShowToastHandler())'),
         contains(
           "remote: TramaDev.sourceOr(const AssetSource('assets/trama'))",
         ),
@@ -321,11 +337,11 @@ void main() {
       'analysis_options.yaml',
       'lib/main.dart',
       'lib/trama/badge.dart',
-      'lib/trama/catalog.dart',
       'lib/trama/contracts/contracts.dart',
       'lib/trama/contracts/widgets.dart',
       'lib/trama/host.dart',
       'lib/trama/screens/home.dart',
+      'lib/trama/screens/my_shop_module.dart',
       'lib/trama/toast.dart',
       'macos/Runner/DebugProfile.entitlements',
       'pubspec.lock',
@@ -335,24 +351,29 @@ void main() {
     ]);
     expect(
       _read(root, '.dart_tool/trama/export.dart'),
-      contains("import 'package:my_shop/trama/screens/home.dart' as s0;"),
+      allOf([
+        contains(
+          "import 'package:my_shop/trama/screens/my_shop_module.dart' as i0;",
+        ),
+        contains('i0.MyShopModule(),'),
+      ]),
     );
     // Screen ids keep the name; names of the registry are lowerCamelCase.
     expect(
       _read(root, 'lib/trama/screens/home.dart'),
       allOf([
         contains("import 'package:my_shop/trama/contracts/widgets.dart';"),
-        contains("id: 'my_shop/home'"),
+        contains("HomeScreen() : super('my_shop/home');"),
         contains("const MyShopBadge(label: 'New here')"),
       ]),
     );
     expect(
       _read(root, 'lib/trama/contracts/contracts.dart'),
-      contains("const myShopBadge = ComponentSpec(\n  'myShop.badge',"),
+      contains("String get type => 'myShop.badge';"),
     );
     expect(
       _read(root, 'test/home_test.dart'),
-      contains("import 'package:my_shop/trama/screens/home.dart' as home;"),
+      contains("import 'package:my_shop/trama/screens/home.dart';"),
     );
     expect(
       _read(root, 'pubspec.yaml'),
@@ -384,6 +405,8 @@ void main() {
       return files['.github/workflows/trama.yml'] ?? files['.gitlab-ci.yml'];
     }
 
+    String githubOf(Layout layout) => ci(layout, Ci.github)!;
+    String gitlabOf(Layout layout) => ci(layout, Ci.gitlab)!;
     final github = ci(Layout.three, Ci.github)!;
     expect(
       github,
@@ -430,6 +453,17 @@ void main() {
       ]),
     );
     expect(ci(Layout.single, Ci.github), contains('        run: flutter test'));
+    // CI only analyzes and tests: building the app costs minutes and
+    // checks nothing the analysis and the tests do not.
+    for (final layout in Layout.values) {
+      for (final kind in [Ci.github, Ci.gitlab]) {
+        expect(
+          kind == Ci.github ? githubOf(layout) : gitlabOf(layout),
+          isNot(contains('flutter build')),
+          reason: '$layout $kind',
+        );
+      }
+    }
     expect(ci(Layout.three, Ci.none), isNull);
     expect(ci(Layout.single, Ci.none), isNull);
   });
@@ -447,9 +481,10 @@ void main() {
     expect(
       files.keys,
       containsAll([
-        'screens/lib/screens/catalog.dart',
-        'screens/lib/screens/product.dart',
-        'screens/lib/screens/checkout_form.dart',
+        'screens/lib/catalog.dart',
+        'screens/lib/product.dart',
+        'screens/lib/checkout_form.dart',
+        'screens/lib/my_shop_module.dart',
         'app/lib/sample/api.dart',
         'app/lib/sample/card.dart',
         'app/lib/sample/dialogs.dart',
@@ -462,10 +497,10 @@ void main() {
     expect(text, isNot(contains('example_contracts')));
     expect(text, isNot(contains("'shop/")));
     expect(
-      files['screens/lib/screens/catalog.dart'],
+      files['screens/lib/catalog.dart'],
       allOf([
         contains("import 'package:my_shop_contracts/widgets.dart';"),
-        contains("id: 'my_shop/catalog'"),
+        contains("CatalogScreen() : super('my_shop/catalog');"),
         contains('MyShopCard('),
         contains('myShopApi,'),
       ]),
@@ -473,9 +508,12 @@ void main() {
     expect(
       files['contracts/lib/contracts.dart'],
       allOf([
-        contains("const myShopCard = ComponentSpec(\n  'myShop.card',"),
+        contains('final class MyShopCard extends TramaWidget {'),
+        contains("String get type => 'myShop.card';"),
         contains("FunctionSpec('myShop.money'"),
-        contains('components: const [myShopBadge, myShopCard]'),
+        contains(
+          '    specOf(MyShopBadge.fromJson),\n    specOf(MyShopCard.fromJson),',
+        ),
         contains('functions: const [formatMoney]'),
       ]),
     );
@@ -492,6 +530,16 @@ void main() {
         contains('..use(myShopWidgets)'),
         contains('..service(myShopApi, api ?? MyShopApi())'),
         contains('confirmRoute(settings)'),
+      ]),
+    );
+    expect(
+      files['screens/lib/my_shop_module.dart'],
+      allOf([
+        contains("import 'checkout_form.dart';"),
+        contains('final class MyShopModule extends TramaModule {'),
+        contains('CatalogScreen(),'),
+        contains('ProductScreen(),'),
+        contains('CheckoutFormScreen(),'),
       ]),
     );
     expect(files['app/pubspec.yaml'], contains('  trama: ^$packageVersion'));

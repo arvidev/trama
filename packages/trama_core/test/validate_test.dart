@@ -8,10 +8,10 @@ final _catalog = TramaCatalog.merge([
   TramaCatalog(
     components: const [
       ComponentSpec(
-        'app.cartao',
+        'app.card',
         props: {
-          'titulo': Prop(PropType.string, required: true),
-          'descricao': Prop(PropType.string),
+          'title': Prop(PropType.string, required: true),
+          'description': Prop(PropType.string),
         },
         events: {'tap'},
       ),
@@ -21,7 +21,7 @@ final _catalog = TramaCatalog.merge([
         'app.toast',
         args: {'message': Prop(PropType.string, required: true)},
       ),
-      ActionSpec('app.busca'),
+      ActionSpec('app.search'),
     ],
     functions: const [FunctionSpec('app.brl', minArgs: 1, maxArgs: 1)],
   ),
@@ -55,31 +55,31 @@ Map<String, Object?> _text(Object? text) => {
   'text': {r'$': text},
 };
 
-const _tarefas = r'''
+const _tasks = r'''
 {
   "actions": {
-    "adicionar": [
+    "addTask": [
       {
         "do": "if",
-        "else": [{"do": "app.toast", "message": "Digite um título"}],
+        "else": [{"do": "app.toast", "message": "Enter a title"}],
         "then": [
-          {"do": "set", "path": "tarefas", "value": {"$": "append(tarefas, {'id': proximoId, 'titulo': trim(nova), 'feita': false})"}},
-          {"do": "set", "path": "proximoId", "value": {"$": "proximoId + 1"}},
-          {"do": "set", "path": "nova", "value": ""}
+          {"do": "set", "path": "tasks", "value": {"$": "append(tasks, {'id': nextId, 'title': trim(draft), 'done': false})"}},
+          {"do": "set", "path": "nextId", "value": {"$": "nextId + 1"}},
+          {"do": "set", "path": "draft", "value": ""}
         ],
-        "when": "isNotEmpty(trim(nova))"
+        "when": "isNotEmpty(trim(draft))"
       }
     ]
   },
-  "id": "exemplo/tarefas",
+  "id": "example/tasks",
   "root": {
     "children": [
       {
         "children": [
           {
-            "id": "resumo",
+            "id": "summary",
             "size": 24,
-            "text": {"$": "isEmpty(tarefas) ? 'Nenhuma tarefa' : len(filter(tarefas, _1 => !_1.feita)) == 0 ? 'Tudo feito' : '${len(filter(tarefas, _1 => !_1.feita))} pendente(s)'"},
+            "text": {"$": "isEmpty(tasks) ? 'No tasks' : len(filter(tasks, _1 => !_1.done)) == 0 ? 'All done' : '${len(filter(tasks, _1 => !_1.done))} pending'"},
             "type": "text",
             "weight": "bold"
           },
@@ -87,14 +87,14 @@ const _tarefas = r'''
             "children": [
               {
                 "children": [
-                  {"bind": "nova", "id": "nova", "label": "Nova tarefa", "on": {"submit": [{"do": "run", "name": "adicionar"}]}, "type": "input"}
+                  {"bind": "draft", "id": "draft", "label": "New task", "on": {"submit": [{"do": "run", "name": "addTask"}]}, "type": "input"}
                 ],
                 "type": "expanded"
               },
               {
-                "children": [{"text": "Adicionar", "type": "text"}],
-                "id": "adicionar",
-                "on": {"tap": [{"do": "run", "name": "adicionar"}]},
+                "children": [{"text": "Add", "type": "text"}],
+                "id": "addTask",
+                "on": {"tap": [{"do": "run", "name": "addTask"}]},
                 "type": "button"
               }
             ],
@@ -102,9 +102,9 @@ const _tarefas = r'''
             "type": "row"
           },
           {
-            "for": {"as": "_1", "each": "tarefas", "key": "_1.id"},
-            "use": "linha",
-            "with": {"tarefa": {"$": "_1"}}
+            "for": {"as": "_1", "each": "tasks", "key": "_1.id"},
+            "use": "taskRow",
+            "with": {"task": {"$": "_1"}}
           }
         ],
         "cross": "stretch",
@@ -117,17 +117,17 @@ const _tarefas = r'''
   },
   "sdui": 1,
   "state": {
-    "nova": "",
-    "proximoId": 4,
-    "tarefas": [{"feita": true, "id": 1, "titulo": "Ler o design"}]
+    "draft": "",
+    "nextId": 4,
+    "tasks": [{"done": true, "id": 1, "title": "Read the design"}]
   },
   "templates": {
-    "linha": {
+    "taskRow": {
       "children": [
-        {"bind": "tarefa.feita", "type": "checkbox"},
+        {"bind": "task.done", "type": "checkbox"},
         {
           "children": [
-            {"color": {"$": "tarefa.feita ? '#9E9E9E' : '#212121'"}, "text": {"$": "tarefa.titulo"}, "type": "text"}
+            {"color": {"$": "task.done ? '#9E9E9E' : '#212121'"}, "text": {"$": "task.title"}, "type": "text"}
           ],
           "type": "expanded"
         },
@@ -135,7 +135,7 @@ const _tarefas = r'''
           "children": [
             {"children": [{"color": "#9E9E9E", "name": "delete", "type": "icon"}], "padding": 8, "type": "box"}
           ],
-          "on": {"tap": [{"do": "set", "path": "tarefas", "value": {"$": "filter(tarefas, _1 => _1.id != tarefa.id)"}}]},
+          "on": {"tap": [{"do": "set", "path": "tasks", "value": {"$": "filter(tasks, _1 => _1.id != task.id)"}}]},
           "type": "tap"
         }
       ],
@@ -147,19 +147,19 @@ const _tarefas = r'''
 ''';
 
 void main() {
-  test('documento completo e correto não tem problemas', () {
-    expect(tramaValidate(TramaDocument.parse(_tarefas), _catalog), isEmpty);
+  test('a complete and correct document has no issues', () {
+    expect(tramaValidate(TramaDocument.parse(_tasks), _catalog), isEmpty);
   });
 
-  group('códigos', () {
-    test('unknown-component: erro, ou aviso quando há fallback', () {
+  group('codes', () {
+    test('unknown-component: error, or warning when there is a fallback', () {
       final issues = _validate({
         'root': {
           'type': 'column',
           'children': [
-            {'type': 'grafico'},
+            {'type': 'chart'},
             {
-              'type': 'mapa',
+              'type': 'map',
               'fallback': {'type': 'text'},
             },
           ],
@@ -175,22 +175,22 @@ void main() {
       ]);
     });
 
-    test('unknown-prop é aviso', () {
+    test('unknown-prop is a warning', () {
       expect(
         _validate({
-          'root': {'type': 'text', 'text': 'a', 'cor': '#FFFFFF'},
+          'root': {'type': 'text', 'text': 'a', 'tint': '#FFFFFF'},
         }),
-        [_issue('unknown-prop', 'root.cor', severity: Severity.warning)],
+        [_issue('unknown-prop', 'root.tint', severity: Severity.warning)],
       );
     });
 
-    test('prop-type confere só constantes', () {
+    test('prop-type checks constants only', () {
       final issues = _validate({
         'state': {'x': 1},
         'root': {
           'type': 'column',
           'children': [
-            {'type': 'text', 'size': 'grande', 'color': 'vermelho'},
+            {'type': 'text', 'size': 'large', 'color': 'red'},
             {
               'type': 'text',
               'size': {r'$': 'x'},
@@ -218,8 +218,8 @@ void main() {
           'type': 'column',
           'children': [
             {'type': 'defer'},
-            {'type': 'app.cartao', 'titulo': null},
-            {'type': 'app.cartao', 'titulo': 'ok'},
+            {'type': 'app.card', 'title': null},
+            {'type': 'app.card', 'title': 'ok'},
           ],
         },
       });
@@ -259,7 +259,7 @@ void main() {
 
     test('children', () {
       final issues = _validate({
-        'state': {'itens': <Object?>[]},
+        'state': {'items': <Object?>[]},
         'root': {
           'type': 'column',
           'children': [
@@ -279,7 +279,7 @@ void main() {
             {
               'type': 'box',
               'children': [
-                {'type': 'text', 'for': 'itens'},
+                {'type': 'text', 'for': 'items'},
               ],
             },
             {
@@ -310,17 +310,17 @@ void main() {
 
     test('unknown-function', () {
       final issues = _validate({
-        'functions': {'aplica': '(f) => f(1)', 'propria': '() => upper("a")'},
+        'functions': {'apply': '(f) => f(1)', 'own': '() => upper("a")'},
         'root': _text(
-          'desconhecida(1) + propria() + aplica(x => x) + app.nada()',
+          'unknown(1) + own() + apply(x => x) + app.nothing()',
         ),
       });
       expect(issues, [
         _issue('unknown-function', 'root.text'),
         _issue('unknown-function', 'root.text'),
       ]);
-      expect(issues[0].message, contains('"desconhecida"'));
-      expect(issues[1].message, contains('"app.nada"'));
+      expect(issues[0].message, contains('"unknown"'));
+      expect(issues[1].message, contains('"app.nothing"'));
     });
 
     test('function-arity', () {
@@ -336,16 +336,16 @@ void main() {
       expect(issues[1].message, contains('"app.brl"'));
     });
 
-    test('unknown-action, inclusive aninhada; embutidas não contam', () {
+    test('unknown-action, including nested; built-ins do not count', () {
       final issues = _validate({
         'actions': {
           'a': [
-            {'do': 'app.navegar', 'to': '/x'},
-            {'do': 'app.busca'},
+            {'do': 'app.navigate', 'to': '/x'},
+            {'do': 'app.search'},
             {
               'do': 'if',
               'when': true,
-              'then': {'do': 'abrir'},
+              'then': {'do': 'open'},
             },
             {'do': 'set', 'path': 'x', 'value': 1},
             {'do': 'emit', 'name': 'e'},
@@ -376,33 +376,33 @@ void main() {
       );
     });
 
-    test('unknown-arg é aviso', () {
+    test('unknown-arg is a warning', () {
       expect(
         _validate({
           'actions': {
-            'a': {'do': 'app.toast', 'message': 'oi', 'cor': 'azul'},
+            'a': {'do': 'app.toast', 'message': 'hi', 'color': 'blue'},
           },
         }),
-        [_issue('unknown-arg', 'actions.a.cor', severity: Severity.warning)],
+        [_issue('unknown-arg', 'actions.a.color', severity: Severity.warning)],
       );
     });
 
     test('unknown-identifier', () {
       final issues = _validate({
-        'state': {'nome': 'Ana'},
-        'root': _text('nmoe + nmoe + nome + state.nome + env.locale'),
+        'state': {'name': 'Ana'},
+        'root': _text('nmae + nmae + name + state.name + env.locale'),
       });
       expect(issues, [_issue('unknown-identifier', 'root.text')]);
       expect(
         issues.single.message,
-        '"nmoe" is neither state nor a local variable',
+        '"nmae" is neither state nor a local variable',
       );
     });
 
-    test('shadowed-function é aviso', () {
+    test('shadowed-function is a warning', () {
       expect(
         _validate({
-          'functions': {'upper': '(x) => x', 'minha': '() => 1'},
+          'functions': {'upper': '(x) => x', 'mine': '() => 1'},
         }),
         [
           _issue(
@@ -414,48 +414,48 @@ void main() {
       );
     });
 
-    test(r'reserved-key em documento, nó e ação', () {
+    test(r'reserved-key in document, node and action', () {
       final issues = _validate({
         r'$meta': 1,
         'root': {'type': 'text', r'$a11y': 'x'},
         'actions': {
-          'a': {'do': 'emit', 'name': 'e', r'$novo': true},
+          'a': {'do': 'emit', 'name': 'e', r'$fresh': true},
         },
       });
       expect(issues, [
         _issue('reserved-key', r'$meta', severity: Severity.warning),
         _issue('reserved-key', r'root.$a11y', severity: Severity.warning),
-        _issue('reserved-key', r'actions.a.$novo', severity: Severity.warning),
+        _issue('reserved-key', r'actions.a.$fresh', severity: Severity.warning),
       ]);
     });
 
-    test('componente sem spec no catálogo é desconhecido', () {
+    test('a component with no spec in the catalog is unknown', () {
       expect(
         _validate({
-          'root': {'type': 'app.livre', 'qualquer': 1},
+          'root': {'type': 'app.free', 'anything': 1},
         }),
         [_issue('unknown-component', 'root')],
       );
     });
   });
 
-  group('escopo', () {
-    test('variável de for só vale na subárvore do nó', () {
+  group('scope', () {
+    test('a for variable is valid only in the subtree of the node', () {
       final issues = _scoped({
-        'state': {'itens': <Object?>[]},
+        'state': {'items': <Object?>[]},
         'root': {
           'type': 'column',
           'children': [
             {
               'type': 'column',
-              'for': {'each': 'itens', 'as': 'p', 'index': 'i', 'key': 'p.id'},
+              'for': {'each': 'items', 'as': 'p', 'index': 'i', 'key': 'p.id'},
               'if': 'i > 0',
-              'children': [_text('p.nome + str(i)')],
+              'children': [_text('p.name + str(i)')],
             },
-            _text('p.nome'),
+            _text('p.name'),
             {
               'type': 'text',
-              'for': 'itens',
+              'for': 'items',
               'text': 'x',
               'if': 'item.ok && index > 0',
             },
@@ -465,14 +465,14 @@ void main() {
       expect(issues, [_issue('unknown-identifier', 'root.children[1].text')]);
     });
 
-    test('for.each é avaliado fora do escopo do próprio item', () {
+    test('for.each is evaluated outside the scope of its own item', () {
       final issues = _scoped({
         'root': {
           'type': 'column',
           'children': [
             {
               'type': 'text',
-              'for': {'each': 'p.filhos', 'as': 'p'},
+              'for': {'each': 'p.children', 'as': 'p'},
             },
           ],
         },
@@ -480,7 +480,7 @@ void main() {
       expect(issues, [_issue('unknown-identifier', 'root.children[0].for')]);
     });
 
-    test('as só vale nas ações seguintes da mesma lista', () {
+    test('as is valid only in the following actions of the same list', () {
       final issues = _scoped({
         'actions': {
           'a': [
@@ -489,18 +489,18 @@ void main() {
               'path': 'x',
               'value': {r'$': 'r'},
             },
-            {'do': 'app.busca', 'as': 'r'},
+            {'do': 'app.search', 'as': 'r'},
             {
               'do': 'if',
               'when': 'r.ok',
               'then': [
-                {'do': 'app.busca', 'as': 's'},
+                {'do': 'app.search', 'as': 's'},
               ],
             },
             {
               'do': 'set',
               'path': 'y',
-              'value': {r'$': 'r.valor + s'},
+              'value': {r'$': 'r.value + s'},
             },
           ],
         },
@@ -512,7 +512,7 @@ void main() {
       expect(issues[1].message, contains('"s"'));
     });
 
-    test('parâmetro de lambda só vale no corpo', () {
+    test('a lambda parameter is valid only in the body', () {
       final issues = _scoped({
         'state': {'l': <Object?>[]},
         'root': _text('len(map(l, x => x + 1)) + x'),
@@ -521,7 +521,7 @@ void main() {
       expect(issues.single.message, contains('"x"'));
     });
 
-    test('event só vale nos handlers do nó', () {
+    test('event is valid only in the handlers of the node', () {
       final issues = _scoped({
         'on': {
           'init': {
@@ -536,7 +536,7 @@ void main() {
           'on': {
             'change': {
               'do': 'set',
-              'path': 'texto',
+              'path': 'text',
               'value': {r'$': 'event'},
             },
           },
@@ -548,21 +548,21 @@ void main() {
       ]);
     });
 
-    test('error só vale em onError', () {
+    test('error is valid only in onError', () {
       final issues = _scoped({
         'actions': {
           'a': [
             {
-              'do': 'app.busca',
+              'do': 'app.search',
               'onError': {
                 'do': 'set',
-                'path': 'erro',
+                'path': 'failure',
                 'value': {r'$': 'error.message'},
               },
             },
             {
               'do': 'set',
-              'path': 'depois',
+              'path': 'after',
               'value': {r'$': 'error.message'},
             },
           ],
@@ -571,7 +571,7 @@ void main() {
       expect(issues, [_issue('unknown-identifier', 'actions.a[1].value')]);
     });
 
-    test('args de run valem só no corpo da ação nomeada', () {
+    test('run args are valid only in the body of the named action', () {
       final issues = _scoped({
         'state': {'x': 1},
         'actions': {
@@ -604,7 +604,7 @@ void main() {
       expect(issues[1].message, contains('"a"'));
     });
 
-    test('args dinâmicos de run não deixam conferir o corpo', () {
+    test('dynamic run args prevent checking the body', () {
       expect(
         _scoped({
           'state': {'m': <String, Object?>{}},
@@ -612,7 +612,7 @@ void main() {
             'soma': {
               'do': 'set',
               'path': 'total',
-              'value': {r'$': 'qualquer'},
+              'value': {r'$': 'anything'},
             },
             'chama': {
               'do': 'run',
@@ -625,14 +625,14 @@ void main() {
       );
     });
 
-    test('item de for capturado dentro de ação nomeada é erro', () {
+    test('a for item captured inside a named action is an error', () {
       final issues = _scoped({
-        'state': {'tarefas': <Object?>[]},
+        'state': {'tasks': <Object?>[]},
         'actions': {
-          'remover': {
+          'remove': {
             'do': 'set',
-            'path': 'tarefas',
-            'value': {r'$': 'filter(tarefas, x => x.id != _1.id)'},
+            'path': 'tasks',
+            'value': {r'$': 'filter(tasks, x => x.id != _1.id)'},
           },
         },
         'root': {
@@ -640,27 +640,27 @@ void main() {
           'children': [
             {
               'type': 'button',
-              'for': {'each': 'tarefas', 'as': '_1'},
+              'for': {'each': 'tasks', 'as': '_1'},
               'on': {
-                'tap': {'do': 'run', 'name': 'remover'},
+                'tap': {'do': 'run', 'name': 'remove'},
               },
             },
           ],
         },
       });
-      expect(issues, [_issue('unknown-identifier', 'actions.remover.value')]);
+      expect(issues, [_issue('unknown-identifier', 'actions.remove.value')]);
     });
 
-    test('chaves de with valem só no corpo do template', () {
+    test('with keys are valid only in the body of the template', () {
       final issues = _scoped({
-        'state': {'itens': <Object?>[]},
+        'state': {'items': <Object?>[]},
         'templates': {
-          'linha': {
+          'taskRow': {
             'type': 'row',
             'children': [
-              _text('produto.nome'),
-              _text('p.nome'),
-              _text('outro'),
+              _text('product.name'),
+              _text('p.name'),
+              _text('other'),
             ],
           },
         },
@@ -668,34 +668,34 @@ void main() {
           'type': 'column',
           'children': [
             {
-              'for': {'each': 'itens', 'as': 'p'},
-              'use': 'linha',
+              'for': {'each': 'items', 'as': 'p'},
+              'use': 'taskRow',
               'with': {
-                'produto': {r'$': 'p'},
+                'product': {r'$': 'p'},
               },
             },
-            _text('produto'),
+            _text('product'),
           ],
         },
       });
       expect(issues, [
         _issue('unknown-identifier', 'root.children[1].text'),
-        _issue('unknown-identifier', 'templates.linha.children[1].text'),
-        _issue('unknown-identifier', 'templates.linha.children[2].text'),
+        _issue('unknown-identifier', 'templates.taskRow.children[1].text'),
+        _issue('unknown-identifier', 'templates.taskRow.children[2].text'),
       ]);
     });
 
-    test('estado criado por set ou bind conta como estado, com aviso', () {
+    test('state created by set or bind counts as state, with a warning', () {
       expect(
         _validate({
           'actions': {
-            'a': {'do': 'set', 'path': 'novo.campo', 'value': 1},
+            'a': {'do': 'set', 'path': 'fresh.field', 'value': 1},
           },
           'root': {
             'type': 'column',
             'children': [
-              _text('novo.campo + texto'),
-              {'type': 'input', 'bind': 'texto'},
+              _text('fresh.field + text'),
+              {'type': 'input', 'bind': 'text'},
             ],
           },
         }),
@@ -715,13 +715,13 @@ void main() {
       expect(
         _scoped({
           'actions': {
-            'a': {'do': 'set', 'path': 'novo.campo', 'value': 1},
+            'a': {'do': 'set', 'path': 'fresh.field', 'value': 1},
           },
           'root': {
             'type': 'column',
             'children': [
-              _text('novo.campo + texto'),
-              {'type': 'input', 'bind': 'texto'},
+              _text('fresh.field + text'),
+              {'type': 'input', 'bind': 'text'},
             ],
           },
         }),
@@ -729,15 +729,15 @@ void main() {
       );
     });
 
-    test('caminho de set com variável local não cria estado', () {
+    test('a set path with a local variable does not create state', () {
       final issues = _scoped({
-        'state': {'itens': <Object?>[]},
+        'state': {'items': <Object?>[]},
         'root': {
           'type': 'column',
           'children': [
             {
               'type': 'button',
-              'for': {'each': 'itens', 'as': 'p'},
+              'for': {'each': 'items', 'as': 'p'},
               'on': {
                 'tap': {'do': 'set', 'path': 'p.ok', 'value': true},
               },
@@ -749,7 +749,7 @@ void main() {
       expect(issues, [_issue('unknown-identifier', 'root.children[1].text')]);
     });
 
-    test('função do documento não enxerga variáveis locais', () {
+    test('a document function does not see local variables', () {
       final issues = _scoped({
         'functions': {'f': '(a) => a + item'},
       });
@@ -757,19 +757,19 @@ void main() {
     });
 
     test(
-      'chamar variável local com nome sem ponto não é função desconhecida',
+      'calling a local variable with an undotted name is not an unknown function',
       () {
         expect(
           _scoped({
             'actions': {
-              'usa': {
+              'useDouble': {
                 'do': 'set',
                 'path': 'r',
                 'value': {r'$': 'fn(1)'},
               },
               'chama': {
                 'do': 'run',
-                'name': 'usa',
+                'name': 'useDouble',
                 'args': {
                   'fn': {r'$': 'x => x'},
                 },
@@ -789,25 +789,28 @@ void main() {
     );
   });
 
-  test('argumento constante com tipo errado é erro; expressão passa', () {
-    final issues = _scoped({
-      'state': {'n': 1},
-      'actions': {
-        'a': [
-          {'do': 'app.toast', 'message': 1},
-          {
-            'do': 'app.toast',
-            'message': {r'$': 'n'},
-          },
-        ],
-      },
-    });
-    expect(issues, [_issue('arg-type', 'actions.a[0].message')]);
-    expect(issues.single.message, contains('expects "string"'));
-  });
+  test(
+    'a constant argument with the wrong type is an error; an expression passes',
+    () {
+      final issues = _scoped({
+        'state': {'n': 1},
+        'actions': {
+          'a': [
+            {'do': 'app.toast', 'message': 1},
+            {
+              'do': 'app.toast',
+              'message': {r'$': 'n'},
+            },
+          ],
+        },
+      });
+      expect(issues, [_issue('arg-type', 'actions.a[0].message')]);
+      expect(issues.single.message, contains('expects "string"'));
+    },
+  );
 
-  group('return e run as', () {
-    test('return vale só dentro de ação nomeada', () {
+  group('return and run as', () {
+    test('return is valid only inside a named action', () {
       final issues = _validate({
         'actions': {
           'a': {'do': 'return', 'value': 1},
@@ -835,36 +838,36 @@ void main() {
       );
     });
 
-    test('return confere o escopo do valor', () {
+    test('return checks the scope of the value', () {
       final issues = _validate({
         'actions': {
-          'dobro': {
+          'double': {
             'do': 'return',
-            'value': {r'$': 'n * fator'},
+            'value': {r'$': 'n * factor'},
           },
-          'usa': {
+          'useDouble': {
             'do': 'run',
-            'name': 'dobro',
+            'name': 'double',
             'args': {'n': 2},
           },
         },
       });
-      expect(issues, [_issue('unknown-identifier', 'actions.dobro.value')]);
-      expect(issues.single.message, contains('"fator"'));
+      expect(issues, [_issue('unknown-identifier', 'actions.double.value')]);
+      expect(issues.single.message, contains('"factor"'));
     });
 
-    test('o as de run vale nas ações seguintes', () {
+    test('the as of run is valid in the following actions', () {
       final issues = _validate({
         'state': {'total': 0},
         'actions': {
-          'dobro': {
+          'double': {
             'do': 'return',
             'value': {r'$': 'n * 2'},
           },
-          'usa': [
+          'useDouble': [
             {
               'do': 'run',
-              'name': 'dobro',
+              'name': 'double',
               'args': {'n': 2},
               'as': 'r',
             },
@@ -880,18 +883,18 @@ void main() {
     });
   });
 
-  group('eventos do documento e finally', () {
-    test('handler de dispatch vê event; init e dispose não', () {
+  group('document events and finally', () {
+    test('a dispatch handler sees event; init and dispose do not', () {
       expect(
         _validate({
           'on': {
-            'saldo.atualizado': {
+            'balance.updated': {
               'do': 'set',
-              'path': 'saldo',
-              'value': {r'$': 'event.valor'},
+              'path': 'balance',
+              'value': {r'$': 'event.value'},
             },
           },
-          'state': {'saldo': 0},
+          'state': {'balance': 0},
         }),
         isEmpty,
       );
@@ -900,17 +903,17 @@ void main() {
           'on': {
             'init': {
               'do': 'set',
-              'path': 'saldo',
+              'path': 'balance',
               'value': {r'$': 'event'},
             },
           },
-          'state': {'saldo': 0},
+          'state': {'balance': 0},
         }),
         [_issue('unknown-identifier', 'on.init.value')],
       );
     });
 
-    test('forma objeto do handler é validada como lista', () {
+    test('the object form of the handler is validated as a list', () {
       expect(
         _validate({
           'root': {
@@ -918,7 +921,7 @@ void main() {
             'on': {
               'tap': {
                 'do': [
-                  {'do': 'app.nada'},
+                  {'do': 'app.nothing'},
                 ],
                 'policy': 'drop',
               },
@@ -929,12 +932,12 @@ void main() {
       );
     });
 
-    test('finally não vê o resultado nem error', () {
+    test('finally sees neither the result nor error', () {
       expect(
         _validate({
           'actions': {
             'a': {
-              'do': 'app.busca',
+              'do': 'app.search',
               'as': 'r',
               'finally': {
                 'do': 'set',

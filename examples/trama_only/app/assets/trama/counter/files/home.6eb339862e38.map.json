@@ -1,0 +1,99 @@
+{
+  "hash": "6eb339862e38247f88789a447a75ffca82771b27ff6d7893d3dc5756d16f4085",
+  "locations": {
+    "@node:count": [
+      [
+        "lib/counter/counter_screen.dart",
+        9,
+        21
+      ],
+      [
+        "lib/counter_module.dart",
+        16,
+        32
+      ]
+    ],
+    "@node:decrement": [
+      [
+        "lib/counter/counter_screen.dart",
+        56,
+        36
+      ]
+    ],
+    "@node:increment": [
+      [
+        "lib/counter/counter_screen.dart",
+        61,
+        36
+      ]
+    ],
+    "@node:open-saved": [
+      [
+        "lib/counter/counter_screen.dart",
+        29,
+        20
+      ]
+    ],
+    "@node:save": [
+      [
+        "lib/counter/counter_screen.dart",
+        70,
+        32
+      ]
+    ],
+    "root.slots.appBar.slots.actions[0].on.pressed[0]": [
+      [
+        "lib/counter/counter_screen.dart",
+        29,
+        20
+      ]
+    ],
+    "root.slots.appBar.slots.actions[0].on.pressed[1]": [
+      [
+        "lib/counter/counter_screen.dart",
+        34,
+        22
+      ]
+    ],
+    "root.slots.appBar.slots.actions[0].on.pressed[1].then[0]": [
+      [
+        "lib/counter/counter_screen.dart",
+        34,
+        56
+      ]
+    ],
+    "root.slots.body.children[0].children[1].children[0].on.pressed[0]": [
+      [
+        "lib/counter/counter_screen.dart",
+        56,
+        36
+      ]
+    ],
+    "root.slots.body.children[0].children[1].children[1].on.pressed[0]": [
+      [
+        "lib/counter/counter_screen.dart",
+        61,
+        36
+      ]
+    ],
+    "root.slots.body.children[0].children[2].on.pressed[0]": [
+      [
+        "lib/counter/counter_screen.dart",
+        70,
+        32
+      ]
+    ]
+  },
+  "map": 1,
+  "package": "trama_only_screens",
+  "screen": "counter/home",
+  "source": [
+    "lib/counter/counter_screen.dart",
+    9,
+    21
+  ],
+  "sourceHash": {
+    "lib/counter/counter_screen.dart": "4b89fc7fe3492a5e2e0bc6a2074151f875b5fb91d23bcbdf546bf3a8ea2fd292",
+    "lib/counter_module.dart": "30f69fb75c55dfca98ac6512fecda28f49886c7bbdb43e819220105d0083d128"
+  }
+}

@@ -507,13 +507,18 @@ void main() {
     late ServerConnection connection;
 
     TramaSourceLocation at(int line, int column) =>
-        TramaSourceLocation('lib/screens/home.dart', line, column);
+        TramaSourceLocation('lib/home/home_screen.dart', line, column);
 
     setUp(() async {
       root = temporary('trama_debugger_maps').path;
       File(p.join(root, 'pubspec.yaml'))
           .writeAsStringSync('name: shop_screens\n');
-      home = File(p.join(root, 'lib', 'screens', 'home.dart'))
+      File(p.join(root, 'lib', 'shop_module.dart'))
+        ..createSync(recursive: true)
+        ..writeAsStringSync(
+          'final class ShopModule extends TramaModule {}\n',
+        );
+      home = File(p.join(root, 'lib', 'home', 'home_screen.dart'))
         ..createSync(recursive: true)
         ..writeAsStringSync('// home\n' * 30);
       final out = p.join(root, 'build', 'trama', 'shop');
@@ -529,7 +534,7 @@ void main() {
             screens: [
               ManifestEntry(
                 id: 'shop/home',
-                source: 'lib/screens/home.dart',
+                source: 'lib/home/home_screen.dart',
                 candidates: [
                   ManifestCandidate(
                     file: file,
@@ -550,7 +555,7 @@ void main() {
             hash: '0123456789ab${'0' * 52}',
             package: 'shop_screens',
             sourceHash: {
-              'lib/screens/home.dart': sha256(home.readAsBytesSync()),
+              'lib/home/home_screen.dart': sha256(home.readAsBytesSync()),
             },
             locations: {
               'root.on.pressed[0]': [at(12, 9), at(25, 3)],
@@ -587,14 +592,14 @@ void main() {
       final pause =
           (await connection.json('trama_wait_pause'))['paused']! as Map;
       expect(pause['location'], 'root.on.pressed[0]');
-      expect(pause['source'], 'lib/screens/home.dart:12:9');
+      expect(pause['source'], 'lib/home/home_screen.dart:12:9');
       expect(pause['stackSource'], [
-        'lib/screens/home.dart:12:9',
-        'lib/screens/home.dart:20:5',
+        'lib/home/home_screen.dart:12:9',
+        'lib/home/home_screen.dart:20:5',
       ]);
       expect(
         (pause['previous']! as Map)['source'],
-        'lib/screens/home.dart:20:5',
+        'lib/home/home_screen.dart:20:5',
       );
     });
 
@@ -602,22 +607,29 @@ void main() {
       final entries =
           (await connection.json('trama_actions'))['entries']! as List;
       final step = entries.first as Map;
-      expect(step['source'], 'lib/screens/home.dart:12:9');
-      expect((step['trigger']! as Map)['source'], 'lib/screens/home.dart:12:9');
+      expect(step['source'], 'lib/home/home_screen.dart:12:9');
+      expect(
+        (step['trigger']! as Map)['source'],
+        'lib/home/home_screen.dart:12:9',
+      );
       expect((entries[1] as Map).containsKey('source'), isFalse);
     });
 
     test('a breakpoint on a line of the DSL and on a node', () async {
       final added = await connection.json('trama_breakpoints', {
         'add': [
-          {'id': 'h', 'kind': 'action', 'location': 'lib/screens/home.dart:11'},
+          {
+            'id': 'h',
+            'kind': 'action',
+            'location': 'lib/home/home_screen.dart:11',
+          },
           {'id': 'n', 'kind': 'node', 'node': 'greet'},
         ],
       });
       // Line 11 has no step: the next line below with one, 12, has it.
       expect(added['breakpoints'], [
-        containsPair('source', 'lib/screens/home.dart:12:9'),
-        containsPair('source', 'lib/screens/home.dart:12:9'),
+        containsPair('source', 'lib/home/home_screen.dart:12:9'),
+        containsPair('source', 'lib/home/home_screen.dart:12:9'),
       ]);
       final sent = jsonDecode(app.calls.last.$2['breakpoints']!) as List;
       expect(sent.first, {
@@ -630,22 +642,30 @@ void main() {
 
       final none = await connection.call('trama_breakpoints', {
         'add': [
-          {'id': 'x', 'kind': 'action', 'location': 'lib/screens/home.dart:99'},
+          {
+            'id': 'x',
+            'kind': 'action',
+            'location': 'lib/home/home_screen.dart:99',
+          },
         ],
       });
       expect(none.isError, isTrue);
-      expect(_text(none), contains('no step at lib/screens/home.dart:99'));
+      expect(_text(none), contains('no step at lib/home/home_screen.dart:99'));
     });
 
     test('a DSL file changed since the export is a warning', () async {
       home.writeAsStringSync('// changed\n${home.readAsStringSync()}');
       final listed = await connection.json('trama_breakpoints', {
         'set': [
-          {'id': 'h', 'kind': 'action', 'location': 'lib/screens/home.dart:12'},
+          {
+            'id': 'h',
+            'kind': 'action',
+            'location': 'lib/home/home_screen.dart:12',
+          },
         ],
       });
       expect(listed['warnings'], [
-        contains('lib/screens/home.dart changed since the export'),
+        contains('lib/home/home_screen.dart changed since the export'),
       ]);
       final pause = await connection.json('trama_pause');
       expect(pause.containsKey('warnings'), isFalse);

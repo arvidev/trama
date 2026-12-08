@@ -113,8 +113,8 @@ final class _Feed {
 Map<String, Object?> _item(Object id) => {'id': id};
 
 void main() {
-  group('documento', () {
-    test('lê feeds com os padrões', () {
+  group('document', () {
+    test('reads feeds with the defaults', () {
       final document = TramaDocument.parse({
         'sdui': 1,
         'actions': {'load': <Object?>[]},
@@ -151,7 +151,7 @@ void main() {
       );
     }
 
-    test('forma inválida é TramaFormatException com o caminho', () {
+    test('an invalid shape is a TramaFormatException with the path', () {
       rejects({'by': 'page'}, 'feeds.orders.load');
       rejects({'load': 'nope', 'by': 'page'}, 'feeds.orders.load');
       rejects({'load': 'load', 'by': 'pages'}, 'feeds.orders.by');
@@ -183,7 +183,7 @@ void main() {
       );
     });
 
-    test('as expressões do feed entram em visitExpressions', () {
+    test('the feed expressions go into visitExpressions', () {
       final document = TramaDocument.parse(_doc());
       final sources = <String>[];
       document.visitExpressions((expr) => sources.add(expr.source));
@@ -191,8 +191,8 @@ void main() {
     });
   });
 
-  group('sessão', () {
-    test('o estado começa vazio e só o motor escreve', () async {
+  group('session', () {
+    test('the state starts empty and only the engine writes', () async {
       final feed = _Feed();
       expect(feed.state, TramaFeed.initialState);
       expect(feed.session.read('orders.status'), 'idle');
@@ -204,7 +204,7 @@ void main() {
       );
     });
 
-    test('cursor: páginas, próximo cursor, args e fim', () async {
+    test('cursor: pages, next cursor, args and end', () async {
       final feed = _Feed();
       final first = feed.session.loadMore('orders');
       expect(feed.status, 'loading');
@@ -240,7 +240,7 @@ void main() {
       expect(feed.pages.calls, hasLength(2));
     });
 
-    test('page: firstPage, lista pura e fim por página curta', () async {
+    test('page: firstPage, plain list and end by a short page', () async {
       final feed = _Feed(feed: {'by': 'page', 'firstPage': 0});
       unawaited(feed.session.loadMore('orders'));
       expect(feed.pages.calls.last['page'], 0);
@@ -253,7 +253,7 @@ void main() {
       expect(feed.state['end'], isTrue);
     });
 
-    test('offset: total e hasMore decidem o fim', () async {
+    test('offset: total and hasMore decide the end', () async {
       final feed = _Feed(feed: {'by': 'offset'});
       unawaited(feed.session.loadMore('orders'));
       expect(feed.pages.calls.last['offset'], 0);
@@ -278,7 +278,7 @@ void main() {
       expect(more.state['end'], isFalse);
     });
 
-    test('loadMore com carga em andamento devolve a mesma carga', () async {
+    test('loadMore with a load in progress returns the same load', () async {
       final feed = _Feed();
       final first = feed.session.loadMore('orders');
       final again = feed.session.loadMore('orders');
@@ -291,7 +291,7 @@ void main() {
       expect(feed.ids, [1]);
     });
 
-    test('item repetido sai pela key e avisa o observador', () async {
+    test('a repeated item is dropped by key and warns the observer', () async {
       final feed = _Feed();
       unawaited(feed.session.loadMore('orders'));
       await feed.pages.answer({
@@ -310,7 +310,7 @@ void main() {
       expect(warning.screen, 'ns/orders');
     });
 
-    test('erro na primeira página: error, e loadMore tenta de novo', () async {
+    test('error on the first page: error, and loadMore tries again', () async {
       final feed = _Feed();
       unawaited(feed.session.loadMore('orders'));
       await feed.pages.fail('server down');
@@ -335,8 +335,8 @@ void main() {
       expect(feed.status, 'ready');
     });
 
-    test('erro em página seguinte: moreError mantém os itens e o automático '
-        'não repete', () async {
+    test('error on a later page: moreError keeps the items and the automatic '
+        'one does not repeat', () async {
       final feed = _Feed();
       unawaited(feed.session.loadMore('orders'));
       await feed.pages.answer({
@@ -356,7 +356,7 @@ void main() {
       expect(feed.pages.calls.last['cursor'], 'c2');
     });
 
-    test('refresh troca os itens quando a página chega', () async {
+    test('refresh replaces the items when the page arrives', () async {
       final feed = _Feed();
       unawaited(feed.session.loadMore('orders'));
       await feed.pages.answer({
@@ -377,8 +377,8 @@ void main() {
       expect(feed.state['next'], 'n2');
     });
 
-    test('refresh vence a carga em andamento e a resposta velha é '
-        'descartada', () async {
+    test('refresh beats the load in progress and the old response is '
+        'discarded', () async {
       final feed = _Feed();
       unawaited(feed.session.loadMore('orders'));
       await feed.pages.answer({
@@ -405,8 +405,8 @@ void main() {
       expect(feed.state['next'], 'n2');
     });
 
-    test('refresh com outros args (o filtro mudou) recomeça em vez de se '
-        'juntar', () async {
+    test('refresh with other args (the filter changed) restarts instead of '
+        'joining', () async {
       final feed = _Feed();
       final first = feed.session.refresh('orders');
       feed.session.write('filter', 'done');
@@ -429,7 +429,7 @@ void main() {
     });
 
     test(
-      'refresh com erro mantém os itens e volta a ready com error',
+      'refresh with an error keeps the items and goes back to ready with error',
       () async {
         final feed = _Feed();
         unawaited(feed.session.loadMore('orders'));
@@ -445,7 +445,7 @@ void main() {
       },
     );
 
-    test('showFeed carrega só com autoload e em idle', () async {
+    test('showFeed loads only with autoload and when idle', () async {
       final feed = _Feed();
       feed.session.showFeed('orders');
       feed.session.showFeed('orders');
@@ -459,7 +459,7 @@ void main() {
       expect(manual.pages.calls, isEmpty);
     });
 
-    test('resposta sem items é erro do tipo feed', () async {
+    test('a response without items is an error of type feed', () async {
       final feed = _Feed();
       unawaited(feed.session.loadMore('orders'));
       await feed.pages.answer({'rows': <Object?>[]});
@@ -471,19 +471,22 @@ void main() {
       );
     });
 
-    test('dispose cancela a carga; a resposta tardia não escreve', () async {
-      final feed = _Feed();
-      unawaited(feed.session.loadMore('orders'));
-      feed.session.dispose();
-      await feed.pages.answer({
-        'items': [_item(1)],
-        'next': null,
-      });
-      expect(feed.status, 'loading');
-      expect(feed.ids, isEmpty);
-    });
+    test(
+      'dispose cancels the load; the late response does not write',
+      () async {
+        final feed = _Feed();
+        unawaited(feed.session.loadMore('orders'));
+        feed.session.dispose();
+        await feed.pages.answer({
+          'items': [_item(1)],
+          'next': null,
+        });
+        expect(feed.status, 'loading');
+        expect(feed.ids, isEmpty);
+      },
+    );
 
-    test('replace volta os feeds ao começo', () async {
+    test('replace puts the feeds back at the start', () async {
       final feed = _Feed();
       unawaited(feed.session.loadMore('orders'));
       await feed.pages.answer({
@@ -494,7 +497,7 @@ void main() {
       expect(feed.state, TramaFeed.initialState);
     });
 
-    test('feed desconhecido é ActionException feed-unknown', () {
+    test('an unknown feed is an ActionException feed-unknown', () {
       final feed = _Feed();
       expect(
         () => feed.session.loadMore('nope'),
@@ -505,8 +508,8 @@ void main() {
     });
   });
 
-  group('ações', () {
-    test('loadMore e refresh terminam com a página; set no feed falha com '
+  group('actions', () {
+    test('loadMore and refresh end with the page; set on the feed fails with '
         'feed-readonly', () async {
       final feed = _Feed(
         on: {
@@ -555,7 +558,7 @@ void main() {
     });
   });
 
-  group('validação', () {
+  group('validation', () {
     List<String> codes(Map<String, Object?> json) => [
       for (final issue in tramaValidate(
         TramaDocument.parse({'sdui': 1, ...json}),
@@ -564,15 +567,18 @@ void main() {
         issue.code,
     ];
 
-    test('a ação de página vê cursor, page, offset, pageSize e os args', () {
-      expect(
-        codes({
-          ..._doc(),
-          'root': {'type': 'box'},
-        }),
-        isEmpty,
-      );
-    });
+    test(
+      'the page action sees cursor, page, offset, pageSize and the args',
+      () {
+        expect(
+          codes({
+            ..._doc(),
+            'root': {'type': 'box'},
+          }),
+          isEmpty,
+        );
+      },
+    );
 
     test('feed-unknown e feed-readonly', () {
       final issues = codes({
@@ -589,7 +595,7 @@ void main() {
       expect(issues, ['feed-unknown', 'feed-readonly']);
     });
 
-    test('o estado do feed é conhecido nas expressões', () {
+    test('the feed state is known in expressions', () {
       expect(
         codes({
           ..._doc(),

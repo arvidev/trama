@@ -8,14 +8,14 @@ import 'package:trama_core/trama.dart' show Severity;
 void main() {
   test('diagnostics of the export become problems with their fields', () {
     final error = const ExportDiagnostic(
-      source: 'lib/screens/home.dart',
+      source: 'lib/home/home_screen.dart',
       screen: 'shop/home',
       code: 'unknown-component',
       path: 'root.children[0]',
       message: 'unknown component "map"',
     ).format();
     final warning = const ExportDiagnostic(
-      source: 'lib/screens/list.dart',
+      source: 'lib/list/list_screen.dart',
       code: 'repeated-subtree',
       severity: Severity.warning,
       message: 'the same subtree\nappears 3 times',
@@ -32,13 +32,13 @@ void main() {
           'severity': 'warning',
           'code': 'repeated-subtree',
           'message': 'the same subtree appears 3 times',
-          'source': 'lib/screens/list.dart',
+          'source': 'lib/list/list_screen.dart',
         },
         {
           'severity': 'error',
           'code': 'unknown-component',
           'message': 'unknown component "map"',
-          'source': 'lib/screens/home.dart',
+          'source': 'lib/home/home_screen.dart',
           'screen': 'shop/home',
           'path': 'root.children[0]',
         },
@@ -126,7 +126,7 @@ keep the older candidates with --previous and --keep-for
       isEmpty,
     );
   });
-  test('o relatório --report da exportação vira os problemas', () {
+  test('the export --report becomes the problems', () {
     final json = jsonEncode({
       'version': 1,
       'exitCode': 2,
@@ -135,14 +135,14 @@ keep the older candidates with --previous and --keep-for
           'severity': 'warning',
           'code': 'requires-grew',
           'message': 'the newest candidate needs action a v1',
-          'source': 'lib/screens/home.dart',
+          'source': 'lib/home/home_screen.dart',
           'screen': 'shop/home',
         },
         {
           'severity': 'error',
           'code': 'unknown-screen',
           'message': '"push" opens "shop/x"',
-          'source': 'lib/screens/home.dart',
+          'source': 'lib/home/home_screen.dart',
           'screen': 'shop/home',
           'path': 'root.on.tap[0].screen',
         },
@@ -156,7 +156,7 @@ keep the older candidates with --previous and --keep-for
     });
   });
 
-  test('relatório inválido ou sem erro que explique a falha', () {
+  test('an invalid report or one with no error explaining the failure', () {
     expect(
       CheckReport.read(
         64,

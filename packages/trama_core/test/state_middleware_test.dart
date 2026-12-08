@@ -22,16 +22,16 @@ TestScreen _screen({List<StateMiddleware> middlewares = const []}) =>
       {
         'id': 'ns/form',
         'state': {
-          'nome': 'a',
+          'name': 'a',
           'n': 0,
-          'itens': [
+          'items': [
             {'q': 1},
           ],
         },
         'actions': {
-          'nome': {
+          'name': {
             'do': 'set',
-            'path': 'nome',
+            'path': 'name',
             'value': {r'$': 'event'},
           },
           'n': {
@@ -40,7 +40,7 @@ TestScreen _screen({List<StateMiddleware> middlewares = const []}) =>
             'value': {r'$': 'event'},
           },
           'host': {
-            'do': 'app.escreve',
+            'do': 'app.write',
             'path': {r'$': 'event.path'},
             'value': {r'$': 'event.value'},
           },
@@ -48,7 +48,7 @@ TestScreen _screen({List<StateMiddleware> middlewares = const []}) =>
       },
       setup: (r) {
         r.action(
-          action('app.escreve', (call) {
+          action('app.write', (call) {
             call.state.write(call.string('path')!, call['value']);
             return null;
           }),
@@ -60,91 +60,91 @@ TestScreen _screen({List<StateMiddleware> middlewares = const []}) =>
     );
 
 void main() {
-  group('transformação', () {
-    test('em set', () async {
-      final tela = _screen(middlewares: [_upper]);
-      await tela.run('nome', {'event': 'maria'});
-      expect(tela.read('nome'), 'MARIA');
+  group('transformation', () {
+    test('in set', () async {
+      final view = _screen(middlewares: [_upper]);
+      await view.run('name', {'event': 'mary'});
+      expect(view.read('name'), 'MARY');
     });
 
-    test('em bind (assign)', () {
-      final tela = _screen(middlewares: [_upper]);
-      final stored = tela.session.assign(
-        TramaExpr.parse('nome'),
+    test('in bind (assign)', () {
+      final view = _screen(middlewares: [_upper]);
+      final stored = view.session.assign(
+        TramaExpr.parse('name'),
         TramaSession.rootScope,
         'joão',
       );
-      expect(tela.read('nome'), 'JOÃO');
+      expect(view.read('name'), 'JOÃO');
       expect(stored, 'JOÃO');
     });
 
-    test('em state.write de ação e em write do app', () async {
-      final tela = _screen(middlewares: [_upper]);
-      await tela.run('host', {
-        'event': {'path': 'nome', 'value': 'ana'},
+    test('in an action state.write and in an app write', () async {
+      final view = _screen(middlewares: [_upper]);
+      await view.run('host', {
+        'event': {'path': 'name', 'value': 'anna'},
       });
-      expect(tela.read('nome'), 'ANA');
-      tela.session.write('nome', 'bia');
-      expect(tela.read('nome'), 'BIA');
+      expect(view.read('name'), 'ANNA');
+      view.session.write('name', 'beth');
+      expect(view.read('name'), 'BETH');
     });
 
-    test('vê caminho, valor antigo e tela', () {
+    test('sees path, old value and screen', () {
       final writes = <StateWrite>[];
       Object? during;
-      final tela = _screen(
+      final view = _screen(
         middlewares: [
           StateMiddleware.of((write, next) {
             writes.add(write);
-            during = write.state.read('itens[0].q');
+            during = write.state.read('items[0].q');
             return next(write);
           }),
         ],
       );
-      tela.session.write('itens[0].q', 2);
+      view.session.write('items[0].q', 2);
       final write = writes.single;
-      expect(write.path, 'itens[0].q');
-      expect(write.segments, ['itens', 0, 'q']);
-      expect(write.key, 'itens');
+      expect(write.path, 'items[0].q');
+      expect(write.segments, ['items', 0, 'q']);
+      expect(write.key, 'items');
       expect(write.old, 1);
       expect(write.value, 2);
       expect(write.screen, 'ns/form');
       expect(during, 1);
-      expect(tela.read('itens[0].q'), 2);
+      expect(view.read('items[0].q'), 2);
     });
   });
 
   group('veto', () {
-    test('em set a escrita não acontece', () async {
-      final tela = _screen(middlewares: [_noNegative]);
-      await tela.run('n', {'event': 3});
-      await tela.run('n', {'event': -1});
-      expect(tela.read('n'), 3);
+    test('in set the write does not happen', () async {
+      final view = _screen(middlewares: [_noNegative]);
+      await view.run('n', {'event': 3});
+      await view.run('n', {'event': -1});
+      expect(view.read('n'), 3);
     });
 
-    test('em bind a escrita não acontece e ninguém é notificado', () {
-      final tela = _screen(middlewares: [_noNegative]);
+    test('in bind the write does not happen and nobody is notified', () {
+      final view = _screen(middlewares: [_noNegative]);
       var notified = 0;
-      tela.session.subscribe(const [
+      view.session.subscribe(const [
         ['state', 'n'],
       ], () => notified++);
       final target = TramaExpr.parse('n');
-      expect(tela.session.assign(target, TramaSession.rootScope, -5), 0);
-      expect(tela.read('n'), 0);
+      expect(view.session.assign(target, TramaSession.rootScope, -5), 0);
+      expect(view.read('n'), 0);
       expect(notified, 0);
-      expect(tela.session.assign(target, TramaSession.rootScope, 5), 5);
+      expect(view.session.assign(target, TramaSession.rootScope, 5), 5);
       expect(notified, 1);
     });
 
-    test('em state.write de ação', () async {
-      final tela = _screen(middlewares: [_noNegative]);
-      await tela.run('host', {
+    test('in an action state.write', () async {
+      final view = _screen(middlewares: [_noNegative]);
+      await view.run('host', {
         'event': {'path': 'n', 'value': -2},
       });
-      expect(tela.read('n'), 0);
+      expect(view.read('n'), 0);
     });
   });
 
-  test('ordem: o primeiro registrado é o mais externo', () {
+  test('order: the first registered is the outermost', () {
     final log = <String>[];
     StateMiddleware trace(String name) => StateMiddleware.of((write, next) {
       log.add('$name>${write.value}');
@@ -152,43 +152,46 @@ void main() {
       log.add('<$name$value');
       return value;
     });
-    final tela = _screen(middlewares: [trace('a'), _upper, trace('b')]);
-    tela.session.write('nome', 'x');
+    final view = _screen(middlewares: [trace('a'), _upper, trace('b')]);
+    view.session.write('name', 'x');
     expect(log, ['a>x', 'b>X', '<bX', '<aX']);
   });
 
-  test('exceção do middleware falha a escrita, que cai no onError', () async {
-    final tela = TestScreen(
-      {
-        'state': {'n': 0},
-        'actions': {
-          'a': {
-            'do': 'set',
-            'path': 'n',
-            'value': 1,
-            'onError': {
+  test(
+    'a middleware exception fails the write, which falls to onError',
+    () async {
+      final view = TestScreen(
+        {
+          'state': {'n': 0},
+          'actions': {
+            'a': {
               'do': 'set',
-              'path': 'erro',
-              'value': {r'$': 'error.message'},
+              'path': 'n',
+              'value': 1,
+              'onError': {
+                'do': 'set',
+                'path': 'failure',
+                'value': {r'$': 'error.message'},
+              },
             },
           },
         },
-      },
-      setup: (r) => r.stateMiddleware(
-        StateMiddleware.of(
-          (write, next) =>
-              write.key == 'n' ? throw StateError('bloqueado') : next(write),
+        setup: (r) => r.stateMiddleware(
+          StateMiddleware.of(
+            (write, next) =>
+                write.key == 'n' ? throw StateError('blocked') : next(write),
+          ),
         ),
-      ),
-    );
-    await tela.run('a');
-    expect(tela.read('n'), 0);
-    expect(tela.read('erro'), 'bloqueado');
-  });
+      );
+      await view.run('a');
+      expect(view.read('n'), 0);
+      expect(view.read('failure'), 'blocked');
+    },
+  );
 
-  test('setEnv e replace não passam pelo middleware', () {
+  test('setEnv and replace do not go through the middleware', () {
     final writes = <String>[];
-    final tela = _screen(
+    final view = _screen(
       middlewares: [
         StateMiddleware.of((write, next) {
           writes.add(write.path);
@@ -196,15 +199,15 @@ void main() {
         }),
       ],
     );
-    tela.session.setEnv('tema', 'escuro');
-    expect(tela.read('env.tema'), 'escuro');
-    tela.session.replace(tela.session.document);
+    view.session.setEnv('theme', 'dark');
+    expect(view.read('env.theme'), 'dark');
+    view.session.replace(view.session.document);
     expect(writes, isEmpty);
   });
 
-  test('escrita do estado inteiro chega com caminho vazio', () {
+  test('a write of the whole state arrives with an empty path', () {
     final writes = <StateWrite>[];
-    final tela = _screen(
+    final view = _screen(
       middlewares: [
         StateMiddleware.of((write, next) {
           writes.add(write);
@@ -212,16 +215,16 @@ void main() {
         }),
       ],
     );
-    tela.session.write('state', {'nome': 'z'});
+    view.session.write('state', {'name': 'z'});
     expect(writes.single.key, isNull);
     expect(writes.single.path, '');
-    expect(tela.read('nome'), 'z');
+    expect(view.read('name'), 'z');
   });
 
-  test('sem middleware nem observador, não há pipeline de estado', () {
-    final tela = _screen();
-    expect(tela.snapshot.extensions.state, isNull);
-    tela.session.write('nome', 'b');
-    expect(tela.read('nome'), 'b');
+  test('with no middleware or observer, there is no state pipeline', () {
+    final view = _screen();
+    expect(view.snapshot.extensions.state, isNull);
+    view.session.write('name', 'b');
+    expect(view.read('name'), 'b');
   });
 }

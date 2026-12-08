@@ -1,0 +1,192 @@
+{
+  "actions": {
+    "loadOrders": [
+      {
+        "as": "answer",
+        "do": "fetch",
+        "path": "/orders",
+        "query": {
+          "cursor": {
+            "$": "cursor"
+          },
+          "limit": {
+            "$": "pageSize"
+          }
+        },
+        "service": "market.api"
+      },
+      {
+        "do": "return",
+        "value": {
+          "items": {
+            "$": "answer.body.items"
+          },
+          "next": {
+            "$": "answer.body.next"
+          },
+          "total": {
+            "$": "answer.body.total"
+          }
+        }
+      }
+    ]
+  },
+  "feeds": {
+    "orders": {
+      "by": "cursor",
+      "key": "item.id",
+      "load": "loadOrders",
+      "pageSize": 10
+    }
+  },
+  "id": "market/orders",
+  "on": {
+    "refresh": [
+      {
+        "do": "refresh",
+        "feed": "orders"
+      }
+    ]
+  },
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "for": {
+              "as": "_1",
+              "each": "orders.items",
+              "index": "_2",
+              "key": "_1.id"
+            },
+            "on": {
+              "tap": [
+                {
+                  "as": "changed",
+                  "do": "showModalBottomSheet",
+                  "isScrollControlled": true,
+                  "params": {
+                    "orderId": {
+                      "$": "_1.id"
+                    }
+                  },
+                  "screen": "market/order_detail",
+                  "showDragHandle": true
+                },
+                {
+                  "do": "if",
+                  "then": [
+                    {
+                      "do": "refresh",
+                      "feed": "orders"
+                    }
+                  ],
+                  "when": "changed == true"
+                }
+              ]
+            },
+            "slots": {
+              "subtitle": {
+                "data": {
+                  "$": "'${_1.status} · ${market.money(_1.total)}'"
+                },
+                "type": "text"
+              },
+              "title": {
+                "data": {
+                  "$": "'Order ${_1.number}'"
+                },
+                "type": "text"
+              },
+              "trailing": {
+                "icon": {
+                  "codePoint": 57695,
+                  "fontFamily": "MaterialIcons",
+                  "matchTextDirection": true
+                },
+                "type": "icon"
+              }
+            },
+            "type": "listTile"
+          }
+        ],
+        "feed": "orders",
+        "id": "order-list",
+        "physics": "alwaysScrollable",
+        "slots": {
+          "empty": {
+            "children": [
+              {
+                "data": "No orders yet",
+                "type": "text"
+              }
+            ],
+            "type": "center"
+          },
+          "end": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "data": "No older orders",
+                    "id": "orders-end",
+                    "type": "text"
+                  }
+                ],
+                "type": "center"
+              }
+            ],
+            "padding": 16,
+            "type": "padding"
+          },
+          "error": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "data": "Could not load your orders",
+                    "id": "orders-error",
+                    "type": "text"
+                  },
+                  {
+                    "children": [
+                      {
+                        "data": "Try again",
+                        "type": "text"
+                      }
+                    ],
+                    "on": {
+                      "pressed": [
+                        {
+                          "do": "refresh",
+                          "feed": "orders"
+                        }
+                      ]
+                    },
+                    "type": "outlinedButton"
+                  }
+                ],
+                "spacing": 8,
+                "type": "column"
+              }
+            ],
+            "padding": 24,
+            "type": "padding"
+          }
+        },
+        "type": "listView"
+      }
+    ],
+    "id": "orders-refresh",
+    "on": {
+      "refresh": [
+        {
+          "do": "refresh",
+          "feed": "orders"
+        }
+      ]
+    },
+    "type": "refreshIndicator"
+  },
+  "sdui": 1
+}

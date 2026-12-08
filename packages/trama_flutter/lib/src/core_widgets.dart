@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:trama_core/trama.dart';
+import 'package:trama_core/renderer.dart';
 
 import 'component.dart';
 import 'defer.dart';
@@ -25,8 +25,8 @@ import 'presentation.dart';
 /// final registry = (TramaWidgets()
 ///       ..use(coreWidgets)
 ///       ..reserve(basicCatalog)
-///       ..component(const ComponentDefinition(textSpec, buildText))
-///       ..component(const ComponentDefinition(columnSpec, buildColumn)))
+///       ..node(t.Text.fromJson, const TextBuilder())
+///       ..node(t.Column.fromJson, const ColumnBuilder()))
 ///     .freeze();
 /// ```
 ///

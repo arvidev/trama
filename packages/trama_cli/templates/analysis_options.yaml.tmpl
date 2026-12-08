@@ -1,0 +1,22 @@
+{{#three}}
+# The rules of trama_lint for the app, the contracts and the screens:
+# their analysis_options.yaml include this file.
+{{/three}}
+{{^three}}
+# The rules of trama_lint for the contracts, the screens and the app.
+{{/three}}
+include: package:trama_lint/strict.yaml
+{{^three}}
+
+analyzer:
+  exclude:
+    - build/**
+{{/three}}
+{{#local}}
+
+# The plugin of a local clone instead of pub.dev.
+plugins:
+  dependency_overrides:
+    trama_lint:
+      path: '{{packages}}/trama_lint'
+{{/local}}

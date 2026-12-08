@@ -25,15 +25,18 @@ boundary. The SDK enforces the following defenses by default:
     `EvaluationLimits` (`registry.evaluationLimits(...)`).
 - **Integrity verification**: `TramaRepository` verifies SHA-256 content hashes
   of downloaded screen files against the manifest before decoding.
-- **Sensitive data redaction**: `ActionSpec(sensitive: true)` and
-  `ServiceSpec(sensitive: true)` omit arguments, headers, bodies, results and
-  raw errors from `TramaError` reports and `TramaObserver` events.
+- **Sensitive data redaction**: an app action class that overrides
+  `bool get sensitive => true` (a `TramaAction`; its derived `ActionSpec` is
+  sensitive) and `ServiceSpec(sensitive: true)` omit arguments, headers,
+  bodies, results and raw errors from `TramaError` reports and
+  `TramaObserver` events.
 
 ## Hardening recommendations for host apps
 
 - Serve manifests and screen bundles exclusively over HTTPS (or sign/verify
   manifests via a `SourceMiddleware`).
-- Mark payment, authentication and PII actions/services with `sensitive: true`
+- Mark payment, authentication and PII actions (`bool get sensitive => true`
+  in the `TramaAction` class) and services (`sensitive: true`) as sensitive,
   and set explicit `timeout` values.
 - Keep `TramaInspectorOverlay(enabled: kDebugMode)` disabled in release builds.
 

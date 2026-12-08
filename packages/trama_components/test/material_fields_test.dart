@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'support/material_harness.dart';
 
 void main() {
-  testWidgets('dropdownButton: itens, bind, hint e selectedItems', (
+  testWidgets('dropdownButton: items, bind, hint and selectedItems', (
     tester,
   ) async {
     final s = await show(
@@ -17,8 +17,8 @@ void main() {
         'children': [
           {
             'type': 'dropdownButton',
-            'id': 'tamanho',
-            'bind': 'tamanho',
+            'id': 'size',
+            'bind': 'size',
             'isExpanded': true,
             'elevation': 4,
             'iconSize': 30,
@@ -27,27 +27,27 @@ void main() {
             'borderRadius': 8,
             'on': {
               'changed': [emit('changed', expr('event'))],
-              'tap': [emit('aberto')],
+              'tap': [emit('opened')],
             },
             'slots': {
-              'hint': label('Escolha'),
+              'hint': label('Choose'),
               'items': [
                 {
                   'type': 'dropdownMenuItem',
-                  'for': {'each': 'tamanhos', 'as': 't'},
+                  'for': {'each': 'sizes', 'as': 't'},
                   'value': expr('t'),
                   'on': {
                     'tap': [emit('item', expr('t'))],
                   },
                   'children': [
-                    {'type': 'text', 'data': expr("'Tamanho ' + t")},
+                    {'type': 'text', 'data': expr("'Size ' + t")},
                   ],
                 },
                 {
                   'type': 'dropdownMenuItem',
                   'value': 'GG',
                   'enabled': false,
-                  'children': [label('Esgotado')],
+                  'children': [label('Sold out')],
                 },
               ],
             },
@@ -55,8 +55,8 @@ void main() {
         ],
       },
       state: {
-        'tamanho': 'X',
-        'tamanhos': ['P', 'M'],
+        'size': 'X',
+        'sizes': ['P', 'M'],
       },
     );
     var dropdown = one<DropdownButton<Object?>>(tester);
@@ -69,47 +69,47 @@ void main() {
     expect(dropdown.dropdownColor, const Color(0xFFEEEEEE));
     expect(dropdown.menuMaxHeight, 300);
     expect(dropdown.borderRadius, BorderRadius.circular(8));
-    expect(find.text('Escolha'), findsOneWidget);
+    expect(find.text('Choose'), findsOneWidget);
 
-    await tester.tap(find.text('Escolha'));
+    await tester.tap(find.text('Choose'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tamanho M').last);
+    await tester.tap(find.text('Size M').last);
     await tester.pumpAndSettle();
-    expect(s.read('tamanho'), 'M');
-    expect(s.names, ['aberto', 'item', 'changed']);
+    expect(s.read('size'), 'M');
+    expect(s.names, ['opened', 'item', 'changed']);
     expect(s.data('changed'), ['M']);
     dropdown = one<DropdownButton<Object?>>(tester);
     expect(dropdown.value, 'M');
-    expect(find.text('Tamanho M'), findsOneWidget);
+    expect(find.text('Size M'), findsOneWidget);
   });
 
-  testWidgets('dropdownButton: selectedItems e enabled', (tester) async {
+  testWidgets('dropdownButton: selectedItems and enabled', (tester) async {
     await show(
       tester,
       {
         'type': 'dropdownButton',
-        'bind': 'tamanho',
+        'bind': 'size',
         'enabled': false,
         'slots': {
-          'disabledHint': label('Indisponível'),
+          'disabledHint': label('Unavailable'),
           'items': [
             {
               'type': 'dropdownMenuItem',
               'value': 'P',
-              'children': [label('Pequeno')],
+              'children': [label('Small')],
             },
           ],
           'selectedItems': [label('P!')],
         },
       },
-      state: {'tamanho': 'P'},
+      state: {'size': 'P'},
     );
     final dropdown = one<DropdownButton<Object?>>(tester);
     expect(dropdown.onChanged, isNull);
     expect(dropdown.selectedItemBuilder, isNotNull);
   });
 
-  test('dropdownMenuItem fora de um dropdownButton é recusado', () {
+  test('dropdownMenuItem outside a dropdownButton is rejected', () {
     final screen = Shown({
       'type': 'column',
       'children': [
@@ -123,7 +123,7 @@ void main() {
     expect(screen.issues.map((issue) => issue.code), ['parent']);
   });
 
-  testWidgets('dropdownMenu: entradas, bind, estilo do menu e métodos', (
+  testWidgets('dropdownMenu: entries, bind, menu style and methods', (
     tester,
   ) async {
     final s = await show(
@@ -134,24 +134,24 @@ void main() {
           {
             'type': 'textButton',
             'on': {
-              'pressed': [method('cor', 'open')],
+              'pressed': [method('color', 'open')],
             },
-            'children': [label('abrir')],
+            'children': [label('open')],
           },
           {
             'type': 'textButton',
             'on': {
-              'pressed': [method('cor', 'close')],
+              'pressed': [method('color', 'close')],
             },
-            'children': [label('fechar')],
+            'children': [label('close')],
           },
           {
             'type': 'dropdownMenu',
-            'id': 'cor',
-            'bind': 'cor',
+            'id': 'color',
+            'bind': 'color',
             'width': 240,
-            'hintText': 'Escolha uma cor',
-            'helperText': 'Cor do produto',
+            'hintText': 'Pick a color',
+            'helperText': 'Product color',
             'enableFilter': true,
             'requestFocusOnTap': true,
             'menuStyle': {'backgroundColor': '#FFFFFFFF', 'elevation': 3},
@@ -164,17 +164,17 @@ void main() {
               'selected': [emit('selected', expr('event'))],
             },
             'slots': {
-              'label': label('Cor'),
+              'label': label('Color'),
               'dropdownMenuEntries': [
                 {
                   'type': 'dropdownMenuEntry',
-                  'value': 'azul',
-                  'label': 'Azul',
+                  'value': 'blue',
+                  'label': 'Blue',
                 },
                 {
                   'type': 'dropdownMenuEntry',
-                  'value': 'verde',
-                  'label': 'Verde',
+                  'value': 'green',
+                  'label': 'Green',
                   'enabled': false,
                   'style': {'foregroundColor': '#FF00FF00'},
                 },
@@ -183,15 +183,15 @@ void main() {
           },
         ],
       },
-      state: {'cor': 'azul'},
+      state: {'color': 'blue'},
     );
     final menu = one<DropdownMenu<Object?>>(tester);
     expect(menu.width, 240);
-    expect(menu.initialSelection, 'azul');
+    expect(menu.initialSelection, 'blue');
     expect(menu.enableFilter, isTrue);
     expect(menu.dropdownMenuEntries.map((entry) => entry.label), [
-      'Azul',
-      'Verde',
+      'Blue',
+      'Green',
     ]);
     expect(menu.dropdownMenuEntries.last.enabled, isFalse);
     expect(
@@ -206,29 +206,29 @@ void main() {
       isA<LengthLimitingTextInputFormatter>(),
     );
     expect(menu.closeBehavior, DropdownMenuCloseBehavior.self);
-    expect(find.text('Azul'), findsWidgets);
+    expect(find.text('Blue'), findsWidgets);
 
-    await tester.tap(find.text('abrir'));
+    await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     expect(one<DropdownMenu<Object?>>(tester).menuController!.isOpen, isTrue);
-    await tester.tap(find.text('fechar'));
+    await tester.tap(find.text('close'));
     await tester.pumpAndSettle();
     expect(one<DropdownMenu<Object?>>(tester).menuController!.isOpen, isFalse);
 
-    await tester.tap(find.text('abrir'));
+    await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Azul').last);
+    await tester.tap(find.text('Blue').last);
     await tester.pumpAndSettle();
-    expect(s.data('selected'), ['azul']);
-    expect(s.read('cor'), 'azul');
+    expect(s.data('selected'), ['blue']);
+    expect(s.read('color'), 'blue');
   });
 
-  testWidgets('textField: as props completas do construtor', (tester) async {
+  testWidgets('textField: all the constructor props', (tester) async {
     await show(
       tester,
       {
         'type': 'textField',
-        'bind': 'nome',
+        'bind': 'name',
         'strutStyle': {'fontSize': 18},
         'textAlignVertical': 'center',
         'textDirection': 'rtl',
@@ -267,7 +267,7 @@ void main() {
         'canRequestFocus': true,
         'hintLocales': ['pt-BR', 'zh-Hant-TW'],
       },
-      state: {'nome': ''},
+      state: {'name': ''},
     );
     final field = one<TextField>(tester);
     expect(field.strutStyle!.fontSize, 18);
@@ -309,27 +309,27 @@ void main() {
     ]);
   });
 
-  testWidgets('textField: formatadores no texto digitado e no bind', (
+  testWidgets('textField: formatters on typed text and on bind', (
     tester,
   ) async {
     final s = await show(
       tester,
       {
         'type': 'textField',
-        'bind': 'cpf',
+        'bind': 'taxId',
         'inputFormatters': [
           {'type': 'digitsOnly'},
           {'type': 'lengthLimit', 'maxLength': 4},
         ],
       },
-      state: {'cpf': ''},
+      state: {'taxId': ''},
     );
     await tester.enterText(find.byType(TextField), '12a3456');
     await tester.pump();
-    expect(s.read('cpf'), '1234');
+    expect(s.read('taxId'), '1234');
   });
 
-  testWidgets('textField sem bind guarda o texto quando o nó reconstrói', (
+  testWidgets('unbound textField keeps its text when the node rebuilds', (
     tester,
   ) async {
     await show(
@@ -339,27 +339,27 @@ void main() {
         'children': [
           {
             'type': 'textField',
-            'decoration': {'labelText': expr('rotulo')},
+            'decoration': {'labelText': expr('caption')},
           },
           {
             'type': 'textButton',
             'on': {
-              'pressed': [set('rotulo', 'Novo')],
+              'pressed': [set('caption', 'New')],
             },
-            'children': [label('trocar')],
+            'children': [label('swap')],
           },
         ],
       },
-      state: {'rotulo': 'Nome'},
+      state: {'caption': 'Name'},
     );
     await tester.enterText(find.byType(TextField), 'Ana');
-    await tester.tap(find.text('trocar'));
+    await tester.tap(find.text('swap'));
     await tester.pump();
-    expect(find.text('Novo'), findsOneWidget);
+    expect(find.text('New'), findsOneWidget);
     expect(find.text('Ana'), findsOneWidget);
   });
 
-  testWidgets('textField: tapOutside, expands e animateTo/jumpTo', (
+  testWidgets('textField: tapOutside, expands and animateTo/jumpTo', (
     tester,
   ) async {
     final s = await show(
@@ -373,11 +373,11 @@ void main() {
             'children': [
               {
                 'type': 'textField',
-                'id': 'nota',
-                'bind': 'nota',
+                'id': 'memo',
+                'bind': 'memo',
                 'expands': true,
                 'on': {
-                  'tapOutside': [emit('fora', expr('event.kind'))],
+                  'tapOutside': [emit('outside', expr('event.kind'))],
                 },
               },
             ],
@@ -386,19 +386,19 @@ void main() {
             'type': 'textButton',
             'on': {
               'pressed': [
-                method('nota', 'jumpTo', {'value': 0}),
-                method('nota', 'animateTo', {
+                method('memo', 'jumpTo', {'value': 0}),
+                method('memo', 'animateTo', {
                   'offset': 0,
                   'duration': 10,
                   'curve': 'linear',
                 }),
               ],
             },
-            'children': [label('rolar')],
+            'children': [label('scroll')],
           },
         ],
       },
-      state: {'nota': 'a\nb\nc\nd\ne\nf'},
+      state: {'memo': 'a\nb\nc\nd\ne\nf'},
     );
     final field = one<TextField>(tester);
     expect(field.expands, isTrue);
@@ -406,13 +406,13 @@ void main() {
     expect(field.scrollController, isNotNull);
     await tester.tap(find.byType(TextField));
     await tester.pump();
-    await tester.tap(find.text('rolar'));
+    await tester.tap(find.text('scroll'));
     await tester.pumpAndSettle();
-    expect(s.data('fora'), ['touch']);
+    expect(s.data('outside'), ['touch']);
     expect(s.errors, isEmpty);
   });
 
-  testWidgets('dropdownMenu: filterCallback e searchCallback com locais', (
+  testWidgets('dropdownMenu: filterCallback and searchCallback with locals', (
     tester,
   ) async {
     await show(tester, {
@@ -424,15 +424,15 @@ void main() {
       'searchCallback': expr("query == '' ? null : 1"),
       'slots': {
         'dropdownMenuEntries': [
-          {'type': 'dropdownMenuEntry', 'value': 'a', 'label': 'Azul'},
-          {'type': 'dropdownMenuEntry', 'value': 'b', 'label': 'Branco'},
+          {'type': 'dropdownMenuEntry', 'value': 'a', 'label': 'Blue'},
+          {'type': 'dropdownMenuEntry', 'value': 'b', 'label': 'White'},
         ],
       },
     });
     final menu = one<DropdownMenu<Object?>>(tester);
     final entries = menu.dropdownMenuEntries;
     expect(menu.filterCallback!(entries, ''), entries);
-    expect(menu.filterCallback!(entries, 'x').map((e) => e.label), ['Azul']);
+    expect(menu.filterCallback!(entries, 'x').map((e) => e.label), ['Blue']);
     expect(menu.searchCallback!(entries, ''), isNull);
     expect(menu.searchCallback!(entries, 'b'), 1);
   });

@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import '../context.dart';
 import '../create/project.dart';
 import '../create/publish.dart';
+import '../package_files.dart';
 import 'command.dart';
 import 'export.dart';
 
@@ -171,6 +172,15 @@ Future<int> createProject(
     publish: publish,
     localPackages: localPackages,
   );
+  // The templates and the skills are files of trama_cli: read them before
+  // anything is created.
+  final Map<String, String> files;
+  try {
+    files = projectFiles(project);
+  } on PackageFilesError catch (error) {
+    context.err.writeln(error);
+    return 1;
+  }
   context.out.writeln(
     'trama: creating $name (${layout.label.toLowerCase()}, '
     '${ci.label}${sample ? ', shop sample' : ''}'
@@ -200,9 +210,7 @@ Future<int> createProject(
       if (created.existsSync()) created.deleteSync();
     }
   }
-  for (final MapEntry(key: path, value: text) in projectFiles(
-    project,
-  ).entries) {
+  for (final MapEntry(key: path, value: text) in files.entries) {
     File(p.joinAll([root, ...path.split('/')]))
       ..parent.createSync(recursive: true)
       ..writeAsStringSync(text);

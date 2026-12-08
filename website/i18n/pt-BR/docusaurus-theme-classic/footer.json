@@ -15,9 +15,13 @@
     "message": "Primeiros passos",
     "description": "The label of footer link with label=Getting started linking to /docs/getting-started/"
   },
-  "link.item.label.CLI reference": {
-    "message": "Referência da CLI",
-    "description": "The label of footer link with label=CLI reference linking to /docs/reference/cli/"
+  "link.item.label.Contracts": {
+    "message": "Contratos",
+    "description": "The label of footer link with label=Contracts linking to /docs/reference/contracts/"
+  },
+  "link.item.label.CLI": {
+    "message": "CLI",
+    "description": "The label of footer link with label=CLI linking to /docs/tools/cli/"
   },
   "link.item.label.GitHub": {
     "message": "GitHub",

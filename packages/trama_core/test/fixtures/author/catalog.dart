@@ -1,54 +1,80 @@
 import 'package:trama/trama.dart' show basicCatalog;
 import 'package:trama_core/widgets.dart';
 
-const cartao = ComponentSpec(
-  'exemplo.cartao',
-  props: {
-    'titulo': Prop(PropType.string, required: true),
-    'descricao': Prop(PropType.string),
-  },
-  events: {'tap'},
-);
+/// The `example.card` component of the fixtures.
+final class InfoCard extends TramaWidget {
+  const InfoCard({
+    super.key,
+    required this.title,
+    this.description,
+    this.onTap,
+  });
 
-const navegar = ActionSpec(
-  'app.navigate',
-  args: {'screen': Prop(PropType.string, required: true)},
-);
+  factory InfoCard.fromJson(NodeReader r) => InfoCard(
+    title: r.requireText('title'),
+    description: r.text('description'),
+    onTap: r.event('tap'),
+  );
 
-const avisar = ActionSpec(
-  'app.toast',
-  args: {'message': Prop(PropType.string, required: true)},
-);
-
-const reais = FunctionSpec('app.brl', minArgs: 1, maxArgs: 1);
-
-final catalogo = TramaCatalog.merge([
-  basicCatalog,
-  TramaCatalog(
-    components: const [cartao],
-    actions: const [navegar, avisar],
-    functions: const [reais],
-  ),
-]);
-
-final class Cartao extends StatelessWidget {
-  const Cartao({super.key, required this.titulo, this.descricao, this.onTap});
-
-  final Object titulo;
-  final Object? descricao;
+  final String title;
+  final String? description;
   final Action? onTap;
 
   @override
-  Widget build(BuildContext context) => Node(
-    cartao,
-    key: key,
-    props: {'titulo': titulo, 'descricao': descricao},
-    on: {'tap': onTap},
-  );
+  String get type => 'example.card';
+
+  @override
+  void encode(NodeWriter w) => w
+    ..text('title', title)
+    ..text('description', description)
+    ..event('tap', onTap);
 }
 
-Action navigate(Object screen) => HostAction(navegar, args: {'screen': screen});
+/// The `app.navigate` action of the fixtures.
+final class Navigate extends TramaAction {
+  Navigate({required this.screen});
 
-Action toast(Object message) => HostAction(avisar, args: {'message': message});
+  factory Navigate.fromJson(ArgsReader r) =>
+      Navigate(screen: r.requireText('screen'));
 
-Expr<String> brl(Object value) => invoke(reais.name, [value]);
+  final String screen;
+
+  @override
+  String get name => 'app.navigate';
+
+  @override
+  void encode(ArgsWriter w) => w.text('screen', screen);
+}
+
+/// The `app.toast` action of the fixtures.
+final class Toast extends TramaAction {
+  Toast({required this.message});
+
+  factory Toast.fromJson(ArgsReader r) =>
+      Toast(message: r.requireText('message'));
+
+  final String message;
+
+  @override
+  String get name => 'app.toast';
+
+  @override
+  void encode(ArgsWriter w) => w.text('message', message);
+}
+
+const brlSpec = FunctionSpec('app.brl', minArgs: 1, maxArgs: 1);
+
+final catalog = TramaCatalog.merge([
+  basicCatalog,
+  TramaCatalog(
+    components: [specOf(InfoCard.fromJson)],
+    actions: [actionSpecOf(Navigate.fromJson), actionSpecOf(Toast.fromJson)],
+    functions: const [brlSpec],
+  ),
+]);
+
+Action navigate(String screen) => Navigate(screen: screen);
+
+Action toast(String message) => Toast(message: message);
+
+Expr<String> brl(Value<num?> value) => invoke(brlSpec.name, [value]);

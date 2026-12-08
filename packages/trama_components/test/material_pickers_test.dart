@@ -11,7 +11,7 @@ Map<String, Object?> _button(String text, List<Object?> steps) => {
 };
 
 void main() {
-  testWidgets('showDatePicker: o dia escolhido chega em ISO no as', (
+  testWidgets('showDatePicker: the chosen day reaches as in ISO', (
     tester,
   ) async {
     final s = await show(
@@ -21,34 +21,34 @@ void main() {
           'do': 'showDatePicker',
           'firstDate': '2026-12-01',
           'lastDate': '2026-12-31',
-          'initialDate': expr('dia'),
-          'helpText': 'Entrega',
-          'confirmText': 'Usar',
-          'as': 'escolhido',
+          'initialDate': expr('date'),
+          'helpText': 'Delivery',
+          'confirmText': 'Use',
+          'as': 'picked',
         },
-        set('dia', expr('escolhido ?? dia')),
-        emit('fim', expr('escolhido')),
+        set('date', expr('picked ?? date')),
+        emit('finish', expr('picked')),
       ]),
-      state: {'dia': '2026-12-04'},
+      state: {'date': '2026-12-04'},
     );
     await tester.tap(find.text('data'));
     await tester.pumpAndSettle();
-    expect(find.text('Entrega'), findsOneWidget);
+    expect(find.text('Delivery'), findsOneWidget);
     await tester.tap(find.text('10'));
-    await tester.tap(find.text('Usar'));
+    await tester.tap(find.text('Use'));
     await tester.pumpAndSettle();
-    expect(s.read('dia'), '2026-12-10');
-    expect(s.data('fim'), ['2026-12-10']);
+    expect(s.read('date'), '2026-12-10');
+    expect(s.data('finish'), ['2026-12-10']);
 
     await tester.tap(find.text('data'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    expect(s.data('fim'), ['2026-12-10', null]);
-    expect(s.read('dia'), '2026-12-10');
+    expect(s.data('finish'), ['2026-12-10', null]);
+    expect(s.read('date'), '2026-12-10');
   });
 
-  testWidgets('showDatePicker: modo de entrada, ícone e data fora da faixa', (
+  testWidgets('showDatePicker: input mode, icon and out-of-range date', (
     tester,
   ) async {
     final s = await show(
@@ -60,71 +60,74 @@ void main() {
           'lastDate': '2026-12-31',
           'initialDate': '2027-03-01',
           'initialEntryMode': 'input',
-          'fieldLabelText': 'Dia da entrega',
-          'switchToCalendarEntryModeIcon': 'event',
-          'as': 'escolhido',
+          'fieldLabelText': 'Delivery day',
+          'switchToCalendarEntryModeIcon': {
+            'codePoint': 57918,
+            'fontFamily': 'MaterialIcons',
+          },
+          'as': 'picked',
         },
-        emit('fim', expr('escolhido')),
+        emit('finish', expr('picked')),
       ]),
     );
     await tester.tap(find.text('data'));
     await tester.pumpAndSettle();
-    expect(find.text('Dia da entrega'), findsOneWidget);
+    expect(find.text('Delivery day'), findsOneWidget);
     expect(find.byIcon(Icons.event), findsOneWidget);
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
-    expect(s.data('fim'), ['2026-12-31']);
+    expect(s.data('finish'), ['2026-12-31']);
   });
 
-  testWidgets('showDateRangePicker: o intervalo chega com start e end', (
+  testWidgets('showDateRangePicker: the range arrives with start and end', (
     tester,
   ) async {
     final s = await show(
       tester,
-      _button('período', [
+      _button('period', [
         {
           'do': 'showDateRangePicker',
           'firstDate': '2026-12-01',
           'lastDate': '2026-12-31',
           'initialDateRange': {'start': '2026-12-02', 'end': '2026-12-05'},
-          'saveText': 'Salvar',
-          'as': 'periodo',
+          'saveText': 'Save',
+          'as': 'period',
         },
-        emit('fim', expr('periodo')),
+        emit('finish', expr('period')),
       ]),
     );
-    await tester.tap(find.text('período'));
+    await tester.tap(find.text('period'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Salvar'));
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(s.data('fim'), [
+    expect(s.data('finish'), [
       {'start': '2026-12-02', 'end': '2026-12-05'},
     ]);
   });
 
-  testWidgets('showTimePicker: a hora chega como HH:mm', (tester) async {
+  testWidgets('showTimePicker: the time arrives as HH:mm', (tester) async {
     final s = await show(
       tester,
-      _button('hora', [
+      _button('time', [
         {
           'do': 'showTimePicker',
           'initialTime': '08:05',
           'initialEntryMode': 'input',
-          'helpText': 'Horário',
-          'as': 'hora',
+          'helpText': 'Time',
+          'as': 'time',
         },
-        emit('fim', expr('hora')),
+        emit('finish', expr('time')),
       ]),
     );
-    await tester.tap(find.text('hora'));
+    await tester.tap(find.text('time'));
     await tester.pumpAndSettle();
-    expect(find.text('Horário'), findsOneWidget);
+    expect(find.text('Time'), findsOneWidget);
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
-    expect(s.data('fim'), ['08:05']);
+    expect(s.data('finish'), ['08:05']);
   });
 
-  testWidgets('a ação sem datas válidas falha como erro de ação', (
+  testWidgets('an action without valid dates fails as an action error', (
     tester,
   ) async {
     final s = await show(
@@ -132,11 +135,11 @@ void main() {
       _button('data', [
         {
           'do': 'showDatePicker',
-          'firstDate': expr('inicio'),
+          'firstDate': expr('start'),
           'lastDate': '2026-12-31',
         },
       ]),
-      state: {'inicio': 'amanhã'},
+      state: {'start': 'tomorrow'},
     );
     await tester.tap(find.text('data'));
     await tester.pumpAndSettle();
@@ -146,7 +149,7 @@ void main() {
     );
   });
 
-  testWidgets('showDatePicker: selectableDayPredicate com a local day', (
+  testWidgets('showDatePicker: selectableDayPredicate with the day local', (
     tester,
   ) async {
     final s = await show(
@@ -158,12 +161,12 @@ void main() {
           'lastDate': '2026-12-31',
           'currentDate': '2026-12-10',
           'initialDate': '2026-12-25',
-          'selectableDayPredicate': expr('day != bloqueado'),
-          'as': 'escolhido',
+          'selectableDayPredicate': expr('day != blocked'),
+          'as': 'picked',
         },
-        emit('fim', expr('escolhido')),
+        emit('finish', expr('picked')),
       ]),
-      state: {'bloqueado': '2026-12-25'},
+      state: {'blocked': '2026-12-25'},
     );
     await tester.tap(find.text('data'));
     await tester.pumpAndSettle();
@@ -176,15 +179,15 @@ void main() {
     await tester.tap(find.text('24'));
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
-    expect(s.data('fim'), ['2026-12-24']);
+    expect(s.data('finish'), ['2026-12-24']);
     expect(s.errors, isEmpty);
   });
 
-  testWidgets('showDateRangePicker: selectableDayPredicate com day e as '
-      'datas escolhidas', (tester) async {
+  testWidgets('showDateRangePicker: selectableDayPredicate with day and as '
+      'chosen dates', (tester) async {
     final s = await show(
       tester,
-      _button('período', [
+      _button('period', [
         {
           'do': 'showDateRangePicker',
           'firstDate': '2026-12-01',
@@ -194,12 +197,12 @@ void main() {
             "day != '2026-12-25' && (selectedStartDay == null || "
             'day >= selectedStartDay)',
           ),
-          'as': 'periodo',
+          'as': 'period',
         },
-        emit('fim', expr('periodo')),
+        emit('finish', expr('period')),
       ]),
     );
-    await tester.tap(find.text('período'));
+    await tester.tap(find.text('period'));
     await tester.pumpAndSettle();
     final dialog = tester.widget<DateRangePickerDialog>(
       find.byType(DateRangePickerDialog),
@@ -246,58 +249,61 @@ void main() {
     ),
     (
       'showDialog',
-      {'do': 'showDialog', 'child': label('no diálogo')},
-      find.text('no diálogo'),
+      {'do': 'showDialog', 'child': label('in the dialog')},
+      find.text('in the dialog'),
     ),
     (
       'showAdaptiveDialog',
-      {'do': 'showAdaptiveDialog', 'child': label('no diálogo')},
-      find.text('no diálogo'),
+      {'do': 'showAdaptiveDialog', 'child': label('in the dialog')},
+      find.text('in the dialog'),
     ),
     (
       'showModalBottomSheet',
-      {'do': 'showModalBottomSheet', 'child': label('na folha')},
-      find.text('na folha'),
+      {'do': 'showModalBottomSheet', 'child': label('in the sheet')},
+      find.text('in the sheet'),
     ),
   ]) {
-    testWidgets('$name fecha quando a tela sai e a sequência é cancelada', (
-      tester,
-    ) async {
-      final s = Shown(
-        _button('abrir', [
-          step,
-          set('fechou', true),
-        ]),
-        state: {'fechou': false},
-      );
-      expect(s.issues, isEmpty);
-      final visible = ValueNotifier(true);
-      addTearDown(visible.dispose);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: ValueListenableBuilder(
-              valueListenable: visible,
-              builder: (context, on, _) => on
-                  ? TramaView(controller: s.controller)
-                  : const SizedBox.shrink(),
+    testWidgets(
+      '$name closes when the screen leaves and the sequence is cancelled',
+      (
+        tester,
+      ) async {
+        final s = Shown(
+          _button('open', [
+            step,
+            set('closed', true),
+          ]),
+          state: {'closed': false},
+        );
+        expect(s.issues, isEmpty);
+        final visible = ValueNotifier(true);
+        addTearDown(visible.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: ValueListenableBuilder(
+                valueListenable: visible,
+                builder: (context, on, _) => on
+                    ? TramaView(controller: s.controller)
+                    : const SizedBox.shrink(),
+              ),
             ),
           ),
-        ),
-      );
-      await tester.tap(find.text('abrir'));
-      await tester.pumpAndSettle();
-      expect(shown, findsOneWidget);
+        );
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        expect(shown, findsOneWidget);
 
-      visible.value = false;
-      await tester.pump();
-      s.controller.dispose();
-      await tester.pumpAndSettle();
-      expect(shown, findsNothing);
-      expect(s.errors, isEmpty);
-    });
+        visible.value = false;
+        await tester.pump();
+        s.controller.dispose();
+        await tester.pumpAndSettle();
+        expect(shown, findsNothing);
+        expect(s.errors, isEmpty);
+      },
+    );
 
-    testWidgets('$name fecha quando restart cancela a sequência', (
+    testWidgets('$name closes when restart cancels the sequence', (
       tester,
     ) async {
       final s = await show(tester, {
@@ -308,9 +314,9 @@ void main() {
             'do': [step],
           },
         },
-        'children': [label('abrir')],
+        'children': [label('open')],
       });
-      await tester.tap(find.text('abrir'));
+      await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
       expect(shown, findsOneWidget);
       // The barrier covers the button: press it by code.
@@ -320,7 +326,7 @@ void main() {
       expect(s.errors, isEmpty);
     });
 
-    testWidgets('$name fecha quando restart chega antes do primeiro quadro', (
+    testWidgets('$name closes when restart arrives before the first frame', (
       tester,
     ) async {
       final s = await show(tester, {
@@ -331,7 +337,7 @@ void main() {
             'do': [step],
           },
         },
-        'children': [label('abrir')],
+        'children': [label('open')],
       });
       final button = tester.widget<TextButton>(find.byType(TextButton));
       button.onPressed!();

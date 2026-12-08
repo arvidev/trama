@@ -1,0 +1,43 @@
+{
+  "id": "profile/settings",
+  "root": {
+    "slots": {
+      "appBar": {
+        "slots": {
+          "title": {
+            "data": "Settings",
+            "type": "text"
+          }
+        },
+        "type": "appBar"
+      },
+      "body": {
+        "children": [
+          {
+            "bind": "notifications",
+            "id": "notifications",
+            "slots": {
+              "subtitle": {
+                "data": {
+                  "$": "notifications ? 'On' : 'Off'"
+                },
+                "type": "text"
+              },
+              "title": {
+                "data": "Notifications",
+                "type": "text"
+              }
+            },
+            "type": "switchListTile"
+          }
+        ],
+        "type": "listView"
+      }
+    },
+    "type": "scaffold"
+  },
+  "sdui": 1,
+  "state": {
+    "notifications": true
+  }
+}

@@ -1,33 +1,24 @@
-import 'dart:async';
-import 'dart:ui' show BoxHeightStyle, BoxWidthStyle, SemanticsRole;
-
-import 'package:flutter/gestures.dart';
-import 'package:flutter/services.dart'
-    show MaxLengthEnforcement, TextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 import 'package:trama/trama.dart';
 import 'package:trama_flutter/trama_flutter.dart';
 
-import '../widgets/widget_components.dart';
-import 'material_icons.g.dart';
+import '../components/buttons.dart' show buttonMaterial;
+import '../components/forms.dart' show formMaterial;
+import '../components/interaction.dart' show interactionMaterial;
+import '../components/layout.dart' show layoutMaterial;
+import '../components/navigation.dart' show navigationMaterial;
+import '../components/scrolling.dart' show scrollingMaterial;
+import '../components/support.dart' show TokenFallbacks;
+import '../components/surfaces.dart' show surfaceMaterial;
+import '../components/text.dart' show textMaterial;
+import '../widgets/widget_components.dart' show registerWidgets;
 import 'material_presenters.dart';
-
-part 'bars.dart';
-part 'buttons.dart';
-part 'chips.dart';
-part 'dialogs.dart';
-part 'fields.dart';
-part 'form_fields.dart';
-part 'progress.dart';
-part 'selection.dart';
-part 'surfaces.dart';
 
 /// Every component of `package:trama` drawn with Material: [coreWidgets]
 /// (built-in functions, the SDK effects, `defer` and `builderChild`), the
 /// components of `widgetComponents` (with the Material theme as the
 /// fallback of the tokens) and the Material ones, each registered with its
-/// spec from `package:trama`, plus [materialIcons]: every icon of
-/// Material, by the name of its constant in `Icons`; the presenters
+/// class from `package:trama`; the presenters
 /// `dialog` ([presentMaterialDialog]), `adaptiveDialog`
 /// ([presentMaterialAdaptiveDialog]), `modalBottomSheet`
 /// ([presentMaterialModalBottomSheet]) and `snackBar`
@@ -68,7 +59,7 @@ part 'surfaces.dart';
 /// | `textField` | `TextField`, bound to a state text with `bind`, with `inputFormatters` and the methods `requestFocus`, `unfocus`, `animateTo` and `jumpTo` |
 /// | `textFormField`, `dropdownButtonFormField`, `dropdownMenuFormField` | the form fields of Material: a `validator` expression over the local `value`, the slot `error` as a template with the local `errorText` and the methods `validate`, `save`, `reset` and `clearError` of `FormFieldState`; bound with `bind`, `reset` brings back the value the field had when it appeared |
 /// | `inputDatePickerFormField` | `InputDatePickerFormField`, bound to the day as ISO 8601 text, written to the state when the field is submitted or the form is saved |
-/// | `icon` | `Icon`, with `Icons.help_outline` for a name no icon set has |
+/// | `icon` | `Icon`, with the `IconData` built from the code point of the node |
 ///
 /// The other components without Material (`text`, `container`, `listView`,
 /// `animatedContainer`...) are those of `widgetComponents`, with the
@@ -81,135 +72,65 @@ part 'surfaces.dart';
 /// `switch`, `slider`, `segmentedButton` or `dropdownButton` draws it
 /// disabled, as a `null` callback does in Flutter.
 ///
+/// Icons travel as code points and the app builds each `IconData` from
+/// them, so it keeps the whole MaterialIcons font: build the app with
+/// `flutter build --no-tree-shake-icons`.
+///
 /// Apply it once, then add the components of your design system:
 ///
 /// ```dart
 /// final registry = (TramaWidgets()
 ///       ..use(materialComponents)
-///       ..component(const ComponentDefinition(shopCard, buildShopCard)))
+///       ..node(shop.Card.fromJson, const ShopCardBuilder()))
 ///     .freeze();
 /// ```
 ///
 /// To swap one of them for a design system's own, register it afterwards
-/// with the same spec and `override: true` (once per name). Screens do not
+/// with its node class and `override: true` (once per name). Screens do not
 /// change: they still say `"type": "filledButton"`.
 ///
 /// ```dart
-/// Widget brandButton(TramaContext c) => BrandButton(
-///   onPressed: (c.flag('enabled') ?? true) ? c.handler('pressed') : null,
-///   child: c.child,
-/// );
+/// final class BrandButtonBuilder extends TramaBuilder<t.FilledButton> {
+///   const BrandButtonBuilder();
+///
+///   @override
+///   Widget build(BuildContext context, t.FilledButton node, TramaBuildScope s) =>
+///       BrandButton(
+///         onPressed: (s.watch(node.enabled) ?? true)
+///             ? s.handler(node.onPressed)
+///             : null,
+///         child: s.child(node.child),
+///       );
+/// }
 ///
 /// TramaWidgets()
 ///   ..use(materialComponents)
-///   ..component(
-///     ComponentDefinition(filledButtonSpec, brandButton),
-///     override: true,
-///   );
+///   ..node(t.FilledButton.fromJson, const BrandButtonBuilder(), override: true);
 /// ```
-void materialComponents(TramaWidgets registry) => registry
-  ..use(coreWidgets)
-  ..reserve(basicCatalog)
-  ..icons(materialIcons)
-  ..presenter('dialog', presentMaterialDialog)
-  ..presenter('adaptiveDialog', presentMaterialAdaptiveDialog)
-  ..presenter('modalBottomSheet', presentMaterialModalBottomSheet)
-  ..presenter('snackBar', presentMaterialSnackBar)
-  ..feedPlaceholder(_feedPlaceholder, override: true)
-  ..use(materialActions)
-  ..use(
-    const WidgetBuilders(
-      colors: _colors,
-      styles: _styles,
-      iconPlaceholder: Icons.help_outline,
-    ).register,
-  )
-  ..use(_registerMaterial);
-
-void _registerMaterial(TramaWidgets registry) {
-  const builders = <ComponentSpec, ComponentBuilder>{
-    // Bars and structure.
-    appBarSpec: _appBar,
-    backButtonSpec: _backButton,
-    bottomAppBarSpec: _bottomAppBar,
-    bottomNavigationBarSpec: _bottomNavigationBar,
-    bottomNavigationBarItemSpec: _bottomNavigationBarItem,
-    closeButtonSpec: _closeButton,
-    defaultTabControllerSpec: _defaultTabController,
-    drawerSpec: _drawer,
-    drawerHeaderSpec: _drawerHeader,
-    navigationBarSpec: _navigationBar,
-    navigationDestinationSpec: _navigationDestination,
-    navigationDrawerSpec: _navigationDrawer,
-    navigationDrawerDestinationSpec: _navigationDrawerDestination,
-    scaffoldSpec: _scaffold,
-    sliverAppBarSpec: _sliverAppBar,
-    tabSpec: _tab,
-    tabBarSpec: _tabBar,
-    tabBarViewSpec: _tabBarView,
-    // Cards, lists and surfaces.
-    cardSpec: _card,
-    dividerSpec: _divider,
-    expansionTileSpec: _expansionTile,
-    inkWellSpec: _inkWell,
-    listTileSpec: _listTile,
-    verticalDividerSpec: _verticalDivider,
-    // Text and tips.
-    selectableTextSpec: _selectableText,
-    tooltipSpec: _tooltip,
-    // Dialogs and snack bars.
-    alertDialogSpec: _alertDialog,
-    dialogSpec: _dialog,
-    simpleDialogSpec: _simpleDialog,
-    simpleDialogOptionSpec: _simpleDialogOption,
-    snackBarSpec: _snackBar,
-    snackBarActionSpec: _snackBarAction,
-    // Progress.
-    circularProgressIndicatorSpec: _circularProgress,
-    linearProgressIndicatorSpec: _linearProgress,
-    refreshIndicatorSpec: _refreshIndicator,
-    // Buttons.
-    elevatedButtonSpec: _elevatedButton,
-    filledButtonSpec: _filledButton,
-    floatingActionButtonSpec: _floatingActionButton,
-    iconButtonSpec: _iconButton,
-    outlinedButtonSpec: _outlinedButton,
-    popupMenuButtonSpec: _popupMenuButton,
-    popupMenuDividerSpec: _popupMenuDivider,
-    popupMenuItemSpec: _popupMenuItem,
-    segmentedButtonSpec: _segmentedButton,
-    buttonSegmentSpec: _buttonSegment,
-    textButtonSpec: _textButton,
-    // Chips.
-    actionChipSpec: _actionChip,
-    chipSpec: _chip,
-    choiceChipSpec: _choiceChip,
-    filterChipSpec: _filterChip,
-    inputChipSpec: _inputChip,
-    // Selection.
-    calendarDatePickerSpec: _calendarDatePicker,
-    checkboxSpec: _checkbox,
-    checkboxListTileSpec: _checkboxListTile,
-    radioSpec: _radio,
-    radioListTileSpec: _radioListTile,
-    sliderSpec: _slider,
-    switchSpec: _switch,
-    switchListTileSpec: _switchListTile,
-    // Fields.
-    dropdownButtonSpec: _dropdownButton,
-    dropdownMenuItemSpec: _dropdownMenuItem,
-    dropdownMenuSpec: _dropdownMenu,
-    dropdownMenuEntrySpec: _dropdownMenuEntry,
-    textFieldSpec: _textField,
-    // Form fields.
-    textFormFieldSpec: _textFormField,
-    dropdownButtonFormFieldSpec: _dropdownButtonFormField,
-    dropdownMenuFormFieldSpec: _dropdownMenuFormField,
-    inputDatePickerFormFieldSpec: _inputDatePickerFormField,
-  };
-  builders.forEach(
-    (spec, builder) => registry.component(ComponentDefinition(spec, builder)),
+void materialComponents(TramaWidgets registry) {
+  registry
+    ..use(coreWidgets)
+    ..reserve(basicCatalog)
+    ..presenter('dialog', presentMaterialDialog)
+    ..presenter('adaptiveDialog', presentMaterialAdaptiveDialog)
+    ..presenter('modalBottomSheet', presentMaterialModalBottomSheet)
+    ..presenter('snackBar', presentMaterialSnackBar)
+    ..feedPlaceholder(_feedPlaceholder, override: true)
+    ..use(materialActions);
+  registerWidgets(
+    registry,
+    const TokenFallbacks(colors: _colors, styles: _styles),
   );
+  registry.nodes([
+    ...layoutMaterial(),
+    ...textMaterial(),
+    ...scrollingMaterial(),
+    ...interactionMaterial(),
+    ...buttonMaterial(),
+    ...formMaterial(),
+    ...navigationMaterial(),
+    ...surfaceMaterial(),
+  ]);
 }
 
 /// Maps Material 3 [ColorScheme] roles to semantic token names resolved by
@@ -282,15 +203,6 @@ Map<String, Color> _colors(BuildContext context) =>
 Map<String, TextStyle> _styles(BuildContext context) =>
     materialTextStyles(Theme.of(context).textTheme);
 
-TramaValues _values(TramaContext c) =>
-    valuesOf(c, colors: _colors, styles: _styles);
-
-Color? _color(TramaContext c, String prop) =>
-    resolveColor(c, prop, colors: _colors);
-
-T? _enum<T extends Enum>(TramaContext c, String prop, List<T> values) =>
-    TramaStyle.enumValue(values, c.value(prop));
-
 /// Reads a `ButtonStyle` written as a map of its fields; each field is a
 /// value or a map by widget state (`default`, `pressed`, `hovered`,
 /// `focused`, `disabled`, `selected`, `error`).
@@ -331,15 +243,6 @@ ButtonStyle? buttonStyleOf(TramaValues values, Object? json) {
     ),
   );
 }
-
-/// Reads an `InputDecoration` written as a map of its non-widget fields;
-/// the widget fields come from the slots of [c] with the same names.
-InputDecoration inputDecorationOf(TramaContext c, TramaValues values) =>
-    _decorationOf(
-      c.map('decoration') ?? const <String, Object?>{},
-      values,
-      c.slot,
-    );
 
 /// The `InputDecoration` of the map [json], with the widget fields from
 /// [slot].
@@ -464,45 +367,90 @@ WidgetStateProperty<T?>? _statesOf<T>(Object? raw, T? Function(Object?) read) {
   });
 }
 
-/// The prop [prop] of [c] as a `WidgetStateProperty` of colors.
-WidgetStateProperty<Color?>? _colorStates(TramaContext c, String prop) =>
-    _statesOf(c.value(prop), _values(c).color);
+/// The values of [context] with the Material theme as the fallback of the
+/// tokens, for the builders of `src/components/`. Not exported.
+TramaValues materialValuesOf(BuildContext context) => TramaValues(
+  context,
+  colors: _colors(context),
+  textStyles: _styles(context),
+);
 
-/// The `VisualDensity` named by [value].
-VisualDensity? _visualDensity(Object? value) => switch (value) {
-  'standard' => VisualDensity.standard,
-  'comfortable' => VisualDensity.comfortable,
-  'compact' => VisualDensity.compact,
-  'adaptivePlatformDensity' => VisualDensity.adaptivePlatformDensity,
-  _ => null,
-};
+/// The `InputDecoration` of the map [json], with the widget fields from
+/// [slot], for the builders of `src/components/`. Not exported.
+InputDecoration decorationFromJson(
+  Map<String, Object?> json,
+  TramaValues values,
+  Widget? Function(String name) slot,
+) => _decorationOf(json, values, slot);
 
-/// [value] rounded to an integer; [fallback] when it is not a number.
-int _int(Object? value, [int fallback = 0]) =>
-    value is num && value.isFinite ? value.round() : fallback;
+// The height of a tab with only a text or an icon, and with both, as the
+// `Tab` of Material.
+const double _tabHeight = 46;
+const double _textAndIconTabHeight = 72;
 
-/// The `FocusNode` of a node, kept while it is on screen, with the methods
-/// `requestFocus` and `unfocus` exposed, plus the [more] methods of the
-/// node.
-FocusNode _focusNode(
-  TramaContext c, [
-  Map<String, NodeMethod> more = const {},
-]) {
-  final node = c.keep(
-    'focusNode',
-    FocusNode.new,
-    dispose: (node) => node.dispose(),
+/// The height the node of [config] asks for in a `PreferredSize` slot
+/// (`appBar`, `tabBar`...), or [fallback]: an `appBar` its `toolbarHeight`
+/// plus its `bottom`, a `tabBar` the height of its tallest `tab` plus the
+/// indicator. Not exported.
+double preferredHeightOf(TramaConfig config, double fallback) {
+  switch (config.type) {
+    case 'appBar':
+      final bottom = config.configs('bottom');
+      return (config.number('toolbarHeight') ?? kToolbarHeight) +
+          (bottom.isEmpty
+              ? 0
+              : preferredHeightOf(bottom.first, kTextTabBarHeight));
+    case 'tabBar':
+      var tallest = _tabHeight;
+      for (final tab in config.configs('tabs')) {
+        if (tab.type != 'tab') continue;
+        final labelled = tab.has('text') || tab.children.isNotEmpty;
+        final height =
+            tab.number('height') ??
+            (labelled && tab.configs('icon').isNotEmpty
+                ? _textAndIconTabHeight
+                : _tabHeight);
+        if (height > tallest) tallest = height;
+      }
+      return tallest + (config.number('indicatorWeight') ?? 2);
+    default:
+      return fallback;
+  }
+}
+
+/// The feed placeholder of `materialComponents`: a
+/// `CircularProgressIndicator` while a page is on its way, the message and
+/// a `TextButton` that tries again when it fails.
+Widget _feedPlaceholder(BuildContext context, FeedPlaceholder placeholder) {
+  if (!placeholder.failed) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Center(
+        child: placeholder.footer
+            ? const SizedBox.square(
+                dimension: 24,
+                child: CircularProgressIndicator(strokeWidth: 3),
+              )
+            : const CircularProgressIndicator(),
+      ),
+    );
+  }
+  return Padding(
+    padding: const EdgeInsets.all(16),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 8,
+      children: [
+        Text(
+          placeholder.message ?? 'Something went wrong',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Theme.of(context).colorScheme.error),
+        ),
+        TextButton(
+          onPressed: placeholder.retry,
+          child: const Text('Try again'),
+        ),
+      ],
+    ),
   );
-  c.expose({
-    'requestFocus': (_) {
-      node.requestFocus();
-      return null;
-    },
-    'unfocus': (_) {
-      node.unfocus();
-      return null;
-    },
-    ...more,
-  });
-  return node;
 }

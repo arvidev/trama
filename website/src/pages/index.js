@@ -6,18 +6,22 @@ import CodeBlock from '@theme/CodeBlock';
 
 const screen = `import 'package:trama/widgets.dart';
 
-final count = state('count', 0);
+final class CounterScreen extends Screen {
+  CounterScreen() : super('demo/counter');
 
-final screen = Screen(
-  id: 'demo/counter',
-  build: () => Column(children: [
-    Text('$count taps'),
-    FilledButton(
-      onPressed: Do.set(count, count + 1),
-      child: const Text('+'),
-    ),
-  ]),
-);`;
+  late final count = state('count', 0);
+
+  @override
+  Widget build() => Column(
+    children: [
+      Text('$count taps'),
+      FilledButton(
+        onPressed: count.set(count + const .literal(1)),
+        child: const Text('+'),
+      ),
+    ],
+  );
+}`;
 
 function Feature({title, children}) {
   return (
@@ -61,28 +65,28 @@ export default function Home() {
         <section className="features--trama">
           <div className="container">
             <div className="row">
-              <Feature title={translate({id: 'home.f1.title', message: 'Release without a release'})}>
+              <Feature title={translate({id: 'home.f1.title', message: 'Change screens without a store release'})}>
                 <Translate id="home.f1.text">
-                  Change texts, layouts, flows and offers on the server. Every installed
-                  app picks them up on the next load.
+                  Export the screens again and upload the files. Installed apps load
+                  the new version the next time they open the screen.
                 </Translate>
               </Feature>
-              <Feature title={translate({id: 'home.f2.title', message: 'Your design system'})}>
+              <Feature title={translate({id: 'home.f2.title', message: 'Your own widgets'})}>
                 <Translate id="home.f2.text">
-                  Screens name components; the app decides which widgets they become.
-                  Contracts keep both sides in step.
+                  A screen names a component. The app registers the Flutter builder
+                  that draws it, so screens use your design system.
                 </Translate>
               </Feature>
-              <Feature title={translate({id: 'home.f3.title', message: 'Safe by contract'})}>
+              <Feature title={translate({id: 'home.f3.title', message: 'Checked on both sides'})}>
                 <Translate id="home.f3.text">
-                  The export checks every screen, and an older app opens an older
-                  compatible version or its bundled copy, never a screen it cannot render.
+                  The export checks every screen against the contracts. An older app
+                  opens an older version or its bundled copy, never a screen it cannot draw.
                 </Translate>
               </Feature>
             </div>
             <div className="row" style={{marginTop: '2rem'}}>
               <div className="col col--8 col--offset-2">
-                <CodeBlock language="dart" title="screens/lib/screens/counter.dart">
+                <CodeBlock language="dart" title="screens/lib/counter.dart">
                   {screen}
                 </CodeBlock>
               </div>

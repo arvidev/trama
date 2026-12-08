@@ -1,0 +1,43 @@
+{
+  "hash": "88b9d8b51831d6c31db748c50a3c73742cdb55072ecd07adca04f7ca37028353",
+  "locations": {
+    "@node:restore": [
+      [
+        "lib/saved/detail_screen.dart",
+        43,
+        27
+      ]
+    ],
+    "@node:saved-count": [
+      [
+        "lib/saved/detail_screen.dart",
+        7,
+        20
+      ],
+      [
+        "lib/counter_module.dart",
+        16,
+        64
+      ]
+    ],
+    "root.slots.body.children[0].children[2].on.pressed[0]": [
+      [
+        "lib/saved/detail_screen.dart",
+        43,
+        27
+      ]
+    ]
+  },
+  "map": 1,
+  "package": "trama_only_screens",
+  "screen": "counter/detail",
+  "source": [
+    "lib/saved/detail_screen.dart",
+    7,
+    20
+  ],
+  "sourceHash": {
+    "lib/counter_module.dart": "30f69fb75c55dfca98ac6512fecda28f49886c7bbdb43e819220105d0083d128",
+    "lib/saved/detail_screen.dart": "3ca2d6f0ab8775c5be8f66bfbb28338d894a45498bcee83d81a99b2f62b0a02f"
+  }
+}

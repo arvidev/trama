@@ -2,99 +2,132 @@
 
 The export checks every screen against `basicCatalog` (the Flutter-like
 components, the SDK actions, the built-in functions) merged with the
-`catalog` of `screens/lib/catalog.dart`. Anything else is an error
+`catalog` of the module that lists it (`ShopModule` in
+`screens/lib/shop_module.dart`). Anything else is an error
 (`unknown-component`, `unknown-action`, `unknown-function`,
 `unknown-service`). `trama_catalog` of `trama mcp` lists what exists and
 the props, events, slots and variants of each component.
 
-A contract of the app has three parts:
+A component or an action of the app is a class pair:
 
-1. the spec, in the contracts package, listed in its `TramaCatalog`;
-2. a DSL helper (a widget class or a function) next to it, for screens;
-3. the implementation, registered in `app/lib/trama/host.dart`.
+1. the class, in the contracts package (pure Dart): a `TramaWidget` (or
+   a `TramaAction`) whose `fromJson` is the contract; screens write the
+   class itself, and the `TramaCatalog` lists it with `specOf(X.fromJson)`
+   (or `actionSpecOf(Y.fromJson)`);
+2. the implementation, in the app: a `TramaBuilder<X>` (or a
+   `TramaActionHandler<Y>`), registered in `app/lib/trama/host.dart`.
+
+Functions and services stay a `FunctionSpec` or a `ServiceSpec` plus their
+implementation.
 
 Names of the app carry a namespace (`shop.rating`); names without a dot
 belong to trama.
 
-## Spec and DSL helper
+## The contract class
 
 ```dart
 // contracts/lib/rating.dart
 import 'package:trama/widgets.dart';
 
 /// Stars from 0 to 5, drawn by the app.
-const shopRating = ComponentSpec(
-  'shop.rating',
-  props: {
-    'value': Prop(PropType.number, required: true),
-    'max': Prop(PropType.integer),
-  },
-  events: {'changed'},
-);
+final class ShopRating extends TramaWidget {
+  const ShopRating({
+    super.key,
+    required this.value,
+    this.max,
+    this.onChanged,
+  });
+
+  /// Reads a `shop.rating` node; what it reads is the contract.
+  factory ShopRating.fromJson(NodeReader r) => ShopRating(
+    value: r.require<double>('value', PropType.number),
+    max: r.config.integer('max'),
+    onChanged: r.event('changed'),
+  );
+
+  final Value<double> value; // variable: a state or `.literal(4.5)`
+  final int? max; // configuration: a constant
+  final Action? onChanged;
+
+  @override
+  String get type => 'shop.rating';
+
+  @override
+  void encode(NodeWriter w) => w
+    ..value('value', value)
+    ..config('max', max)
+    ..event('changed', onChanged);
+}
 
 /// Formats money; the expression language has no formatting.
 const formatMoney = FunctionSpec('shop.money', minArgs: 1, maxArgs: 1);
 
-/// The DSL of `shop.rating`.
-final class ShopRating extends StatelessWidget {
-  const ShopRating({super.key, required this.value, this.max, this.onChanged});
-
-  final Object value;
-  final Object? max;
-  final Action? onChanged;
-
-  @override
-  Widget build(BuildContext context) => Node(
-    shopRating,
-    key: key,
-    props: {'value': value, 'max': max},
-    on: {'changed': onChanged},
-  );
-}
-
 /// `shop.money(amount)` in an expression.
-Expr<String> money(Object amount) => invoke(formatMoney.name, [amount]);
+Expr<String> money(Value<num?> amount) => invoke(formatMoney.name, [amount]);
 
 /// The contracts of this file, merged into the catalog of the screens.
 final ratingCatalog = TramaCatalog(
-  components: const [shopRating],
+  components: [specOf(ShopRating.fromJson)],
   functions: const [formatMoney],
 );
 ```
 
 ```dart
-// screens/lib/catalog.dart
+// screens/lib/shop_module.dart
 import 'package:shop_contracts/contracts.dart';
-import 'package:shop_contracts/rating.dart';
-import 'package:trama/trama.dart';
-
-/// The contracts the export checks the screens against.
-final catalog = TramaCatalog.merge([shopCatalog, ratingCatalog]);
-```
-
-```dart
-// screens/lib/screens/review.dart
 import 'package:shop_contracts/rating.dart';
 import 'package:trama/widgets.dart';
 
-final stars = state('stars', 3);
-final price = state('price', 12.5);
+import 'home.dart';
+import 'review.dart';
 
-final screen = Screen(
-  id: 'shop/review',
-  build: () => Column(
-    children: [
-      ShopRating(
-        value: stars,
-        onChanged: Do.set(stars, event.cast<num>()),
-      ),
-      Text('Price: ${money(price)}'),
-    ],
-  ),
-);
+final class ShopModule extends TramaModule {
+  @override
+  String get namespace => 'shop';
+
+  /// The contracts the export checks the screens against, merged with the
+  /// basic catalog.
+  @override
+  TramaCatalog get catalog => TramaCatalog.merge([shopCatalog, ratingCatalog]);
+
+  @override
+  List<Screen> get screens => [HomeScreen(), ReviewScreen()];
+}
 ```
 
-`event` is the data of the event inside its handler.
+```dart
+// screens/lib/review.dart
+import 'package:shop_contracts/rating.dart';
+import 'package:trama/widgets.dart';
+
+final class ReviewScreen extends Screen {
+  ReviewScreen() : super('shop/review');
+
+  late final stars = state<double>('stars', 3);
+  late final price = state('price', 12.5);
+
+  @override
+  Widget build() => Column(
+    children: [
+      ShopRating(value: stars, onChanged: Do.set(stars, event.cast())),
+      Text('Price: ${money(price)}'),
+    ],
+  );
+}
+```
+
+Each prop has a kind, checked by the compiler: a variable prop is a
+`Value<T>` (a state as it is, `.literal(x)`, `.when(...)`, `.match(...)`),
+a text is a `String` (constant, `'Hi $name'` or `name.asText`) and
+configuration is the plain type, with no expression. No parameter is
+`Object` and no constructor casts. `fromJson` only reads and
+builds (the SDK runs it with placeholders to derive the contract), and
+`encode` writes back every field it reads. `event` is the data of the
+event inside its handler. The `catalog` of a
+module is optional (only the basic components without it); its
+`validators` getter adds `TramaValidator`s that run after the protocol
+validation of each screen. A package may have several modules, each with
+its own namespace and catalog.
 
 ## Implementation in the app
 
@@ -105,21 +138,26 @@ import 'package:shop_contracts/rating.dart';
 import 'package:trama_flutter/trama_flutter.dart';
 
 /// The builder of `shop.rating`.
-Widget rating(TramaContext c) {
-  final value = c.number('value') ?? 0;
-  final max = c.integer('max') ?? 5;
-  // Fires the event with its data; null when the screen does not handle it.
-  final changed = c.handlerWith('changed');
-  return Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      for (var i = 1; i <= max; i++)
-        IconButton(
-          icon: Icon(i <= value ? Icons.star : Icons.star_border),
-          onPressed: changed == null ? null : () => changed(i),
-        ),
-    ],
-  );
+final class ShopRatingBuilder extends TramaBuilder<ShopRating> {
+  const ShopRatingBuilder();
+
+  @override
+  Widget build(BuildContext context, ShopRating node, TramaBuildScope s) {
+    final value = s.watch(node.value) ?? 0;
+    final max = node.max ?? 5;
+    // Fires the event with its data; null when the screen does not handle it.
+    final changed = s.handlerWith(node.onChanged);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 1; i <= max; i++)
+          IconButton(
+            icon: Icon(i <= value ? Icons.star : Icons.star_border),
+            onPressed: changed == null ? null : () => changed(i),
+          ),
+      ],
+    );
+  }
 }
 
 /// The implementation of `shop.money`.
@@ -132,14 +170,60 @@ Object? _money(List<Object?> args) {
 ```
 
 Register both in `buildTrama()` of `app/lib/trama/host.dart`:
-`..component(const ComponentDefinition(shopRating, rating))` and
-`..function(money)`. An action is the same with `ActionSpec`,
-`Do.call(spec, {...})` in the DSL and `ActionDefinition(spec, handler)`
-in the app; a service is a `ServiceSpec` (see `trama-actions`).
+`..node(ShopRating.fromJson, const ShopRatingBuilder())` and
+`..function(money)`. The builder reads the fields of the node through the
+scope: `s.watch(node.value)` (a `Value<T>`), `s.text(node.label)` (a
+`String`), configuration as it is (`node.max`), `s.raw(node.color)`,
+`s.child(node.child)`,
+`s.handler(node.onTap)`, `s.icon(node.icon)`. A registry that does not
+render (a server, a tool, a test) declares the class without a builder:
+`TramaRegistry<void>()..declare(ShopRating.fromJson)`.
+
+An action is the same with a `TramaAction` class (`String get name`,
+`encode(ArgsWriter w)`, `factory Y.fromJson(ArgsReader r)`), written
+directly in screens (`onPressed: ShowToast(message: 'Saved')`), and a
+`TramaActionHandler<Y>` registered with
+`..handler(ShowToast.fromJson, const ShowToastHandler())`; a service is a
+`ServiceSpec` (see `trama-actions`).
+
+```dart
+// contracts
+final class ShowToast extends TramaAction {
+  ShowToast({required this.message});
+
+  factory ShowToast.fromJson(ArgsReader r) =>
+      ShowToast(message: r.requireText('message'));
+
+  final String message; // a text: 'Saved' or 'Saved $name'
+
+  @override
+  String get name => 'shop.toast';
+
+  @override
+  void encode(ArgsWriter w) => w.text('message', message);
+}
+
+// app
+final class ShowToastHandler extends TramaActionHandler<ShowToast> {
+  const ShowToastHandler();
+
+  @override
+  Object? handle(ShowToast action, ActionCall call) {
+    final context = call.buildContext;
+    if (context != null && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(action.message)),
+      );
+    }
+    return null;
+  }
+}
+```
 
 ## Compatibility
 
-Raise `version` of a spec when screens start to depend on a change. An
+Raise the `version` of a class (`int get version => 2`) when screens
+start to depend on a change. An
 app released before a component opens an older candidate of the screen;
 `Fallback(child: ShopRating(...), fallback: const Text('3 / 5'))` lets
 an old app show something else instead.

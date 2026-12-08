@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:test/test.dart';
 
 void main() {
-  test('usos inválidos da DSL não compilam', () async {
+  test('invalid uses of the DSL do not compile', () async {
     final dir = await Directory.systemTemp.createTemp('trama_dsl_');
     addTearDown(() => dir.delete(recursive: true));
     final root = Directory.current.absolute.path.replaceAll(r'\', '/');
@@ -12,7 +12,7 @@ void main() {
         .toFilePath()
         .replaceAll(r'\', '/');
     File('${dir.path}/pubspec.yaml').writeAsStringSync('''
-name: negativo
+name: negative
 publish_to: none
 environment:
   sdk: ^3.14.0
@@ -23,10 +23,10 @@ dependency_overrides:
   trama_core:
     path: $root
 ''');
-    final source = File('test/fixtures/author/negativo.dart.txt')
+    final source = File('test/fixtures/author/negative.dart.txt')
         .readAsLinesSync();
     Directory('${dir.path}/lib').createSync();
-    File('${dir.path}/lib/negativo.dart').writeAsStringSync(source.join('\n'));
+    File('${dir.path}/lib/negative.dart').writeAsStringSync(source.join('\n'));
     final dart = Platform.resolvedExecutable;
     final get = await Process.run(dart, [
       'pub',
@@ -48,11 +48,15 @@ dependency_overrides:
     int lineOf(String text) =>
         source.indexWhere((line) => line.contains(text)) + 1;
 
-    expect(errors[lineOf('valido')], isNull);
-    expect(errors[lineOf('bind: nome')], {'ARGUMENT_TYPE_NOT_ASSIGNABLE'});
+    expect(errors[lineOf('valid()')], isNull);
+    expect(errors[lineOf('bind: name')], {'ARGUMENT_TYPE_NOT_ASSIGNABLE'});
     expect(errors[lineOf('padding: 8')], {'ARGUMENT_TYPE_NOT_ASSIGNABLE'});
-    expect(errors[lineOf('if (contador')], {'NON_BOOL_CONDITION'});
+    expect(errors[lineOf('if (counter')], {'NON_BOOL_CONDITION'});
     expect(errors[lineOf('onPressed: [')], {'ARGUMENT_TYPE_NOT_ASSIGNABLE'});
-    expect(errors.length, 4, reason: '$errors');
+    expect(errors[lineOf('set(name)')], {'ARGUMENT_TYPE_NOT_ASSIGNABLE'});
+    expect(errors[lineOf('set(1)')], {'ARGUMENT_TYPE_NOT_ASSIGNABLE'});
+    expect(errors[lineOf('counter + name')], {'ARGUMENT_TYPE_NOT_ASSIGNABLE'});
+    expect(errors[lineOf('push(42)')], {'ARGUMENT_TYPE_NOT_ASSIGNABLE'});
+    expect(errors.length, 8, reason: '$errors');
   }, timeout: const Timeout(Duration(minutes: 2)));
 }

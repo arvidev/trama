@@ -1,0 +1,99 @@
+{
+  "id": "profile/account",
+  "root": {
+    "slots": {
+      "appBar": {
+        "slots": {
+          "title": {
+            "data": "Profile",
+            "type": "text"
+          }
+        },
+        "type": "appBar"
+      },
+      "body": {
+        "children": [
+          {
+            "slots": {
+              "leading": {
+                "icon": {
+                  "codePoint": 57411,
+                  "fontFamily": "MaterialIcons"
+                },
+                "type": "icon"
+              },
+              "subtitle": {
+                "data": "Signed in",
+                "type": "text"
+              },
+              "title": {
+                "data": {
+                  "$": "name"
+                },
+                "id": "name",
+                "type": "text"
+              }
+            },
+            "type": "listTile"
+          },
+          {
+            "id": "settings",
+            "on": {
+              "tap": [
+                {
+                  "do": "push",
+                  "screen": "profile/settings"
+                }
+              ]
+            },
+            "slots": {
+              "leading": {
+                "icon": {
+                  "codePoint": 58751,
+                  "fontFamily": "MaterialIcons"
+                },
+                "type": "icon"
+              },
+              "title": {
+                "data": "Settings",
+                "type": "text"
+              }
+            },
+            "type": "listTile"
+          },
+          {
+            "id": "open-wallet",
+            "on": {
+              "tap": [
+                {
+                  "do": "push",
+                  "screen": "wallet/balance"
+                }
+              ]
+            },
+            "slots": {
+              "leading": {
+                "icon": {
+                  "codePoint": 57409,
+                  "fontFamily": "MaterialIcons"
+                },
+                "type": "icon"
+              },
+              "title": {
+                "data": "Open the wallet",
+                "type": "text"
+              }
+            },
+            "type": "listTile"
+          }
+        ],
+        "type": "listView"
+      }
+    },
+    "type": "scaffold"
+  },
+  "sdui": 1,
+  "state": {
+    "name": "Ada Lovelace"
+  }
+}

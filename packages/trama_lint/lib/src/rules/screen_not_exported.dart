@@ -7,25 +7,32 @@ import 'package:analyzer/error/error.dart';
 
 import '../dsl.dart';
 
-/// The top-level `screen` that `trama export` reads, declared where the
-/// export does not look: outside `lib/screens/` (`lib/trama/screens/` in a
-/// package without `lib/screens/`), or in a file whose name starts with
-/// `_`.
+/// A class of `lib/` that extends `Screen` and that no `TramaModule` of
+/// the package lists in its `screens`: `trama export` and `trama check`
+/// fail with `unlisted-screen` until a module lists it. Abstract classes
+/// (bases of other screens) are left out.
+///
+/// It reads the modules of `lib/` as `trama export` finds them, in any
+/// folder, and looks for `Name(` in their bodies. A package without
+/// modules is not exported, so its screens are left alone.
 final class ScreenNotExported extends AnalysisRule {
   /// Creates the rule.
   ScreenNotExported()
     : super(
         name: 'screen_not_exported',
         description:
-            '`trama export` reads `final screen = Screen(...)` only from the '
-            'files of lib/screens/ whose names do not start with `_`.',
+            '`trama export` exports only the screens a TramaModule lists in '
+            '`screens`; a screen class that no module lists fails it.',
       );
 
   /// The diagnostic of the rule.
   static const code = LintCode(
     'screen_not_exported',
-    '`trama export` does not read this screen: {0}.',
-    correctionMessage: 'Try moving the file to lib/screens/<name>.dart.',
+    'No TramaModule of the package lists {0}, so `trama export` fails with '
+        'unlisted-screen.',
+    correctionMessage:
+        'Try adding {0}() to the `screens` of a module, or making the class '
+        'abstract.',
     severity: DiagnosticSeverity.WARNING,
   );
 
@@ -38,34 +45,25 @@ final class ScreenNotExported extends AnalysisRule {
     RuleContext context,
   ) {
     final source = SourceFile.of(context);
-    if (!source.inLib) return;
-    final String reason;
-    if (source.screenPath == null) {
-      reason = 'the file is outside ${source.screensFolder}/';
-    } else if (source.isHelper) {
-      reason = 'the name of the file starts with "_"';
-    } else {
-      return;
-    }
-    registry.addTopLevelVariableDeclaration(this, _Visitor(this, reason));
+    // Without modules the package is not exported (an app that builds its
+    // screens on the device): nothing to list them in.
+    if (!source.inLib || source.moduleBodies.isEmpty) return;
+    registry.addClassDeclaration(this, _Visitor(this, source));
   }
 }
 
 final class _Visitor extends SimpleAstVisitor<void> {
-  _Visitor(this.rule, this.reason);
+  _Visitor(this.rule, this.source);
 
   final AnalysisRule rule;
-  final String reason;
+  final SourceFile source;
 
   @override
-  void visitTopLevelVariableDeclaration(TopLevelVariableDeclaration node) {
-    for (final variable in node.variables.variables) {
-      if (variable.name.lexeme != 'screen') continue;
-      final initializer = variable.initializer;
-      if (initializer is InstanceCreationExpression &&
-          createdCoreClass(initializer, {'Screen'}) != null) {
-        rule.reportAtToken(variable.name, arguments: [reason]);
-      }
-    }
+  void visitClassDeclaration(ClassDeclaration node) {
+    if (node.abstractKeyword != null || node.sealedKeyword != null) return;
+    if (!extendsCore(node, 'Screen')) return;
+    final name = node.namePart.typeName.lexeme;
+    if (source.listedByModule(name)) return;
+    rule.reportAtToken(node.namePart.typeName, arguments: [name]);
   }
 }

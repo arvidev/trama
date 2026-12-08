@@ -1,0 +1,1544 @@
+{
+  "specs": {
+    "animatedContainer": {
+      "version": 1,
+      "children": "one",
+      "props": {
+        "alignment": {
+          "type": "alignment"
+        },
+        "clipBehavior": {
+          "type": {
+            "oneOf": [
+              "none",
+              "hardEdge",
+              "antiAlias",
+              "antiAliasWithSaveLayer"
+            ]
+          }
+        },
+        "color": {
+          "type": "color"
+        },
+        "constraints": {
+          "type": "constraints"
+        },
+        "curve": {
+          "type": "curve"
+        },
+        "decoration": {
+          "type": "boxDecoration"
+        },
+        "duration": {
+          "required": true,
+          "type": "duration"
+        },
+        "foregroundDecoration": {
+          "type": "boxDecoration"
+        },
+        "height": {
+          "type": "number"
+        },
+        "margin": {
+          "type": "insets"
+        },
+        "padding": {
+          "type": "insets"
+        },
+        "transform": {
+          "type": "matrix4"
+        },
+        "transformAlignment": {
+          "type": "alignment"
+        },
+        "width": {
+          "type": "number"
+        }
+      },
+      "events": [
+        "end"
+      ]
+    },
+    "animatedCrossFade": {
+      "version": 1,
+      "children": "none",
+      "props": {
+        "alignment": {
+          "type": "alignment"
+        },
+        "clipBehavior": {
+          "type": {
+            "oneOf": [
+              "none",
+              "hardEdge",
+              "antiAlias",
+              "antiAliasWithSaveLayer"
+            ]
+          }
+        },
+        "crossFadeState": {
+          "required": true,
+          "type": {
+            "oneOf": [
+              "showFirst",
+              "showSecond"
+            ]
+          }
+        },
+        "duration": {
+          "required": true,
+          "type": "duration"
+        },
+        "excludeBottomFocus": {
+          "type": "boolean"
+        },
+        "firstCurve": {
+          "type": "curve"
+        },
+        "reverseDuration": {
+          "type": "duration"
+        },
+        "secondCurve": {
+          "type": "curve"
+        },
+        "sizeCurve": {
+          "type": "curve"
+        }
+      },
+      "events": [
+        "end"
+      ],
+      "slots": [
+        "firstChild",
+        "secondChild"
+      ]
+    },
+    "animatedOpacity": {
+      "version": 1,
+      "children": "one",
+      "props": {
+        "alwaysIncludeSemantics": {
+          "type": "boolean"
+        },
+        "curve": {
+          "type": "curve"
+        },
+        "duration": {
+          "required": true,
+          "type": "duration"
+        },
+        "opacity": {
+          "required": true,
+          "type": "number"
+        }
+      },
+      "events": [
+        "end"
+      ]
+    },
+    "animatedSize": {
+      "version": 1,
+      "children": "one",
+      "props": {
+        "alignment": {
+          "type": "alignment"
+        },
+        "clipBehavior": {
+          "type": {
+            "oneOf": [
+              "none",
+              "hardEdge",
+              "antiAlias",
+              "antiAliasWithSaveLayer"
+            ]
+          }
+        },
+        "curve": {
+          "type": "curve"
+        },
+        "duration": {
+          "required": true,
+          "type": "duration"
+        },
+        "reverseDuration": {
+          "type": "duration"
+        }
+      },
+      "events": [
+        "end"
+      ]
+    },
+    "animatedSwitcher": {
+      "version": 1,
+      "children": "many",
+      "props": {
+        "duration": {
+          "required": true,
+          "type": "duration"
+        },
+        "reverseDuration": {
+          "type": "duration"
+        },
+        "switchInCurve": {
+          "type": "curve"
+        },
+        "switchOutCurve": {
+          "type": "curve"
+        }
+      },
+      "events": []
+    },
+    "gestureDetector": {
+      "version": 1,
+      "children": "one",
+      "props": {
+        "behavior": {
+          "type": {
+            "oneOf": [
+              "deferToChild",
+              "opaque",
+              "translucent"
+            ]
+          }
+        },
+        "dragStartBehavior": {
+          "type": {
+            "oneOf": [
+              "down",
+              "start"
+            ]
+          }
+        },
+        "excludeFromSemantics": {
+          "type": "boolean"
+        },
+        "supportedDevices": {
+          "type": "list"
+        },
+        "trackpadScrollCausesScale": {
+          "type": "boolean"
+        },
+        "trackpadScrollToScaleFactor": {
+          "type": "offset"
+        }
+      },
+      "events": [
+        "doubleTap",
+        "doubleTapCancel",
+        "doubleTapDown",
+        "forcePressEnd",
+        "forcePressPeak",
+        "forcePressStart",
+        "forcePressUpdate",
+        "horizontalDragCancel",
+        "horizontalDragDown",
+        "horizontalDragEnd",
+        "horizontalDragStart",
+        "horizontalDragUpdate",
+        "longPress",
+        "longPressCancel",
+        "longPressDown",
+        "longPressEnd",
+        "longPressMoveUpdate",
+        "longPressStart",
+        "longPressUp",
+        "panCancel",
+        "panDown",
+        "panEnd",
+        "panStart",
+        "panUpdate",
+        "scaleEnd",
+        "scaleStart",
+        "scaleUpdate",
+        "secondaryLongPress",
+        "secondaryLongPressCancel",
+        "secondaryLongPressDown",
+        "secondaryLongPressEnd",
+        "secondaryLongPressMoveUpdate",
+        "secondaryLongPressStart",
+        "secondaryLongPressUp",
+        "secondaryTap",
+        "secondaryTapCancel",
+        "secondaryTapDown",
+        "secondaryTapUp",
+        "tap",
+        "tapCancel",
+        "tapDown",
+        "tapMove",
+        "tapUp",
+        "tertiaryLongPress",
+        "tertiaryLongPressCancel",
+        "tertiaryLongPressDown",
+        "tertiaryLongPressEnd",
+        "tertiaryLongPressMoveUpdate",
+        "tertiaryLongPressStart",
+        "tertiaryLongPressUp",
+        "tertiaryTapCancel",
+        "tertiaryTapDown",
+        "tertiaryTapUp",
+        "verticalDragCancel",
+        "verticalDragDown",
+        "verticalDragEnd",
+        "verticalDragStart",
+        "verticalDragUpdate"
+      ]
+    },
+    "hero": {
+      "version": 1,
+      "children": "one",
+      "props": {
+        "curve": {
+          "type": "curve"
+        },
+        "reverseCurve": {
+          "type": "curve"
+        },
+        "tag": {
+          "required": true,
+          "type": "any"
+        },
+        "transitionOnUserGestures": {
+          "type": "boolean"
+        }
+      },
+      "events": []
+    },
+    "inkWell": {
+      "version": 1,
+      "children": "one",
+      "props": {
+        "autofocus": {
+          "type": "boolean"
+        },
+        "borderRadius": {
+          "type": "borderRadius"
+        },
+        "canRequestFocus": {
+          "type": "boolean"
+        },
+        "customBorder": {
+          "type": "shape"
+        },
+        "enableFeedback": {
+          "type": "boolean"
+        },
+        "excludeFromSemantics": {
+          "type": "boolean"
+        },
+        "focusColor": {
+          "type": "color"
+        },
+        "highlightColor": {
+          "type": "color"
+        },
+        "hoverColor": {
+          "type": "color"
+        },
+        "hoverDuration": {
+          "type": "duration"
+        },
+        "overlayColor": {
+          "type": {
+            "states": "color"
+          }
+        },
+        "radius": {
+          "type": "number"
+        },
+        "splashColor": {
+          "type": "color"
+        }
+      },
+      "events": [
+        "doubleTap",
+        "focusChange",
+        "highlightChanged",
+        "hover",
+        "longPress",
+        "longPressUp",
+        "secondaryTap",
+        "secondaryTapCancel",
+        "secondaryTapDown",
+        "secondaryTapUp",
+        "tap",
+        "tapCancel",
+        "tapDown",
+        "tapUp",
+        "tertiaryTapCancel",
+        "tertiaryTapDown",
+        "tertiaryTapUp"
+      ],
+      "methods": {
+        "requestFocus": {
+          "args": {}
+        },
+        "unfocus": {
+          "args": {}
+        }
+      }
+    },
+    "popScope": {
+      "version": 1,
+      "children": "one",
+      "props": {
+        "canPop": {
+          "type": "boolean"
+        }
+      },
+      "events": [
+        "popInvokedWithResult"
+      ]
+    },
+    "semantics": {
+      "version": 1,
+      "children": "one",
+      "props": {
+        "accessibilityFocusBlockType": {
+          "type": {
+            "oneOf": [
+              "none",
+              "blockSubtree",
+              "blockNode"
+            ]
+          }
+        },
+        "blockUserActions": {
+          "type": "boolean"
+        },
+        "button": {
+          "type": "boolean"
+        },
+        "checked": {
+          "type": "boolean"
+        },
+        "container": {
+          "type": "boolean"
+        },
+        "controlsNodes": {
+          "type": "list"
+        },
+        "currentValueLength": {
+          "type": "integer"
+        },
+        "decreasedValue": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "excludeSemantics": {
+          "type": "boolean"
+        },
+        "expanded": {
+          "type": "boolean"
+        },
+        "explicitChildNodes": {
+          "type": "boolean"
+        },
+        "focusable": {
+          "type": "boolean"
+        },
+        "focused": {
+          "type": "boolean"
+        },
+        "header": {
+          "type": "boolean"
+        },
+        "headingLevel": {
+          "type": "integer"
+        },
+        "hidden": {
+          "type": "boolean"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "hitTestBehavior": {
+          "type": {
+            "oneOf": [
+              "defer",
+              "opaque",
+              "transparent"
+            ]
+          }
+        },
+        "identifier": {
+          "type": "string"
+        },
+        "image": {
+          "type": "boolean"
+        },
+        "inMutuallyExclusiveGroup": {
+          "type": "boolean"
+        },
+        "increasedValue": {
+          "type": "string"
+        },
+        "inputType": {
+          "type": {
+            "oneOf": [
+              "none",
+              "text",
+              "url",
+              "phone",
+              "search",
+              "email"
+            ]
+          }
+        },
+        "isRequired": {
+          "type": "boolean"
+        },
+        "keyboardKey": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "link": {
+          "type": "boolean"
+        },
+        "linkUrl": {
+          "type": "string"
+        },
+        "liveRegion": {
+          "type": "boolean"
+        },
+        "localeForSubtree": {
+          "type": "locale"
+        },
+        "maxValue": {
+          "type": "string"
+        },
+        "maxValueLength": {
+          "type": "integer"
+        },
+        "minValue": {
+          "type": "string"
+        },
+        "mixed": {
+          "type": "boolean"
+        },
+        "multiline": {
+          "type": "boolean"
+        },
+        "namesRoute": {
+          "type": "boolean"
+        },
+        "obscured": {
+          "type": "boolean"
+        },
+        "onLongPressHint": {
+          "type": "string"
+        },
+        "onTapHint": {
+          "type": "string"
+        },
+        "readOnly": {
+          "type": "boolean"
+        },
+        "role": {
+          "type": {
+            "oneOf": [
+              "none",
+              "tab",
+              "tabBar",
+              "tabPanel",
+              "dialog",
+              "alertDialog",
+              "table",
+              "cell",
+              "row",
+              "columnHeader",
+              "dragHandle",
+              "spinButton",
+              "comboBox",
+              "menuBar",
+              "menu",
+              "menuItem",
+              "menuItemCheckbox",
+              "menuItemRadio",
+              "list",
+              "listItem",
+              "form",
+              "tooltip",
+              "loadingSpinner",
+              "progressBar",
+              "hotKey",
+              "radioGroup",
+              "status",
+              "alert",
+              "complementary",
+              "contentInfo",
+              "main",
+              "navigation",
+              "region",
+              "slider"
+            ]
+          }
+        },
+        "scopesRoute": {
+          "type": "boolean"
+        },
+        "selected": {
+          "type": "boolean"
+        },
+        "slider": {
+          "type": "boolean"
+        },
+        "sortKey": {
+          "type": "number"
+        },
+        "textDirection": {
+          "type": {
+            "oneOf": [
+              "rtl",
+              "ltr"
+            ]
+          }
+        },
+        "textField": {
+          "type": "boolean"
+        },
+        "toggled": {
+          "type": "boolean"
+        },
+        "tooltip": {
+          "type": "string"
+        },
+        "traversalChildIdentifier": {
+          "type": "any"
+        },
+        "traversalParentIdentifier": {
+          "type": "any"
+        },
+        "validationResult": {
+          "type": {
+            "oneOf": [
+              "none",
+              "valid",
+              "invalid"
+            ]
+          }
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "events": [
+        "collapse",
+        "copy",
+        "cut",
+        "decrease",
+        "didGainAccessibilityFocus",
+        "didLoseAccessibilityFocus",
+        "dismiss",
+        "expand",
+        "focus",
+        "increase",
+        "longPress",
+        "moveCursorBackwardByCharacter",
+        "moveCursorForwardByCharacter",
+        "paste",
+        "scrollDown",
+        "scrollLeft",
+        "scrollRight",
+        "scrollUp",
+        "setSelection",
+        "setText",
+        "tap"
+      ]
+    },
+    "tooltip": {
+      "version": 1,
+      "children": "one",
+      "props": {
+        "constraints": {
+          "type": "constraints"
+        },
+        "decoration": {
+          "type": "boxDecoration"
+        },
+        "enableFeedback": {
+          "type": "boolean"
+        },
+        "enableTapToDismiss": {
+          "type": "boolean"
+        },
+        "excludeFromSemantics": {
+          "type": "boolean"
+        },
+        "exitDuration": {
+          "type": "duration"
+        },
+        "ignorePointer": {
+          "type": "boolean"
+        },
+        "margin": {
+          "type": "insets"
+        },
+        "message": {
+          "type": "string"
+        },
+        "padding": {
+          "type": "insets"
+        },
+        "preferBelow": {
+          "type": "boolean"
+        },
+        "showDuration": {
+          "type": "duration"
+        },
+        "textAlign": {
+          "type": {
+            "oneOf": [
+              "left",
+              "right",
+              "center",
+              "justify",
+              "start",
+              "end"
+            ]
+          }
+        },
+        "textStyle": {
+          "type": "textStyle"
+        },
+        "triggerMode": {
+          "type": {
+            "oneOf": [
+              "manual",
+              "longPress",
+              "tap"
+            ]
+          }
+        },
+        "verticalOffset": {
+          "type": "number"
+        },
+        "waitDuration": {
+          "type": "duration"
+        }
+      },
+      "events": [
+        "triggered"
+      ],
+      "slots": [
+        "richMessage"
+      ]
+    }
+  },
+  "order": {
+    "animatedContainer": [
+      [
+        "alignment",
+        "padding",
+        "color",
+        "decoration",
+        "foregroundDecoration",
+        "width",
+        "height",
+        "constraints",
+        "margin",
+        "transform",
+        "transformAlignment",
+        "clipBehavior",
+        "curve",
+        "duration"
+      ],
+      [
+        "end"
+      ],
+      []
+    ],
+    "animatedCrossFade": [
+      [
+        "firstCurve",
+        "secondCurve",
+        "sizeCurve",
+        "alignment",
+        "crossFadeState",
+        "duration",
+        "reverseDuration",
+        "excludeBottomFocus",
+        "clipBehavior"
+      ],
+      [
+        "end"
+      ],
+      [
+        "firstChild",
+        "secondChild"
+      ]
+    ],
+    "animatedOpacity": [
+      [
+        "opacity",
+        "curve",
+        "duration",
+        "alwaysIncludeSemantics"
+      ],
+      [
+        "end"
+      ],
+      []
+    ],
+    "animatedSize": [
+      [
+        "alignment",
+        "curve",
+        "duration",
+        "reverseDuration",
+        "clipBehavior"
+      ],
+      [
+        "end"
+      ],
+      []
+    ],
+    "animatedSwitcher": [
+      [
+        "duration",
+        "reverseDuration",
+        "switchInCurve",
+        "switchOutCurve"
+      ],
+      [],
+      []
+    ],
+    "hero": [
+      [
+        "tag",
+        "transitionOnUserGestures",
+        "curve",
+        "reverseCurve"
+      ],
+      [],
+      []
+    ],
+    "gestureDetector": [
+      [
+        "behavior",
+        "excludeFromSemantics",
+        "dragStartBehavior",
+        "trackpadScrollCausesScale",
+        "trackpadScrollToScaleFactor",
+        "supportedDevices"
+      ],
+      [
+        "tapDown",
+        "tapUp",
+        "tap",
+        "tapMove",
+        "tapCancel",
+        "secondaryTap",
+        "secondaryTapDown",
+        "secondaryTapUp",
+        "secondaryTapCancel",
+        "tertiaryTapDown",
+        "tertiaryTapUp",
+        "tertiaryTapCancel",
+        "doubleTapDown",
+        "doubleTap",
+        "doubleTapCancel",
+        "longPressDown",
+        "longPressCancel",
+        "longPress",
+        "longPressStart",
+        "longPressMoveUpdate",
+        "longPressUp",
+        "longPressEnd",
+        "secondaryLongPressDown",
+        "secondaryLongPressCancel",
+        "secondaryLongPress",
+        "secondaryLongPressStart",
+        "secondaryLongPressMoveUpdate",
+        "secondaryLongPressUp",
+        "secondaryLongPressEnd",
+        "tertiaryLongPressDown",
+        "tertiaryLongPressCancel",
+        "tertiaryLongPress",
+        "tertiaryLongPressStart",
+        "tertiaryLongPressMoveUpdate",
+        "tertiaryLongPressUp",
+        "tertiaryLongPressEnd",
+        "verticalDragDown",
+        "verticalDragStart",
+        "verticalDragUpdate",
+        "verticalDragEnd",
+        "verticalDragCancel",
+        "horizontalDragDown",
+        "horizontalDragStart",
+        "horizontalDragUpdate",
+        "horizontalDragEnd",
+        "horizontalDragCancel",
+        "forcePressStart",
+        "forcePressPeak",
+        "forcePressUpdate",
+        "forcePressEnd",
+        "panDown",
+        "panStart",
+        "panUpdate",
+        "panEnd",
+        "panCancel",
+        "scaleStart",
+        "scaleUpdate",
+        "scaleEnd"
+      ],
+      []
+    ],
+    "popScope": [
+      [
+        "canPop"
+      ],
+      [
+        "popInvokedWithResult"
+      ],
+      []
+    ],
+    "semantics": [
+      [
+        "container",
+        "explicitChildNodes",
+        "excludeSemantics",
+        "blockUserActions",
+        "enabled",
+        "checked",
+        "mixed",
+        "selected",
+        "toggled",
+        "button",
+        "slider",
+        "keyboardKey",
+        "link",
+        "linkUrl",
+        "header",
+        "headingLevel",
+        "textField",
+        "readOnly",
+        "focusable",
+        "focused",
+        "accessibilityFocusBlockType",
+        "inMutuallyExclusiveGroup",
+        "obscured",
+        "multiline",
+        "scopesRoute",
+        "namesRoute",
+        "hidden",
+        "image",
+        "liveRegion",
+        "expanded",
+        "isRequired",
+        "maxValueLength",
+        "currentValueLength",
+        "identifier",
+        "traversalParentIdentifier",
+        "traversalChildIdentifier",
+        "label",
+        "value",
+        "increasedValue",
+        "decreasedValue",
+        "hint",
+        "tooltip",
+        "onTapHint",
+        "onLongPressHint",
+        "textDirection",
+        "sortKey",
+        "role",
+        "controlsNodes",
+        "validationResult",
+        "hitTestBehavior",
+        "inputType",
+        "localeForSubtree",
+        "minValue",
+        "maxValue"
+      ],
+      [
+        "tap",
+        "longPress",
+        "scrollLeft",
+        "scrollRight",
+        "scrollUp",
+        "scrollDown",
+        "increase",
+        "decrease",
+        "copy",
+        "cut",
+        "paste",
+        "dismiss",
+        "moveCursorForwardByCharacter",
+        "moveCursorBackwardByCharacter",
+        "setSelection",
+        "setText",
+        "didGainAccessibilityFocus",
+        "didLoseAccessibilityFocus",
+        "focus",
+        "expand",
+        "collapse"
+      ],
+      []
+    ],
+    "inkWell": [
+      [
+        "focusColor",
+        "hoverColor",
+        "highlightColor",
+        "overlayColor",
+        "splashColor",
+        "radius",
+        "borderRadius",
+        "customBorder",
+        "enableFeedback",
+        "excludeFromSemantics",
+        "canRequestFocus",
+        "autofocus",
+        "hoverDuration"
+      ],
+      [
+        "tap",
+        "doubleTap",
+        "longPress",
+        "longPressUp",
+        "tapDown",
+        "tapUp",
+        "tapCancel",
+        "secondaryTap",
+        "secondaryTapUp",
+        "secondaryTapDown",
+        "secondaryTapCancel",
+        "tertiaryTapUp",
+        "tertiaryTapDown",
+        "tertiaryTapCancel",
+        "highlightChanged",
+        "hover",
+        "focusChange"
+      ],
+      []
+    ],
+    "tooltip": [
+      [
+        "message",
+        "constraints",
+        "padding",
+        "margin",
+        "verticalOffset",
+        "preferBelow",
+        "excludeFromSemantics",
+        "decoration",
+        "textStyle",
+        "textAlign",
+        "waitDuration",
+        "showDuration",
+        "exitDuration",
+        "enableTapToDismiss",
+        "triggerMode",
+        "enableFeedback",
+        "ignorePointer"
+      ],
+      [
+        "triggered"
+      ],
+      [
+        "richMessage"
+      ]
+    ]
+  },
+  "nodes": {
+    "AnimatedContainer": {
+      "type": "animatedContainer",
+      "id": "box",
+      "alignment": "center",
+      "padding": 4,
+      "decoration": {
+        "color": "#FF0000"
+      },
+      "foregroundDecoration": {
+        "color": "#11000000"
+      },
+      "width": 50,
+      "height": {
+        "$": "open ? 200 : 100"
+      },
+      "constraints": {
+        "maxWidth": 300
+      },
+      "margin": [
+        8,
+        0
+      ],
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "transformAlignment": "topLeft",
+      "clipBehavior": "hardEdge",
+      "curve": "easeOut",
+      "duration": 300,
+      "on": {
+        "end": [
+          {
+            "do": "set",
+            "path": "count",
+            "value": {
+              "$": "count + 1"
+            }
+          }
+        ]
+      },
+      "children": [
+        {
+          "type": "text",
+          "data": "box"
+        }
+      ]
+    },
+    "AnimatedContainer with color": {
+      "type": "animatedContainer",
+      "color": "#00FF00",
+      "duration": 100
+    },
+    "AnimatedCrossFade": {
+      "type": "animatedCrossFade",
+      "firstCurve": "easeIn",
+      "secondCurve": "easeOut",
+      "sizeCurve": "linear",
+      "alignment": "center",
+      "crossFadeState": {
+        "$": "open ? 'showSecond' : 'showFirst'"
+      },
+      "duration": 200,
+      "reverseDuration": 100,
+      "excludeBottomFocus": false,
+      "clipBehavior": "none",
+      "on": {
+        "end": [
+          {
+            "do": "set",
+            "path": "count",
+            "value": 1
+          }
+        ]
+      },
+      "slots": {
+        "firstChild": {
+          "type": "text",
+          "data": "a"
+        },
+        "secondChild": {
+          "type": "text",
+          "data": "b"
+        }
+      }
+    },
+    "AnimatedOpacity": {
+      "type": "animatedOpacity",
+      "opacity": {
+        "$": "open ? 1 : 0.5"
+      },
+      "curve": "easeIn",
+      "duration": 200,
+      "alwaysIncludeSemantics": true,
+      "on": {
+        "end": [
+          {
+            "do": "set",
+            "path": "count",
+            "value": 2
+          }
+        ]
+      },
+      "children": [
+        {
+          "type": "text",
+          "data": "fade"
+        }
+      ]
+    },
+    "AnimatedSize": {
+      "type": "animatedSize",
+      "alignment": "topLeft",
+      "curve": "easeOut",
+      "duration": 200,
+      "reverseDuration": 50,
+      "clipBehavior": "antiAlias",
+      "children": [
+        {
+          "type": "text",
+          "data": "size"
+        }
+      ]
+    },
+    "AnimatedSwitcher": {
+      "type": "animatedSwitcher",
+      "duration": 300,
+      "reverseDuration": 100,
+      "switchInCurve": "easeIn",
+      "switchOutCurve": "easeOut",
+      "children": [
+        {
+          "type": "visibility",
+          "visible": {
+            "$": "open"
+          },
+          "slots": {
+            "replacement": {
+              "type": "text",
+              "data": "closed"
+            }
+          },
+          "children": [
+            {
+              "type": "text",
+              "data": "open"
+            }
+          ]
+        }
+      ]
+    },
+    "AnimatedSwitcher with ForEach": {
+      "type": "animatedSwitcher",
+      "duration": 100,
+      "children": [
+        {
+          "type": "text",
+          "for": {
+            "each": "items",
+            "as": "_1",
+            "index": "_2",
+            "key": "_1"
+          },
+          "data": {
+            "$": "'n ${_1}'"
+          }
+        }
+      ]
+    },
+    "Hero": {
+      "type": "hero",
+      "tag": {
+        "$": "'product-${count}'"
+      },
+      "transitionOnUserGestures": true,
+      "curve": "easeIn",
+      "reverseCurve": "easeOut",
+      "children": [
+        {
+          "type": "text",
+          "data": "hero"
+        }
+      ]
+    },
+    "GestureDetector": {
+      "type": "gestureDetector",
+      "behavior": "opaque",
+      "excludeFromSemantics": true,
+      "dragStartBehavior": "down",
+      "trackpadScrollCausesScale": true,
+      "trackpadScrollToScaleFactor": [
+        0,
+        -0.005
+      ],
+      "supportedDevices": [
+        "touch",
+        "mouse"
+      ],
+      "on": {
+        "tapDown": [
+          {
+            "do": "set",
+            "path": "count",
+            "value": 1
+          }
+        ],
+        "tap": [
+          {
+            "do": "set",
+            "path": "open",
+            "value": true
+          }
+        ],
+        "doubleTap": [
+          {
+            "do": "set",
+            "path": "open",
+            "value": false
+          }
+        ],
+        "longPressStart": [
+          {
+            "do": "set",
+            "path": "count",
+            "value": 2
+          }
+        ],
+        "panUpdate": [
+          {
+            "do": "set",
+            "path": "count",
+            "value": 3
+          }
+        ],
+        "scaleEnd": [
+          {
+            "do": "set",
+            "path": "count",
+            "value": 4
+          }
+        ]
+      },
+      "children": [
+        {
+          "type": "text",
+          "data": "tap"
+        }
+      ]
+    },
+    "PopScope": {
+      "type": "popScope",
+      "canPop": {
+        "$": "!open"
+      },
+      "on": {
+        "popInvokedWithResult": [
+          {
+            "do": "set",
+            "path": "count",
+            "value": {
+              "$": "count + 1"
+            }
+          }
+        ]
+      },
+      "children": [
+        {
+          "type": "text",
+          "data": "page"
+        }
+      ]
+    },
+    "Semantics": {
+      "type": "semantics",
+      "container": true,
+      "enabled": {
+        "$": "open"
+      },
+      "button": true,
+      "linkUrl": "https://example.com",
+      "headingLevel": 2,
+      "accessibilityFocusBlockType": "blockNode",
+      "maxValueLength": 10,
+      "identifier": "volume",
+      "traversalParentIdentifier": "parent",
+      "label": {
+        "$": "label"
+      },
+      "value": {
+        "$": "'${count}'"
+      },
+      "hint": "Double tap",
+      "textDirection": "ltr",
+      "sortKey": 1.5,
+      "role": "slider",
+      "controlsNodes": [
+        "other"
+      ],
+      "validationResult": "invalid",
+      "hitTestBehavior": "opaque",
+      "inputType": "search",
+      "localeForSubtree": "pt-BR",
+      "minValue": "0",
+      "maxValue": "10",
+      "on": {
+        "tap": [
+          {
+            "do": "set",
+            "path": "open",
+            "value": true
+          }
+        ],
+        "increase": [
+          {
+            "do": "set",
+            "path": "count",
+            "value": {
+              "$": "count + 1"
+            }
+          }
+        ],
+        "setText": [
+          {
+            "do": "set",
+            "path": "label",
+            "value": "text"
+          }
+        ],
+        "collapse": [
+          {
+            "do": "set",
+            "path": "open",
+            "value": false
+          }
+        ]
+      },
+      "children": [
+        {
+          "type": "text",
+          "data": "volume"
+        }
+      ]
+    },
+    "InkWell": {
+      "type": "inkWell",
+      "id": "ink",
+      "focusColor": "#0000FF",
+      "hoverColor": "@primary",
+      "highlightColor": "#22000000",
+      "overlayColor": {
+        "default": "#FF0000",
+        "pressed": "#00FF00"
+      },
+      "splashColor": "#33000000",
+      "radius": 24,
+      "borderRadius": 8,
+      "customBorder": {
+        "type": "roundedRectangle",
+        "borderRadius": 8
+      },
+      "enableFeedback": false,
+      "excludeFromSemantics": true,
+      "canRequestFocus": true,
+      "autofocus": true,
+      "hoverDuration": 150,
+      "on": {
+        "tap": [
+          {
+            "do": "set",
+            "path": "open",
+            "value": true
+          }
+        ],
+        "longPress": [
+          {
+            "do": "set",
+            "path": "open",
+            "value": false
+          }
+        ],
+        "tapDown": [
+          {
+            "do": "set",
+            "path": "count",
+            "value": 1
+          }
+        ],
+        "highlightChanged": [
+          {
+            "do": "set",
+            "path": "count",
+            "value": 2
+          }
+        ],
+        "hover": [
+          {
+            "do": "set",
+            "path": "count",
+            "value": 3
+          }
+        ],
+        "focusChange": [
+          {
+            "do": "set",
+            "path": "count",
+            "value": 4
+          }
+        ]
+      },
+      "children": [
+        {
+          "type": "text",
+          "data": "ink"
+        }
+      ]
+    },
+    "Tooltip": {
+      "type": "tooltip",
+      "message": {
+        "$": "'Total ${count}'"
+      },
+      "constraints": {
+        "minHeight": 32
+      },
+      "padding": 8,
+      "margin": 4,
+      "verticalOffset": 20,
+      "preferBelow": false,
+      "excludeFromSemantics": true,
+      "decoration": {
+        "color": "#000000"
+      },
+      "textStyle": {
+        "fontSize": 12
+      },
+      "textAlign": "center",
+      "waitDuration": 500,
+      "showDuration": 2000,
+      "exitDuration": 100,
+      "enableTapToDismiss": false,
+      "triggerMode": "tap",
+      "enableFeedback": true,
+      "ignorePointer": true,
+      "on": {
+        "triggered": [
+          {
+            "do": "set",
+            "path": "count",
+            "value": 9
+          }
+        ]
+      },
+      "children": [
+        {
+          "type": "text",
+          "data": "help"
+        }
+      ]
+    },
+    "Tooltip.richMessage": {
+      "type": "tooltip",
+      "slots": {
+        "richMessage": {
+          "type": "textSpan",
+          "text": "Hi ",
+          "children": [
+            {
+              "type": "textSpan",
+              "text": {
+                "$": "label"
+              }
+            }
+          ]
+        }
+      },
+      "children": [
+        {
+          "type": "text",
+          "data": "rich"
+        }
+      ]
+    }
+  }
+}

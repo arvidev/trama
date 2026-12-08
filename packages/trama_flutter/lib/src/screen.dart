@@ -311,12 +311,14 @@ class TramaScreen extends StatefulWidget {
   /// ```dart
   /// import 'package:trama_core/widgets.dart' as dsl;
   ///
-  /// final thanks = TramaDocument.parse(
-  ///   dsl.Screen(
-  ///     id: 'local/thanks',
-  ///     build: () => const dsl.Center(child: dsl.Text('Thank you!')),
-  ///   ).toJson(),
-  /// );
+  /// final class ThanksScreen extends dsl.Screen {
+  ///   ThanksScreen() : super('local/thanks');
+  ///
+  ///   @override
+  ///   dsl.Widget build() => const dsl.Center(child: dsl.Text('Thank you!'));
+  /// }
+  ///
+  /// final thanks = TramaDocument.parse(ThanksScreen().toJson());
   ///
   /// TramaScreen.document(thanks)
   /// ```
@@ -334,16 +336,14 @@ class TramaScreen extends StatefulWidget {
   }) : id = null,
        json = null;
 
-  /// A screen from its JSON, such as `screen.toJson()` of the DSL. The
+  /// A screen from its JSON, such as `HelloScreen().toJson()` of the DSL. The
   /// screen is opened again only when the JSON changes (deep equality), so
   /// a new map with the same content, built on every `build`, keeps the
   /// open screen and its state. A JSON that is not a valid document is an
   /// error shown by [errorBuilder].
   ///
   /// ```dart
-  /// TramaScreen.json(
-  ///   dsl.Screen(id: 'local/hello', build: () => dsl.Text('Hi, $name')).toJson(),
-  /// )
+  /// TramaScreen.json(HelloScreen(name).toJson())
   /// ```
   const TramaScreen.json(
     Map<String, Object?> this.json, {

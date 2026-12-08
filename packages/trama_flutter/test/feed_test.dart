@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trama_flutter/trama_flutter.dart';
+import 'package:trama_core/renderer.dart'
+    show ActionDefinition, RegistryDefinitions;
 
 import 'support/plain_widgets.dart';
 
@@ -109,37 +111,40 @@ Future<(TramaController, _Pages)> _pump(
 }
 
 void main() {
-  testWidgets('a lista ligada ao feed carrega a primeira página sozinha e a '
-      'próxima perto do fim, até o fim', (tester) async {
-    final (controller, pages) = await _pump(
-      tester,
-      list: {
-        'slots': {
-          'end': {'type': 'text', 'data': 'the end'},
+  testWidgets(
+    'a list bound to the feed loads the first page on its own and the '
+    'next one near the end, until the end',
+    (tester) async {
+      final (controller, pages) = await _pump(
+        tester,
+        list: {
+          'slots': {
+            'end': {'type': 'text', 'data': 'the end'},
+          },
         },
-      },
-    );
-    expect(find.text('Loading'), findsOneWidget);
-    expect(pages.calls, [
-      {'cursor': null},
-    ]);
+      );
+      expect(find.text('Loading'), findsOneWidget);
+      expect(pages.calls, [
+        {'cursor': null},
+      ]);
 
-    await pages.answer(tester, {'items': _items(0, 2), 'next': 'c2'});
-    expect(find.text('item 0'), findsOneWidget);
-    expect(find.text('item 1'), findsOneWidget);
-    // The last items were built: the next page is on its way.
-    expect(pages.calls.last, {'cursor': 'c2'});
-    expect(find.text('Loading'), findsOneWidget);
+      await pages.answer(tester, {'items': _items(0, 2), 'next': 'c2'});
+      expect(find.text('item 0'), findsOneWidget);
+      expect(find.text('item 1'), findsOneWidget);
+      // The last items were built: the next page is on its way.
+      expect(pages.calls.last, {'cursor': 'c2'});
+      expect(find.text('Loading'), findsOneWidget);
 
-    await pages.answer(tester, {'items': _items(2, 3), 'next': null});
-    expect(find.text('item 2'), findsOneWidget);
-    expect(find.text('Loading'), findsNothing);
-    expect(find.text('the end'), findsOneWidget);
-    expect(pages.calls, hasLength(2));
-    expect(controller.read('orders.end'), isTrue);
-  });
+      await pages.answer(tester, {'items': _items(2, 3), 'next': null});
+      expect(find.text('item 2'), findsOneWidget);
+      expect(find.text('Loading'), findsNothing);
+      expect(find.text('the end'), findsOneWidget);
+      expect(pages.calls, hasLength(2));
+      expect(controller.read('orders.end'), isTrue);
+    },
+  );
 
-  testWidgets('os slots do nó vencem o placeholder; vazio mostra empty', (
+  testWidgets('the node slots win over the placeholder; empty shows empty', (
     tester,
   ) async {
     final (_, pages) = await _pump(
@@ -157,7 +162,7 @@ void main() {
     expect(find.text('no orders'), findsOneWidget);
   });
 
-  testWidgets('erro na primeira página: placeholder com a mensagem e Try '
+  testWidgets('error on the first page: placeholder with the message and Try '
       'again', (tester) async {
     final (controller, pages) = await _pump(tester);
     await pages.fail(tester, 'server down');
@@ -172,8 +177,8 @@ void main() {
     expect(find.text('item 0'), findsOneWidget);
   });
 
-  testWidgets('erro na página seguinte fica no rodapé, sem tentar de novo '
-      'sozinho', (tester) async {
+  testWidgets('error on the next page stays in the footer, without retrying '
+      'on its own', (tester) async {
     final (controller, pages) = await _pump(
       tester,
       list: {
@@ -198,7 +203,7 @@ void main() {
     expect(find.text('Loading'), findsOneWidget);
   });
 
-  testWidgets('sem autoload o feed espera um loadMore', (tester) async {
+  testWidgets('without autoload the feed waits for a loadMore', (tester) async {
     final (controller, pages) = await _pump(
       tester,
       feed: {'autoload': false},
@@ -210,7 +215,7 @@ void main() {
     expect(pages.calls, hasLength(1));
   });
 
-  testWidgets('endReached sem feed dispara uma vez por tamanho da lista', (
+  testWidgets('endReached without a feed fires once per list size', (
     tester,
   ) async {
     final controller = TramaController(

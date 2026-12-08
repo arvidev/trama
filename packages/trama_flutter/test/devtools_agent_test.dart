@@ -163,10 +163,10 @@ final Map<String, List<int>> _maps = {
       hash: sha256(_files['shop/files/pay.json']!),
       package: 'shop_screens',
       locations: {
-        'on.go[0]': [const TramaSourceLocation('lib/screens/pay.dart', 12, 5)],
+        'on.go[0]': [const TramaSourceLocation('lib/pay.dart', 12, 5)],
         'actions.finish[0]': [
-          const TramaSourceLocation('lib/screens/pay.dart', 30, 7),
-          const TramaSourceLocation('lib/screens/helpers.dart', 4, 3),
+          const TramaSourceLocation('lib/pay.dart', 30, 7),
+          const TramaSourceLocation('lib/helpers.dart', 4, 3),
         ],
       },
     ).toJson(),
@@ -862,7 +862,7 @@ void main() {
     final first = steps.firstWhere((step) => step['location'] == 'on.go[0]');
     expect(first['source'], {
       'package': 'shop_screens',
-      'file': 'lib/screens/pay.dart',
+      'file': 'lib/pay.dart',
       'line': 12,
       'column': 5,
     });
@@ -871,7 +871,7 @@ void main() {
 
     expect(
       _call('locationsAt', {
-        'file': 'lib/screens/pay.dart',
+        'file': 'lib/pay.dart',
         'line': '30',
       })['data'],
       [

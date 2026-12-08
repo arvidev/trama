@@ -16,7 +16,12 @@ import 'prop_type.dart';
 /// `"sensitive": true` hides the value of the parameter from observers.
 final class Prop {
   /// Declares a value of [type], optional unless [required].
-  const Prop(this.type, {this.required = false, this.sensitive = false});
+  const Prop(
+    this.type, {
+    this.required = false,
+    this.sensitive = false,
+    this.config = false,
+  });
 
   /// The accepted type.
   final PropType type;
@@ -28,6 +33,13 @@ final class Prop {
   /// inspector see `[REDACTED]` instead of it. Used by the `params` of a
   /// screen (`param<String>('pin', sensitive: true)` in the DSL).
   final bool sensitive;
+
+  /// Whether the prop is configuration: a constant, never an expression
+  /// (`maxLines`, `clipBehavior`, a duration). The component reads it with
+  /// `r.config` in its `fromJson`, and on the device an expression in it
+  /// reads as `null`, so validation reports one as `prop-type` (`arg-type`
+  /// for an action). Derived from `fromJson`; not part of the JSON form.
+  final bool config;
 
   /// Reads `{"type": ..., "required": true}`; an invalid shape is a
   /// [TramaFormatException] at [path].
@@ -93,20 +105,16 @@ enum ChildPolicy {
 /// The contract of a component: props, variants, events, slots, children,
 /// methods, the type of its `bind` and where it may appear.
 ///
-/// The same constant is used on both sides: the screens package lists it
-/// in its catalog (the DSL and the export check nodes against it) and the
-/// app registers it with its builder in a `ComponentDefinition`.
+/// It is derived from the class of the component, never written by an
+/// app: `specOf(ProductCard.fromJson)` runs the `fromJson` of the
+/// `TramaWidget` against a recording reader and turns its reads into this
+/// model. Validation, `trama export --schema/--describe`, the capabilities
+/// and `trama mcp` read it; the core declares its own components (`defer`,
+/// `builderChild`, `hostSlot`) with it.
 ///
 /// ```dart
-/// const productCard = ComponentSpec(
-///   'shop.productCard',
-///   props: {
-///     'title': Prop(PropType.string, required: true),
-///     'price': Prop(PropType.number),
-///   },
-///   events: {'tap'},
-///   slots: {'badge'},
-/// );
+/// final spec = specOf(ProductCard.fromJson);
+/// spec.props['title']!.required; // true
 /// ```
 ///
 /// Host names carry a namespace (`shop.productCard`); names without a dot
@@ -221,13 +229,11 @@ final class ComponentSpec {
   /// that sends `event`; observers and the inspector see `[REDACTED]` for
   /// them.
   ///
+  /// It comes from the `sensitive` getter of the class:
+  ///
   /// ```dart
-  /// const passwordField = ComponentSpec(
-  ///   'app.passwordField',
-  ///   bind: PropType.string,
-  ///   events: {'submitted'},
-  ///   sensitive: true,
-  /// );
+  /// @override
+  /// bool get sensitive => true;
   /// ```
   final bool sensitive;
 
@@ -256,17 +262,17 @@ final class MethodSpec {
 
 /// The contract of an action: its arguments and options.
 ///
-/// The app registers it with its handler in an `ActionDefinition`; the
-/// screens call it with `{"do": "shop.pay", ...}` (or `HostAction` in the
-/// DSL), and validation checks the constant arguments against [args].
+/// For an app action it is derived from its class:
+/// `actionSpecOf(Pay.fromJson)` turns the reads of the `fromJson` of the
+/// `TramaAction` into [args], and its getters into [name], [version],
+/// [sensitive] and [timeout]. The screens write the class
+/// (`{"do": "shop.pay", ...}`) and validation checks the constant
+/// arguments against [args]. The SDK declares its own actions (`fetch`,
+/// the navigation) with it.
 ///
 /// ```dart
-/// const pay = ActionSpec(
-///   'shop.pay',
-///   args: {'amount': Prop(PropType.number, required: true)},
-///   sensitive: true,
-///   timeout: Duration(seconds: 30),
-/// );
+/// final spec = actionSpecOf(Pay.fromJson);
+/// spec.args['amount']!.required; // true
 /// ```
 final class ActionSpec {
   /// Declares the action [name].

@@ -22,7 +22,7 @@ jobs:
           flutter-version: "3.50.0"
           cache: true
       - run: flutter pub get
-      - run: dart format --output=none --set-exit-if-changed packages/trama_core packages/trama packages/trama_flutter packages/trama_components packages/trama_cli packages/trama_lint
+      - run: dart format --output=none --set-exit-if-changed packages/trama_core packages/trama packages/trama_flutter packages/trama_components packages/trama_cli packages/trama_lint examples
       # Every analysis_options.yaml includes the strict preset of trama_lint,
       # so this also runs its rules over the whole repository.
       - run: flutter analyze
@@ -52,14 +52,6 @@ jobs:
       - name: Test the version tool
         working-directory: tool/version_sync
         run: dart test
-      - name: The templates of trama create match the example
-        run: dart run tool/template_gen/bin/template_gen.dart --check
-      - name: Test the template generator
-        working-directory: tool/template_gen
-        run: dart test
-      - name: The skills and docs embedded in trama_cli are up to date
-        working-directory: packages/trama_cli
-        run: dart run tool/embed.dart --check
       - name: The data-driven fixes give the expected code
         run: |
           set -e
@@ -146,9 +138,15 @@ jobs:
           import 'package:trama_core/renderer.dart';
           import 'package:trama_core/testing.dart';
 
+          final class CheckScreen extends dsl.Screen {
+            CheckScreen() : super('web/check');
+
+            @override
+            dsl.Widget build() => const dsl.Text('ok');
+          }
+
           void main() {
-            final screen = dsl.Screen(id: 'web/check', build: () => const dsl.Text('ok'));
-            final doc = TramaDocument.parse(screen.toJson());
+            final doc = TramaDocument.parse(CheckScreen().toJson());
             final session = TramaSession(
               document: doc,
               extensions: (TramaRegistry<void>()..observer(RecordingObserver()))
@@ -240,17 +238,19 @@ jobs:
       - name: Test trama_components
         working-directory: packages/trama_components
         run: flutter test --coverage
-      - name: Test example app
-        working-directory: packages/trama_flutter/example
-        run: flutter test
-      - name: Test trama_components example
-        working-directory: packages/trama_components/example
-        run: flutter test
-      - name: Test example screen packages
+      # Each screens package checks that the assets of its app are up to
+      # date with its screens (trama check).
+      - name: Test the example screen packages
         run: |
-          (cd packages/trama_flutter/example/screens && dart test)
-          (cd packages/trama_flutter/example/screens_journey && dart test)
-          (cd packages/trama_flutter/example/screens_promo && dart test)
+          (cd examples/trama_only/screens && dart test)
+          (cd examples/counter_four_ways/screens && dart test)
+          (cd examples/micro_apps/wallet && dart test)
+          (cd examples/micro_apps/profile && dart test)
+      - name: Test the example apps
+        run: |
+          (cd examples/trama_only/app && flutter test)
+          (cd examples/counter_four_ways/app && flutter test)
+          (cd examples/micro_apps && flutter test)
 
   # Tramarket, the reference app in integration/: export its screens,
   # check the bundled copy is current and run the tests that need no
@@ -295,7 +295,9 @@ jobs:
       - run: npm run package
 
   # The DevTools agent and the inspector recording must not reach a release
-  # binary: build the example for Android in release and look for them.
+  # binary: build an example app for Android in release and look for them.
+  # The script builds with --no-tree-shake-icons: the app builds its icons
+  # from the code points of the screens and keeps the whole icon font.
   release-guard:
     name: DevTools code stays out of release
     runs-on: ubuntu-latest

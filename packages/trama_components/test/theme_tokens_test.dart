@@ -37,7 +37,11 @@ void main() {
                   'data': 'Hello',
                   'style': {'theme': 'headlineMedium', 'color': '@primary'},
                 },
-                {'type': 'icon', 'icon': 'star', 'color': '@secondary'},
+                {
+                  'type': 'icon',
+                  'icon': {'codePoint': 58873, 'fontFamily': 'MaterialIcons'},
+                  'color': '@secondary',
+                },
                 {'type': 'divider', 'color': '@outlineVariant'},
               ],
             },

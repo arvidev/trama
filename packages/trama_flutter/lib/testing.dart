@@ -16,7 +16,7 @@
 ///     ..replyJson('GET', '/cart', 200, {'total': 12});
 ///   final screen = await pumpTramaScreen(
 ///     tester,
-///     cartScreen, // a Screen of the DSL, a TramaDocument or its JSON
+///     CartScreen(), // a Screen of the DSL, a TramaDocument or its JSON
 ///     components: materialComponents,
 ///     services: {shopApi: api},
 ///     app: (screen) => MaterialApp(home: Scaffold(body: screen)),
@@ -65,7 +65,7 @@ export 'package:trama_core/testing.dart';
 Future<TramaTester> pumpTramaScreen(
   WidgetTester tester,
   Object screen, {
-  required TramaModule<ComponentBuilder> components,
+  required void Function(TramaWidgets registry) components,
   Map<ServiceSpec, TramaService> services = const {},
   void Function(TramaWidgets registry)? setup,
   Map<String, Object?> params = const {},

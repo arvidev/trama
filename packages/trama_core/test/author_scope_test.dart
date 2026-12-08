@@ -5,17 +5,19 @@
 import 'package:test/test.dart';
 import 'package:trama/widgets.dart';
 
+import 'fixtures/author/catalog.dart' show Toast;
 import 'fixtures/author/harness.dart';
+import 'support/inline_screen.dart';
 
-extension type Tarefa(Ref<Map<String, Object?>> ref) {
+extension type Task(Ref<Map<String, Object?>> ref) {
   Ref<int> get id => ref.field('id');
-  Ref<String> get titulo => ref.field('titulo');
+  Ref<String> get title => ref.field('title');
 }
 
-final tarefas = state<List<Map<String, Object?>>>('tarefas', [
-  {'id': 1, 'titulo': 'um'},
-  {'id': 2, 'titulo': 'dois'},
-  {'id': 3, 'titulo': 'três'},
+final tasks = state<List<Map<String, Object?>>>('tasks', [
+  {'id': 1, 'title': 'one'},
+  {'id': 2, 'title': 'two'},
+  {'id': 3, 'title': 'three'},
 ]);
 
 Matcher _authorError(String fragment) => throwsA(
@@ -27,21 +29,21 @@ Matcher _authorError(String fragment) => throwsA(
 );
 
 Screen _screen(Widget Function() build, {Action? onInit}) =>
-    Screen(id: 'teste/escopo', build: build, onInit: onInit);
+    InlineScreen(id: 'test/scope', build: build, onInit: onInit);
 
 void main() {
-  group('barreira de NamedAction (B2)', () {
-    test('item de ForEach capturado na ação é erro que ensina o parâmetro', () {
+  group('NamedAction barrier (B2)', () {
+    test('a ForEach item captured in the action is an error that teaches the parameter', () {
       final screen = _screen(
         () => Column(
           children: [
             ForEach(
-              tarefas,
+              tasks,
               (t) => FilledButton(
                 onPressed: NamedAction(
-                  'remover',
-                  build: (_) => tarefas.set(
-                    tarefas.where((x) => Tarefa(x).id.neq(Tarefa(t).id)),
+                  'remove',
+                  build: (_) => tasks.set(
+                    tasks.where((x) => Task(x).id.neq(Task(t).id)),
                   ),
                 ),
                 child: const Text('x'),
@@ -58,87 +60,90 @@ void main() {
             'message',
             allOf(
               contains('ForEach item'),
-              contains('action "remover"'),
+              contains('action "remove"'),
               contains('Pass the value as a parameter'),
-              contains("remover({'value': ...})"),
+              contains("remove({'value': ...})"),
             ),
           ),
         ),
       );
     });
 
-    test('passando por parâmetro, remover tira só o item tocado', () async {
-      final remover = NamedAction(
-        'remover',
+    test('passed as a parameter, remove drops only the tapped item', () async {
+      final remove = NamedAction(
+        'remove',
         params: ['id'],
         build: (p) =>
-            tarefas.set(tarefas.where((x) => Tarefa(x).id.neq(p<int>('id')))),
+            tasks.set(tasks.where((x) => Task(x).id.neq(p<int>('id')))),
       );
       final screen = _screen(
         () => Column(
           children: [
             ForEach(
-              tarefas,
+              tasks,
               (t) => FilledButton(
-                onPressed: remover({'id': Tarefa(t).id}),
-                child: Text(Tarefa(t).titulo),
+                onPressed: remove({'id': Task(t).id}),
+                child: Text(Task(t).title.asText),
               ),
-              key: (t) => Tarefa(t).id,
+              key: (t) => Task(t).id,
             ),
           ],
         ),
       );
       final json = screen.toJson();
       expect(json['actions'], {
-        'remover': [
+        'remove': [
           {
             'do': 'set',
-            'path': 'tarefas',
-            'value': {r'$': 'filter(tarefas, _1 => _1.id != id)'},
+            'path': 'tasks',
+            'value': {r'$': 'filter(tasks, _1 => _1.id != id)'},
           },
         ],
       });
-      final tela = Tela(json);
-      expect(tela.validate(), isEmpty);
-      final botoes = tela.all((node) => node.type == 'filledButton');
-      await tela.fire(botoes[1], 'tap');
+      final harness = Harness(json);
+      expect(harness.validate(), isEmpty);
+      final buttons = harness.all((node) => node.type == 'filledButton');
+      await harness.fire(buttons[1], 'tap');
       expect(
-        [for (final t in tela.read('tarefas')! as List) (t as Map)['id']],
+        [for (final t in harness.read('tasks')! as List) (t as Map)['id']],
         [1, 3],
       );
-      expect(tela.errors, isEmpty);
+      expect(harness.errors, isEmpty);
     });
 
-    test('event dentro de NamedAction é erro; por parâmetro funciona', () {
-      final texto = state('texto', '');
-      final guardar = NamedAction('guardar', build: (_) => texto.set(event));
-      expect(
-        _screen(() => TextField(onChanged: guardar)).toJson,
-        _authorError('"event" was used inside the action "guardar"'),
+    test('event inside a NamedAction is an error; as a parameter it works', () {
+      final text = state('text', '');
+      final store = NamedAction(
+        'store',
+        build: (_) => text.set(event.cast()),
       );
-      final porParametro = NamedAction(
-        'guardar',
-        params: ['valor'],
-        build: (p) => texto.set(p('valor')),
+      expect(
+        _screen(() => TextField(onChanged: store)).toJson,
+        _authorError('"event" was used inside the action "store"'),
+      );
+      final byParameter = NamedAction(
+        'store',
+        params: ['value'],
+        build: (p) => text.set(p('value')),
       );
       final json = _screen(
         () => TextField(
-          onChanged: porParametro({'valor': event}),
+          onChanged: byParameter({'value': event}),
         ),
       ).toJson();
-      expect(Tela(json).validate(), isEmpty);
+      expect(Harness(json).validate(), isEmpty);
     });
 
-    test('NamedAction com o mesmo nome e corpos diferentes é erro', () {
+    test('NamedAction with the same name and different bodies is an error', () {
       final n = state('n', 0);
-      final um = NamedAction('mudar', build: (_) => n.set(1));
-      final dois = NamedAction('mudar', build: (_) => n.set(2));
+      final one = NamedAction('change', build: (_) => n.set(const .literal(1)));
+      final two = NamedAction('change', build: (_) => n.set(const .literal(2)));
       expect(
         _screen(
           () => Row(
             children: [
-              FilledButton(onPressed: um, child: null),
-              FilledButton(onPressed: dois, child: null),
+              FilledButton(onPressed: one, child: null),
+              FilledButton(onPressed: two, child: null),
             ],
           ),
         ).toJson,
@@ -146,44 +151,47 @@ void main() {
       );
     });
 
-    test('argumentos conferidos contra params', () {
+    test('arguments are checked against params', () {
       final n = state('n', 0);
-      final somar = NamedAction(
-        'somar',
-        params: ['passo'],
-        build: (p) => n.set(n + p<int>('passo')),
+      final add = NamedAction(
+        'add',
+        params: ['step'],
+        build: (p) => n.set(n + p<int>('step')),
       );
       expect(
-        _screen(() => FilledButton(onPressed: somar, child: null)).toJson,
-        _authorError('missing [passo]'),
+        _screen(() => FilledButton(onPressed: add, child: null)).toJson,
+        _authorError('missing [step]'),
       );
       expect(
         _screen(
           () => FilledButton(
-            onPressed: somar({'passo': 1, 'x': 2}),
+            onPressed: add({
+              'step': const .literal(1),
+              'x': const .literal(2),
+            }),
             child: null,
           ),
         ).toJson,
         _authorError('unexpected [x]'),
       );
-      final errada = NamedAction('errada', build: (p) => n.set(p<int>('y')));
+      final wrong = NamedAction('wrong', build: (p) => n.set(p<int>('y')));
       expect(
-        _screen(() => FilledButton(onPressed: errada, child: null)).toJson,
+        _screen(() => FilledButton(onPressed: wrong, child: null)).toJson,
         _authorError('does not declare the parameter "y"'),
       );
     });
 
-    test('parâmetro com o nome de um estado é erro', () {
+    test('a parameter named like a state is an error', () {
       final n = state('n', 0);
-      final sombra = NamedAction(
-        'sombra',
+      final shadow = NamedAction(
+        'shadow',
         params: ['n'],
         build: (p) => n.set(p<int>('n')),
       );
       expect(
         _screen(
           () => FilledButton(
-            onPressed: sombra({'n': 1}),
+            onPressed: shadow({'n': const .literal(1)}),
             child: null,
           ),
         ).toJson,
@@ -192,32 +200,35 @@ void main() {
     });
   });
 
-  group('lambdas e ForEach', () {
+  group('lambdas and ForEach', () {
     final xs = state('xs', [1, 2, 3]);
     final ys = state('ys', [2, 3, 4]);
 
-    test('lambda aninhado não sombreia o de fora', () {
-      final comuns = xs.where((x) => ys.any((y) => y.eq(x)));
-      expect(comuns.source, 'filter(xs, _1 => any(ys, _2 => _2 == _1))');
-      final json = _screen(() => Text(comuns.length, key: const Key('n')))
-          .toJson();
-      final tela = Tela(json);
-      expect(tela.validate(), isEmpty);
-      expect(tela.text('n'), 2);
+    test('a nested lambda does not shadow the outer one', () {
+      final common = xs.where((x) => ys.any((y) => y.eq(x)));
+      expect(common.source, 'filter(xs, _1 => any(ys, _2 => _2 == _1))');
+      final json = _screen(
+        () => Text(common.length.asText, key: const Key('n')),
+      ).toJson();
+      final harness = Harness(json);
+      expect(harness.validate(), isEmpty);
+      expect(harness.text('n'), 2);
     });
 
-    test('lambda dentro de ForEach usa o nome seguinte ao do item', () {
+    test('a lambda inside ForEach uses the name after the item one', () {
       final json = _screen(
         () => Column(
-          children: [ForEach(xs, (x) => Text(ys.where((y) => y > x).length))],
+          children: [
+            ForEach(xs, (x) => Text(ys.where((y) => y > x).length.asText)),
+          ],
         ),
       ).toJson();
-      final tela = Tela(json);
-      expect(tela.validate(), isEmpty);
+      final harness = Harness(json);
+      expect(harness.validate(), isEmpty);
       expect(
         [
-          for (final e in tela.all((n) => n.type == 'text'))
-            tela.prop(e, 'data'),
+          for (final e in harness.all((n) => n.type == 'text'))
+            harness.prop(e, 'data'),
         ],
         [3, 2, 1],
       );
@@ -227,27 +238,27 @@ void main() {
       });
     });
 
-    test('ForEach aninhado lê o item de fora', () {
-      final grupos = state('grupos', [
+    test('a nested ForEach reads the outer item', () {
+      final groups = state('groups', [
         {
-          'nome': 'A',
-          'itens': ['a1', 'a2'],
+          'name': 'A',
+          'items': ['a1', 'a2'],
         },
         {
-          'nome': 'B',
-          'itens': ['b1'],
+          'name': 'B',
+          'items': ['b1'],
         },
       ]);
       final json = _screen(
         () => Column(
           children: [
             ForEach(
-              grupos,
+              groups,
               (g) => Column(
                 children: [
                   ForEach(
-                    g['itens'].cast<List<String>>(),
-                    (item) => Text('${g['nome']}: $item'),
+                    g['items'].cast<List<String>>(),
+                    (item) => Text('${g['name']}: $item'),
                   ),
                 ],
               ),
@@ -255,12 +266,12 @@ void main() {
           ],
         ),
       ).toJson();
-      final tela = Tela(json);
-      expect(tela.validate(), isEmpty);
+      final harness = Harness(json);
+      expect(harness.validate(), isEmpty);
       expect(
         [
-          for (final e in tela.all((n) => n.type == 'text'))
-            tela.prop(e, 'data'),
+          for (final e in harness.all((n) => n.type == 'text'))
+            harness.prop(e, 'data'),
         ],
         ['A: a1', 'A: a2', 'B: b1'],
       );
@@ -270,53 +281,56 @@ void main() {
                       as List)
                   .single
               as Map;
-      expect(inner['for'], {'each': '_1.itens', 'as': '_3', 'index': '_4'});
-      expect((inner['data'] as Map)[r'$'], r"'${_1.nome}: ${_3}'");
+      expect(inner['for'], {'each': '_1.items', 'as': '_3', 'index': '_4'});
+      expect((inner['data'] as Map)[r'$'], r"'${_1.name}: ${_3}'");
     });
 
-    test('índice do ForEach.indexed', () {
+    test('ForEach.indexed index', () {
       final json = _screen(
         () => Column(children: [ForEach.indexed(xs, (x, i) => Text('$i: $x'))]),
       ).toJson();
-      final tela = Tela(json);
+      final harness = Harness(json);
       expect(
         [
-          for (final e in tela.all((n) => n.type == 'text'))
-            tela.prop(e, 'data'),
+          for (final e in harness.all((n) => n.type == 'text'))
+            harness.prop(e, 'data'),
         ],
         ['0: 1', '1: 2', '2: 3'],
       );
     });
 
-    test('Ref de lambda usado fora dele é erro', () {
-      Ref<int>? vazado;
-      final filtro = xs.where((x) {
-        vazado = x;
-        return x > 1;
+    test('a lambda Ref used outside it is an error', () {
+      Ref<int>? leaked;
+      final filtered = xs.where((x) {
+        leaked = x;
+        return x > const .literal(1);
       });
-      expect(filtro.source, 'filter(xs, _1 => _1 > 1)');
-      expect(() => (vazado! + 1).source, _authorError('outside the scope'));
+      expect(filtered.source, 'filter(xs, _1 => _1 > 1)');
+      expect(
+        () => (leaked! + const .literal(1)).source,
+        _authorError('outside the scope'),
+      );
     });
 
-    test('item de ForEach é gravável; parâmetro de ação não', () {
-      final marcados = state('marcados', [
+    test('a ForEach item is writable; an action parameter is not', () {
+      final checked = state('checked', [
         {'ok': false},
       ]);
       final json = _screen(
         () => Column(
-          children: [ForEach(marcados, (m) => Checkbox(bind: m.field('ok')))],
+          children: [ForEach(checked, (m) => Checkbox(bind: m.field('ok')))],
         ),
       ).toJson();
-      expect(Tela(json).validate(), isEmpty);
-      final escrever = NamedAction(
-        'escrever',
-        params: ['alvo'],
-        build: (p) => p<int>('alvo').set(1),
+      expect(Harness(json).validate(), isEmpty);
+      final write = NamedAction(
+        'write',
+        params: ['target'],
+        build: (p) => p<int>('target').set(const .literal(1)),
       );
       expect(
         _screen(
           () => FilledButton(
-            onPressed: escrever({'alvo': 1}),
+            onPressed: write({'target': const .literal(1)}),
             child: null,
           ),
         ).toJson,
@@ -325,56 +339,52 @@ void main() {
     });
   });
 
-  group('event, error e result', () {
+  group('event, error and result', () {
     final n = state('n', 0);
-    const buscar = ActionSpec(
-      'app.toast',
-      args: {'message': Prop(PropType.string, required: true)},
-    );
 
-    test('event fora de handler é erro', () {
+    test('event outside a handler is an error', () {
       expect(
-        _screen(() => const Text('x'), onInit: n.set(event)).toJson,
+        _screen(() => const Text('x'), onInit: n.set(event.cast())).toJson,
         _authorError('"event" only exists'),
       );
     });
 
-    test('error só em onError; result só nas ações seguintes', () async {
-      final resposta = local<int>('resposta');
-      final json = _screen(
-        () => FilledButton(
-          key: const Key('b'),
-          onPressed: Do.all([
-            HostAction(
-              buscar,
-              args: {'message': 'oi'},
-              result: resposta,
-              onError: n.set(error['message']),
-            ),
-            n.set(resposta.orElse(7)),
-          ]),
-          child: null,
-        ),
-      ).toJson();
-      final tela = Tela(json);
-      expect(tela.validate(), isEmpty);
-      await tela.fire(tela.byId('b'), 'tap');
-      expect(tela.toasts, ['oi']);
+    test(
+      'error only in onError; result only in the following actions',
+      () async {
+        final reply = local<int>('reply');
+        final json = _screen(
+          () => FilledButton(
+            key: const Key('b'),
+            onPressed: Do.all([
+              Toast(
+                message: 'hi',
+              ).into(reply).onErrorDo(n.set(error['message'].cast())),
+              n.set(reply.orElse(const .literal(7))),
+            ]),
+            child: null,
+          ),
+        ).toJson();
+        final harness = Harness(json);
+        expect(harness.validate(), isEmpty);
+        await harness.fire(harness.byId('b'), 'tap');
+        expect(harness.toasts, ['hi']);
 
-      expect(
-        _screen(() => const Text('x'), onInit: n.set(error)).toJson,
-        _authorError('onError'),
-      );
-      expect(
-        _screen(
-          () => const Text('x'),
-          onInit: Do.all([
-            n.set(resposta),
-            HostAction(buscar, args: {'message': 'x'}, result: resposta),
-          ]),
-        ).toJson,
-        _authorError('actions after the one'),
-      );
-    });
+        expect(
+          _screen(() => const Text('x'), onInit: n.set(error.cast())).toJson,
+          _authorError('onError'),
+        );
+        expect(
+          _screen(
+            () => const Text('x'),
+            onInit: Do.all([
+              n.set(reply),
+              Toast(message: 'x').into(reply),
+            ]),
+          ).toJson,
+          _authorError('actions after the one'),
+        );
+      },
+    );
   });
 }

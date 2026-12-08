@@ -6,48 +6,24 @@ import 'package:trama_core/renderer.dart';
 
 import 'feed.dart';
 
-/// Builds the Flutter widget of one component node.
-///
-/// The builder is the Flutter half of a component; the other half is its
-/// `ComponentSpec` (the contract: props, events, slots, children, `bind`),
-/// shared with the screen packages. Pair them in a `ComponentDefinition`
-/// and register it in [TramaWidgets]:
-///
-/// ```dart
-/// const badge = ComponentSpec(
-///   'acme.badge',
-///   props: {'label': Prop(PropType.string, required: true)},
-///   events: {'tap'},
-/// );
-///
-/// Widget buildBadge(TramaContext c) => GestureDetector(
-///   onTap: c.handler('tap'),
-///   child: Text(c.string('label') ?? ''),
-/// );
-///
-/// final registry = TramaWidgets()
-///   ..use(coreWidgets)
-///   ..component(const ComponentDefinition(badge, buildBadge));
-/// ```
-///
-/// The builder runs inside the `build` of the node, so it must be fast and
-/// free of side effects. Everything it reads through [TramaContext] becomes
-/// a dependency: the node rebuilds when, and only when, one of them
-/// changes. When it throws, the error is reported (kind `build`) and only
-/// this node shows the error placeholder.
+/// Builds the Flutter widget of one component node: what a component
+/// written as a class (a `TramaWidget` and its `TramaBuilder`) compiles to
+/// when it is registered, and how the core components (`defer`,
+/// `hostSlot`, `builderChild`) are drawn. Internal: apps register classes
+/// with `registry.node`.
 typedef ComponentBuilder = Widget Function(TramaContext c);
 
 /// The registry of a Flutter app: what its trama screens may use.
 ///
-/// It is a `TramaRegistry` whose component builders are
-/// [ComponentBuilder]s. Fill it once at startup, then call `freeze()` and
-/// hand the snapshot to `TramaFlutter`:
+/// It is a `TramaRegistry` whose components are drawn by Flutter. Fill it
+/// once at startup, then call `freeze()` and hand the snapshot to
+/// `TramaFlutter`:
 ///
 /// ```dart
 /// final registry = (TramaWidgets()
 ///       ..use(materialComponents)
-///       ..component(const ComponentDefinition(badge, buildBadge))
-///       ..action(const ActionDefinition(showToast, toast))
+///       ..node(shop.Badge.fromJson, const BadgeBuilder())
+///       ..handler(ShowToast.fromJson, const ShowToastHandler())
 ///       ..function(const FunctionDefinition(money, formatMoney))
 ///       ..service(const ServiceSpec('shop.api'), ShopHttpService(client))
 ///       ..serviceMiddleware(AuthHeader(tokens), service: 'shop.api')
@@ -57,10 +33,12 @@ typedef ComponentBuilder = Widget Function(TramaContext c);
 ///     .freeze();
 /// ```
 ///
-/// - `use(module)` applies a `TramaModule`, a plain
+/// - `use(module)` applies a `RegistryModule`, a plain
 ///   `void Function(TramaWidgets)` that a design system publishes;
 ///   `coreWidgets` and `materialComponents` are modules.
-/// - `component`, `action`, `function` and `service` pair a contract with
+/// - `node` pairs a component class (its `fromJson`) with its
+///   `TramaBuilder`, `handler` an app action class with its
+///   `TramaActionHandler`; `function` and `service` pair a contract with
 ///   its implementation. Names of the app carry a namespace (`acme.badge`);
 ///   names without a dot belong to trama. Registering a name twice throws,
 ///   unless with `override: true` (once per name).
@@ -72,7 +50,7 @@ typedef ComponentBuilder = Widget Function(TramaContext c);
 ///   capabilities and pipelines built once.
 typedef TramaWidgets = TramaRegistry<ComponentBuilder>;
 
-/// What a [TramaContext] needs from the node that created it. The view
+/// What a `TramaContext` needs from the node that created it. The view
 /// implements it.
 abstract interface class NodeHost {
   /// The session of the screen.
@@ -112,9 +90,6 @@ abstract interface class NodeHost {
     Scope? scope,
   });
 
-  /// The icons of the registered icon sets, by name.
-  Map<String, Object> get icons;
-
   /// A widget that shows [nodes] in [scope], tracking what they read on
   /// its own; for the templates of builders, built later by Flutter.
   Widget templateFor(List<TramaNode> nodes, Scope scope);
@@ -128,6 +103,9 @@ abstract interface class NodeHost {
 
   /// The `feedPlaceholder` of the registry, or `null`.
   Object? get feedPlaceholder;
+
+  /// The registered component of [type], or `null`.
+  ComponentDefinition<ComponentBuilder>? definitionOf(String type);
 
   /// The object kept under [key] while the node is on screen, created by
   /// [create] on first use and passed to [dispose] when the node leaves.
@@ -145,19 +123,18 @@ const builderChildLocal = '@builderChild';
 /// The template of a builder of Flutter: a slot (or the children) of a
 /// node that sees the parameters of the builder as locals.
 ///
-/// [TramaContext.template] gives it during the build; call [build] later,
-/// inside the builder Flutter calls (an `errorBuilder`, a `LayoutBuilder`):
+/// `TramaBuildScope.template` gives it during the build; call [build]
+/// later, inside the builder Flutter calls (an `errorBuilder`, a
+/// `LayoutBuilder`):
 ///
 /// ```dart
-/// Widget buildImage(TramaContext c) {
-///   final error = c.template('error');
-///   return Image.network(
-///     c.string('src') ?? '',
-///     errorBuilder: error == null
-///         ? null
-///         : (context, e, stack) => error.build({'error': '$e'}),
-///   );
-/// }
+/// final error = s.template(node.errorBuilder);
+/// return Image.network(
+///   s.text(node.src) ?? '',
+///   errorBuilder: error == null
+///       ? null
+///       : (context, e, stack) => error.build({'error': '$e'}),
+/// );
 /// ```
 final class TramaTemplate {
   TramaTemplate._(this._host, this._nodes, this._scope);
@@ -184,13 +161,11 @@ final class TramaTemplate {
 /// on its own.
 ///
 /// ```dart
-/// Widget buildList(TramaContext c) {
-///   final items = c.lazyChildren;
-///   return ListView.builder(
-///     itemCount: items.length,
-///     itemBuilder: (context, index) => items[index],
-///   );
-/// }
+/// final items = s.lazyChildren(node.children);
+/// return ListView.builder(
+///   itemCount: items.length,
+///   itemBuilder: (context, index) => items[index],
+/// );
 /// ```
 ///
 /// Each child widget has a `ValueKey<String>` with [keyAt]: the item key of
@@ -305,17 +280,15 @@ final class _EndReached {
 /// path holds afterwards: when a middleware normalizes the input (a mask)
 /// or vetoes it, it differs from what was given, and the component must
 /// show it, since the node may not rebuild (the state did not change).
-/// Only components whose spec declares `bind` (its type) receive one,
-/// through [TramaContext.binding]:
+/// Only components whose `fromJson` reads `bind` (its type) receive one,
+/// through `TramaBuildScope.binding`:
 ///
 /// ```dart
-/// Widget buildToggle(TramaContext c) {
-///   final binding = c.binding;
-///   return Switch(
-///     value: tramaTruthy(binding?.value ?? c.value('value')),
-///     onChanged: (on) => binding?.set(on),
-///   );
-/// }
+/// final binding = s.binding(node.bind);
+/// return Switch(
+///   value: tramaTruthy(binding?.value ?? s.watch(node.value)),
+///   onChanged: (on) => binding?.set(on),
+/// );
 /// ```
 class TramaBinding {
   /// A binding with the current [value] and the [set] callback.
@@ -330,45 +303,9 @@ class TramaBinding {
   final Object? Function(Object? value) set;
 }
 
-/// Everything a [ComponentBuilder] receives to build one node.
-///
-/// It gives the evaluated props ([value], [string], [number], [integer],
-/// [flag], [list], [map], [has]), the children ([children], [child],
-/// [lazyChildren]), the named slots ([slot]), the events ([handler],
-/// [handlerWith], [dispatch], [hasHandler]) and the two-way [binding].
-///
-/// ```dart
-/// const productCard = ComponentSpec(
-///   'shop.card',
-///   props: {
-///     'title': Prop(PropType.string, required: true),
-///     'price': Prop(PropType.number),
-///     'highlight': Prop(PropType.boolean),
-///   },
-///   events: {'tap', 'favorite'},
-///   slots: {'leading'},
-///   children: ChildPolicy.many,
-/// );
-///
-/// Widget buildProductCard(TramaContext c) => Card(
-///   color: c.flag('highlight') == true ? Colors.amber.shade50 : null,
-///   child: Column(children: [
-///     ListTile(
-///       leading: c.slot('leading'),
-///       title: Text(c.string('title') ?? ''),
-///       subtitle: Text('${c.number('price') ?? 0}'),
-///       onTap: c.handler('tap'),
-///       trailing: IconButton(
-///         icon: const Icon(Icons.favorite_border),
-///         onPressed: c.hasHandler('favorite')
-///             ? () => c.dispatch('favorite', {'title': c.string('title')})
-///             : null,
-///       ),
-///     ),
-///     ...c.children,
-///   ]),
-/// );
-/// ```
+/// Everything the builder of a node receives to build it: the evaluated
+/// props, the children, the slots, the events and the two-way `bind`.
+/// Internal: the [TramaBuildScope] of a [TramaBuilder] reads through it.
 ///
 /// Read what you need during `build`, not inside callbacks: each read
 /// becomes a dependency of the node, and the node rebuilds only when one of
@@ -748,26 +685,6 @@ final class TramaContext {
     _ => null,
   };
 
-  /// The icon named by the prop [name] (an `IconData` of a registered
-  /// `IconSet`), or `null` when the prop is absent or names no registered
-  /// icon; builders show a placeholder icon then.
-  IconData? icon(String name) {
-    final key = string(name);
-    if (key == null) return null;
-    return switch (_host.icons[key]) {
-      final IconData icon => icon,
-      _ => null,
-    };
-  }
-
-  /// The icon of a registered `IconSet` with the name [name] (`refresh`,
-  /// `brand.logo`), or `null` when no set has it; for icons named inside a
-  /// value, such as the map by state of the `thumbIcon` of a `switch`.
-  IconData? iconNamed(String name) => switch (_host.icons[name]) {
-    final IconData icon => icon,
-    _ => null,
-  };
-
   /// Makes the [methods] of this node callable by steps with `"target":`
   /// its `id`, while it is on screen; call it on every build (the latest
   /// map wins). The spec must declare each one in `methods`.
@@ -965,7 +882,8 @@ List<TramaConfig> _configs(
   return configs;
 }
 
-/// A node its parent reads as data: one item of [TramaContext.configs].
+/// A node its parent reads as data, without decoding it into its class:
+/// what `TramaBuildScope.config` gives.
 ///
 /// It stands for a class of Flutter that a widget takes but that is not a
 /// widget, such as `TextSpan`: the parent builder reads its props, its
@@ -1088,6 +1006,33 @@ TramaContext openTramaContext(
   Tracker tracker,
   ComponentSpec spec,
 ) => TramaContext._(host, context, tracker, spec);
+
+/// The host of [c], for the build scope of the typed components. Not
+/// exported.
+NodeHost hostOf(TramaContext c) => c._host;
+
+/// The tracker of [c]. Not exported.
+Tracker trackerOf(TramaContext c) => c._tracker;
+
+/// A [TramaTemplate] of [nodes] in [scope]. Not exported.
+TramaTemplate newTramaTemplate(
+  NodeHost host,
+  List<TramaNode> nodes,
+  Scope scope,
+) => TramaTemplate._(host, nodes, scope);
+
+/// The [TramaChildren] of the expanded [entries]. Not exported.
+TramaChildren newTramaChildren(NodeHost host, List<NodeInstance> entries) =>
+    TramaChildren._(host, entries);
+
+/// The nodes of [nodes] read as data in [scope]. Not exported.
+List<TramaConfig> configsOf(
+  NodeHost host,
+  Iterable<TramaNode> nodes,
+  Scope scope,
+  Tracker tracker,
+  BuildContext context,
+) => _configs(host, nodes, scope, tracker, context);
 
 /// Marks the end of the build of [c]: in debug, reading a prop, the
 /// children, a slot or the `bind` afterwards throws a [ContractViolation].

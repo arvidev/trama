@@ -85,6 +85,10 @@ shutdown_simulator() {
   fi
 }
 
+# `flutter test` builds the app in debug, which keeps every icon and takes
+# no --no-tree-shake-icons. A release build of the app (flutter build ios,
+# apk...) needs that flag: it builds its icons from the code points of the
+# screens, so it keeps the whole icon font.
 device_tests() {
   step "integration tests on $DEVICE"
   boot_simulator

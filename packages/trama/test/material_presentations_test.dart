@@ -3,11 +3,13 @@ import 'package:trama/testing.dart';
 import 'package:trama/trama.dart';
 import 'package:trama/widgets.dart' as dsl;
 
+import 'support/inline_screen.dart';
+
 final _confirmed = dsl.state<bool?>('confirmed', null);
 final _day = dsl.state<String?>('day', null);
 
 /// A screen that asks with a dialog, then picks a day.
-final _screen = dsl.Screen(
+final _screen = InlineScreen(
   id: 'shop/confirm',
   build: () {
     final ok = dsl.local<bool?>('ok');
@@ -22,8 +24,8 @@ final _screen = dsl.Screen(
               .then(dsl.Do.set(_confirmed, ok))
               .then(
                 dsl.Do.showDatePicker(
-                  firstDate: '2026-01-01',
-                  lastDate: '2026-12-31',
+                  firstDate: const .literal('2026-01-01'),
+                  lastDate: const .literal('2026-12-31'),
                   into: picked,
                 ),
               )

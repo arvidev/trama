@@ -1,41 +1,52 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:trama_flutter/trama_flutter.dart';
-import 'package:trama_components/material.dart';
+/// A counter screen written with the DSL of `package:trama` and drawn with
+/// `materialComponents`.
+///
+/// The complete apps live in the repository, under `examples/`:
+///
+/// - `examples/trama_only`: an app whose screens are all trama screens;
+/// - `examples/counter_four_ways`: Flutter and trama screens sharing one
+///   counter;
+/// - `examples/micro_apps`: one base app hosting several micro-apps.
+///
+/// Apps that use trama build with `--no-tree-shake-icons`: the icons of
+/// the screens are built from their code points, so the app keeps the
+/// whole icon font.
+library;
 
-final counter = TramaDocument.parse({
-  'sdui': 1,
-  'id': 'demo/counter',
-  'state': {'count': 0},
-  'root': {
-    'type': 'column',
-    'mainAxisAlignment': 'center',
-    'crossAxisAlignment': 'stretch',
-    'spacing': 16,
-    'children': [
-      {
-        'type': 'text',
-        'textAlign': 'center',
-        'data': {r'$': r"'Tapped ${count} times'"},
-        'style': {'fontSize': 24},
-      },
-      {
-        'type': 'filledButton',
-        'on': {
-          'pressed': [
-            {
-              'do': 'set',
-              'path': 'count',
-              'value': {r'$': 'count + 1'},
-            },
-          ],
-        },
-        'children': [
-          {'type': 'text', 'data': 'Tap me'},
-        ],
-      },
+import 'package:material_ui/material_ui.dart';
+import 'package:trama/widgets.dart' as t;
+import 'package:trama_components/material.dart';
+import 'package:trama_flutter/trama_flutter.dart';
+
+/// The counter, written with the DSL.
+final class CounterScreen extends t.Screen {
+  /// The screen `demo/counter`.
+  CounterScreen() : super('demo/counter');
+
+  /// How many times the button was tapped.
+  late final count = t.state('count', 0);
+
+  @override
+  t.Widget build() => t.Column(
+    mainAxisAlignment: .center,
+    crossAxisAlignment: .stretch,
+    spacing: 16,
+    children: [
+      t.Text(
+        'Tapped $count times',
+        textAlign: .center,
+        style: const t.TextStyle(fontSize: 24),
+      ),
+      t.FilledButton(
+        onPressed: count.set(count + const .literal(1)),
+        child: const t.Text('Tap me'),
+      ),
     ],
-  },
-});
+  );
+}
+
+/// The counter document, generated once from [CounterScreen].
+final counter = TramaDocument.parse(CounterScreen().toJson());
 
 void main() {
   final trama = TramaFlutter(

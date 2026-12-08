@@ -14,9 +14,12 @@ their examples:
 | `packages/trama` | Pure Dart contracts (`basicCatalog`) and DSL classes of the components; depends on `trama_core` |
 | `packages/trama_flutter` | Flutter renderer without Material (`flutter/widgets.dart` only); depends on `trama_core` |
 | `packages/trama_components` | Builders of the components: `widgets.dart` without Material, `material.dart` with Material 3 (`material_ui`) |
-| `packages/trama_cli` | The `trama` executable: `create`, `dev`, `export`, `check`, `capabilities`, `doctor`; depends on `trama_core` |
+| `packages/trama_cli` | The `trama` executable: `create`, `dev`, `export`, `check`, `capabilities`, `doctor`, `mcp`; ships the docs (`doc/`) and the skills; depends on `trama_core` |
 | `packages/trama_lint` | Analyzer plugin (`analysis_server_plugin`): lint rules and quick fixes for the DSL |
-| `packages/trama_flutter/example` | Full example app (round-trip journey + trama shop) |
+| `examples/trama_only` | An app whose screens are all trama (`screens/`, `app/`) |
+| `examples/counter_four_ways` | One shared counter on four screens: Flutter only, trama only, Flutter with trama, trama with Flutter (`contracts/`, `screens/`, `app/`) |
+| `examples/micro_apps` | A base app hosting the `wallet/` and `profile/` micro-app packages, each with its modules |
+| `integration` | The reference app of the end-to-end tests (Tramarket) |
 | `website` | The documentation site (Docusaurus), published at https://trama.arvidev.com |
 
 ## Prerequisites
@@ -74,11 +77,13 @@ flutter analyze
 (cd packages/trama_cli && dart test -P create)   # trama create, end to end
 (cd packages/trama_cli && dart test -P dev)      # trama dev, end to end (Chrome)
 (cd packages/trama_lint && dart test)
-(cd packages/trama_flutter/example && flutter test)
-(cd packages/trama_components/example && flutter test)
-(cd packages/trama_flutter/example/screens && dart test)
-(cd packages/trama_flutter/example/screens_journey && dart test)
-(cd packages/trama_flutter/example/screens_promo && dart test)
+(cd examples/trama_only/screens && dart test)
+(cd examples/trama_only/app && flutter test)
+(cd examples/counter_four_ways/screens && dart test)
+(cd examples/counter_four_ways/app && flutter test)
+(cd examples/micro_apps/wallet && dart test)
+(cd examples/micro_apps/profile && dart test)
+(cd examples/micro_apps && flutter test)
 
 # Documentation links
 (cd packages/trama_core && dart doc --validate-links)
@@ -97,17 +102,31 @@ flutter analyze
 
 ## Working on `trama create`
 
-The templates of `trama create` live in `packages/trama_cli/lib/src/create/`:
-`templates.dart` writes the base project, and `sample.g.dart` holds the
-files of `--sample shop`, generated from the shop of the example app
-(`packages/trama_flutter/example`). Never edit `sample.g.dart`: change the
-example and regenerate it. CI fails when it is out of date.
+What `trama create` writes are plain files of the `trama_cli` package,
+read while it runs: the templates in `packages/trama_cli/templates/` and
+the skills in `packages/trama_cli/skills/`. Edit them there; nothing is
+generated. Each template ends in `.tmpl` (the analyzer and the formatter
+skip it) and takes:
 
-```bash
-dart run tool/template_gen/bin/template_gen.dart          # writes
-dart run tool/template_gen/bin/template_gen.dart --check  # what CI runs
-(cd tool/template_gen && dart test)
-```
+- `{{name}}`, `{{namespace}}`, `{{prefix}}` (`myShop`), `{{Prefix}}`
+  (`MyShop`), `{{contracts}}` (`package:my_shop_contracts`) and the other
+  values of `templateValues` in `lib/src/create/templates.dart`;
+- `{{#flag}}...{{/flag}}`, kept when the flag is true, and
+  `{{^flag}}...{{/flag}}`, kept when it is false (`three`, `sample`, `ci`,
+  `publish`, `s3`, ...). A line with only a section tag goes away.
+
+`projectTemplates` in the same file says which template writes which
+file; every template under `templates/sample/` goes into the project with
+`--sample shop` (a new screen of the sample also goes into the
+`{{#sample}}` part of `templates/screens/module.dart.tmpl`).
+`test/package_files_test.dart` renders every combination
+of the options and fails on a tag left unfilled or a template never used.
+
+The CLI finds these folders, and `doc/` for `trama mcp`, from
+`package:trama_cli/` (`lib/src/package_files.dart`), so they work under
+`dart run`, `dart pub global activate` and a path dependency. A binary of
+`dart compile exe` has no package config: `trama create` and the docs tool
+of `trama mcp` then say how to run `trama` instead.
 
 The trama packages are not on pub.dev yet, so a generated project cannot
 resolve them. The hidden option `--local-packages <folder>` takes them
@@ -153,12 +172,17 @@ The guides live in the documentation site, not in the READMEs: the README
 of each package stays short (what it is, install, a minimal example, links
 to the site), and `packages/*/doc/*.md` only point to the site.
 
-- English pages: `website/docs/`. Brazilian Portuguese pages:
+- English pages: `packages/trama_cli/doc/`, inside the CLI package so
+  `trama mcp` searches the same files the site shows (`docs.path` in
+  `website/docusaurus.config.js`). Brazilian Portuguese pages:
   `website/i18n/pt-BR/docusaurus-plugin-content-docs/current/`, with the
   same paths. Change both in the same commit. Every heading carries an
   explicit id (`## Title {#title}`), the same in both languages, so links
   between pages work in both locales.
-- `guides/stability.md` is generated from `STABILITY.md` and
+- The order of the pages is `website/sidebars.js`: introduction,
+  packages, tools (`tools/`), the API (`reference/`; not `api/`, which
+  `.gitignore` keeps for dartdoc output), integration, guides (`guides/`).
+- `reference/stability.md` is generated from `STABILITY.md` and
   `STABILITY.pt-BR.md` (`npm run sync`, run by `start` and `build`): edit
   those files.
 - Strings of the theme, the navbar, the footer and the sidebar are in

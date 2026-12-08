@@ -24,7 +24,7 @@ const trace = (text: string) => {
 const packages = path.resolve(__dirname, '..', '..', '..');
 
 /** The screen of the test, as its DSL would be written: one step per line. */
-const screensSource = `// shop_screens/lib/screens/cart.dart
+const screensSource = `// shop_screens/lib/cart.dart
 final cart = Screen(
   id: 'e2e/cart',
   on: {
@@ -100,8 +100,8 @@ dependency_overrides:
 `,
   );
   fs.writeFileSync(path.join(dir, 'lib', 'main.dart'), hostApp);
-  fs.mkdirSync(path.join(dir, 'screens', 'lib', 'screens'), { recursive: true });
-  fs.writeFileSync(path.join(dir, 'screens', 'lib', 'screens', 'cart.dart'), screensSource);
+  fs.mkdirSync(path.join(dir, 'screens', 'lib'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'screens', 'lib', 'cart.dart'), screensSource);
   execFileSync(flutter, ['pub', 'get'], { cwd: dir, stdio: 'ignore' });
   return dir;
 }
@@ -145,18 +145,18 @@ test(
       await agent.attach();
       trace('agent attached');
       const screens = path.join(dir, 'screens');
-      const cart = path.join(screens, 'lib', 'screens', 'cart.dart');
+      const cart = path.join(screens, 'lib', 'cart.dart');
       const maps = new SourceMapIndex();
       maps.add(
         {
           screen: 'e2e/cart',
           hash: 'e2e',
           package: 'shop_screens',
-          sourceHash: { 'lib/screens/cart.dart': sha256(screensSource) },
+          sourceHash: { 'lib/cart.dart': sha256(screensSource) },
           locations: {
-            'on.go[0]': [{ file: 'lib/screens/cart.dart', line: 6, column: 7 }],
-            'on.go[1]': [{ file: 'lib/screens/cart.dart', line: 7, column: 7 }],
-            'on.go[2]': [{ file: 'lib/screens/cart.dart', line: 8, column: 7 }],
+            'on.go[0]': [{ file: 'lib/cart.dart', line: 6, column: 7 }],
+            'on.go[1]': [{ file: 'lib/cart.dart', line: 7, column: 7 }],
+            'on.go[2]': [{ file: 'lib/cart.dart', line: 8, column: 7 }],
           },
         },
         screens,

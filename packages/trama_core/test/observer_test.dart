@@ -6,42 +6,42 @@ import 'package:trama_core/testing.dart';
 
 import 'support/screen.dart';
 
-final class _Quebrado implements TramaObserver {
+final class _Broken implements TramaObserver {
   int calls = 0;
 
   @override
   void observe(TramaObservation event) {
     calls++;
-    throw StateError('observador quebrado');
+    throw StateError('broken observer');
   }
 }
 
 /// An observation the SDK does not have yet, as a future minor would add.
-final class _EventoNovo extends TramaObservation {
-  const _EventoNovo({super.screen, required this.nome});
+final class _NewEvent extends TramaObservation {
+  const _NewEvent({super.screen, required this.name});
 
-  final String nome;
+  final String name;
 }
 
 /// The observer an app writes today: a `switch` with `default`.
-final class _ComDefault implements TramaObserver {
+final class _WithDefault implements TramaObserver {
   final List<String> log = [];
 
   @override
   void observe(TramaObservation event) {
     switch (event) {
       case ScreenOpened(:final screen):
-        log.add('aberta $screen');
+        log.add('opened $screen');
       case ActionFailed(:final name):
-        log.add('falhou $name');
+        log.add('failed $name');
       default:
-        log.add('outro ${event.runtimeType}');
+        log.add('other ${event.runtimeType}');
     }
   }
 }
 
-final class _Ordem implements TramaObserver {
-  _Ordem(this.log, this.name);
+final class _Order implements TramaObserver {
+  _Order(this.log, this.name);
 
   final List<String> log;
   final String name;
@@ -61,19 +61,19 @@ Map<String, Object?> _doc = {
         'path': 'n',
         'value': {r'$': 'r'},
       },
-      {'do': 'emit', 'name': 'pronto', 'data': 7},
+      {'do': 'emit', 'name': 'ready', 'data': 7},
     ],
-    'falha': {
-      'do': 'app.falha',
-      'onError': {'do': 'set', 'path': 'erro', 'value': true},
+    'fail': {
+      'do': 'app.fail',
+      'onError': {'do': 'set', 'path': 'failure', 'value': true},
     },
-    'sem_tratar': {'do': 'app.falha'},
-    'segredo': {'do': 'app.segredo', 'senha': '123'},
-    'segredo_falha': {
-      'do': 'app.segredo_falha',
-      'onError': {'do': 'set', 'path': 'erro', 'value': true},
+    'unhandled': {'do': 'app.fail'},
+    'secret': {'do': 'app.secret', 'password': '123'},
+    'secret_fail': {
+      'do': 'app.secret_fail',
+      'onError': {'do': 'set', 'path': 'failure', 'value': true},
     },
-    'espera': {'do': 'app.espera'},
+    'wait': {'do': 'app.wait'},
   },
 };
 
@@ -91,19 +91,19 @@ void main() {
           ..action(action('app.ok', (call) => call['v']))
           ..action(
             action(
-              'app.falha',
+              'app.fail',
               (_) => throw ActionException('x', type: 'http'),
             ),
           )
-          ..action(action('app.segredo', (_) => 'token', sensitive: true))
+          ..action(action('app.secret', (_) => 'token', sensitive: true))
           ..action(
             action(
-              'app.segredo_falha',
-              (_) => throw StateError('vazou?'),
+              'app.secret_fail',
+              (_) => throw StateError('leaked?'),
               sensitive: true,
             ),
           )
-          ..action(action('app.espera', (_) => gate.future));
+          ..action(action('app.wait', (_) => gate.future));
         for (final observer in extra) {
           r.observer(observer);
         }
@@ -112,10 +112,10 @@ void main() {
     );
   }
 
-  test('abertura, ação, estado, evento e fechamento, em ordem', () async {
-    final tela = screen();
-    await tela.run('ok');
-    tela.session.dispose();
+  test('opening, action, state, event and closing, in order', () async {
+    final view = screen();
+    await view.run('ok');
+    view.session.dispose();
     expect(recorder.events.map((e) => e.runtimeType), [
       ScreenOpened,
       ActionStarted,
@@ -134,32 +134,32 @@ void main() {
     final changed = recorder.of<StateChanged>().single;
     expect((changed.path, changed.old, changed.value), ('n', 0, 1));
     final emitted = recorder.of<EventEmitted>().single;
-    expect((emitted.name, emitted.data), ('pronto', 7));
+    expect((emitted.name, emitted.data), ('ready', 7));
   });
 
-  test('falha tratada: ActionFailed com type e erro', () async {
-    final tela = screen();
-    await tela.run('falha');
+  test('handled failure: ActionFailed with type and error', () async {
+    final view = screen();
+    await view.run('fail');
     final failed = recorder.of<ActionFailed>().single;
-    expect(failed.name, 'app.falha');
+    expect(failed.name, 'app.fail');
     expect(failed.errorType, 'http');
     expect(failed.error, isA<ActionException>());
-    expect(tela.errors, isEmpty);
+    expect(view.errors, isEmpty);
   });
 
-  test('falha sem onError também vira ErrorReported', () async {
-    final tela = screen();
-    await tela.run('sem_tratar');
+  test('a failure without onError also becomes ErrorReported', () async {
+    final view = screen();
+    await view.run('unhandled');
     expect(recorder.of<ActionFailed>(), hasLength(1));
     final reported = recorder.of<ErrorReported>().single;
     expect(reported.error.kind, ErrorKind.action);
-    expect(reported.error, same(tela.errors.single));
+    expect(reported.error, same(view.errors.single));
   });
 
-  test('sensitive: sem args nem resultado nem erro', () async {
-    final tela = screen();
-    await tela.run('segredo');
-    await tela.run('segredo_falha');
+  test('sensitive: no args, result or error', () async {
+    final view = screen();
+    await view.run('secret');
+    await view.run('secret_fail');
     final started = recorder.of<ActionStarted>();
     expect(started.map((e) => (e.sensitive, e.args)), [
       (true, null),
@@ -177,23 +177,23 @@ void main() {
     recorder.events.forEach(logger.observe);
     expect(lines.join('\n'), isNot(contains('token')));
     expect(lines.join('\n'), isNot(contains('123')));
-    expect(lines.join('\n'), isNot(contains('vazou')));
+    expect(lines.join('\n'), isNot(contains('leaked')));
   });
 
-  test('cancelamento vira ActionCancelled', () async {
-    final tela = screen();
-    final running = tela.run('espera');
+  test('cancellation becomes ActionCancelled', () async {
+    final view = screen();
+    final running = view.run('wait');
     await Future<void>.delayed(Duration.zero);
-    tela.session.dispose();
+    view.session.dispose();
     await running;
-    expect(recorder.of<ActionCancelled>().single.name, 'app.espera');
+    expect(recorder.of<ActionCancelled>().single.name, 'app.wait');
     expect(recorder.of<ActionFailed>(), isEmpty);
   });
 
-  test('vários observadores, na ordem de registro', () async {
+  test('several observers, in registration order', () async {
     final log = <String>[];
-    final tela = screen(extra: [_Ordem(log, 'a'), _Ordem(log, 'b')]);
-    tela.session.write('n', 2);
+    final view = screen(extra: [_Order(log, 'a'), _Order(log, 'b')]);
+    view.session.write('n', 2);
     expect(log, [
       'a:ScreenOpened',
       'b:ScreenOpened',
@@ -202,78 +202,78 @@ void main() {
     ]);
   });
 
-  test('exceção de observador é isolada e relatada ao onError', () async {
-    final quebrado = _Quebrado();
-    final tela = screen(extra: [quebrado]);
-    await tela.run('ok');
-    expect(tela.read('n'), 1);
+  test('an observer exception is isolated and reported to onError', () async {
+    final broken = _Broken();
+    final view = screen(extra: [broken]);
+    await view.run('ok');
+    expect(view.read('n'), 1);
     expect(recorder.of<ActionCompleted>(), hasLength(1));
-    expect(quebrado.calls, 5);
-    expect(tela.errors, hasLength(5));
-    expect(tela.errors.first.kind, ErrorKind.extension);
-    expect(tela.errors.first.message, contains('_Quebrado'));
-    expect(tela.errors.first.documentId, 'ns/obs');
+    expect(broken.calls, 5);
+    expect(view.errors, hasLength(5));
+    expect(view.errors.first.kind, ErrorKind.extension);
+    expect(view.errors.first.message, contains('_Broken'));
+    expect(view.errors.first.documentId, 'ns/obs');
     expect(recorder.of<ErrorReported>(), isEmpty);
   });
 
-  test('escrita sem mudança não gera StateChanged', () {
-    final tela = screen();
-    tela.session.write('n', 0);
+  test('a write without a change does not emit StateChanged', () {
+    final view = screen();
+    view.session.write('n', 0);
     expect(recorder.of<StateChanged>(), isEmpty);
   });
 
-  test('filho de defer é observado com o source', () {
-    final tela = screen();
-    final child = tela.session.child(
+  test('a defer child is observed with its source', () {
+    final view = screen();
+    final child = view.session.child(
       TramaDocument.parse({
         'sdui': 1,
         'root': {'type': 'box'},
       }),
-      source: 'ns/parte',
+      source: 'ns/part',
     );
     child.write('x', 1);
-    expect(recorder.of<StateChanged>().single.screen, 'ns/parte');
+    expect(recorder.of<StateChanged>().single.screen, 'ns/part');
   });
 
-  group('evento novo de observador', () {
-    test('não quebra switch com default nem os observadores do SDK', () {
-      const novo = _EventoNovo(screen: 'ns/obs', nome: 'breakpoint');
-      final comDefault = _ComDefault();
-      final gravador = RecordingObserver();
-      final linhas = <String>[];
+  group('a new observer event', () {
+    test('does not break a switch with default or the SDK observers', () {
+      const novel = _NewEvent(screen: 'ns/obs', name: 'breakpoint');
+      final withDefault = _WithDefault();
+      final recorderB = RecordingObserver();
+      final lines = <String>[];
       for (final observer in [
-        comDefault,
-        gravador,
-        LoggingObserver(linhas.add),
+        withDefault,
+        recorderB,
+        LoggingObserver(lines.add),
       ]) {
-        observer.observe(novo);
+        observer.observe(novel);
       }
-      comDefault.observe(const ScreenOpened(screen: 'ns/obs'));
-      expect(comDefault.log, ['outro _EventoNovo', 'aberta ns/obs']);
-      expect(gravador.of<_EventoNovo>().single.nome, 'breakpoint');
-      expect(linhas, ['[trama] ns/obs _EventoNovo']);
-      expect(LoggingObserver.describe(novo), '_EventoNovo');
+      withDefault.observe(const ScreenOpened(screen: 'ns/obs'));
+      expect(withDefault.log, ['other _NewEvent', 'opened ns/obs']);
+      expect(recorderB.of<_NewEvent>().single.name, 'breakpoint');
+      expect(lines, ['[trama] ns/obs _NewEvent']);
+      expect(LoggingObserver.describe(novel), '_NewEvent');
     });
   });
 
   group('LoggingObserver', () {
-    test('uma linha por evento, com prefixo e tela', () async {
+    test('one line per event, with prefix and screen', () async {
       final lines = <String>[];
-      final tela = TestScreen(
+      final view = TestScreen(
         _doc,
         setup: (r) => r
           ..action(action('app.ok', (call) => call['v']))
           ..observer(LoggingObserver(lines.add)),
       );
-      await tela.run('ok');
+      await view.run('ok');
       expect(lines.first, '[trama] ns/obs opened');
       expect(lines[1], '[trama] ns/obs action app.ok {v: 1}');
       expect(lines[2], startsWith('[trama] ns/obs action app.ok done in '));
       expect(lines[3], '[trama] ns/obs state n = 1');
-      expect(lines[4], '[trama] ns/obs emit pronto 7');
+      expect(lines[4], '[trama] ns/obs emit ready 7');
     });
 
-    test('descreve navegação, serviço e erro', () {
+    test('describes navigation, service and error', () {
       const request = TramaRequest(method: 'GET', path: '/a');
       expect(
         LoggingObserver.describe(

@@ -3,8 +3,8 @@ import 'document.dart';
 
 /// A step of an action list, decoded from one object of a `do` list.
 ///
-/// `set`, `if`, `run`, `return` and `emit` are the control flow grammar of
-/// the protocol, run by the SDK itself; a step with `target` is a
+/// `set`, `if`, `run`, `return`, `emit`, `parallel` and `unawaited` are
+/// the control flow grammar of the protocol, run by the SDK itself; a step with `target` is a
 /// [MethodStep] on a node; any other `do` is a [CallStep] to an action
 /// registered by the app (including the SDK effects: `fetch` and the
 /// navigation actions).
@@ -58,19 +58,35 @@ sealed class ActionStep {
   /// The value of `do`, such as `set` or `app.toast`.
   String get name;
 
-  /// Visits this step and all the nested ones (`then`, `else`, `onError`,
+  /// Visits this step and all the nested ones (`then`, `else`, the
+  /// branches of `parallel`, the steps of `unawaited`, `onError`,
   /// `finally`).
   void visit(void Function(ActionStep step) visitor) {
     visitor(this);
-    if (this case IfStep(:final then, :final otherwise)) {
-      for (final step in [...then, ...otherwise]) {
-        step.visit(visitor);
-      }
+    for (final step in nested) {
+      step.visit(visitor);
     }
     for (final step in [...?onError, ...?finallySteps]) {
       step.visit(visitor);
     }
   }
+
+  /// The steps this step runs itself, without `onError` and `finally`:
+  /// `then` and `else` of `if`, every branch of `parallel`, the steps of
+  /// `unawaited`. Empty for the other steps.
+  List<ActionStep> get nested => switch (this) {
+    IfStep(:final then, :final otherwise) => [...then, ...otherwise],
+    ParallelStep(:final branches) => [for (final b in branches) ...b],
+    UnawaitedStep(:final steps) => steps,
+    _ => const [],
+  };
+
+  /// The locals this step leaves for the next steps of its list: its `as`,
+  /// or the [ParallelStep.exports] of a `parallel`.
+  Set<String> get leaves => switch (this) {
+    ParallelStep(:final exports) => exports,
+    _ => {?resultName},
+  };
 
   /// Visits the expressions of this step, without the nested steps.
   void visitExpressions(void Function(TramaExpr expr) visitor) {
@@ -91,6 +107,8 @@ sealed class ActionStep {
         for (final value in args.values) {
           value.visitExpressions(visitor);
         }
+      case ParallelStep() || UnawaitedStep():
+        break;
     }
   }
 }
@@ -244,6 +262,84 @@ final class EmitStep extends ActionStep {
 
   @override
   String get name => 'emit';
+}
+
+/// `{"do": "parallel", "branches": [[...], [...]]}`: starts every branch
+/// at once and goes on when all of them have ended.
+///
+/// The steps of a branch run in order, as any list. The `as` of the steps
+/// at the top of each branch are visible after the `parallel` (all the
+/// branches have ended by then) and not in the other branches.
+///
+/// When a branch fails without its own `onError`, the other branches still
+/// run to the end; then the `parallel` fails with the first failure, which
+/// its `onError` receives. The `as` of the branches that ended stay set,
+/// those of the failed branch are `null`. Cancelling the sequence cancels
+/// every branch. A branch cannot `return` (`return-in-parallel`).
+///
+/// ```json
+/// {"do": "parallel", "branches": [
+///   [{"do": "get", "path": "/profile", "as": "profile"}],
+///   [{"do": "get", "path": "/orders", "as": "orders"}]
+/// ], "onError": [{"do": "set", "path": "failed", "value": true}]}
+/// ```
+final class ParallelStep extends ActionStep {
+  /// Creates a `parallel` step.
+  const ParallelStep({
+    required super.location,
+    this.branches = const [],
+    super.onError,
+    super.finallySteps,
+    super.ignoredKeys,
+  });
+
+  /// The branches, each a list of steps run in order.
+  final List<List<ActionStep>> branches;
+
+  /// The locals the step leaves for the next steps: the `as` of the steps
+  /// at the top of every branch, and those a nested `parallel` leaves.
+  Set<String> get exports => {
+    for (final branch in branches)
+      for (final step in branch) ...step.leaves,
+  };
+
+  @override
+  String get name => 'parallel';
+}
+
+/// `{"do": "unawaited", "steps": [...]}`: starts [steps] and goes on right
+/// away, without waiting for them.
+///
+/// The steps run in order, on their own. Its `onError` and `finally` belong
+/// to that background work: `onError` runs when a step fails, `finally`
+/// when the steps end. A failure without `onError` is reported and does
+/// not stop the sequence that started it. The `as` of the steps are only
+/// visible among them.
+///
+/// The work is cancelled when the screen is disposed, not when the event
+/// that started it is cancelled (`policy: restart`), and the event policy
+/// does not wait for it. The steps cannot `return`
+/// (`return-in-unawaited`).
+///
+/// ```json
+/// {"do": "unawaited", "steps": [{"do": "app.track", "name": "opened"}],
+///  "onError": []}
+/// ```
+final class UnawaitedStep extends ActionStep {
+  /// Creates an `unawaited` step.
+  const UnawaitedStep({
+    required super.location,
+    this.steps = const [],
+    super.onError,
+    super.finallySteps,
+    super.ignoredKeys,
+  });
+
+  /// The steps run in the background.
+  final List<ActionStep> steps;
+
+  @override
+  String get name => 'unawaited';
 }
 
 /// An action registered by the app, such as

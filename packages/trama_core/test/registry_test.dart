@@ -1,18 +1,19 @@
 import 'package:test/test.dart';
 import 'package:trama/trama.dart';
-import 'package:trama_core/renderer.dart' show TramaTools;
+import 'package:trama_core/renderer.dart'
+    show ActionDefinition, ComponentDefinition, RegistryDefinitions, TramaTools;
 
 typedef _Builder = String Function();
 
-String _vazio() => '';
+String _empty() => '';
 
-Object? _nada(ActionCall call) => null;
+Object? _noop(ActionCall call) => null;
 
-Object? _dobro(List<Object?> args) => args.first;
+Object? _identity(List<Object?> args) => args.first;
 
-const _cartao = ComponentSpec(
-  'app.cartao',
-  props: {'titulo': Prop(PropType.string, required: true)},
+const _card = ComponentSpec(
+  'app.card',
+  props: {'title': Prop(PropType.string, required: true)},
   version: 2,
 );
 
@@ -20,20 +21,20 @@ const _toast = ActionSpec('app.toast', version: 3);
 
 const _brl = FunctionSpec('app.brl');
 
-const _cartoes = ServiceSpec('cartoes', version: 2);
+const _cards = ServiceSpec('cards', version: 2);
 
-final class _Servico implements TramaService {
+final class _Service implements TramaService {
   @override
   Future<TramaResponse> send(TramaRequest request) async =>
       const TramaResponse(200);
 }
 
 ComponentDefinition<_Builder> _component(ComponentSpec spec) =>
-    ComponentDefinition(spec, _vazio);
+    ComponentDefinition(spec, _empty);
 
 void main() {
   group('NamePolicy', () {
-    test('componente sem ponto fora do catálogo básico é recusado', () {
+    test('a component without a dot outside the basic catalog is refused', () {
       final registry = TramaRegistry<_Builder>();
       expect(
         () => registry.component(_component(const ComponentSpec('card'))),
@@ -47,11 +48,14 @@ void main() {
       );
     });
 
-    test('nome do trama só com o spec do trama', () {
+    test('a trama name only with the trama spec', () {
       final registry = TramaRegistry<_Builder>()
         ..reserve(basicCatalog)
         ..component(_component(basicCatalog.components['text']!));
-      expect(registry.catalog.components['text'], same(textSpec));
+      expect(
+        registry.catalog.components['text'],
+        same(basicCatalog.components['text']!),
+      );
       expect(
         () => registry.component(
           _component(const ComponentSpec('filledButton')),
@@ -67,18 +71,21 @@ void main() {
       );
     });
 
-    test('reserve libera os nomes do catálogo, uma vez ou mais', () {
+    test('reserve frees the catalog names, once or more', () {
       final registry = TramaRegistry<_Builder>();
       expect(
-        () => registry.component(_component(textSpec)),
+        () => registry.component(_component(basicCatalog.components['text']!)),
         throwsArgumentError,
       );
       registry
         ..reserve(basicCatalog)
         ..reserve(basicCatalog)
-        ..component(_component(textSpec))
+        ..component(_component(basicCatalog.components['text']!))
         ..component(_component(deferSpec));
-      expect(registry.catalog.components['text'], same(textSpec));
+      expect(
+        registry.catalog.components['text'],
+        same(basicCatalog.components['text']!),
+      );
       expect(
         () => registry.reserve(
           TramaCatalog(components: const [ComponentSpec('text')]),
@@ -87,32 +94,32 @@ void main() {
       );
     });
 
-    test('ações de controle e ações sem ponto nunca são registráveis', () {
+    test('control actions and actions without a dot are never registrable', () {
       final registry = TramaRegistry<_Builder>();
       for (final name in ['set', 'if', 'run', 'return', 'emit', 'toast']) {
         expect(
-          () => registry.action(ActionDefinition(ActionSpec(name), _nada)),
+          () => registry.action(ActionDefinition(ActionSpec(name), _noop)),
           throwsArgumentError,
           reason: name,
         );
       }
     });
 
-    test('função sem ponto só se for embutida', () {
+    test('a function without a dot only if it is built in', () {
       final registry = TramaRegistry<_Builder>();
       expect(
         () => registry.function(
-          const FunctionDefinition(FunctionSpec('dobro'), _dobro),
+          const FunctionDefinition(FunctionSpec('identity'), _identity),
         ),
         throwsArgumentError,
       );
       registry.function(
-        const FunctionDefinition(CoreFunctionSpecs.len, _dobro),
+        const FunctionDefinition(CoreFunctionSpecs.len, _identity),
       );
       expect(registry.capabilities.functions, {'len': 1});
     });
 
-    test('nome do host precisa do formato namespace.nome', () {
+    test('a host name needs the namespace.name format', () {
       final registry = TramaRegistry<_Builder>();
       for (final name in [
         'App.x',
@@ -129,76 +136,78 @@ void main() {
         );
       }
       registry
-        ..component(_component(const ComponentSpec('app.cartao')))
-        ..component(_component(const ComponentSpec('cartoes.saldo_v2')))
-        ..component(_component(const ComponentSpec('meuApp.lista.item')));
+        ..component(_component(const ComponentSpec('app.card')))
+        ..component(_component(const ComponentSpec('cards.balance_v2')))
+        ..component(_component(const ComponentSpec('myApp.list.item')));
     });
 
-    test('nome de serviço', () {
+    test('service name', () {
       final registry = TramaRegistry<_Builder>();
-      for (final name in ['Cartoes', 'car-toes', '', '1x']) {
+      for (final name in ['Cards', 'car-ds', '', '1x']) {
         expect(
-          () => registry.service(ServiceSpec(name), _Servico()),
+          () => registry.service(ServiceSpec(name), _Service()),
           throwsArgumentError,
           reason: name,
         );
       }
       registry
-        ..service(_cartoes, _Servico())
-        ..service(const ServiceSpec('banco.pix'), _Servico());
+        ..service(_cards, _Service())
+        ..service(const ServiceSpec('bank.pix'), _Service());
     });
 
-    test('política com outro catálogo reservado', () {
-      const proprio = ComponentSpec('painel');
+    test('a policy with another reserved catalog', () {
+      const own = ComponentSpec('panel');
       final registry = TramaRegistry<_Builder>(
-        policy: NamePolicy(reserved: TramaCatalog(components: const [proprio])),
-      )..component(_component(proprio));
+        policy: NamePolicy(reserved: TramaCatalog(components: const [own])),
+      )..component(_component(own));
       expect(
-        () => registry.component(_component(textSpec)),
+        () => registry.component(_component(basicCatalog.components['text']!)),
         throwsArgumentError,
       );
     });
   });
 
-  test('colisão lança StateError', () {
+  test('a collision throws StateError', () {
     final registry = TramaRegistry<_Builder>()
-      ..component(_component(_cartao))
-      ..action(const ActionDefinition(_toast, _nada))
-      ..service(_cartoes, _Servico());
+      ..component(_component(_card))
+      ..action(const ActionDefinition(_toast, _noop))
+      ..service(_cards, _Service());
     expect(
-      () => registry.component(_component(_cartao)),
+      () => registry.component(_component(_card)),
       throwsA(
         isA<StateError>().having(
           (e) => e.message,
           'message',
-          'component "app.cartao" already registered; '
+          'component "app.card" already registered; '
               'use override: true to replace it on purpose',
         ),
       ),
     );
     expect(
-      () => registry.action(const ActionDefinition(_toast, _nada)),
+      () => registry.action(const ActionDefinition(_toast, _noop)),
       throwsStateError,
     );
-    expect(() => registry.service(_cartoes, _Servico()), throwsStateError);
+    expect(() => registry.service(_cards, _Service()), throwsStateError);
     registry.use(coreFunctions);
     expect(() => registry.use(coreFunctions), throwsStateError);
   });
 
-  test('override substitui uma única vez por nome', () {
-    String outro() => 'outro';
+  test('override replaces once per name', () {
+    String other() => 'other';
     final registry = TramaRegistry<_Builder>()
       ..reserve(basicCatalog)
-      ..component(const ComponentDefinition(filledButtonSpec, _vazio))
+      ..component(
+        ComponentDefinition(basicCatalog.components['filledButton']!, _empty),
+      )
       ..use(coreFunctions);
     registry.component(
-      ComponentDefinition(filledButtonSpec, outro),
+      ComponentDefinition(basicCatalog.components['filledButton']!, other),
       override: true,
     );
-    expect(registry.freeze().components['filledButton']!.build, same(outro));
+    expect(registry.freeze().components['filledButton']!.build, same(other));
     expect(
       () => registry.component(
-        const ComponentDefinition(filledButtonSpec, _vazio),
+        ComponentDefinition(basicCatalog.components['filledButton']!, _empty),
         override: true,
       ),
       throwsA(
@@ -210,12 +219,12 @@ void main() {
       ),
     );
     registry.function(
-      const FunctionDefinition(CoreFunctionSpecs.len, _dobro),
+      const FunctionDefinition(CoreFunctionSpecs.len, _identity),
       override: true,
     );
     expect(
       () => registry.function(
-        const FunctionDefinition(CoreFunctionSpecs.len, _dobro),
+        const FunctionDefinition(CoreFunctionSpecs.len, _identity),
         override: true,
       ),
       throwsStateError,
@@ -223,72 +232,77 @@ void main() {
   });
 
   group('freeze', () {
-    test('snapshot com mapas imutáveis, catálogo e capacidades', () {
-      final servico = _Servico();
+    test('snapshot with immutable maps, catalog and capabilities', () {
+      final cardService = _Service();
       final registry = TramaRegistry<_Builder>()
-        ..component(_component(_cartao))
-        ..action(const ActionDefinition(_toast, _nada))
-        ..function(const FunctionDefinition(_brl, _dobro))
-        ..service(_cartoes, servico);
+        ..component(_component(_card))
+        ..action(const ActionDefinition(_toast, _noop))
+        ..function(const FunctionDefinition(_brl, _identity))
+        ..service(_cards, cardService);
       final snapshot = registry.freeze();
-      expect(snapshot.components['app.cartao']!.spec, same(_cartao));
-      expect(snapshot.actions['app.toast']!.handler, same(_nada));
-      expect(snapshot.functions['app.brl'], same(_dobro));
+      expect(snapshot.components['app.card']!.spec, same(_card));
+      expect(snapshot.actions.spec('app.toast'), same(_toast));
+      expect(snapshot.actions.names, ['app.toast']);
+      expect(snapshot.functions['app.brl'], same(_identity));
       // In debug and profile the tools observe every service.
       expect(
-        snapshot.services['cartoes'],
-        TramaTools.available ? isNotNull : same(servico),
+        snapshot.services['cards'],
+        TramaTools.available ? isNotNull : same(cardService),
       );
-      expect(snapshot.catalog.components['app.cartao'], same(_cartao));
-      expect(snapshot.catalog.services['cartoes'], same(_cartoes));
+      expect(snapshot.catalog.components['app.card'], same(_card));
+      expect(snapshot.catalog.services['cards'], same(_cards));
       expect(snapshot.capabilities.toJson(), {
         'actions': {'app.toast': 3},
-        'components': {'app.cartao': 2},
+        'components': {'app.card': 2},
         'expr': 1,
         'functions': {'app.brl': 1},
         'sdui': [1, 1],
-        'services': {'cartoes': 2},
+        'services': {'cards': 2},
       });
       expect(
-        () => snapshot.components['x.y'] = _component(_cartao),
+        () => snapshot.components['x.y'] = _component(_card),
         throwsUnsupportedError,
       );
       expect(snapshot.functions.clear, throwsUnsupportedError);
     });
 
-    test('é calculado uma vez e refeito depois de um registro', () {
+    test('it is computed once and redone after a registration', () {
       final registry = TramaRegistry<_Builder>()..use(coreFunctions);
-      final primeiro = registry.freeze();
-      expect(registry.freeze(), same(primeiro));
-      expect(registry.capabilities, same(primeiro.capabilities));
-      registry.component(_component(_cartao));
-      final segundo = registry.freeze();
-      expect(segundo, isNot(same(primeiro)));
-      expect(primeiro.components, isEmpty);
-      expect(segundo.components.keys, ['app.cartao']);
+      final firstSnapshot = registry.freeze();
+      expect(registry.freeze(), same(firstSnapshot));
+      expect(registry.capabilities, same(firstSnapshot.capabilities));
+      registry.component(_component(_card));
+      final second = registry.freeze();
+      expect(second, isNot(same(firstSnapshot)));
+      expect(firstSnapshot.components, isEmpty);
+      expect(second.components.keys, ['app.card']);
     });
 
-    test('coreFunctions registra exatamente as funções do basicCatalog', () {
-      final snapshot = (TramaRegistry<_Builder>()..use(coreFunctions)).freeze();
-      expect(
-        snapshot.functions.keys,
-        unorderedEquals(basicCatalog.functions.keys),
-      );
-      for (final name in basicCatalog.functions.keys) {
+    test(
+      'coreFunctions registers exactly the functions of the basicCatalog',
+      () {
+        final snapshot = (TramaRegistry<_Builder>()..use(coreFunctions))
+            .freeze();
         expect(
-          snapshot.catalog.functions[name],
-          same(basicCatalog.functions[name]),
+          snapshot.functions.keys,
+          unorderedEquals(basicCatalog.functions.keys),
         );
-      }
-    });
+        for (final name in basicCatalog.functions.keys) {
+          expect(
+            snapshot.catalog.functions[name],
+            same(basicCatalog.functions[name]),
+          );
+        }
+      },
+    );
   });
 
-  test('módulo é uma função sobre o registro', () {
+  test('a module is a function over the registry', () {
     void designSystem(TramaRegistry<_Builder> registry) => registry
-      ..component(_component(_cartao))
-      ..action(const ActionDefinition(_toast, _nada));
+      ..component(_component(_card))
+      ..action(const ActionDefinition(_toast, _noop));
     final registry = TramaRegistry<_Builder>()..use(designSystem);
-    expect(registry.catalog.components.keys, ['app.cartao']);
+    expect(registry.catalog.components.keys, ['app.card']);
     expect(registry.catalog.actions.keys, ['app.toast']);
   });
 }

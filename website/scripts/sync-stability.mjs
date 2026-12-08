@@ -1,4 +1,4 @@
-// Renders guides/stability.md of the site, in English and in Portuguese,
+// Renders reference/stability.md of the site, in English and in Portuguese,
 // from STABILITY.md and STABILITY.pt-BR.md at the root of the repository,
 // which stay the source. Runs before `docusaurus start` and `build`.
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
@@ -11,12 +11,12 @@ const repo = join(website, '..');
 const pages = [
   {
     source: 'STABILITY.md',
-    target: 'docs/guides/stability.md',
+    target: '../packages/trama_cli/doc/reference/stability.md',
     description: 'What stays stable between versions, what is a breaking change, and how apps and screens of different ages keep working together.',
   },
   {
     source: 'STABILITY.pt-BR.md',
-    target: 'i18n/pt-BR/docusaurus-plugin-content-docs/current/guides/stability.md',
+    target: 'i18n/pt-BR/docusaurus-plugin-content-docs/current/reference/stability.md',
     description: 'O que fica estável entre versões, o que é uma quebra e como apps e telas de idades diferentes continuam funcionando juntos.',
   },
 ];

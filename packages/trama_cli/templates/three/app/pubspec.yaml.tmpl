@@ -1,0 +1,33 @@
+name: {{name}}
+description: "The Flutter app of {{name}}."
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: {{sdk}}
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.11.1
+  {{name}}_contracts:
+    path: ../contracts
+{{#sample}}
+  trama: {{trama}}
+{{/sample}}
+  trama_components: {{trama}}
+  trama_flutter: {{trama}}
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  # trama capabilities, at the root of the app.
+  trama_cli: {{trama}}
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/trama/{{namespace}}/
+    - assets/trama/{{namespace}}/files/

@@ -1,3 +1,18 @@
+## 0.0.2
+
+Breaking: the build scope reads each kind of prop.
+
+- `TramaBuildScope.watch` takes a `Value<T>` (the sealed class of `trama_core`); new `TramaBuildScope.text` reads a text prop (the constant, or the expression of a decoded node, evaluated and tracked). Configuration props are plain fields, read as they are.
+- `TramaBuildScope.raw` takes a `Value<Object?>` (a value class of the DSL or any value). `enumOf` takes the Dart enum of a configuration prop (`Enum?`); the new `enumOfValue` reads a value class with the names of a Flutter enum (`MainAxisAlignment`, `TextAlign`...) or a `Value<E>`. `watchLegacy` is gone.
+- `TramaController` passes `registry.actions` (a `TramaActions`) to its sessions.
+
+- `pumpTramaScreen` takes an instance of a DSL screen class, as `pumpTramaScreen(tester, CartScreen())` (screens are classes now; see `trama_core`).
+
+Breaking: builders are classes; icons are built from their code points.
+
+- `TramaContext` and `ComponentBuilder` are no longer exported: a component is drawn by a `TramaBuilder` registered with `registry.node(X.fromJson, const XBuilder())`. `TramaComponent.definition` is private. `pumpTramaScreen` takes `void Function(TramaWidgets) components`.
+- New `TramaStyle.icon(json)` and `TramaBuildScope.icon(node.icon)`: Flutter's `IconData` built from the code point of the screen. The app keeps the whole icon font, so every `flutter build` of an app that uses trama needs `--no-tree-shake-icons` (without it the Android, iOS and macOS builds stop with "This application cannot tree shake icons fonts", and a web build trims the font, so the icons of the screens show as empty boxes). `TramaContext.icon`, `iconNamed` and the icon sets are gone.
+
 ## 0.0.1
 
 First public release.

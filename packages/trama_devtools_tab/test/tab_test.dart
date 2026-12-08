@@ -194,7 +194,7 @@ final _entries = <Map<String, Object?>>[
     'location': 'root.on.tap[0]',
     'source': {
       'package': 'shop_screens',
-      'file': 'lib/screens/cart.dart',
+      'file': 'lib/cart.dart',
       'line': 71,
       'column': 9,
     },
@@ -570,7 +570,7 @@ void main() {
     await tester.tap(find.textContaining('tap  #checkout'));
     await tester.pumpAndSettle();
     expect(
-      find.text('root.on.tap[0]  lib/screens/cart.dart:71'),
+      find.text('root.on.tap[0]  lib/cart.dart:71'),
       findsOneWidget,
     );
     await tester.tap(find.byTooltip('Open in editor').first);
@@ -585,7 +585,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byType(TextField).first,
-      'lib/screens/cart.dart:88',
+      'lib/cart.dart:88',
     );
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
@@ -610,7 +610,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byTooltip('Open in editor'), findsNothing);
     expect(
-      find.text('root.on.tap[0]  lib/screens/cart.dart:71'),
+      find.text('root.on.tap[0]  lib/cart.dart:71'),
       findsOneWidget,
     );
   });

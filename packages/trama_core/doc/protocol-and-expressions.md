@@ -7,5 +7,5 @@ functions.
 
 The guides live on the documentation site:
 
-- [The protocol](https://trama.arvidev.com/docs/guides/protocol/)
-- [Expressions](https://trama.arvidev.com/docs/guides/expressions/)
+- [The protocol](https://trama.arvidev.com/docs/reference/protocol/)
+- [Expressions](https://trama.arvidev.com/docs/reference/expressions/)

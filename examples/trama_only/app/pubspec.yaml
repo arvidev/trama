@@ -1,0 +1,27 @@
+name: trama_only_app
+description: An app whose screens are all trama screens; the Flutter app only hosts them.
+version: 1.0.0+1
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.11.1
+  trama_components: ^0.0.2
+  trama_flutter: ^0.0.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/trama/counter/
+    - assets/trama/counter/files/

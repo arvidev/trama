@@ -207,6 +207,8 @@ class _Reader {
     'run': {'name', 'args'},
     'return': {'value'},
     'emit': {'name', 'data', 'sensitive'},
+    'parallel': {'branches'},
+    'unawaited': {'steps'},
   };
 
   final Map<String, String> _ids = {};
@@ -779,6 +781,35 @@ class _Reader {
           event: DocumentCodec.value(map['name'], '$path.name'),
           data: optional('data'),
           sensitive: _flag(map['sensitive'], '$path.sensitive'),
+          onError: onError,
+          finallySteps: finallySteps,
+          ignoredKeys: ignored,
+        );
+      case 'parallel':
+        final branches = map['branches'];
+        if (branches is! List) {
+          _fail(
+            '"branches" must be a list of lists of steps',
+            '$path.branches',
+          );
+        }
+        return ParallelStep(
+          location: path,
+          branches: [
+            for (var i = 0; i < branches.length; i++)
+              _steps(branches[i], '$path.branches[$i]'),
+          ],
+          onError: onError,
+          finallySteps: finallySteps,
+          ignoredKeys: ignored,
+        );
+      case 'unawaited':
+        if (!map.containsKey('steps')) {
+          _fail('"steps" is required', '$path.steps');
+        }
+        return UnawaitedStep(
+          location: path,
+          steps: _steps(map['steps'], '$path.steps'),
           onError: onError,
           finallySteps: finallySteps,
           ignoredKeys: ignored,

@@ -36,7 +36,7 @@ final bool other = 3 != count;
 import 'package:trama/widgets.dart';
 
 final count = state('count', 0);
-final same = count.eq(3);
+final same = count.eq(.literal(3));
 Expr<int>? maybe() => null;
 final bool declared = maybe() != null;
 final bool numbers = 1 == 2;
@@ -55,7 +55,27 @@ final bool same = count == 3;
 import 'package:trama/widgets.dart';
 
 final count = state('count', 0);
-final bool same = count.eq(3);
+final bool same = count.eq(.literal(3));
+''',
+      UseExprEquality.new,
+    );
+  }
+
+  Future<void> test_fix_keeps_an_expression_on_the_other_side() async {
+    await assertFix(
+      r'''
+import 'package:trama/widgets.dart';
+
+final count = state('count', 0);
+final limit = state('limit', 3);
+final bool same = count == limit;
+''',
+      r'''
+import 'package:trama/widgets.dart';
+
+final count = state('count', 0);
+final limit = state('limit', 3);
+final bool same = count.eq(limit);
 ''',
       UseExprEquality.new,
     );
@@ -73,7 +93,7 @@ final bool other = 3 != count;
 import 'package:trama/widgets.dart';
 
 final count = state('count', 0);
-final bool other = count.neq(3);
+final bool other = count.neq(.literal(3));
 ''',
       UseExprEquality.new,
     );

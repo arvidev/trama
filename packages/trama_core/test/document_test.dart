@@ -26,102 +26,102 @@ Matcher _formatError(String path, {ErrorKind kind = ErrorKind.format}) =>
           .having((e) => e.kind, 'kind', kind),
     );
 
-const _completo = '''
+const _full = '''
 {
   "sdui": 1,
-  "id": "carrinho",
-  "state": { "itens": [], "cupom": "" },
+  "id": "cart",
+  "state": { "items": [], "coupon": "" },
   "functions": {
-    "total": "() => sum(map(itens, i => i.preco * i.qtd))"
+    "total": "() => sum(map(items, i => i.price * i.qty))"
   },
   "actions": {
-    "limpar": [ { "do": "set", "path": "itens", "value": [] } ],
-    "um": { "do": "emit", "name": "x" }
+    "clear": [ { "do": "set", "path": "items", "value": [] } ],
+    "one": { "do": "emit", "name": "x" }
   },
   "templates": {
-    "linha": { "type": "text", "text": { "\$": "produto.nome" } }
+    "row": { "type": "text", "text": { "\$": "product.name" } }
   },
-  "on": { "init": [ { "do": "emit", "name": "tela_aberta" } ] },
+  "on": { "init": [ { "do": "emit", "name": "screen_opened" } ] },
   "root": {
     "type": "column",
     "children": [
       {
         "type": "text",
-        "id": "titulo",
-        "if": "len(itens) > 0",
-        "bind": "cupom",
-        "on": { "tap": [ { "do": "run", "name": "limpar" } ] },
+        "id": "title",
+        "if": "len(items) > 0",
+        "bind": "coupon",
+        "on": { "tap": [ { "do": "run", "name": "clear" } ] },
         "slots": { "leading": { "type": "icon", "name": "close" } },
-        "fallback": { "type": "text", "text": "indisponível" },
+        "fallback": { "type": "text", "text": "unavailable" },
         "text": { "\$": "'Total: \${total()}'" },
         "size": 16
       },
-      { "for": { "each": "itens", "as": "p", "index": "i", "key": "p.id" }, "use": "linha", "with": { "produto": { "\$": "p" } } },
-      { "for": "itens", "type": "text" }
+      { "for": { "each": "items", "as": "p", "index": "i", "key": "p.id" }, "use": "row", "with": { "product": { "\$": "p" } } },
+      { "for": "items", "type": "text" }
     ]
   }
 }
 ''';
 
 void main() {
-  group('documento válido', () {
-    test('a partir de texto JSON', () {
-      final doc = TramaDocument.parse(_completo);
+  group('valid document', () {
+    test('from JSON text', () {
+      final doc = TramaDocument.parse(_full);
       expect(doc.version, 1);
-      expect(doc.id, 'carrinho');
-      expect(doc.initialState, {'itens': <Object?>[], 'cupom': ''});
+      expect(doc.id, 'cart');
+      expect(doc.initialState, {'items': <Object?>[], 'coupon': ''});
       expect(doc.functions.keys, ['total']);
       expect(doc.functions['total']!.isLambda, true);
-      expect(doc.actions.keys, ['limpar', 'um']);
-      expect(doc.actions['limpar']!.single.name, 'set');
-      expect(doc.actions['um']!.single.name, 'emit');
-      expect(doc.templates['linha']!.type, 'text');
+      expect(doc.actions.keys, ['clear', 'one']);
+      expect(doc.actions['clear']!.single.name, 'set');
+      expect(doc.actions['one']!.single.name, 'emit');
+      expect(doc.templates['row']!.type, 'text');
       expect(doc.on['init']!.steps.single.name, 'emit');
       expect(doc.root.type, 'column');
       expect(doc.root.children, hasLength(3));
 
-      final titulo = doc.root.children[0];
-      expect(titulo.id, 'titulo');
-      expect(titulo.condition!.source, 'len(itens) > 0');
-      expect(titulo.bind!.source, 'cupom');
-      expect(titulo.on['tap']!.steps.single.name, 'run');
-      expect(titulo.slots['leading']!.type, 'icon');
-      expect(titulo.fallback!.type, 'text');
-      expect(titulo.props.keys, unorderedEquals(['text', 'size']));
-      expect(titulo.props['text'], isA<TramaExprValue>());
-      expect(titulo.props['size'], isA<TramaConstant>());
-      expect((titulo.props['size']! as TramaConstant).value, 16);
+      final title = doc.root.children[0];
+      expect(title.id, 'title');
+      expect(title.condition!.source, 'len(items) > 0');
+      expect(title.bind!.source, 'coupon');
+      expect(title.on['tap']!.steps.single.name, 'run');
+      expect(title.slots['leading']!.type, 'icon');
+      expect(title.fallback!.type, 'text');
+      expect(title.props.keys, unorderedEquals(['text', 'size']));
+      expect(title.props['text'], isA<TramaExprValue>());
+      expect(title.props['size'], isA<TramaConstant>());
+      expect((title.props['size']! as TramaConstant).value, 16);
 
-      final repetido = doc.root.children[1];
-      expect(repetido.template, 'linha');
-      expect(repetido.type, isNull);
-      expect(repetido.repeat!.each.source, 'itens');
-      expect(repetido.repeat!.item, 'p');
-      expect(repetido.repeat!.index, 'i');
-      expect(repetido.repeat!.key!.source, 'p.id');
-      expect(repetido.withArgs['produto'], isA<TramaExprValue>());
+      final repeated = doc.root.children[1];
+      expect(repeated.template, 'row');
+      expect(repeated.type, isNull);
+      expect(repeated.repeat!.each.source, 'items');
+      expect(repeated.repeat!.item, 'p');
+      expect(repeated.repeat!.index, 'i');
+      expect(repeated.repeat!.key!.source, 'p.id');
+      expect(repeated.withArgs['product'], isA<TramaExprValue>());
 
-      final simples = doc.root.children[2];
-      expect(simples.repeat!.item, 'item');
-      expect(simples.repeat!.index, 'index');
-      expect(simples.repeat!.key, isNull);
+      final simple = doc.root.children[2];
+      expect(simple.repeat!.item, 'item');
+      expect(simple.repeat!.index, 'index');
+      expect(simple.repeat!.key, isNull);
     });
 
-    test('a partir de Map', () {
-      final doc = TramaDocument.parse(jsonDecode(_completo) as Object);
+    test('from a Map', () {
+      final doc = TramaDocument.parse(jsonDecode(_full) as Object);
       expect(doc.root.children, hasLength(3));
-      expect(doc.id, 'carrinho');
+      expect(doc.id, 'cart');
     });
 
-    test('Map com chaves não tipadas', () {
+    test('a Map with untyped keys', () {
       final doc = TramaDocument.parse(<Object?, Object?>{
         'sdui': 1,
-        'root': <Object?, Object?>{'type': 'box', 'cor': '#fff'},
+        'root': <Object?, Object?>{'type': 'box', 'color': '#fff'},
       });
-      expect(doc.root.props.keys, ['cor']);
+      expect(doc.root.props.keys, ['color']);
     });
 
-    test('campos opcionais ausentes', () {
+    test('missing optional fields', () {
       final doc = TramaDocument.parse(_doc());
       expect(doc.id, isNull);
       expect(doc.initialState, isEmpty);
@@ -132,28 +132,28 @@ void main() {
     });
 
     test(
-      'chave de topo desconhecida é recusada (o SDK lê só o protocolo atual)',
+      'an unknown top-level key is rejected (the SDK reads only the current protocol)',
       () {
         expect(
-          () => TramaDocument.parse({..._doc(), 'novidade': 1}),
-          _formatError('novidade'),
+          () => TramaDocument.parse({..._doc(), 'extra': 1}),
+          _formatError('extra'),
         );
         expect(
-          () => TramaDocument.parse({..._doc(), 'temas': <String, Object?>{}}),
+          () => TramaDocument.parse({..._doc(), 'themes': <String, Object?>{}}),
           throwsA(
             isA<TramaFormatException>().having(
               (e) => e.message,
               'message',
-              contains('unknown key "temas"'),
+              contains('unknown key "themes"'),
             ),
           ),
         );
       },
     );
 
-    test('JSON inválido', () {
+    test('invalid JSON', () {
       expect(
-        () => TramaDocument.parse('{ nada'),
+        () => TramaDocument.parse('{ nothing'),
         throwsA(isA<TramaFormatException>()),
       );
       expect(
@@ -164,7 +164,7 @@ void main() {
   });
 
   group('ids', () {
-    test('automáticos pela posição', () {
+    test('automatic ones by position', () {
       final doc = TramaDocument.parse(
         _doc(
           root: {
@@ -184,7 +184,7 @@ void main() {
             ],
           },
           templates: {
-            'linha': {
+            'row': {
               'type': 'row',
               'children': [
                 {'type': 'text'},
@@ -198,28 +198,31 @@ void main() {
       expect(ids.toSet(), hasLength(ids.length));
       expect(doc.root.id, isNotEmpty);
       expect(doc.root.children[0].id, isNot(doc.root.children[1].id));
-      expect(doc.templates['linha']!.id, isNot(doc.root.id));
+      expect(doc.templates['row']!.id, isNot(doc.root.id));
     });
 
-    test('explícitos são mantidos e os automáticos vêm da posição', () {
-      final doc = TramaDocument.parse(
-        _doc(
-          root: {
-            'type': 'column',
-            'id': 'tela',
-            'children': [
-              {'type': 'text', 'id': 'titulo'},
-              {'type': 'text'},
-            ],
-          },
-        ),
-      );
-      expect(doc.root.id, 'tela');
-      expect(doc.root.children[0].id, 'titulo');
-      expect(doc.root.children[1].id, '@root/1');
-    });
+    test(
+      'explicit ones are kept and automatic ones come from the position',
+      () {
+        final doc = TramaDocument.parse(
+          _doc(
+            root: {
+              'type': 'column',
+              'id': 'screen',
+              'children': [
+                {'type': 'text', 'id': 'title'},
+                {'type': 'text'},
+              ],
+            },
+          ),
+        );
+        expect(doc.root.id, 'screen');
+        expect(doc.root.children[0].id, 'title');
+        expect(doc.root.children[1].id, '@root/1');
+      },
+    );
 
-    test('id repetido é erro', () {
+    test('a repeated id is an error', () {
       expect(
         () => TramaDocument.parse(
           _doc(
@@ -236,7 +239,7 @@ void main() {
       );
     });
 
-    test('id repetido entre raiz e template é erro', () {
+    test('a repeated id between root and template is an error', () {
       expect(
         () => TramaDocument.parse(
           _doc(
@@ -250,7 +253,7 @@ void main() {
       );
     });
 
-    test('id vazio ou que não é texto é erro', () {
+    test('an empty id or a non-string id is an error', () {
       expect(
         () => TramaDocument.parse(_doc(root: {'type': 'text', 'id': ''})),
         _formatError('root.id'),
@@ -261,7 +264,7 @@ void main() {
       );
     });
 
-    test('ids automáticos não colidem com ids explícitos válidos', () {
+    test('automatic ids do not collide with valid explicit ids', () {
       expect(
         () => TramaDocument.parse(
           _doc(
@@ -270,7 +273,7 @@ void main() {
               'children': [
                 {
                   'type': 'column',
-                  'id': 'lista',
+                  'id': 'list',
                   'children': [
                     {
                       'type': 'column',
@@ -282,7 +285,7 @@ void main() {
                 },
                 {
                   'type': 'column',
-                  'id': 'lista/0',
+                  'id': 'list/0',
                   'children': [
                     {'type': 'text'},
                   ],
@@ -296,14 +299,14 @@ void main() {
     });
   });
 
-  group('type e use', () {
-    test('os dois juntos é erro', () {
+  group('type and use', () {
+    test('both together is an error', () {
       expect(
         () => TramaDocument.parse(
           _doc(
-            root: {'type': 'text', 'use': 'linha'},
+            root: {'type': 'text', 'use': 'row'},
             templates: {
-              'linha': {'type': 'text'},
+              'row': {'type': 'text'},
             },
           ),
         ),
@@ -311,14 +314,14 @@ void main() {
       );
     });
 
-    test('nenhum dos dois é erro', () {
+    test('neither is an error', () {
       expect(
         () => TramaDocument.parse(
           _doc(
             root: {
               'type': 'column',
               'children': [
-                {'text': 'oi'},
+                {'text': 'hi'},
               ],
             },
           ),
@@ -327,7 +330,7 @@ void main() {
       );
     });
 
-    test('with sem use é erro', () {
+    test('with without use is an error', () {
       expect(
         () => TramaDocument.parse(
           _doc(root: {'type': 'text', 'with': <String, Object?>{}}),
@@ -336,14 +339,14 @@ void main() {
       );
     });
 
-    test('template inexistente é erro', () {
+    test('a missing template is an error', () {
       expect(
         () => TramaDocument.parse(
           _doc(
             root: {
               'type': 'column',
               'children': [
-                {'use': 'nada'},
+                {'use': 'none'},
               ],
             },
           ),
@@ -352,7 +355,7 @@ void main() {
       );
     });
 
-    test('ciclo de templates é erro', () {
+    test('a template cycle is an error', () {
       expect(
         () => TramaDocument.parse(
           _doc(
@@ -376,7 +379,7 @@ void main() {
       );
     });
 
-    test('template que usa a si mesmo é erro', () {
+    test('a template that uses itself is an error', () {
       expect(
         () => TramaDocument.parse(
           _doc(
@@ -394,7 +397,7 @@ void main() {
       );
     });
 
-    test('templates encadeados sem ciclo são válidos', () {
+    test('chained templates without a cycle are valid', () {
       final doc = TramaDocument.parse(
         _doc(
           root: {'use': 'a'},
@@ -414,15 +417,15 @@ void main() {
     });
   });
 
-  group('for e bind', () {
-    test('for na raiz é erro', () {
+  group('for and bind', () {
+    test('for on the root is an error', () {
       expect(
-        () => TramaDocument.parse(_doc(root: {'type': 'text', 'for': 'itens'})),
+        () => TramaDocument.parse(_doc(root: {'type': 'text', 'for': 'items'})),
         _formatError('root.for'),
       );
     });
 
-    test('for sem each é erro', () {
+    test('for without each is an error', () {
       expect(
         () => TramaDocument.parse(
           _doc(
@@ -441,7 +444,7 @@ void main() {
       );
     });
 
-    test('bind que não é caminho é erro', () {
+    test('a bind that is not a path is an error', () {
       expect(
         () => TramaDocument.parse(
           _doc(
@@ -457,16 +460,16 @@ void main() {
       );
     });
 
-    test('bind com caminho composto é aceito', () {
+    test('a bind with a compound path is accepted', () {
       final doc = TramaDocument.parse(
-        _doc(root: {'type': 'input', 'bind': 'form.itens[i].nome'}),
+        _doc(root: {'type': 'input', 'bind': 'form.items[i].name'}),
       );
       expect(doc.root.bind!.isPath, true);
     });
   });
 
-  group('expressões inválidas', () {
-    test('em prop reporta o caminho no JSON', () {
+  group('invalid expressions', () {
+    test('in a prop reports the JSON path', () {
       expect(
         () => TramaDocument.parse(
           _doc(
@@ -474,11 +477,11 @@ void main() {
               'type': 'column',
               'children': [
                 {
-                  'type': 'lista',
-                  'itens': [
+                  'type': 'list',
+                  'items': [
                     1,
                     {
-                      'rotulo': {r'$': '1 +'},
+                      'label': {r'$': '1 +'},
                     },
                   ],
                 },
@@ -486,11 +489,11 @@ void main() {
             },
           ),
         ),
-        _formatError('root.children[0].itens[1].rotulo'),
+        _formatError('root.children[0].items[1].label'),
       );
     });
 
-    test('em if, for e key', () {
+    test('in if, for and key', () {
       expect(
         () => TramaDocument.parse(_doc(root: {'type': 'text', 'if': '(('})),
         _formatError('root.if'),
@@ -503,7 +506,7 @@ void main() {
               'children': [
                 {
                   'type': 'text',
-                  'for': {'each': 'itens', 'key': 'a ='},
+                  'for': {'each': 'items', 'key': 'a ='},
                 },
               ],
             },
@@ -513,7 +516,7 @@ void main() {
       );
     });
 
-    test('em argumento de ação', () {
+    test('in an action argument', () {
       expect(
         () => TramaDocument.parse(
           _doc(
@@ -524,7 +527,7 @@ void main() {
                   {
                     'do': 'set',
                     'path': 'x',
-                    'value': {r'$': "'aberto"},
+                    'value': {r'$': "'open"},
                   },
                 ],
               },
@@ -535,14 +538,14 @@ void main() {
       );
     });
 
-    test('em função', () {
+    test('in a function', () {
       expect(
         () => TramaDocument.parse(_doc(functions: {'f': '() =>'})),
         _formatError('functions.f'),
       );
     });
 
-    test('marcação com valor que não é texto', () {
+    test('a marker with a non-string value', () {
       expect(
         () => TramaDocument.parse(
           _doc(
@@ -557,8 +560,8 @@ void main() {
     });
   });
 
-  group('versão', () {
-    test('ausente é erro de formato', () {
+  group('version', () {
+    test('missing is a format error', () {
       expect(
         () => TramaDocument.parse(_doc(version: null)),
         throwsA(
@@ -567,14 +570,14 @@ void main() {
       );
     });
 
-    test('que não é inteiro é erro', () {
+    test('a non-integer is an error', () {
       expect(
         () => TramaDocument.parse(_doc(version: '1')),
         throwsA(isA<TramaFormatException>()),
       );
     });
 
-    test('maior que a suportada tem kind version', () {
+    test('greater than the supported one has kind version', () {
       expect(
         () => TramaDocument.parse(_doc(version: Protocol.maxVersion + 1)),
         _formatError('sdui', kind: ErrorKind.version),
@@ -586,15 +589,15 @@ void main() {
     });
   });
 
-  group('ações', () {
-    test('run para ação inexistente é erro', () {
+  group('actions', () {
+    test('run for a missing action is an error', () {
       expect(
         () => TramaDocument.parse(
           _doc(
             root: {
               'type': 'button',
               'on': {
-                'tap': {'do': 'run', 'name': 'nada'},
+                'tap': {'do': 'run', 'name': 'none'},
               },
             },
           ),
@@ -610,7 +613,7 @@ void main() {
                   'do': 'if',
                   'when': true,
                   'then': [
-                    {'do': 'run', 'name': 'nada'},
+                    {'do': 'run', 'name': 'none'},
                   ],
                 },
               ],
@@ -621,7 +624,7 @@ void main() {
       );
     });
 
-    test('run para ação existente é aceito', () {
+    test('run for an existing action is accepted', () {
       final doc = TramaDocument.parse(
         _doc(
           actions: {
@@ -638,7 +641,7 @@ void main() {
       expect(run.name, 'run');
     });
 
-    test('ação sem do é erro', () {
+    test('an action without do is an error', () {
       expect(
         () => TramaDocument.parse(
           _doc(
@@ -653,7 +656,7 @@ void main() {
       );
     });
 
-    test('set exige caminho e valor', () {
+    test('set requires a path and a value', () {
       expect(
         () => TramaDocument.parse(
           _doc(
@@ -676,7 +679,7 @@ void main() {
       );
     });
 
-    test('campos comuns as e onError', () {
+    test('common fields as and onError', () {
       final doc = TramaDocument.parse(
         _doc(
           actions: {
@@ -684,7 +687,7 @@ void main() {
               'do': 'http',
               'url': '/x',
               'as': 'r',
-              'onError': {'do': 'emit', 'name': 'erro'},
+              'onError': {'do': 'emit', 'name': 'error'},
             },
           },
         ),
@@ -695,17 +698,17 @@ void main() {
       expect(action.args.keys, ['url']);
     });
 
-    test('if separa then e else', () {
+    test('if splits then and else', () {
       final doc = TramaDocument.parse(
         _doc(
           actions: {
             'a': {
               'do': 'if',
               'when': {r'$': 'x > 1'},
-              'then': {'do': 'emit', 'name': 'sim'},
+              'then': {'do': 'emit', 'name': 'yes'},
               'else': [
-                {'do': 'emit', 'name': 'não'},
-                {'do': 'emit', 'name': 'nunca'},
+                {'do': 'emit', 'name': 'no'},
+                {'do': 'emit', 'name': 'never'},
               ],
             },
           },
@@ -717,56 +720,56 @@ void main() {
       expect(action.condition.source, 'x > 1');
     });
 
-    test('return com e sem valor; run com as', () {
+    test('return with and without a value; run with as', () {
       final doc = TramaDocument.parse(
         _doc(
           actions: {
-            'dobro': [
+            'double': [
               {
                 'do': 'return',
                 'value': {r'$': 'n * 2'},
               },
             ],
-            'nada': {'do': 'return'},
-            'usa': {
+            'none': {'do': 'return'},
+            'uses': {
               'do': 'run',
-              'name': 'dobro',
+              'name': 'double',
               'args': {'n': 2},
               'as': 'r',
             },
           },
         ),
       );
-      final value = (doc.actions['dobro']!.single as ReturnStep).value;
+      final value = (doc.actions['double']!.single as ReturnStep).value;
       expect((value! as TramaExprValue).expr.source, 'n * 2');
-      expect((doc.actions['nada']!.single as ReturnStep).value, isNull);
-      final run = doc.actions['usa']!.single as RunStep;
+      expect((doc.actions['none']!.single as ReturnStep).value, isNull);
+      final run = doc.actions['uses']!.single as RunStep;
       expect(run.resultName, 'r');
       expect(run.args, isA<TramaConstant>());
     });
 
-    test('emit separa name e data', () {
+    test('emit splits name and data', () {
       final doc = TramaDocument.parse(
         _doc(
           actions: {
             'a': {
               'do': 'emit',
-              'name': 'salvo',
+              'name': 'saved',
               'data': {r'$': 'x'},
             },
           },
         ),
       );
       final emit = doc.actions['a']!.single as EmitStep;
-      expect((emit.event as TramaConstant).value, 'salvo');
+      expect((emit.event as TramaConstant).value, 'saved');
       expect(emit.data, isA<TramaExprValue>());
     });
 
-    test('chave desconhecida em ação de controle é erro', () {
+    test('an unknown key in a control action is an error', () {
       for (final (step, key) in [
-        ({'do': 'set', 'path': 'x', 'value': 1, 'valor': 2}, 'valor'),
-        ({'do': 'if', 'when': true, 'senao': <Object?>[]}, 'senao'),
-        ({'do': 'return', 'valor': 1}, 'valor'),
+        ({'do': 'set', 'path': 'x', 'value': 1, 'val': 2}, 'val'),
+        ({'do': 'if', 'when': true, 'otherwise': <Object?>[]}, 'otherwise'),
+        ({'do': 'return', 'val': 1}, 'val'),
         ({'do': 'emit', 'name': 'e', 'payload': 1}, 'payload'),
       ]) {
         expect(
@@ -777,7 +780,7 @@ void main() {
       }
     });
 
-    test('as só vale em run e em ações registradas', () {
+    test('as is valid only in run and in registered actions', () {
       for (final step in [
         {'do': 'set', 'path': 'x', 'value': 1, 'as': 'r'},
         {'do': 'emit', 'name': 'e', 'as': 'r'},
@@ -791,7 +794,7 @@ void main() {
       }
     });
 
-    test('visit percorre then, else e onError', () {
+    test('visit walks then, else and onError', () {
       final doc = TramaDocument.parse(
         _doc(
           actions: {
@@ -800,7 +803,7 @@ void main() {
               'when': true,
               'then': {
                 'do': 'app.x',
-                'onError': {'do': 'emit', 'name': 'erro'},
+                'onError': {'do': 'emit', 'name': 'error'},
               },
               'else': {'do': 'return'},
             },
@@ -813,8 +816,8 @@ void main() {
     });
   });
 
-  group('funções', () {
-    test('função que não é lambda é erro', () {
+  group('functions', () {
+    test('a function that is not a lambda is an error', () {
       expect(
         () => TramaDocument.parse(_doc(functions: {'f': '1 + 1'})),
         _formatError('functions.f'),
@@ -825,7 +828,7 @@ void main() {
       );
     });
 
-    test('lambdas em todas as formas', () {
+    test('lambdas in every form', () {
       final doc = TramaDocument.parse(
         _doc(
           functions: {'a': '() => 1', 'b': 'x => x', 'c': '(x, y) => x + y'},
@@ -835,8 +838,8 @@ void main() {
     });
   });
 
-  group('estado', () {
-    test('state e env são nomes reservados', () {
+  group('state', () {
+    test('state and env are reserved names', () {
       expect(
         () => TramaDocument.parse(_doc(state: {'env': 1})),
         _formatError('state.env'),
@@ -848,77 +851,85 @@ void main() {
     });
   });
 
-  group('valores de prop', () {
-    test(r'{"$": ...} em profundidade dentro de listas e mapas', () {
+  group('prop values', () {
+    test(r'{"$": ...} in depth inside lists and maps', () {
       final doc = TramaDocument.parse(
         _doc(
           root: {
             'type': 'box',
-            'estilo': {
-              'cores': [
+            'style': {
+              'colors': [
                 '#fff',
-                {r'$': 'cor'},
+                {r'$': 'color'},
               ],
-              'borda': {
-                'largura': {r'$': 'w * 2'},
-                'raio': 4,
+              'border': {
+                'width': {r'$': 'w * 2'},
+                'radius': 4,
               },
-              'fixo': 1,
+              'fixed': 1,
             },
           },
         ),
       );
-      final estilo = doc.root.props['estilo'];
-      expect(estilo, isA<TramaMapValue>());
-      final entries = (estilo! as TramaMapValue).entries;
-      expect(entries['fixo'], isA<TramaConstant>());
-      final cores = entries['cores'];
-      expect(cores, isA<TramaListValue>());
-      final items = (cores! as TramaListValue).items;
+      final style = doc.root.props['style'];
+      expect(style, isA<TramaMapValue>());
+      final entries = (style! as TramaMapValue).entries;
+      expect(entries['fixed'], isA<TramaConstant>());
+      final colors = entries['colors'];
+      expect(colors, isA<TramaListValue>());
+      final items = (colors! as TramaListValue).items;
       expect(items[0], isA<TramaConstant>());
       expect(items[1], isA<TramaExprValue>());
-      expect((items[1] as TramaExprValue).expr.source, 'cor');
-      final borda = entries['borda']! as TramaMapValue;
-      expect(borda.entries['largura'], isA<TramaExprValue>());
-      expect(borda.entries['raio'], isA<TramaConstant>());
+      expect((items[1] as TramaExprValue).expr.source, 'color');
+      final border = entries['border']! as TramaMapValue;
+      expect(border.entries['width'], isA<TramaExprValue>());
+      expect(border.entries['radius'], isA<TramaConstant>());
 
       final sources = <String>[];
-      estilo.visitExpressions((e) => sources.add(e.source));
-      expect(sources, unorderedEquals(['cor', 'w * 2']));
+      style.visitExpressions((e) => sources.add(e.source));
+      expect(sources, unorderedEquals(['color', 'w * 2']));
     });
 
-    test('mapa e lista de props sem expressão viram TramaConstant', () {
-      final doc = TramaDocument.parse(
-        _doc(
-          root: {
-            'type': 'box',
-            'padding': [1, 2, 3, 4],
-            'estilo': {
-              'cor': '#fff',
-              'sombra': {
-                'x': 1,
-                'lista': [1, 2],
+    test(
+      'a map and a list of props without an expression become TramaConstant',
+      () {
+        final doc = TramaDocument.parse(
+          _doc(
+            root: {
+              'type': 'box',
+              'padding': [1, 2, 3, 4],
+              'style': {
+                'color': '#fff',
+                'shadow': {
+                  'x': 1,
+                  'list': [1, 2],
+                },
               },
+              'nil': null,
             },
-            'nulo': null,
+          ),
+        );
+        final style = doc.root.props['style'];
+        expect(style, isA<TramaConstant>());
+        expect((style! as TramaConstant).value, {
+          'color': '#fff',
+          'shadow': {
+            'x': 1,
+            'list': [1, 2],
           },
-        ),
-      );
-      final estilo = doc.root.props['estilo'];
-      expect(estilo, isA<TramaConstant>());
-      expect((estilo! as TramaConstant).value, {
-        'cor': '#fff',
-        'sombra': {
-          'x': 1,
-          'lista': [1, 2],
-        },
-      });
-      expect(doc.root.props['padding'], isA<TramaConstant>());
-      expect((doc.root.props['padding']! as TramaConstant).value, [1, 2, 3, 4]);
-      expect(doc.root.props['nulo'], isA<TramaConstant>());
-    });
+        });
+        expect(doc.root.props['padding'], isA<TramaConstant>());
+        expect((doc.root.props['padding']! as TramaConstant).value, [
+          1,
+          2,
+          3,
+          4,
+        ]);
+        expect(doc.root.props['nil'], isA<TramaConstant>());
+      },
+    );
 
-    test(r'mapa com "$" e outras chaves não é expressão', () {
+    test(r'a map with "$" and other keys is not an expression', () {
       final doc = TramaDocument.parse(
         _doc(
           root: {
@@ -930,15 +941,15 @@ void main() {
       expect(doc.root.props['x'], isA<TramaConstant>());
     });
 
-    test(r'{"$": ...} em profundidade nos argumentos de ação', () {
+    test(r'{"$": ...} in depth in the action arguments', () {
       final doc = TramaDocument.parse(
         _doc(
           actions: {
             'a': {
               'do': 'http',
               'body': {
-                'codigo': {r'$': 'cupom'},
-                'itens': [
+                'code': {r'$': 'coupon'},
+                'items': [
                   {r'$': 'x'},
                 ],
               },
@@ -948,30 +959,30 @@ void main() {
       );
       final body = (doc.actions['a']!.single as CallStep).args['body'];
       expect(body, isA<TramaMapValue>());
-      expect((body! as TramaMapValue).entries['itens'], isA<TramaListValue>());
+      expect((body! as TramaMapValue).entries['items'], isA<TramaListValue>());
     });
 
-    test('visitExpressions percorre o documento inteiro', () {
-      final doc = TramaDocument.parse(_completo);
+    test('visitExpressions walks the whole document', () {
+      final doc = TramaDocument.parse(_full);
       final sources = <String>{};
       doc.visitExpressions((e) => sources.add(e.source));
       expect(
         sources,
         containsAll([
-          'len(itens) > 0',
-          'cupom',
-          'itens',
+          'len(items) > 0',
+          'coupon',
+          'items',
           'p.id',
           'p',
-          'produto.nome',
+          'product.name',
           r"'Total: ${total()}'",
         ]),
       );
-      expect(sources, contains('() => sum(map(itens, i => i.preco * i.qtd))'));
+      expect(sources, contains('() => sum(map(items, i => i.price * i.qty))'));
     });
   });
 
-  group('when da ação if', () {
+  group('when of the if action', () {
     IfStep ifWith(Object? when) =>
         TramaDocument.parse(
               _doc(
@@ -982,20 +993,20 @@ void main() {
             ).actions['a']!.single
             as IfStep;
 
-    test('texto é expressão', () {
+    test('a string is an expression', () {
       expect(ifWith('x > 1').condition.source, 'x > 1');
     });
 
-    test(r'{"$": ...} é expressão', () {
+    test(r'{"$": ...} is an expression', () {
       expect(ifWith({r'$': 'x > 1'}).condition.source, 'x > 1');
     });
 
-    test('true e false são constantes', () {
+    test('true and false are constants', () {
       expect(ifWith(true).condition.source, 'true');
       expect(ifWith(false).condition.source, 'false');
     });
 
-    test('qualquer outro valor é erro de formato', () {
+    test('any other value is a format error', () {
       for (final when in <Object?>[
         0,
         1.5,
@@ -1012,7 +1023,7 @@ void main() {
       }
     });
 
-    test('ausente é erro', () {
+    test('missing is an error', () {
       expect(
         () => TramaDocument.parse(
           _doc(
@@ -1025,19 +1036,19 @@ void main() {
       );
     });
 
-    test('expressão inválida é erro com o caminho', () {
+    test('an invalid expression is an error with the path', () {
       expect(() => ifWith('x >'), _formatError('actions.a.when'));
     });
   });
 
-  group(r'chaves reservadas com $', () {
-    test('no nó: são ignoradas e não viram prop', () {
+  group(r'reserved keys with $', () {
+    test('on a node: they are ignored and do not become props', () {
       final doc = TramaDocument.parse(
         _doc(
           root: {
             'type': 'text',
-            'text': 'Oi',
-            r'$a11y': {'label': 'saudação'},
+            'text': 'Hi',
+            r'$a11y': {'label': 'greeting'},
             r'$': 1,
           },
         ),
@@ -1046,30 +1057,30 @@ void main() {
       expect(doc.root.ignoredKeys, [r'$a11y', r'$']);
     });
 
-    test('na ação: são ignoradas e não viram argumento', () {
+    test('on an action: they are ignored and do not become arguments', () {
       final doc = TramaDocument.parse(
         _doc(
           actions: {
-            'a': {'do': 'app.x', 'v': 1, r'$novo': true},
+            'a': {'do': 'app.x', 'v': 1, r'$new': true},
           },
         ),
       );
       final action = doc.actions['a']!.single as CallStep;
       expect(action.args.keys, ['v']);
-      expect(action.ignoredKeys, [r'$novo']);
+      expect(action.ignoredKeys, [r'$new']);
     });
 
-    test('no documento: são ignoradas e registradas', () {
+    test('on the document: they are ignored and recorded', () {
       final doc = TramaDocument.parse({..._doc(), r'$meta': 1});
       expect(doc.ignoredKeys, [r'$meta']);
     });
 
-    test(r'{"$": expr} como valor continua sendo expressão', () {
+    test(r'{"$": expr} as a value is still an expression', () {
       final doc = TramaDocument.parse(
         _doc(
           root: {
             'type': 'text',
-            'text': {r'$': 'nome'},
+            'text': {r'$': 'name'},
           },
         ),
       );
@@ -1078,24 +1089,24 @@ void main() {
     });
   });
 
-  group('location do nó', () {
-    test('é o caminho JSON de cada nó', () {
-      final doc = TramaDocument.parse(_completo);
+  group('node location', () {
+    test('is the JSON path of each node', () {
+      final doc = TramaDocument.parse(_full);
       expect(doc.root.location, 'root');
-      final titulo = doc.root.children[0];
-      expect(titulo.location, 'root.children[0]');
+      final title = doc.root.children[0];
+      expect(title.location, 'root.children[0]');
       expect(
-        titulo.slots['leading']!.location,
+        title.slots['leading']!.location,
         'root.children[0].slots.leading',
       );
-      expect(titulo.fallback!.location, 'root.children[0].fallback');
+      expect(title.fallback!.location, 'root.children[0].fallback');
       expect(doc.root.children[2].location, 'root.children[2]');
-      expect(doc.templates['linha']!.location, 'templates.linha');
+      expect(doc.templates['row']!.location, 'templates.row');
     });
   });
 
-  group('funções do documento', () {
-    test('nome com ponto é erro', () {
+  group('document functions', () {
+    test('a name with a dot is an error', () {
       expect(
         () => TramaDocument.parse(_doc(functions: {'app.f': '() => 1'})),
         _formatError('functions.app.f'),
@@ -1103,7 +1114,7 @@ void main() {
     });
   });
 
-  group('handlers de evento', () {
+  group('event handlers', () {
     TramaDocument parse(Object? handler, {String where = 'node'}) =>
         TramaDocument.parse(<String, Object?>{
           'sdui': 1,
@@ -1114,7 +1125,7 @@ void main() {
           },
         });
 
-    test('forma objeto com do, policy e debounce', () {
+    test('object form with do, policy and debounce', () {
       final handler = parse({
         'do': [
           {'do': 'emit', 'name': 'a'},
@@ -1129,7 +1140,7 @@ void main() {
       expect(handler.debounce, const Duration(milliseconds: 300));
     });
 
-    test('forma objeto vale também no on do documento', () {
+    test('object form also works in the document on', () {
       final handler = parse({
         'do': <Object?>[],
         'policy': 'queue',
@@ -1139,7 +1150,7 @@ void main() {
       expect(handler.debounce, isNull);
     });
 
-    test('lista e passo único continuam valendo, com drop', () {
+    test('a list and a single step still work, with drop', () {
       for (final handler in [
         {'do': 'emit', 'name': 'a'},
         [
@@ -1152,14 +1163,14 @@ void main() {
       }
     });
 
-    test('debounce 0 equivale a sem debounce', () {
+    test('debounce 0 is the same as no debounce', () {
       expect(
         parse({'do': <Object?>[], 'debounce': 0}).root.on['tap']!.debounce,
         isNull,
       );
     });
 
-    test('policy, debounce ou chave inválidos são erro de formato', () {
+    test('an invalid policy, debounce or key is a format error', () {
       expect(
         () => parse({'do': <Object?>[], 'policy': 'last'}),
         _formatError('root.on.tap.policy'),
@@ -1180,7 +1191,7 @@ void main() {
   });
 
   group('finally', () {
-    test('é campo comum de qualquer passo', () {
+    test('is a common field of any step', () {
       final doc = TramaDocument.parse(<String, Object?>{
         'sdui': 1,
         'actions': {
@@ -1192,10 +1203,10 @@ void main() {
               'finally': {'do': 'emit', 'name': 'f'},
             },
             {
-              'do': 'app.busca',
+              'do': 'app.search',
               'as': 'r',
               'finally': [
-                {'do': 'set', 'path': 'carregando', 'value': false},
+                {'do': 'set', 'path': 'loading', 'value': false},
               ],
             },
           ],

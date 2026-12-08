@@ -1,0 +1,71 @@
+{
+  "hash": "c4e931ea5a6eef735f1e2d327fbc853ae19de8f0004d5dc229c123eca5329e52",
+  "locations": {
+    "@node:amount": [
+      [
+        "lib/src/payments/send_screen.dart",
+        7,
+        18
+      ],
+      [
+        "lib/src/payments/payments_module.dart",
+        13,
+        32
+      ]
+    ],
+    "@node:confirm": [
+      [
+        "lib/src/payments/send_screen.dart",
+        56,
+        27
+      ]
+    ],
+    "@node:less": [
+      [
+        "lib/src/payments/send_screen.dart",
+        36,
+        35
+      ]
+    ],
+    "@node:more": [
+      [
+        "lib/src/payments/send_screen.dart",
+        49,
+        35
+      ]
+    ],
+    "root.slots.body.children[0].children[1].children[0].on.pressed[0]": [
+      [
+        "lib/src/payments/send_screen.dart",
+        36,
+        35
+      ]
+    ],
+    "root.slots.body.children[0].children[1].children[2].on.pressed[0]": [
+      [
+        "lib/src/payments/send_screen.dart",
+        49,
+        35
+      ]
+    ],
+    "root.slots.body.children[0].children[2].on.pressed[0]": [
+      [
+        "lib/src/payments/send_screen.dart",
+        56,
+        27
+      ]
+    ]
+  },
+  "map": 1,
+  "package": "wallet",
+  "screen": "payments/send",
+  "source": [
+    "lib/src/payments/send_screen.dart",
+    7,
+    18
+  ],
+  "sourceHash": {
+    "lib/src/payments/payments_module.dart": "3086be608b4372459eb2dd0505a39e29dfef4b59deb9489befda43165be56a30",
+    "lib/src/payments/send_screen.dart": "47eb270f5aaf7eadd47d802f5c7bb34747fcb7f18fd42941b9d8991d80c19c69"
+  }
+}

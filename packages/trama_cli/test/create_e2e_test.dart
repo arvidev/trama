@@ -67,7 +67,7 @@ Future<void> _createAndCheck(
   // trama_lint must flag a known problem.
   final probe =
       File(
-        p.join(screens, 'lib', three ? 'screens' : 'trama/screens', 'zz.dart'),
+        p.join(screens, 'lib', three ? '' : 'trama/screens', 'zz.dart'),
       )..writeAsStringSync(
         "import 'package:trama/widgets.dart';\n"
         "final probe = param<String>('probe');\n"

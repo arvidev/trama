@@ -1,0 +1,29 @@
+name: counter_four_ways_app
+description: Flutter and trama screens side by side, all showing and changing one shared counter.
+version: 1.0.0+1
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  counter_four_ways_contracts:
+    path: ../contracts
+  material_ui: ^1.11.1
+  trama_components: ^0.0.2
+  trama_flutter: ^0.0.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/trama/counter/
+    - assets/trama/counter/files/

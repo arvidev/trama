@@ -1,0 +1,126 @@
+{
+  "sdui": 1,
+  "id": "example/counter",
+  "state": {
+    "counter": 0
+  },
+  "actions": {
+    "add": [
+      {
+        "do": "set",
+        "path": "counter",
+        "value": {
+          "$": "max(0, counter + step)"
+        }
+      }
+    ]
+  },
+  "root": {
+    "type": "padding",
+    "padding": 24,
+    "children": [
+      {
+        "type": "column",
+        "crossAxisAlignment": "stretch",
+        "spacing": 16,
+        "children": [
+          {
+            "type": "text",
+            "id": "label",
+            "data": {
+              "$": "counter == 1 ? '1 click' : '${counter} clicks'"
+            },
+            "style": {
+              "fontSize": 32,
+              "fontWeight": "bold"
+            },
+            "textAlign": "center"
+          },
+          {
+            "type": "text",
+            "id": "value",
+            "data": {
+              "$": "'Value: ${app.brl(counter * 1.5)}'"
+            },
+            "style": {
+              "color": "#616161"
+            },
+            "textAlign": "center"
+          },
+          {
+            "type": "row",
+            "mainAxisAlignment": "center",
+            "spacing": 16,
+            "children": [
+              {
+                "type": "outlinedButton",
+                "id": "minus",
+                "enabled": {
+                  "$": "counter > 0"
+                },
+                "on": {
+                  "pressed": [
+                    {
+                      "do": "run",
+                      "name": "add",
+                      "args": {
+                        "step": -1
+                      }
+                    }
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "data": "−"
+                  }
+                ]
+              },
+              {
+                "type": "filledButton",
+                "id": "plus",
+                "on": {
+                  "pressed": [
+                    {
+                      "do": "run",
+                      "name": "add",
+                      "args": {
+                        "step": 1
+                      }
+                    }
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "data": "+"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "container",
+            "id": "notice",
+            "if": "counter >= 3",
+            "padding": 12,
+            "decoration": {
+              "color": "#FFF3E0",
+              "borderRadius": 8
+            },
+            "children": [
+              {
+                "type": "text",
+                "data": "You passed two clicks.",
+                "style": {
+                  "color": "#E65100"
+                },
+                "textAlign": "center"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

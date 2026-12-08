@@ -240,9 +240,9 @@ void main() {
           'location': 'on.go[0]',
           'duration': 0,
           'status': 'ok',
-          'source': {'file': 'lib/screens/pay.dart', 'line': 12},
+          'source': {'file': 'lib/pay.dart', 'line': 12},
         }),
-        endsWith('set  on.go[0]  0.0 ms  ok  (lib/screens/pay.dart:12)'),
+        endsWith('set  on.go[0]  0.0 ms  ok  (lib/pay.dart:12)'),
       );
     });
 

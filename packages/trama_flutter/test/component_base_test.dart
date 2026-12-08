@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trama_flutter/trama_flutter.dart';
+import 'package:trama_core/renderer.dart'
+    show ComponentDefinition, RegistryDefinitions;
 
 import 'support/plain_widgets.dart';
 
@@ -63,7 +65,6 @@ var _controllersDisposed = 0;
 
 void _widgets(TramaWidgets registry) => registry
   ..use(plainWidgets)
-  ..icons(const IconSet({'star': _star}))
   ..component(
     ComponentDefinition(_bar, (c) => Row(children: c.slotList('actions'))),
   )
@@ -150,7 +151,9 @@ void _widgets(TramaWidgets registry) => registry
   ..component(
     ComponentDefinition(
       _icon,
-      (c) => Text('icon ${c.icon('icon')?.codePoint ?? 'missing'}'),
+      (c) => Text(
+        'icon ${TramaStyle.icon(c.value('icon'))?.codePoint ?? 'missing'}',
+      ),
     ),
   );
 
@@ -183,7 +186,7 @@ void main() {
     _controllersDisposed = 0;
   });
 
-  testWidgets('slot de lista expande for e if de cada item', (tester) async {
+  testWidgets('list slot expands for and if of each item', (tester) async {
     final controller = await _pump(
       tester,
       {
@@ -214,13 +217,13 @@ void main() {
     expect(find.text('last'), findsOneWidget);
   });
 
-  testWidgets('variant chega ao builder', (tester) async {
+  testWidgets('variant reaches the builder', (tester) async {
     await _pump(tester, {'type': 't.variants', 'variant': 'tonal'});
     expect(find.text('variant tonal'), findsOneWidget);
   });
 
-  testWidgets('template do builder vê os locais e o builderChild, e '
-      'reconstrói com o estado', (tester) async {
+  testWidgets('builder template sees the locals and the builderChild, and '
+      'rebuilds with the state', (tester) async {
     final controller = await _pump(
       tester,
       {
@@ -247,12 +250,12 @@ void main() {
     expect(find.text('boom 2'), findsOneWidget);
   });
 
-  testWidgets('template ausente é null', (tester) async {
+  testWidgets('missing template is null', (tester) async {
     await _pump(tester, {'type': 't.image'});
     expect(find.text('no error slot'), findsOneWidget);
   });
 
-  testWidgets('builderChild fora de template não mostra nada', (
+  testWidgets('builderChild outside a template shows nothing', (
     tester,
   ) async {
     final errors = <TramaError>[];
@@ -265,7 +268,7 @@ void main() {
     expect(errors, isEmpty);
   });
 
-  testWidgets('métodos expostos, objeto mantido e descarte ao sair', (
+  testWidgets('exposed methods, kept object and disposal on exit', (
     tester,
   ) async {
     final errors = <TramaError>[];
@@ -307,19 +310,22 @@ void main() {
     expect(errors.single.message, contains('not on screen'));
   });
 
-  testWidgets('ícone vem do conjunto registrado', (tester) async {
+  testWidgets('icon comes from the registered set', (tester) async {
     await _pump(tester, {
       'type': 'column',
       'children': [
-        {'type': 't.icon', 'icon': 'star'},
-        {'type': 't.icon', 'icon': 'nope'},
+        {
+          'type': 't.icon',
+          'icon': {'codePoint': _star.codePoint, 'fontFamily': 'MaterialIcons'},
+        },
+        {'type': 't.icon'},
       ],
     });
     expect(find.text('icon ${_star.codePoint}'), findsOneWidget);
     expect(find.text('icon missing'), findsOneWidget);
   });
 
-  testWidgets('configs lê os nós como dados, com for, eventos e slots', (
+  testWidgets('configs reads the nodes as data, with for, events and slots', (
     tester,
   ) async {
     final controller = await _pump(
@@ -391,7 +397,7 @@ void main() {
     expect(find.text('all az|z!'), findsOneWidget);
   });
 
-  testWidgets('dispatchForResult devolve o return da sequência', (
+  testWidgets('dispatchForResult returns the return of the sequence', (
     tester,
   ) async {
     await _pump(tester, {

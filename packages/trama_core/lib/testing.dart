@@ -1,6 +1,7 @@
 /// Test doubles for the ports, to test screens and extensions without a
 /// network, a navigator or Flutter: [FakeService], [FakeNavigator],
-/// [RecordingObserver], [MemoryStorage] and [MapSource].
+/// [RecordingObserver], [MemoryStorage] and [MapSource]; and [TestModule],
+/// a module made of the screens it is given, to export one screen alone.
 ///
 /// ```dart
 /// final api = FakeService()
@@ -23,3 +24,4 @@ library;
 export 'src/adapters/map_source.dart';
 export 'src/adapters/memory_storage.dart';
 export 'src/testing/fakes.dart';
+export 'src/testing/test_module.dart';

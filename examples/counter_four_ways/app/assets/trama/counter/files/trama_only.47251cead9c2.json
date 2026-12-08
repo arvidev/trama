@@ -1,0 +1,76 @@
+{
+  "id": "counter/trama_only",
+  "root": {
+    "slots": {
+      "appBar": {
+        "slots": {
+          "title": {
+            "data": "trama only",
+            "type": "text"
+          }
+        },
+        "type": "appBar"
+      },
+      "body": {
+        "children": [
+          {
+            "children": [
+              {
+                "data": "trama draws this whole screen.",
+                "type": "text"
+              },
+              {
+                "children": [
+                  {
+                    "data": {
+                      "$": "count"
+                    },
+                    "id": "count",
+                    "style": "displayLarge",
+                    "type": "text"
+                  },
+                  {
+                    "children": [
+                      {
+                        "data": "Increment",
+                        "type": "text"
+                      }
+                    ],
+                    "id": "increment",
+                    "on": {
+                      "pressed": [
+                        {
+                          "do": "set",
+                          "path": "count",
+                          "value": {
+                            "$": "count + 1"
+                          }
+                        }
+                      ]
+                    },
+                    "type": "filledButton"
+                  }
+                ],
+                "mainAxisSize": "min",
+                "spacing": 16,
+                "type": "column"
+              }
+            ],
+            "mainAxisSize": "min",
+            "spacing": 24,
+            "type": "column"
+          }
+        ],
+        "type": "center"
+      }
+    },
+    "type": "scaffold"
+  },
+  "sdui": 1,
+  "shared": [
+    "count"
+  ],
+  "state": {
+    "count": 0
+  }
+}

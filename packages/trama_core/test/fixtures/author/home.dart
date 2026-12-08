@@ -2,52 +2,54 @@ import 'package:trama/widgets.dart';
 
 import 'catalog.dart';
 
-final telas = state('telas', [
-  {
-    'id': 'exemplo/contador',
-    'titulo': 'Contador',
-    'descricao': 'Estado, ação nomeada e condição',
-  },
-  {
-    'id': 'exemplo/tarefas',
-    'titulo': 'Tarefas',
-    'descricao': 'Lista, binding e ações',
-  },
-]);
+final class HomeScreen extends Screen {
+  HomeScreen() : super('example/home');
 
-final screen = Screen(
-  id: 'exemplo/home',
-  build: () => SingleChildScrollView(
+  late final screens = state('screens', [
+    {
+      'id': 'example/counter',
+      'title': 'Counter',
+      'description': 'State, named action and condition',
+    },
+    {
+      'id': 'example/tasks',
+      'title': 'Tasks',
+      'description': 'List, binding and actions',
+    },
+  ]);
+
+  @override
+  Widget build() => SingleChildScrollView(
     padding: const .all(24),
     child: Column(
       crossAxisAlignment: .stretch,
       spacing: 16,
       children: [
         Text(
-          'Olá, ${env['usuario']['nome'].orElse('visitante')}',
-          key: const Key('saudacao'),
+          'Hello, ${env['user']['name'].orElse(const .literal('visitor'))}',
+          key: const Key('greeting'),
           style: const TextStyle(fontSize: 28, fontWeight: .bold),
         ),
         const Text(
-          'Telas',
+          'Screens',
           style: TextStyle(fontWeight: .w500, color: Color(0xFF616161)),
         ),
         ForEach(
-          telas,
-          (t) => Cartao(
-            titulo: t['titulo'],
-            descricao: t['descricao'],
-            onTap: navigate(t['id']),
+          screens,
+          (t) => InfoCard(
+            title: t['title'].asText,
+            description: t['description'].asText,
+            onTap: navigate(t['id'].asText),
           ),
           key: (t) => t['id'],
         ),
         const Text(
-          'Ofertas (parte adiada)',
+          'Offers (deferred part)',
           style: TextStyle(fontWeight: .w500, color: Color(0xFF616161)),
         ),
         const Defer(
-          key: Key('ofertas'),
-          source: 'ofertas/destaque',
+          key: Key('offers'),
+          source: 'offers/featured',
           placeholder: Container(
             height: 132,
             alignment: .center,
@@ -58,11 +60,11 @@ final screen = Screen(
             child: CircularProgressIndicator(),
           ),
           error: Text(
-            'Não foi possível carregar as ofertas.',
+            'Could not load the offers.',
             style: TextStyle(color: Color(0xFFB00020)),
           ),
         ),
       ],
     ),
-  ),
-);
+  );
+}

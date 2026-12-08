@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trama_components/material.dart';
 import 'package:trama_components/widgets.dart';
+import 'package:trama/widgets.dart' as t;
 import 'package:trama_flutter/trama_flutter.dart';
 
 import 'support/harness.dart';
@@ -13,15 +14,12 @@ final class _Pages {
   final List<Object?> cursors = [];
   final List<Completer<Object?>> pending = [];
 
-  ActionDefinition get definition => ActionDefinition(
-    const ActionSpec('test.page', args: {'cursor': Prop(PropType.any)}),
-    (call) {
-      cursors.add(call['cursor']);
-      final completer = Completer<Object?>();
-      pending.add(completer);
-      return completer.future;
-    },
-  );
+  Future<Object?> next(Object? cursor) {
+    cursors.add(cursor);
+    final completer = Completer<Object?>();
+    pending.add(completer);
+    return completer.future;
+  }
 
   Future<void> answer(WidgetTester tester, Object? page) async {
     pending.removeAt(0).complete(page);
@@ -74,7 +72,7 @@ final class _Screen {
     final registry =
         (TramaWidgets()
               ..use(material ? materialComponents : widgetComponents)
-              ..action(pages.definition))
+              ..handler(_Page.fromJson, _PageHandler(pages)))
             .freeze();
     issues = [
       for (final issue in tramaValidate(document, registry.catalog))
@@ -113,7 +111,7 @@ final class _Screen {
 }
 
 void main() {
-  testWidgets('listView com Material: indicador, itens, erro no rodapé e '
+  testWidgets('listView with Material: indicator, items, footer error and '
       'Try again', (tester) async {
     final s = _Screen({
       'type': 'listView',
@@ -143,44 +141,49 @@ void main() {
     expect(s.errors, isEmpty);
   });
 
-  testWidgets('refreshIndicator com refresh segura o indicador até a página '
-      'chegar e troca os itens', (tester) async {
-    final s = _Screen({
-      'type': 'refreshIndicator',
-      'on': {
-        'refresh': [
-          {'do': 'refresh', 'feed': 'orders'},
-        ],
-      },
-      'children': [
-        {
-          'type': 'listView',
-          'feed': 'orders',
-          'physics': 'alwaysScrollable',
-          'children': [_item('text')],
+  testWidgets(
+    'refreshIndicator with refresh holds the indicator until the page '
+    'arrives and swaps the items',
+    (tester) async {
+      final s = _Screen({
+        'type': 'refreshIndicator',
+        'on': {
+          'refresh': [
+            {'do': 'refresh', 'feed': 'orders'},
+          ],
         },
-      ],
-    }, pageSize: 10);
-    await s.pump(tester);
-    await s.pages.answer(tester, _page(0, 2, null));
-    expect(find.text('order 1'), findsOneWidget);
+        'children': [
+          {
+            'type': 'listView',
+            'feed': 'orders',
+            'physics': 'alwaysScrollable',
+            'children': [_item('text')],
+          },
+        ],
+      }, pageSize: 10);
+      await s.pump(tester);
+      await s.pages.answer(tester, _page(0, 2, null));
+      expect(find.text('order 1'), findsOneWidget);
 
-    await tester.fling(find.text('order 0'), const Offset(0, 300), 1000);
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    expect(s.pages.cursors, [null, null]);
-    expect(s.controller.read('orders.status'), 'refreshing');
-    expect(find.text('order 0'), findsOneWidget);
-    expect(find.byType(RefreshProgressIndicator), findsOneWidget);
+      await tester.fling(find.text('order 0'), const Offset(0, 300), 1000);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(s.pages.cursors, [null, null]);
+      expect(s.controller.read('orders.status'), 'refreshing');
+      expect(find.text('order 0'), findsOneWidget);
+      expect(find.byType(RefreshProgressIndicator), findsOneWidget);
 
-    await s.pages.answer(tester, _page(7, 8, null));
-    await tester.pumpAndSettle();
-    expect(find.text('order 7'), findsOneWidget);
-    expect(find.text('order 0'), findsNothing);
-    expect(find.byType(RefreshProgressIndicator), findsNothing);
-  });
+      await s.pages.answer(tester, _page(7, 8, null));
+      await tester.pumpAndSettle();
+      expect(find.text('order 7'), findsOneWidget);
+      expect(find.text('order 0'), findsNothing);
+      expect(find.byType(RefreshProgressIndicator), findsNothing);
+    },
+  );
 
-  testWidgets('gridView, pageView e sliverList seguem o feed', (tester) async {
+  testWidgets('gridView, pageView and sliverList follow the feed', (
+    tester,
+  ) async {
     for (final root in <Map<String, Object?>>[
       {
         'type': 'gridView',
@@ -220,7 +223,9 @@ void main() {
     }
   });
 
-  testWidgets('sem Material, o placeholder é o de coreWidgets', (tester) async {
+  testWidgets('without Material, the placeholder is the one of coreWidgets', (
+    tester,
+  ) async {
     final s = _Screen({
       'type': 'listView',
       'feed': 'orders',
@@ -235,50 +240,53 @@ void main() {
     expect(s.pages.cursors, [null, null]);
   });
 
-  testWidgets('customScrollView com feed: estados num sliver próprio e a '
-      'página seguinte perto do fim da rolagem', (tester) async {
-    final s = _Screen({
-      'type': 'customScrollView',
-      'feed': 'orders',
-      'slots': {
-        'end': {'type': 'text', 'data': 'no more'},
-      },
-      'children': [
-        {
-          'type': 'sliverToBoxAdapter',
-          'children': [
-            {'type': 'text', 'data': 'header'},
-          ],
+  testWidgets(
+    'customScrollView with feed: states in a sliver of their own and the '
+    'next page near the end of the scroll',
+    (tester) async {
+      final s = _Screen({
+        'type': 'customScrollView',
+        'feed': 'orders',
+        'slots': {
+          'end': {'type': 'text', 'data': 'no more'},
         },
-        {
-          'type': 'sliverList',
-          'children': [_item('text')],
-        },
-      ],
-    });
-    await s.pump(tester);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.text('header'), findsNothing);
-    expect(s.pages.cursors, [null]);
+        'children': [
+          {
+            'type': 'sliverToBoxAdapter',
+            'children': [
+              {'type': 'text', 'data': 'header'},
+            ],
+          },
+          {
+            'type': 'sliverList',
+            'children': [_item('text')],
+          },
+        ],
+      });
+      await s.pump(tester);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text('header'), findsNothing);
+      expect(s.pages.cursors, [null]);
 
-    // The first page is short: the end of the scroll is in sight, so the
-    // next page loads by itself, with the placeholder after the slivers.
-    await s.pages.answer(tester, _page(0, 2, 'c2'));
-    expect(find.text('header'), findsOneWidget);
-    expect(find.text('order 1'), findsOneWidget);
-    expect(s.pages.cursors, [null, 'c2']);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      // The first page is short: the end of the scroll is in sight, so the
+      // next page loads by itself, with the placeholder after the slivers.
+      await s.pages.answer(tester, _page(0, 2, 'c2'));
+      expect(find.text('header'), findsOneWidget);
+      expect(find.text('order 1'), findsOneWidget);
+      expect(s.pages.cursors, [null, 'c2']);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-    await s.pages.answer(tester, _page(2, 3, null));
-    expect(find.text('order 2'), findsOneWidget);
-    expect(find.text('no more'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(s.pages.cursors, hasLength(2));
-    expect(s.errors, isEmpty);
-  });
+      await s.pages.answer(tester, _page(2, 3, null));
+      expect(find.text('order 2'), findsOneWidget);
+      expect(find.text('no more'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(s.pages.cursors, hasLength(2));
+      expect(s.errors, isEmpty);
+    },
+  );
 
-  testWidgets('customScrollView com feed só pede a página seguinte quando o '
-      'fim da rolagem chega perto', (tester) async {
+  testWidgets('customScrollView with feed asks for the next page only when the '
+      'end of the scroll is near', (tester) async {
     final s = _Screen({
       'type': 'customScrollView',
       'feed': 'orders',
@@ -316,4 +324,31 @@ void main() {
     await tester.pump();
     expect(s.pages.cursors, [null, 'c2', 'c2']);
   });
+}
+
+/// The `test.page` action: asks for the page after [cursor].
+final class _Page extends t.TramaAction {
+  _Page({Object? cursor}) : cursor = cursor as t.Value<Object?>?;
+
+  factory _Page.fromJson(t.ArgsReader r) =>
+      _Page(cursor: r.value<Object?>('cursor', PropType.any));
+
+  final t.Value<Object?>? cursor;
+
+  @override
+  String get name => 'test.page';
+
+  @override
+  void encode(t.ArgsWriter w) => w.value('cursor', cursor);
+}
+
+/// Hands each `test.page` to [pages], which the test answers.
+final class _PageHandler extends TramaActionHandler<_Page> {
+  const _PageHandler(this.pages);
+
+  final _Pages pages;
+
+  @override
+  Future<Object?> handle(_Page action, ActionCall call) =>
+      pages.next(action.cursor?.value);
 }

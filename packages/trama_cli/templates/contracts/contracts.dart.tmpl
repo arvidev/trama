@@ -1,0 +1,120 @@
+/// The contracts of {{name}}: what its screens may use from the app
+/// besides the components of trama. The screens and the app share them.
+///
+/// Each component and app action is a class: the screens write it, the app
+/// decodes it with its `fromJson` and draws (or runs) it with a builder (or
+/// handler) of its own (`lib/trama/` of the app).
+library;
+
+import 'package:trama/widgets.dart';
+
+/// A short label, built by the app (`lib/trama/badge.dart`).
+///
+/// Each prop is of one of three kinds: a text (`String`, constant or
+/// interpolated), a variable prop that follows the state (`Value<T>`) or
+/// configuration (the plain type, no expression).
+final class {{Prefix}}Badge extends TramaWidget {
+  /// A badge with [label]: a constant text, an interpolation
+  /// (`'Hi $name'`) or an expression as the whole text (`name.asText`).
+  const {{Prefix}}Badge({super.key, required this.label});
+
+  /// Reads a `{{prefix}}.badge` node.
+  factory {{Prefix}}Badge.fromJson(NodeReader r) =>
+      {{Prefix}}Badge(label: r.requireText('label'));
+
+  /// The text of the badge.
+  final String label;
+
+  @override
+  String get type => '{{prefix}}.badge';
+
+  @override
+  void encode(NodeWriter w) => w.text('label', label);
+}
+
+/// Shows a short message at the bottom of the screen; the app does it
+/// (`lib/trama/toast.dart`).
+final class ShowToast extends TramaAction {
+  /// Shows [message], a constant text or one that interpolates the state.
+  ShowToast({required this.message});
+
+  /// Reads the arguments of a `{{prefix}}.toast` step.
+  factory ShowToast.fromJson(ArgsReader r) =>
+      ShowToast(message: r.requireText('message'));
+
+  /// The text to show.
+  final String message;
+
+  @override
+  String get name => '{{prefix}}.toast';
+
+  @override
+  void encode(ArgsWriter w) => w.text('message', message);
+}
+
+/// The backend of the app. Screens name relative paths, as
+/// `Do.get({{prefix}}Api, '/products')`; the app registers the service.
+const {{prefix}}Api = ServiceSpec('{{prefix}}.api');
+{{#sample}}
+
+/// The product card of the design system, built by the app with its own
+/// Material widgets (`lib/sample/card.dart`).
+final class {{Prefix}}Card extends TramaWidget {
+  /// A card with [title], an optional [subtitle] and [badge].
+  const {{Prefix}}Card({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.badge,
+    this.onTap,
+  });
+
+  /// Reads a `{{prefix}}.card` node.
+  factory {{Prefix}}Card.fromJson(NodeReader r) => {{Prefix}}Card(
+    title: r.requireText('title'),
+    subtitle: r.text('subtitle'),
+    badge: r.text('badge'),
+    onTap: r.event('tap'),
+  );
+
+  /// The main line.
+  final String title;
+
+  /// The second line.
+  final String? subtitle;
+
+  /// A short label at the end of the card.
+  final String? badge;
+
+  /// The action run on tap.
+  final Action? onTap;
+
+  @override
+  String get type => '{{prefix}}.card';
+
+  @override
+  void encode(NodeWriter w) => w
+    ..text('title', title)
+    ..text('subtitle', subtitle)
+    ..text('badge', badge)
+    ..event('tap', onTap);
+}
+
+/// Formats a number as a price, as `$12.50`.
+const formatMoney = FunctionSpec('{{prefix}}.money', minArgs: 1, maxArgs: 1);
+{{/sample}}
+
+/// Everything above, for the export of the screens.
+final {{prefix}}Catalog = TramaCatalog(
+  components: [
+    specOf({{Prefix}}Badge.fromJson),
+{{#sample}}
+    specOf({{Prefix}}Card.fromJson),
+{{/sample}}
+  ],
+  actions: [actionSpecOf(ShowToast.fromJson)],
+{{#sample}}
+  functions: const [formatMoney],
+{{/sample}}
+  services: const [{{prefix}}Api],
+);

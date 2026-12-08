@@ -8,14 +8,14 @@ import 'package:test/test.dart';
 import 'package:trama/widgets.dart';
 import 'package:trama_core/widgets.dart' as core show Visibility;
 
-import 'fixtures/author/catalog.dart';
+import 'support/inline_screen.dart';
+import 'support/spec_node.dart';
 
-final texto = state('texto', 'olá');
-final marcado = state('marcado', false);
-final numero = state('numero', 2);
-final itens = state('itens', ['a', 'b']);
+final text = state('text', 'hello');
+final checked = state('checked', false);
+final number = state('number', 2);
+final items = state('items', ['a', 'b']);
 
-const _text = ComponentSpec('text', props: {'text': Prop(PropType.string)});
 const _check = ComponentSpec(
   'checkbox',
   bind: PropType.boolean,
@@ -31,7 +31,7 @@ Matcher _authorError(String fragment) => throwsA(
 );
 
 Map<String, Object?> _json(Widget widget) =>
-    Screen(id: 'teste/widgets', build: () => widget).toJson();
+    InlineScreen(id: 'test/widgets', build: () => widget).toJson();
 
 Map<String, Object?> _root(Widget widget) =>
     _json(widget)['root']! as Map<String, Object?>;
@@ -43,65 +43,71 @@ List<Map<String, Object?>> _children(Widget widget) => [
 ];
 
 void main() {
-  group('nós', () {
-    test('Key vira id', () {
-      expect(_root(const Text('a', key: Key('titulo')))['id'], 'titulo');
+  group('nodes', () {
+    test('Key becomes id', () {
+      expect(_root(const Text('a', key: Key('title')))['id'], 'title');
       expect(() => _json(const Text('a', key: Key(''))), _authorError('Key'));
       expect(() => _json(const Text('a', key: Key('@x'))), _authorError('Key'));
     });
 
-    test('Key de StatelessWidget composto vai para o nó gerado', () {
-      expect(_root(const _Aviso(key: Key('aviso')))['id'], 'aviso');
-      expect(
-        () => _json(const _Aviso(key: Key('x'), interno: Key('y'))),
-        _authorError('use only one'),
-      );
-    });
+    test(
+      'the Key of a composite StatelessWidget goes to the generated node',
+      () {
+        expect(_root(const _Notice(key: Key('notice')))['id'], 'notice');
+        expect(
+          () => _json(const _Notice(key: Key('x'), inner: Key('y'))),
+          _authorError('use only one'),
+        );
+      },
+    );
 
-    test('Visibility põe if; aninhado combina com &&', () {
+    test('Visibility sets if; nested ones combine with &&', () {
       final nodes = _children(
         Visibility(
-          visible: marcado,
-          child: Visibility(visible: numero > 1, child: const Text('a')),
+          visible: checked,
+          child: Visibility(
+            visible: number > const .literal(1),
+            child: const Text('a'),
+          ),
         ),
       );
-      expect(nodes.single['if'], 'marcado && numero > 1');
-      final ou = _children(
+      expect(nodes.single['if'], 'checked && number > 1');
+      final either = _children(
         Visibility(
-          visible: marcado.or(numero > 1),
+          visible: checked.or(number > const .literal(1)),
           child: Visibility(
-            visible: numero.eq(1).or(marcado),
+            visible: number.eq(const .literal(1)).or(checked),
             child: const Text('a'),
           ),
         ),
       );
       expect(
-        ou.single['if'],
-        '(marcado || numero > 1) && (numero == 1 || marcado)',
+        either.single['if'],
+        '(checked || number > 1) && (number == 1 || checked)',
       );
     });
 
-    test('Visibility com replacement gera o par de nós', () {
+    test('Visibility with replacement generates the pair of nodes', () {
       final nodes = _children(
         core.Visibility(
-          visible: marcado.or(numero > 1),
-          child: const Text('sim'),
-          replacement: const Text('não'),
+          visible: checked.or(number > const .literal(1)),
+          child: const Text('yes'),
+          replacement: const Text('no'),
         ),
       );
       expect(nodes, [
-        {'type': 'text', 'if': 'marcado || numero > 1', 'data': 'sim'},
-        {'type': 'text', 'if': '!(marcado || numero > 1)', 'data': 'não'},
+        {'type': 'text', 'if': 'checked || number > 1', 'data': 'yes'},
+        {'type': 'text', 'if': '!(checked || number > 1)', 'data': 'no'},
       ]);
       expect(
-        _children(const Visibility(visible: false, child: Text('a'))),
+        _children(const Visibility(visible: .literal(false), child: Text('a'))),
         isEmpty,
       );
       expect(
         () => _json(
           Container(
             child: core.Visibility(
-              visible: marcado,
+              visible: checked,
               child: const Text('a'),
               replacement: const Text('b'),
             ),
@@ -111,111 +117,96 @@ void main() {
       );
     });
 
-    test('Visibility do trama com replacement gera um nó visibility', () {
-      expect(
-        _children(
-          Visibility(
-            visible: marcado,
-            child: const Text('a'),
-            replacement: const Text('b'),
+    test(
+      'the trama Visibility with replacement generates a visibility node',
+      () {
+        expect(
+          _children(
+            Visibility(
+              visible: checked,
+              child: const Text('a'),
+              replacement: const Text('b'),
+            ),
           ),
-        ),
-        [
-          {
-            'type': 'visibility',
-            'visible': {r'$': 'marcado'},
-            'slots': {
-              'replacement': {'type': 'text', 'data': 'b'},
+          [
+            {
+              'type': 'visibility',
+              'visible': {r'$': 'checked'},
+              'slots': {
+                'replacement': {'type': 'text', 'data': 'b'},
+              },
+              'children': [
+                {'type': 'text', 'data': 'a'},
+              ],
             },
-            'children': [
-              {'type': 'text', 'data': 'a'},
-            ],
-          },
-        ],
-      );
-    });
+          ],
+        );
+      },
+    );
 
-    test('ForEach com key', () {
-      final node = _children(ForEach(itens, Text.new, key: (item) => item))
-          .single;
+    test('ForEach with key', () {
+      final node = _children(
+        ForEach(items, (item) => Text(item.asText), key: (item) => item),
+      ).single;
       expect(node, {
         'type': 'text',
-        'for': {'each': 'itens', 'as': '_1', 'index': '_2', 'key': '_1'},
+        'for': {'each': 'items', 'as': '_1', 'index': '_2', 'key': '_1'},
         'data': {r'$': '_1'},
       });
     });
 
-    test('Node confere prop, obrigatória, evento, slot, filhos e bind', () {
+    test('bind writes the path of a state and refuses a read-only root', () {
+      expect(_root(SpecNode(_check, bind: checked))['bind'], 'checked');
       expect(
-        () => _json(const Node(_text, props: {'tamanho': 1})),
-        _authorError('prop "tamanho" is not declared in "text"'),
+        _root(SpecNode(_check, bind: items.at(const .literal(0))))['bind'],
+        'items[0]',
       );
       expect(
-        () => _json(const Node(_text, props: {'text': 1})),
-        _authorError('prop "text" of "text" expects "string"'),
-      );
-      expect(() => _json(const Cartao(titulo: 'x')), returnsNormally);
-      expect(
-        () => _json(const Node(cartao, props: {'descricao': 'x'})),
-        _authorError('required prop "titulo" is missing'),
-      );
-      expect(
-        () => _json(
-          Node(
-            _text,
-            on: {
-              'tap': marcado.set(true),
-            },
-          ),
-        ),
-        _authorError('event "tap" is not declared'),
-      );
-      expect(
-        () => _json(const Node(_text, slots: {'erro': Text('x')})),
-        _authorError('slot "erro" is not declared'),
-      );
-      expect(
-        () => _json(const Node(_text, children: [Text('x')])),
-        _authorError('accepts no children'),
-      );
-      expect(
-        () => _json(Node(_text, bind: texto)),
-        _authorError('does not accept bind'),
-      );
-      expect(
-        () => _json(Node(_check, bind: texto)),
-        _authorError('bind of "checkbox" expects "boolean"'),
-      );
-      expect(_root(Node(_check, bind: marcado))['bind'], 'marcado');
-      expect(_root(Node(_check, bind: itens[0]))['bind'], 'itens[0]');
-      expect(
-        () => _json(Node(_check, bind: env['x'])),
+        () => _json(SpecNode(_check, bind: env['x'])),
         _authorError('read-only'),
       );
     });
 
-    test('ForEach em posição de filho único é erro (M3)', () {
-      expect(
-        () => _json(Container(child: ForEach(itens, Text.new))),
-        _authorError('accepts a single child, without "for"'),
-      );
-      expect(() => _json(ForEach(itens, Text.new)), _authorError('root'));
-    });
-
-    test('dois ForEach no mesmo nó é erro', () {
+    test('a ForEach as the only child is an error (M3)', () {
       expect(
         () => _json(
-          Column(children: [ForEach(itens, (i) => ForEach(itens, Text.new))]),
+          Container(child: ForEach(items, (item) => Text(item.asText))),
+        ),
+        _authorError(
+          '"container" accepts a single child, without "for": a ForEach '
+          'generates one node per item; wrap it in a Column, Row or ListView',
+        ),
+      );
+      expect(
+        () => _json(ForEach(items, (item) => Text(item.asText))),
+        _authorError('root'),
+      );
+    });
+
+    test('two ForEach on the same node is an error', () {
+      expect(
+        () => _json(
+          Column(
+            children: [
+              ForEach(
+                items,
+                (i) => ForEach(items, (item) => Text(item.asText)),
+              ),
+            ],
+          ),
         ),
         _authorError('two ForEach on the same node'),
       );
     });
 
-    test('.map devolvendo widget é erro que aponta ForEach', () {
-      expect(() => itens.map(Text.new).source, _authorError('use ForEach'));
+    test('.map returning a widget is an error that points to ForEach', () {
+      expect(
+        () => items.map((item) => .literal(Text(item.asText))).source,
+        _authorError('use ForEach'),
+      );
     });
 
-    test('Container com color e decoration é erro (M10)', () {
+    test('Container with color and decoration is an error (M10)', () {
       expect(
         () => _json(
           const Container(
@@ -227,99 +218,78 @@ void main() {
       );
     });
 
-    test('Defer exige id completo de tela', () {
+    test('Defer needs a full screen id', () {
       expect(
-        () => _json(const Defer(source: 'ofertas')),
+        () => _json(const Defer(source: 'offers')),
         _authorError('full screen id'),
-      );
-    });
-
-    test('HostAction confere os argumentos', () {
-      expect(
-        () => _json(FilledButton(onPressed: toast(1), child: null)),
-        _authorError('expects "string"'),
-      );
-      expect(
-        () => _json(
-          FilledButton(
-            onPressed: HostAction(avisar, args: {'texto': 'x'}),
-            child: null,
-          ),
-        ),
-        _authorError('does not declare the argument "texto"'),
-      );
-      expect(
-        () => _json(
-          FilledButton(
-            onPressed: HostAction(avisar),
-            child: null,
-          ),
-        ),
-        _authorError('required argument "message"'),
       );
     });
   });
 
   group('Screen', () {
-    test('coleta o estado usado e aceita state: para forçar', () {
+    test('collects the used state and accepts state: to force it', () {
       final extra = state('extra', 1);
-      final json = Screen(
-        id: 'teste/estado',
+      final json = InlineScreen(
+        id: 'test/state',
         state: [extra],
-        build: () => Text(texto),
+        build: () => Text(text.asText),
       ).toJson();
-      expect(json['state'], {'extra': 1, 'texto': 'olá'});
+      expect(json['state'], {'extra': 1, 'text': 'hello'});
     });
 
-    test('mesmo nome com valor inicial diferente é erro (M11)', () {
-      final outro = state('texto', 'tchau');
+    test('same name with a different initial value is an error (M11)', () {
+      final other = state('text', 'bye');
       expect(
-        Screen(
-          id: 'teste/estado',
-          build: () => Column(children: [Text(texto), Text(outro)]),
+        InlineScreen(
+          id: 'test/state',
+          build: () =>
+              Column(children: [Text(text.asText), Text(other.asText)]),
         ).toJson,
         _authorError('different initial values'),
       );
-      final igual = state('texto', 'olá');
+      final same = state('text', 'hello');
       expect(
-        Screen(
-          id: 'teste/estado',
-          build: () => Column(children: [Text(texto), Text(igual)]),
+        InlineScreen(
+          id: 'test/state',
+          build: () => Column(children: [Text(text.asText), Text(same.asText)]),
         ).toJson()['state'],
-        {'texto': 'olá'},
+        {'text': 'hello'},
       );
     });
 
-    test('id no formato namespace/nome', () {
+    test('id in the namespace/name format', () {
       expect(
-        () => Screen(id: 'home', build: () => const Text('a')),
+        () => InlineScreen(id: 'home', build: () => const Text('a')),
         _authorError('namespace'),
       );
       expect(
-        () => Screen(id: 'Ex/home', build: () => const Text('a')),
+        () => InlineScreen(id: 'Ex/home', build: () => const Text('a')),
         _authorError('namespace'),
       );
       expect(
-        Screen(id: 'ex/a/b-c', build: () => const Text('a')).id,
+        InlineScreen(id: 'ex/a/b-c', build: () => const Text('a')).id,
         'ex/a/b-c',
       );
     });
 
-    test('onInit vira on.init e a saída é determinística', () {
-      final screen = Screen(
-        id: 'teste/init',
-        onInit: Do.all([numero.set(numero + 1), Emit('pronto')]),
-        build: () => Text(numero),
+    test('onInit becomes on.init and the output is deterministic', () {
+      final screen = InlineScreen(
+        id: 'test/init',
+        onInit: Do.all([
+          number.set(number + const .literal(1)),
+          Emit('ready'),
+        ]),
+        build: () => Text(number.asText),
       );
       final json = screen.toJson();
       expect(json['on'], {
         'init': [
           {
             'do': 'set',
-            'path': 'numero',
-            'value': {r'$': 'numero + 1'},
+            'path': 'number',
+            'value': {r'$': 'number + 1'},
           },
-          {'do': 'emit', 'name': 'pronto'},
+          {'do': 'emit', 'name': 'ready'},
         ],
       });
       expect(jsonEncode(screen.toJson()), jsonEncode(json));
@@ -328,48 +298,54 @@ void main() {
   });
 
   group('Fallback', () {
-    const novo = ComponentSpec(
-      'loja.novo',
-      props: {'nota': Prop(PropType.integer)},
+    const rated = ComponentSpec(
+      'shop.rated',
+      props: {'rating': Prop(PropType.integer)},
     );
 
-    test('gera o filho com a chave fallback', () {
+    test('generates the child with the fallback key', () {
       expect(
         _root(
           Fallback(
-            key: const Key('nota'),
-            child: const Node(novo, props: {'nota': 4}),
-            fallback: Text(numero),
+            key: const Key('rating'),
+            child: const SpecNode(rated, props: {'rating': 4}),
+            fallback: Text(number.asText),
           ),
         ),
         {
-          'type': 'loja.novo',
-          'id': 'nota',
-          'nota': 4,
+          'type': 'shop.rated',
+          'id': 'rating',
+          'rating': 4,
           'fallback': {
             'type': 'text',
-            'data': {r'$': 'numero'},
+            'data': {r'$': 'number'},
           },
         },
       );
     });
 
-    test('Visibility no filho vira o if do nó com fallback', () {
-      final child = _children(
-        Fallback(
-          child: core.Visibility(visible: marcado, child: const Node(novo)),
-          fallback: const Text('sem nota'),
-        ),
-      ).single;
-      expect(child['if'], 'marcado');
-      expect(child['fallback'], {'type': 'text', 'data': 'sem nota'});
-    });
+    test(
+      'Visibility in the child becomes the if of the node with fallback',
+      () {
+        final child = _children(
+          Fallback(
+            child: core.Visibility(
+              visible: checked,
+              child: const SpecNode(rated),
+            ),
+            fallback: const Text('no rating'),
+          ),
+        ).single;
+        expect(child['if'], 'checked');
+        expect(child['fallback'], {'type': 'text', 'data': 'no rating'});
+      },
+    );
 
-    test('filho ou fallback com mais de um nó é erro', () {
+    test('a child or fallback with more than one node is an error', () {
       expect(
         () => _json(
           Fallback(
-            child: ForEach(itens, (item) => const Node(novo)),
+            child: ForEach(items, (item) => const SpecNode(rated)),
             fallback: const Text('x'),
           ),
         ),
@@ -378,9 +354,9 @@ void main() {
       expect(
         () => _json(
           Fallback(
-            child: const Node(novo),
+            child: const SpecNode(rated),
             fallback: core.Visibility(
-              visible: marcado,
+              visible: checked,
               child: const Text('a'),
               replacement: const Text('b'),
             ),
@@ -390,11 +366,11 @@ void main() {
       );
     });
 
-    test('Fallback dentro do filho de outro é erro', () {
+    test('a Fallback inside the child of another is an error', () {
       expect(
         () => _json(
           const Fallback(
-            child: Fallback(child: Node(novo), fallback: Text('a')),
+            child: Fallback(child: SpecNode(rated), fallback: Text('a')),
             fallback: Text('b'),
           ),
         ),
@@ -404,11 +380,11 @@ void main() {
   });
 }
 
-final class _Aviso extends StatelessWidget {
-  const _Aviso({super.key, this.interno});
+final class _Notice extends StatelessWidget {
+  const _Notice({super.key, this.inner});
 
-  final Key? interno;
+  final Key? inner;
 
   @override
-  Widget build(BuildContext context) => Text('aviso', key: interno);
+  Widget build(BuildContext context) => Text('notice', key: inner);
 }

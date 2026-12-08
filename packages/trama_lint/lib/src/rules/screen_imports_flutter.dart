@@ -13,12 +13,11 @@ import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import '../dsl.dart';
 
 /// The specs whose declaration makes a file a contract file.
-const _contractSpecs = {
-  'ComponentSpec',
-  'ActionSpec',
-  'FunctionSpec',
-  'ServiceSpec',
-};
+const _contractSpecs = {'FunctionSpec', 'ServiceSpec'};
+
+/// The classes whose subclasses make a file a contract file: the
+/// components and the app actions.
+const _contractClasses = {'TramaWidget', 'TramaAction'};
 
 /// Whether [uri] is a library that only exists in Flutter or that the
 /// export cannot use: `package:flutter/...`, `dart:ui` or `dart:io`.
@@ -28,8 +27,10 @@ bool isFlutterOrIo(String uri) =>
     uri.startsWith('dart:ui/') ||
     uri == 'dart:io';
 
-/// A screen (`lib/screens/` or `lib/trama/screens/`) or a contract (a
-/// library of `lib/` that declares specs) importing Flutter, `dart:ui` or
+/// A screen or a module (a library of `lib/` that declares a class that
+/// extends `Screen` or `TramaModule`, in any folder) or a contract (a
+/// library of `lib/` that declares a component or an action class, or a
+/// function or service spec) importing Flutter, `dart:ui` or
 /// `dart:io`: `trama export` runs them on the Dart VM, without Flutter,
 /// and screens also run on the web.
 final class ScreenImportsFlutter extends AnalysisRule {
@@ -38,8 +39,8 @@ final class ScreenImportsFlutter extends AnalysisRule {
     : super(
         name: 'screen_imports_flutter',
         description:
-            'Screens and contracts are exported on the Dart VM: they cannot '
-            'import Flutter, dart:ui or dart:io.',
+            'Screens, modules and contracts are exported on the Dart VM: '
+            'they cannot import Flutter, dart:ui or dart:io.',
       );
 
   /// The diagnostic of the rule.
@@ -60,18 +61,14 @@ final class ScreenImportsFlutter extends AnalysisRule {
   ) {
     final source = SourceFile.of(context);
     if (!source.inLib) return;
-    registry.addCompilationUnit(
-      this,
-      _Visitor(this, isScreen: source.screenPath != null),
-    );
+    registry.addCompilationUnit(this, _Visitor(this));
   }
 }
 
 final class _Visitor extends SimpleAstVisitor<void> {
-  _Visitor(this.rule, {required this.isScreen});
+  _Visitor(this.rule);
 
   final AnalysisRule rule;
-  final bool isScreen;
 
   @override
   void visitCompilationUnit(CompilationUnit node) {
@@ -82,8 +79,10 @@ final class _Visitor extends SimpleAstVisitor<void> {
           directive,
     ];
     if (imports.isEmpty) return;
-    final kind = isScreen
+    final kind = coreSubclasses(node, 'Screen').isNotEmpty
         ? 'screen'
+        : coreSubclasses(node, 'TramaModule').isNotEmpty
+        ? 'module'
         : _declaresSpecs(node)
         ? 'contract'
         : null;
@@ -94,6 +93,9 @@ final class _Visitor extends SimpleAstVisitor<void> {
   }
 
   static bool _declaresSpecs(CompilationUnit unit) {
+    for (final name in _contractClasses) {
+      if (coreSubclasses(unit, name).isNotEmpty) return true;
+    }
     for (final declaration in unit.declarations) {
       if (declaration is! TopLevelVariableDeclaration) continue;
       for (final variable in declaration.variables.variables) {

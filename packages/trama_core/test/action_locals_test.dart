@@ -44,7 +44,7 @@ void main() {
     final session = TramaSession(
       document: _document({r'$': 'day != blocked'}),
       functions: coreFunctionMap,
-      actions: {
+      actions: tramaActions({
         'app.pick': ActionDefinition(_spec, (call) {
           received = call;
           final allowed = call.expression('allowed')!;
@@ -52,7 +52,7 @@ void main() {
             for (final day in ['sat', 'sun']) allowed({'day': day}),
           ];
         }),
-      },
+      }),
     );
     await session.run('pick');
     expect(session.read('answers'), [true, false]);
@@ -66,12 +66,12 @@ void main() {
     final session = TramaSession(
       document: _document(false),
       functions: coreFunctionMap,
-      actions: {
+      actions: tramaActions({
         'app.pick': ActionDefinition(
           _spec,
           (call) => call.expression('allowed')!({'day': 'mon'}),
         ),
-      },
+      }),
     );
     await session.run('pick');
     expect(session.read('answers'), false);

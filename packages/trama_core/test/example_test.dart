@@ -5,7 +5,7 @@ import '../example/main.dart' as example;
 import '../example/screens/order_details.dart' as order_details;
 
 void main() {
-  test('exemplo: a página passa por todos os passos', () async {
+  test('example: the page goes through every step', () async {
     final out = StringBuffer();
     final run = await example.runWalkthrough(out);
     final text = '$out';
@@ -69,8 +69,10 @@ void main() {
     expect(run.reopenedNote, 'Ring the bell');
   });
 
-  test('exemplo: o JSON da página valida e declara params', () {
-    final document = TramaDocument.parse(order_details.screen.toJson());
+  test('example: the page JSON validates and declares params', () {
+    final document = TramaDocument.parse(
+      order_details.OrderDetailsScreen().toJson(),
+    );
     expect(document.params.keys, ['orderId', 'fromPush']);
     expect(document.params['orderId']!.required, isTrue);
     expect(document.functions.keys, containsAll(['lineTotal', 'statusLabel']));

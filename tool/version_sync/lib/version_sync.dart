@@ -308,14 +308,14 @@ RegExp _snippet(Iterable<String> names) => RegExp(
 );
 
 /// The README of the root and of every member that has one, the Markdown
-/// pages of the documentation site (`website/docs` and its translations in
-/// `website/i18n`) and the analysis options presets (`lib/*.yaml`) of the
-/// published members.
+/// pages of the documentation site (`packages/trama_cli/doc` and its
+/// translations in `website/i18n`) and the analysis options presets
+/// (`lib/*.yaml`) of the published members.
 List<File> _snippetFiles(String root, List<Member> members) => [
   for (final folder in ['', for (final member in members) '/${member.path}'])
     if (File('$root$folder/README.md') case final file when file.existsSync())
       file,
-  for (final folder in ['website/docs', 'website/i18n'])
+  for (final folder in ['packages/trama_cli/doc', 'website/i18n'])
     if (Directory('$root/$folder') case final pages when pages.existsSync())
       ...pages
           .listSync(recursive: true)

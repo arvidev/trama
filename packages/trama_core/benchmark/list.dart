@@ -11,9 +11,9 @@ void main() {
     document: TramaDocument.parse({
       'sdui': 1,
       'state': {
-        'itens': [
+        'items': [
           for (var i = 0; i < _items; i++)
-            {'id': i, 'nome': 'item $i', 'preco': i % 7, 'feito': i % 10 == 0},
+            {'id': i, 'name': 'item $i', 'price': i % 7, 'done': i % 10 == 0},
         ],
       },
       'root': {
@@ -21,10 +21,10 @@ void main() {
         'children': [
           {
             'type': 'text',
-            'for': {'each': 'itens', 'as': 'item', 'key': 'item.id'},
-            'if': '!item.feito',
-            'text': {r'$': r"'${item.nome}: ${item.preco * 2}'"},
-            'color': {r'$': "item.preco > 3 ? '#FF0000' : '#00FF00'"},
+            'for': {'each': 'items', 'as': 'item', 'key': 'item.id'},
+            'if': '!item.done',
+            'text': {r'$': r"'${item.name}: ${item.price * 2}'"},
+            'color': {r'$': "item.price > 3 ? '#FF0000' : '#00FF00'"},
             'size': 14,
           },
         ],
@@ -59,7 +59,7 @@ void main() {
   for (var i = 0; i < _warmup; i++) {
     pass();
   }
-  if (count != 900) throw StateError('esperava 900 itens, veio $count');
+  if (count != 900) throw StateError('expected 900 items, got $count');
 
   final times = <int>[];
   for (var round = 0; round < _rounds; round++) {
@@ -70,10 +70,10 @@ void main() {
   times.sort();
   final median = times[times.length ~/ 2];
   stdout.writeln(
-    'lista de $_items itens (for + if + key + 3 props), expansão e avaliação: '
-    'mediana ${(median / 1000).toStringAsFixed(2)} ms '
-    '(${(median / _items).toStringAsFixed(2)} µs/item), '
-    'melhor ${(times.first / 1000).toStringAsFixed(2)} ms, '
-    '$_rounds rodadas',
+    'list of $_items items (for + if + key + 3 props), expansion and evaluation: '
+    'median ${(median / 1000).toStringAsFixed(2)} ms '
+    '(${(median / _items).toStringAsFixed(2)} us/item), '
+    'best ${(times.first / 1000).toStringAsFixed(2)} ms, '
+    '$_rounds rounds',
   );
 }

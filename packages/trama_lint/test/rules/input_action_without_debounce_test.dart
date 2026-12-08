@@ -53,7 +53,7 @@ final b = TextField(
     debounce: const Duration(milliseconds: 300),
   ),
 );
-final c = TextField(onChanged: Do.set(query, 'x'));
+final c = TextField(onChanged: Do.set(query, .literal('x')));
 final d = TextField(onSubmitted: Do.run(search));
 ''');
   }

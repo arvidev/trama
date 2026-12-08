@@ -62,9 +62,9 @@ class MarketHost {
           (args) => formatCents(args.firstOrNull),
         ),
       )
-      ..action(const ActionDefinition(showToast, _toast))
-      ..action(ActionDefinition(signIn, _signIn))
-      ..action(ActionDefinition(signOut, _signOut))
+      ..handler(ShowToast.fromJson, const ShowToastHandler())
+      ..handler(SignIn.fromJson, SignInHandler(this))
+      ..handler(SignOut.fromJson, SignOutHandler(this))
       ..service(marketApi, service)
       ..serviceMiddleware(AuthHeader(session), service: marketApi.name)
       ..observer(LoggingObserver(_log));
@@ -235,35 +235,63 @@ class MarketHost {
     ),
     _ => null,
   };
+}
 
-  static Object? _toast(ActionCall call) {
+/// `market.toast`: a snack bar over the current screen.
+final class ShowToastHandler extends TramaActionHandler<ShowToast> {
+  /// The handler.
+  const ShowToastHandler();
+
+  @override
+  Object? handle(ShowToast action, ActionCall call) {
     final context = call.buildContext;
     if (context != null && context.mounted) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(call.string('message') ?? '')));
+        ..showSnackBar(SnackBar(content: Text(action.message)));
     }
     return null;
   }
+}
 
-  Object? _signIn(ActionCall call) {
-    final user = switch (call['user']) {
+/// `market.signIn`: keeps the session of the user in [host].
+final class SignInHandler extends TramaActionHandler<SignIn> {
+  /// The handler of the sessions of [host].
+  const SignInHandler(this.host);
+
+  /// The app that keeps the session.
+  final MarketHost host;
+
+  @override
+  Object? handle(SignIn action, ActionCall call) {
+    final user = switch (action.user.value) {
       final Map<Object?, Object?> map => {
         for (final MapEntry(:key, :value) in map.entries) '$key': value,
       },
       _ => <String, Object?>{},
     };
-    session.signIn(call.string('token') ?? '', user);
-    sessionEnv.value = {'user': user};
+    host.session.signIn(action.token.value ?? '', user);
+    host.sessionEnv.value = {'user': user};
     return null;
   }
+}
 
-  Object? _signOut(ActionCall call) {
-    session.signOut();
-    sessionEnv.value = {'user': null};
-    shared.write('cart', null);
+/// `market.signOut`: forgets the session of [host] and goes back to the
+/// login screen.
+final class SignOutHandler extends TramaActionHandler<SignOut> {
+  /// The handler of the sessions of [host].
+  const SignOutHandler(this.host);
+
+  /// The app that keeps the session.
+  final MarketHost host;
+
+  @override
+  Object? handle(SignOut action, ActionCall call) {
+    host.session.signOut();
+    host.sessionEnv.value = {'user': null};
+    host.shared.write('cart', null);
     unawaited(
-      navigatorKey.currentState?.pushAndRemoveUntil(
+      host.navigatorKey.currentState?.pushAndRemoveUntil(
         LoginPage.route(),
         (_) => false,
       ),

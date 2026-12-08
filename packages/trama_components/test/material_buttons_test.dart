@@ -3,10 +3,17 @@ import 'package:material_ui/material_ui.dart';
 
 import 'support/material_harness.dart';
 
-Map<String, Object?> _icon(String name) => {'type': 'icon', 'icon': name};
+Map<String, Object?> _icon(IconData icon) => {
+  'type': 'icon',
+  'icon': {
+    'codePoint': icon.codePoint,
+    'fontFamily': icon.fontFamily,
+    if (icon.matchTextDirection) 'matchTextDirection': true,
+  },
+};
 
 void main() {
-  testWidgets('elevatedButton: props, variante icon, hover e foco', (
+  testWidgets('elevatedButton: props, icon variant, hover and focus', (
     tester,
   ) async {
     final s = await show(tester, {
@@ -14,7 +21,7 @@ void main() {
       'children': [
         {
           'type': 'elevatedButton',
-          'id': 'salvar',
+          'id': 'save',
           'isSelected': true,
           'autofocus': true,
           'clipBehavior': 'antiAlias',
@@ -24,7 +31,7 @@ void main() {
             'longPress': [emit('longPress')],
             'focusChange': [emit('focus', expr('event'))],
           },
-          'children': [label('Salvar')],
+          'children': [label('Save')],
         },
         {
           'type': 'elevatedButton',
@@ -32,16 +39,16 @@ void main() {
           'iconAlignment': 'end',
           'enabled': false,
           'on': {
-            'pressed': [emit('nunca')],
+            'pressed': [emit('never')],
           },
-          'slots': {'icon': _icon('add'), 'label': label('Novo')},
+          'slots': {'icon': _icon(Icons.add), 'label': label('New')},
         },
         {
           'type': 'textButton',
           'on': {
-            'pressed': [method('salvar', 'unfocus')],
+            'pressed': [method('save', 'unfocus')],
           },
-          'children': [label('tirar foco')],
+          'children': [label('drop focus')],
         },
       ],
     });
@@ -60,20 +67,20 @@ void main() {
       const Color(0xFF00FF00),
     );
     expect(buttons[1].onPressed, isNull);
-    expect(find.text('Novo'), findsOneWidget);
+    expect(find.text('New'), findsOneWidget);
     expect(find.byIcon(Icons.add), findsOneWidget);
     expect(s.data('focus'), [true]);
 
-    await tester.tap(find.text('Salvar'));
-    await tester.longPress(find.text('Salvar'));
-    await tester.tap(find.text('tirar foco'));
+    await tester.tap(find.text('Save'));
+    await tester.longPress(find.text('Save'));
+    await tester.tap(find.text('drop focus'));
     await tester.pump();
     expect(s.names, containsAllInOrder(['pressed', 'longPress']));
     expect(s.data('focus'), [true, false]);
-    expect(s.names, isNot(contains('nunca')));
+    expect(s.names, isNot(contains('never')));
   });
 
-  testWidgets('filledButton, outlinedButton e textButton: variantes', (
+  testWidgets('filledButton, outlinedButton and textButton: variants', (
     tester,
   ) async {
     await show(tester, {
@@ -82,17 +89,17 @@ void main() {
         {
           'type': 'filledButton',
           'variant': 'tonalIcon',
-          'slots': {'icon': _icon('add'), 'label': label('tonal')},
+          'slots': {'icon': _icon(Icons.add), 'label': label('tonal')},
         },
         {
           'type': 'outlinedButton',
           'variant': 'icon',
-          'slots': {'icon': _icon('edit'), 'label': label('contorno')},
+          'slots': {'icon': _icon(Icons.edit), 'label': label('outline')},
         },
         {
           'type': 'textButton',
           'isSemanticButton': false,
-          'children': [label('texto')],
+          'children': [label('plain')],
         },
       ],
     });
@@ -102,7 +109,7 @@ void main() {
     expect(text.isSemanticButton, isFalse);
   });
 
-  testWidgets('floatingActionButton: comum, small, large e extended', (
+  testWidgets('floatingActionButton: regular, small, large and extended', (
     tester,
   ) async {
     final s = await show(tester, {
@@ -110,31 +117,31 @@ void main() {
       'children': [
         {
           'type': 'floatingActionButton',
-          'tooltip': 'Novo',
+          'tooltip': 'New',
           'mini': true,
           'backgroundColor': '#FF123456',
           'elevation': 2,
           'shape': {'type': 'circle'},
           'on': {
-            'pressed': [emit('novo')],
+            'pressed': [emit('created')],
           },
-          'children': [_icon('add')],
+          'children': [_icon(Icons.add)],
         },
         {
           'type': 'floatingActionButton',
           'variant': 'small',
-          'children': [_icon('edit')],
+          'children': [_icon(Icons.edit)],
         },
         {
           'type': 'floatingActionButton',
           'variant': 'large',
-          'children': [_icon('done')],
+          'children': [_icon(Icons.done)],
         },
         {
           'type': 'floatingActionButton',
           'variant': 'extended',
           'extendedPadding': [24, 0],
-          'slots': {'icon': _icon('share'), 'label': label('Enviar')},
+          'slots': {'icon': _icon(Icons.share), 'label': label('Send')},
         },
       ],
     });
@@ -142,7 +149,7 @@ void main() {
         .widgetList<FloatingActionButton>(find.byType(FloatingActionButton))
         .toList();
     expect(fabs, hasLength(4));
-    expect(fabs[0].tooltip, 'Novo');
+    expect(fabs[0].tooltip, 'New');
     expect(fabs[0].mini, isTrue);
     expect(fabs[0].backgroundColor, const Color(0xFF123456));
     expect(fabs[0].elevation, 2);
@@ -153,13 +160,13 @@ void main() {
       fabs[3].extendedPadding,
       const EdgeInsets.symmetric(horizontal: 24),
     );
-    expect(find.text('Enviar'), findsOneWidget);
+    expect(find.text('Send'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.add));
     await tester.pump();
-    expect(s.names, ['novo']);
+    expect(s.names, ['created']);
   });
 
-  testWidgets('iconButton: variantes, isSelected e eventos', (tester) async {
+  testWidgets('iconButton: variants, isSelected and events', (tester) async {
     final s = await show(
       tester,
       {
@@ -168,25 +175,25 @@ void main() {
           {
             'type': 'iconButton',
             'variant': 'filledTonal',
-            'tooltip': 'Favorito',
+            'tooltip': 'Favorite',
             'isSelected': expr('fav'),
             'iconSize': 30,
             'color': '#FFFF0000',
             'slots': {
-              'icon': _icon('favorite_border'),
-              'selectedIcon': _icon('favorite'),
+              'icon': _icon(Icons.favorite_border),
+              'selectedIcon': _icon(Icons.favorite),
             },
             'on': {
               'pressed': [set('fav', expr('!fav'))],
-              'longPress': [emit('longo')],
+              'longPress': [emit('long')],
             },
           },
           {
             'type': 'iconButton',
             'enabled': false,
-            'slots': {'icon': _icon('delete')},
+            'slots': {'icon': _icon(Icons.delete)},
             'on': {
-              'pressed': [emit('nunca')],
+              'pressed': [emit('never')],
             },
           },
         ],
@@ -196,7 +203,7 @@ void main() {
     final buttons = tester
         .widgetList<IconButton>(find.byType(IconButton))
         .toList();
-    expect(buttons[0].tooltip, 'Favorito');
+    expect(buttons[0].tooltip, 'Favorite');
     expect(buttons[0].iconSize, 30);
     expect(buttons[0].color, const Color(0xFFFF0000));
     expect(buttons[0].isSelected, isFalse);
@@ -209,10 +216,10 @@ void main() {
     expect(find.byIcon(Icons.favorite), findsOneWidget);
     await tester.longPress(find.byIcon(Icons.favorite));
     await tester.pump();
-    expect(s.names, ['longo']);
+    expect(s.names, ['long']);
   });
 
-  testWidgets('popupMenuButton: itens, divisor, bind e showButtonMenu', (
+  testWidgets('popupMenuButton: items, divider, bind and showButtonMenu', (
     tester,
   ) async {
     final s = await show(
@@ -223,8 +230,8 @@ void main() {
           {
             'type': 'popupMenuButton',
             'id': 'menu',
-            'bind': 'ordem',
-            'tooltip': 'Ordenar',
+            'bind': 'order',
+            'tooltip': 'Sort',
             'offset': [0, 8],
             'position': 'under',
             'on': {
@@ -236,19 +243,19 @@ void main() {
               'items': [
                 {
                   'type': 'popupMenuItem',
-                  'value': 'preco',
+                  'value': 'price',
                   'height': 40,
                   'on': {
                     'tap': [emit('tap')],
                   },
-                  'children': [label('Preço')],
+                  'children': [label('Price')],
                 },
                 {'type': 'popupMenuDivider', 'height': 4},
                 {
                   'type': 'popupMenuItem',
-                  'value': 'nome',
+                  'value': 'name',
                   'enabled': false,
-                  'children': [label('Nome')],
+                  'children': [label('Name')],
                 },
                 {
                   'type': 'popupMenuItem',
@@ -266,37 +273,37 @@ void main() {
             'on': {
               'pressed': [method('menu', 'showButtonMenu')],
             },
-            'children': [label('abrir')],
+            'children': [label('open')],
           },
         ],
       },
       state: {
-        'ordem': 'nome',
+        'order': 'name',
         'extras': ['data'],
       },
     );
     final button = one<PopupMenuButton<Object?>>(tester);
-    expect(button.tooltip, 'Ordenar');
+    expect(button.tooltip, 'Sort');
     expect(button.offset, const Offset(0, 8));
     expect(button.position, PopupMenuPosition.under);
-    expect(button.initialValue, 'nome');
+    expect(button.initialValue, 'name');
 
     await tester.tap(find.byType(PopupMenuButton<Object?>));
     await tester.pumpAndSettle();
-    expect(find.text('Preço'), findsOneWidget);
+    expect(find.text('Price'), findsOneWidget);
     expect(find.text('data'), findsOneWidget);
     expect(find.byType(PopupMenuDivider), findsOneWidget);
     final item = tester.widget<PopupMenuItem<Object?>>(
-      find.widgetWithText(PopupMenuItem<Object?>, 'Preço'),
+      find.widgetWithText(PopupMenuItem<Object?>, 'Price'),
     );
     expect(item.height, 40);
-    await tester.tap(find.text('Preço'));
+    await tester.tap(find.text('Price'));
     await tester.pumpAndSettle();
-    expect(s.read('ordem'), 'preco');
+    expect(s.read('order'), 'price');
     expect(s.names, ['opened', 'tap', 'selected']);
-    expect(s.data('selected'), ['preco']);
+    expect(s.data('selected'), ['price']);
 
-    await tester.tap(find.text('abrir'));
+    await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     expect(find.text('data'), findsOneWidget);
     await tester.tapAt(const Offset(5, 590));
@@ -304,14 +311,14 @@ void main() {
     expect(s.names.last, 'canceled');
   });
 
-  testWidgets('segmentedButton: segmentos como dados e bind em lista', (
+  testWidgets('segmentedButton: segments as data and list bind', (
     tester,
   ) async {
     final s = await show(
       tester,
       {
         'type': 'segmentedButton',
-        'bind': 'periodo',
+        'bind': 'period',
         'multiSelectionEnabled': true,
         'showSelectedIcon': false,
         'on': {
@@ -321,45 +328,45 @@ void main() {
           'segments': [
             {
               'type': 'buttonSegment',
-              'value': 'dia',
-              'tooltip': 'Hoje',
-              'slots': {'label': label('Dia')},
+              'value': 'date',
+              'tooltip': 'Today',
+              'slots': {'label': label('Day')},
             },
             {
               'type': 'buttonSegment',
-              'value': 'semana',
-              'slots': {'label': label('Semana'), 'icon': _icon('today')},
+              'value': 'week',
+              'slots': {'label': label('Week'), 'icon': _icon(Icons.today)},
             },
             {
               'type': 'buttonSegment',
-              'value': 'mes',
+              'value': 'month',
               'enabled': false,
-              'slots': {'label': label('Mês')},
+              'slots': {'label': label('Month')},
             },
           ],
         },
       },
       state: {
-        'periodo': ['dia'],
+        'period': ['date'],
       },
     );
     final button = one<SegmentedButton<Object?>>(tester);
     expect(button.segments.map((segment) => segment.value), [
-      'dia',
-      'semana',
-      'mes',
+      'date',
+      'week',
+      'month',
     ]);
-    expect(button.segments[0].tooltip, 'Hoje');
+    expect(button.segments[0].tooltip, 'Today');
     expect(button.segments[2].enabled, isFalse);
-    expect(button.selected, {'dia'});
+    expect(button.selected, {'date'});
     expect(button.showSelectedIcon, isFalse);
 
-    await tester.tap(find.text('Semana'));
+    await tester.tap(find.text('Week'));
     await tester.pump();
-    expect(s.read('periodo'), ['dia', 'semana']);
+    expect(s.read('period'), ['date', 'week']);
     expect(s.data('changed'), [
-      ['dia', 'semana'],
+      ['date', 'week'],
     ]);
-    expect(one<SegmentedButton<Object?>>(tester).selected, {'dia', 'semana'});
+    expect(one<SegmentedButton<Object?>>(tester).selected, {'date', 'week'});
   });
 }

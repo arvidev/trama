@@ -21,8 +21,28 @@ class AppNameNeedsNamespaceTest extends TramaRuleTest {
     const code = r'''
 import 'package:trama/widgets.dart';
 
-const card = ComponentSpec('card');
-const toast = ActionSpec('toast');
+final class Card extends TramaWidget {
+  const Card();
+
+  @override
+  String get type => 'card';
+
+  @override
+  void encode(NodeWriter w) {}
+}
+
+final class Toast extends TramaAction {
+  Toast();
+
+  @override
+  String get name {
+    return 'toast';
+  }
+
+  @override
+  void encode(ArgsWriter w) {}
+}
+
 const money = FunctionSpec('money');
 ''';
     await assertDiagnostics(code, [
@@ -36,10 +56,50 @@ const money = FunctionSpec('money');
     await assertNoDiagnostics(r'''
 import 'package:trama/widgets.dart';
 
-const card = ComponentSpec('shop.card');
-const toast = ActionSpec('shop.toast');
+final class Card extends TramaWidget {
+  const Card();
+
+  @override
+  String get type => 'shop.card';
+
+  @override
+  void encode(NodeWriter w) {}
+}
+
+final class Toast extends TramaAction {
+  Toast();
+
+  @override
+  String get name => 'shop.toast';
+
+  @override
+  void encode(ArgsWriter w) {}
+}
+
 const money = FunctionSpec('shop.money');
 const orders = ServiceSpec('orders');
+''');
+  }
+
+  Future<void> test_other_getters_are_not_names() async {
+    await assertNoDiagnostics(r'''
+import 'package:trama/widgets.dart';
+
+final class Card extends TramaWidget {
+  const Card();
+
+  String get label => 'card';
+
+  @override
+  String get type => 'shop.card';
+
+  @override
+  void encode(NodeWriter w) {}
+}
+
+final class Plain {
+  String get type => 'card';
+}
 ''');
   }
 
@@ -49,13 +109,31 @@ const orders = ServiceSpec('orders');
 import 'package:trama/widgets.dart';
 
 const orders = ServiceSpec('shop.orders');
-const card = ComponentSpec('card');
+
+final class Card extends TramaWidget {
+  const Card();
+
+  @override
+  String get type => 'card';
+
+  @override
+  void encode(NodeWriter w) {}
+}
 ''',
       r'''
 import 'package:trama/widgets.dart';
 
 const orders = ServiceSpec('shop.orders');
-const card = ComponentSpec('shop.card');
+
+final class Card extends TramaWidget {
+  const Card();
+
+  @override
+  String get type => 'shop.card';
+
+  @override
+  void encode(NodeWriter w) {}
+}
 ''',
       AddNamespace.new,
     );

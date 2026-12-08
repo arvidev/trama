@@ -1,0 +1,46 @@
+{
+  "id": "counter/fragment",
+  "root": {
+    "children": [
+      {
+        "data": {
+          "$": "count"
+        },
+        "id": "count",
+        "style": "displayLarge",
+        "type": "text"
+      },
+      {
+        "children": [
+          {
+            "data": "Increment",
+            "type": "text"
+          }
+        ],
+        "id": "increment",
+        "on": {
+          "pressed": [
+            {
+              "do": "set",
+              "path": "count",
+              "value": {
+                "$": "count + 1"
+              }
+            }
+          ]
+        },
+        "type": "filledButton"
+      }
+    ],
+    "mainAxisSize": "min",
+    "spacing": 16,
+    "type": "column"
+  },
+  "sdui": 1,
+  "shared": [
+    "count"
+  ],
+  "state": {
+    "count": 0
+  }
+}

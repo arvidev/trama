@@ -15,7 +15,7 @@ final class StateWrite {
   /// Returned by a middleware (or by `next`) to drop the write.
   static const Object veto = _Veto();
 
-  /// The written path inside the state, as `['carrinho', 'itens', 0]`;
+  /// The written path inside the state, as `['cart', 'items', 0]`;
   /// empty when the whole state is replaced.
   final TramaPath segments;
 
@@ -33,7 +33,7 @@ final class StateWrite {
   /// final one.
   final StateAccess state;
 
-  /// The path as text, as `carrinho.itens[0]`; empty for the whole state.
+  /// The path as text, as `cart.items[0]`; empty for the whole state.
   String get path => formatPath(segments);
 
   /// The top-level state key, or `null` when the whole state is replaced.

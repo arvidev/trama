@@ -1,6 +1,11 @@
 part of 'author.dart';
 
-abstract class _Wire {
+/// The value classes of the DSL: a constant ([_constant]) or an expression
+/// ([_dynamic], from `.of`). Each one is the [Value] of
+/// itself, so a variable prop of its type takes it as it is.
+abstract class _Wire<X extends Object?> extends Value<X> {
+  const _Wire() : super._();
+
   Object? get _constant;
   Expr<Object?>? get _dynamic;
 }
@@ -8,14 +13,17 @@ abstract class _Wire {
 /// How a `Row` or `Column` places its children along the main axis (`mainAxisAlignment`).
 ///
 /// The constants have the names of Flutter and are written with them;
-/// `.dynamic(expr)` takes an expression that results in one of the
+/// `.of(expr)` binds it to an expression that results in one of the
 /// names, to choose the value at run time.
-final class MainAxisAlignment implements _Wire {
+final class MainAxisAlignment extends _Wire<MainAxisAlignment> {
   const MainAxisAlignment._(this._constant) : _dynamic = null;
 
   /// A computed value; the expression must result in one of the names.
-  const MainAxisAlignment.dynamic(Expr<Object?> this._dynamic)
-    : _constant = null;
+  const MainAxisAlignment._of(Expr<Object?> this._dynamic) : _constant = null;
+
+  /// The value of [value], computed on the device: binds the prop to the
+  /// state, `env` or a parameter.
+  const MainAxisAlignment.of(Expr<MainAxisAlignment> value) : this._of(value);
 
   @override
   final Object? _constant;
@@ -39,19 +47,32 @@ final class MainAxisAlignment implements _Wire {
 
   /// Written as `spaceEvenly`.
   static const spaceEvenly = MainAxisAlignment._('spaceEvenly');
+
+  /// The names the JSON accepts, in the order of Flutter.
+  static const names = [
+    'start',
+    'end',
+    'center',
+    'spaceBetween',
+    'spaceAround',
+    'spaceEvenly',
+  ];
 }
 
 /// How a `Row` or `Column` places its children along the cross axis (`crossAxisAlignment`).
 ///
 /// The constants have the names of Flutter and are written with them;
-/// `.dynamic(expr)` takes an expression that results in one of the
+/// `.of(expr)` binds it to an expression that results in one of the
 /// names, to choose the value at run time.
-final class CrossAxisAlignment implements _Wire {
+final class CrossAxisAlignment extends _Wire<CrossAxisAlignment> {
   const CrossAxisAlignment._(this._constant) : _dynamic = null;
 
   /// A computed value; the expression must result in one of the names.
-  const CrossAxisAlignment.dynamic(Expr<Object?> this._dynamic)
-    : _constant = null;
+  const CrossAxisAlignment._of(Expr<Object?> this._dynamic) : _constant = null;
+
+  /// The value of [value], computed on the device: binds the prop to the
+  /// state, `env` or a parameter.
+  const CrossAxisAlignment.of(Expr<CrossAxisAlignment> value) : this._of(value);
 
   @override
   final Object? _constant;
@@ -72,18 +93,25 @@ final class CrossAxisAlignment implements _Wire {
 
   /// Written as `baseline`.
   static const baseline = CrossAxisAlignment._('baseline');
+
+  /// The names the JSON accepts, in the order of Flutter.
+  static const names = ['start', 'end', 'center', 'stretch', 'baseline'];
 }
 
 /// Whether a `Row` or `Column` takes the most or the least space (`mainAxisSize`).
 ///
 /// The constants have the names of Flutter and are written with them;
-/// `.dynamic(expr)` takes an expression that results in one of the
+/// `.of(expr)` binds it to an expression that results in one of the
 /// names, to choose the value at run time.
-final class MainAxisSize implements _Wire {
+final class MainAxisSize extends _Wire<MainAxisSize> {
   const MainAxisSize._(this._constant) : _dynamic = null;
 
   /// A computed value; the expression must result in one of the names.
-  const MainAxisSize.dynamic(Expr<Object?> this._dynamic) : _constant = null;
+  const MainAxisSize._of(Expr<Object?> this._dynamic) : _constant = null;
+
+  /// The value of [value], computed on the device: binds the prop to the
+  /// state, `env` or a parameter.
+  const MainAxisSize.of(Expr<MainAxisSize> value) : this._of(value);
 
   @override
   final Object? _constant;
@@ -95,18 +123,25 @@ final class MainAxisSize implements _Wire {
 
   /// Written as `max`.
   static const max = MainAxisSize._('max');
+
+  /// The names the JSON accepts, in the order of Flutter.
+  static const names = ['min', 'max'];
 }
 
 /// The horizontal alignment of a text (`textAlign`).
 ///
 /// The constants have the names of Flutter and are written with them;
-/// `.dynamic(expr)` takes an expression that results in one of the
+/// `.of(expr)` binds it to an expression that results in one of the
 /// names, to choose the value at run time.
-final class TextAlign implements _Wire {
+final class TextAlign extends _Wire<TextAlign> {
   const TextAlign._(this._constant) : _dynamic = null;
 
   /// A computed value; the expression must result in one of the names.
-  const TextAlign.dynamic(Expr<Object?> this._dynamic) : _constant = null;
+  const TextAlign._of(Expr<Object?> this._dynamic) : _constant = null;
+
+  /// The value of [value], computed on the device: binds the prop to the
+  /// state, `env` or a parameter.
+  const TextAlign.of(Expr<TextAlign> value) : this._of(value);
 
   @override
   final Object? _constant;
@@ -130,18 +165,25 @@ final class TextAlign implements _Wire {
 
   /// Written as `end`.
   static const end = TextAlign._('end');
+
+  /// The names the JSON accepts, in the order of Flutter.
+  static const names = ['left', 'right', 'center', 'justify', 'start', 'end'];
 }
 
 /// Whether a text is italic (`fontStyle` of a `TextStyle`).
 ///
 /// The constants have the names of Flutter and are written with them;
-/// `.dynamic(expr)` takes an expression that results in one of the
+/// `.of(expr)` binds it to an expression that results in one of the
 /// names, to choose the value at run time.
-final class FontStyle implements _Wire {
+final class FontStyle extends _Wire<FontStyle> {
   const FontStyle._(this._constant) : _dynamic = null;
 
   /// A computed value; the expression must result in one of the names.
-  const FontStyle.dynamic(Expr<Object?> this._dynamic) : _constant = null;
+  const FontStyle._of(Expr<Object?> this._dynamic) : _constant = null;
+
+  /// The value of [value], computed on the device: binds the prop to the
+  /// state, `env` or a parameter.
+  const FontStyle.of(Expr<FontStyle> value) : this._of(value);
 
   @override
   final Object? _constant;
@@ -153,18 +195,25 @@ final class FontStyle implements _Wire {
 
   /// Written as `italic`.
   static const italic = FontStyle._('italic');
+
+  /// The names the JSON accepts, in the order of Flutter.
+  static const names = ['normal', 'italic'];
 }
 
 /// A direction, such as the `scrollDirection` of a list.
 ///
 /// The constants have the names of Flutter and are written with them;
-/// `.dynamic(expr)` takes an expression that results in one of the
+/// `.of(expr)` binds it to an expression that results in one of the
 /// names, to choose the value at run time.
-final class Axis implements _Wire {
+final class Axis extends _Wire<Axis> {
   const Axis._(this._constant) : _dynamic = null;
 
   /// A computed value; the expression must result in one of the names.
-  const Axis.dynamic(Expr<Object?> this._dynamic) : _constant = null;
+  const Axis._of(Expr<Object?> this._dynamic) : _constant = null;
+
+  /// The value of [value], computed on the device: binds the prop to the
+  /// state, `env` or a parameter.
+  const Axis.of(Expr<Axis> value) : this._of(value);
 
   @override
   final Object? _constant;
@@ -176,18 +225,25 @@ final class Axis implements _Wire {
 
   /// Written as `vertical`.
   static const vertical = Axis._('vertical');
+
+  /// The names the JSON accepts, in the order of Flutter.
+  static const names = ['horizontal', 'vertical'];
 }
 
 /// How an image fills its box (`fit`).
 ///
 /// The constants have the names of Flutter and are written with them;
-/// `.dynamic(expr)` takes an expression that results in one of the
+/// `.of(expr)` binds it to an expression that results in one of the
 /// names, to choose the value at run time.
-final class BoxFit implements _Wire {
+final class BoxFit extends _Wire<BoxFit> {
   const BoxFit._(this._constant) : _dynamic = null;
 
   /// A computed value; the expression must result in one of the names.
-  const BoxFit.dynamic(Expr<Object?> this._dynamic) : _constant = null;
+  const BoxFit._of(Expr<Object?> this._dynamic) : _constant = null;
+
+  /// The value of [value], computed on the device: binds the prop to the
+  /// state, `env` or a parameter.
+  const BoxFit.of(Expr<BoxFit> value) : this._of(value);
 
   @override
   final Object? _constant;
@@ -214,18 +270,33 @@ final class BoxFit implements _Wire {
 
   /// Written as `scaleDown`.
   static const scaleDown = BoxFit._('scaleDown');
+
+  /// The names the JSON accepts, in the order of Flutter.
+  static const names = [
+    'fill',
+    'contain',
+    'cover',
+    'fitWidth',
+    'fitHeight',
+    'none',
+    'scaleDown',
+  ];
 }
 
 /// The kind of keyboard of a text field (`keyboardType`).
 ///
 /// The constants have the names of Flutter and are written with them;
-/// `.dynamic(expr)` takes an expression that results in one of the
+/// `.of(expr)` binds it to an expression that results in one of the
 /// names, to choose the value at run time.
-final class TextInputType implements _Wire {
+final class TextInputType extends _Wire<TextInputType> {
   const TextInputType._(this._constant) : _dynamic = null;
 
   /// A computed value; the expression must result in one of the names.
-  const TextInputType.dynamic(Expr<Object?> this._dynamic) : _constant = null;
+  const TextInputType._of(Expr<Object?> this._dynamic) : _constant = null;
+
+  /// The value of [value], computed on the device: binds the prop to the
+  /// state, `env` or a parameter.
+  const TextInputType.of(Expr<TextInputType> value) : this._of(value);
 
   @override
   final Object? _constant;
@@ -270,18 +341,39 @@ final class TextInputType implements _Wire {
 
   /// Written as `twitter`.
   static const twitter = TextInputType._('twitter');
+
+  /// The names the JSON accepts, in the order of Flutter.
+  static const names = [
+    'text',
+    'multiline',
+    'number',
+    'phone',
+    'datetime',
+    'emailAddress',
+    'url',
+    'visiblePassword',
+    'name',
+    'streetAddress',
+    'none',
+    'webSearch',
+    'twitter',
+  ];
 }
 
 /// The weight of a text (`fontWeight` of a `TextStyle`).
 ///
 /// The constants have the names of Flutter and are written with them;
-/// `.dynamic(expr)` takes an expression that results in one of the
+/// `.of(expr)` binds it to an expression that results in one of the
 /// names, to choose the value at run time.
-final class FontWeight implements _Wire {
+final class FontWeight extends _Wire<FontWeight> {
   const FontWeight._(this._constant) : _dynamic = null;
 
   /// A computed value; the expression must result in one of the names.
-  const FontWeight.dynamic(Expr<Object?> this._dynamic) : _constant = null;
+  const FontWeight._of(Expr<Object?> this._dynamic) : _constant = null;
+
+  /// The value of [value], computed on the device: binds the prop to the
+  /// state, `env` or a parameter.
+  const FontWeight.of(Expr<FontWeight> value) : this._of(value);
 
   @override
   final Object? _constant;
@@ -325,8 +417,8 @@ final class FontWeight implements _Wire {
 /// Where a child is aligned in its box (`alignment`), with the names of
 /// Flutter's `Alignment`; [AlignmentDirectional] has the directional ones.
 /// `Alignment(x, y)` is written as `[x, y]`, both from -1 to 1, and
-/// `.dynamic(expr)` takes an expression with a name or a pair.
-class Alignment implements _Wire {
+/// `.of(expr)` binds it to an expression with a name or a pair.
+class Alignment extends _Wire<Alignment> {
   /// The point [x], [y] of the box, from `-1` (left, top) to `1` (right,
   /// bottom); written as `[x, y]`.
   const Alignment(double x, double y)
@@ -338,10 +430,14 @@ class Alignment implements _Wire {
   const Alignment._(String this._name) : _x = 0, _y = 0, _dynamic = null;
 
   /// A computed value; the expression must result in a name or `[x, y]`.
-  const Alignment.dynamic(Expr<Object?> this._dynamic)
+  const Alignment._of(Expr<Object?> this._dynamic)
     : _name = null,
       _x = 0,
       _y = 0;
+
+  /// The value of [value], computed on the device: binds the prop to the
+  /// state, `env` or a parameter.
+  const Alignment.of(Expr<Alignment> value) : this._of(value);
 
   final String? _name;
   final double _x;
@@ -416,14 +512,14 @@ abstract final class AlignmentDirectional {
 ///
 /// `EdgeInsets.all(16)` → `16`, `EdgeInsets.symmetric(horizontal: 16,
 /// vertical: 8)` → `[16, 8]`, `EdgeInsets.only(top: 8)` and
-/// `EdgeInsets.fromLTRB(...)` → `[l, t, r, b]`. `EdgeInsets.dynamic(expr)`
+/// `EdgeInsets.fromLTRB(...)` → `[l, t, r, b]`. `EdgeInsets.of(expr)`
 /// computes it at runtime, as from `env`:
 ///
 /// ```dart
 /// Padding(padding: const .symmetric(horizontal: 16), child: ...)
-/// Container(padding: .dynamic(env['spacing']), child: ...)
+/// Container(padding: .of(env['spacing'].cast()), child: ...)
 /// ```
-final class EdgeInsets implements _Wire {
+final class EdgeInsets extends _Wire<EdgeInsets> {
   /// The same [value] on every side.
   const EdgeInsets.all(double value)
     : _sides = 1,
@@ -469,12 +565,16 @@ final class EdgeInsets implements _Wire {
       _dynamic = null;
 
   /// The expression must result in a number, `[h, v]` or `[l, t, r, b]`.
-  const EdgeInsets.dynamic(Expr<Object?> this._dynamic)
+  const EdgeInsets._of(Expr<Object?> this._dynamic)
     : _sides = 0,
       _a = 0,
       _b = 0,
       _c = 0,
       _d = 0;
+
+  /// The value of [value], computed on the device: binds the prop to the
+  /// state, `env` or a parameter.
+  const EdgeInsets.of(Expr<EdgeInsets> value) : this._of(value);
 
   /// No space.
   static const zero = EdgeInsets.all(0);
@@ -500,10 +600,10 @@ final class EdgeInsets implements _Wire {
 /// `@<name>`.
 ///
 /// `Color(0xFF2196F3)` → `#2196F3`, `Color(0x802196F3)` → `#802196F3`,
-/// `Color.token('primary')` → `@primary`. `Color.dynamic(expr)` takes an
+/// `Color.token('primary')` → `@primary`. `Color.of(expr)` takes an
 /// expression that results in such a text, for colors that come from the
 /// state or from `env` (themes, brands).
-final class Color implements _Wire {
+final class Color extends _Wire<Color> {
   /// A color from an ARGB [value], as `Color(0xFF2196F3)`.
   const Color(int value) : _value = value, _token = null, _dynamic = null;
 
@@ -512,7 +612,11 @@ final class Color implements _Wire {
   const Color.token(String name) : _value = 0, _token = name, _dynamic = null;
 
   /// The expression must result in `#RRGGBB`, `#AARRGGBB` or `@<token>`.
-  const Color.dynamic(Expr<Object?> this._dynamic) : _value = 0, _token = null;
+  const Color._of(Expr<Object?> this._dynamic) : _value = 0, _token = null;
+
+  /// The value of [value], computed on the device: binds the prop to the
+  /// state, `env` or a parameter.
+  const Color.of(Expr<Color> value) : this._of(value);
 
   final int _value;
   final String? _token;
@@ -534,19 +638,69 @@ final class Color implements _Wire {
   }
 }
 
-/// An icon, by the name of a registered icon set: use the constants of
-/// `Icons` (`package:trama/widgets.dart`), `IconData('brand.logo')` for an
-/// icon set of the app, or `IconData.dynamic(expr)` for a name computed at
-/// run time.
-final class IconData implements _Wire {
-  /// The icon [name], such as `refresh` or `brand.logo`.
-  const IconData(String name) : _constant = name, _dynamic = null;
+/// An icon, by the fields of Flutter's `IconData`: the [codePoint] of the
+/// glyph in the font [fontFamily] (of the package [fontPackage]). Use the
+/// constants of `Icons` (`package:trama/widgets.dart`) for the common
+/// Material icons, the constructor of Flutter for any other glyph of a
+/// font the app ships, or `IconData.of(expr)` for an icon computed at
+/// run time:
+///
+/// ```dart
+/// Icon(Icons.search)
+/// Icon(IconData(0xe5d5, fontFamily: 'MaterialIcons'))
+/// ```
+///
+/// It is written as `{"codePoint": 58837, "fontFamily": "MaterialIcons"}`
+/// (`fontPackage` and `matchTextDirection` when set), and the app builds
+/// Flutter's `IconData` from it, with no table of names: an app that draws
+/// icons this way ships the whole font, so it builds with
+/// `flutter build --no-tree-shake-icons`.
+final class IconData extends _Wire<IconData> {
+  /// The glyph [codePoint] of [fontFamily], as Flutter's `IconData`.
+  const IconData(
+    int this.codePoint, {
+    this.fontFamily,
+    this.fontPackage,
+    this.matchTextDirection = false,
+  }) : _dynamic = null;
 
-  /// The expression must result in an icon name.
-  const IconData.dynamic(Expr<Object?> this._dynamic) : _constant = null;
+  /// The expression must result in the map of an icon
+  /// (`{"codePoint": ..., "fontFamily": ...}`).
+  const IconData._of(Expr<Object?> this._dynamic)
+    : codePoint = null,
+      fontFamily = null,
+      fontPackage = null,
+      matchTextDirection = false;
+
+  /// The value of [value], computed on the device: binds the prop to the
+  /// state, `env` or a parameter.
+  const IconData.of(Expr<IconData> value) : this._of(value);
+
+  /// The Unicode code point of the glyph in its font; `null` for
+  /// [IconData.of].
+  final int? codePoint;
+
+  /// The font of the glyph, such as `MaterialIcons`.
+  final String? fontFamily;
+
+  /// The package the font comes from, for a font of another package.
+  final String? fontPackage;
+
+  /// Whether the icon is mirrored in a right-to-left context.
+  final bool matchTextDirection;
 
   @override
-  final Object? _constant;
+  Object? get _constant {
+    final codePoint = this.codePoint;
+    if (codePoint == null) return null;
+    return {
+      'codePoint': codePoint,
+      'fontFamily': ?fontFamily,
+      'fontPackage': ?fontPackage,
+      if (matchTextDirection) 'matchTextDirection': true,
+    };
+  }
+
   @override
   final Expr<Object?>? _dynamic;
 }
@@ -559,7 +713,24 @@ final class IconData implements _Wire {
 /// ```dart
 /// Text('Welcome', style: const TextStyle.token('headlineMedium', color: Color.token('primary')))
 /// ```
-final class TextStyle implements _Wire {
+final class TextStyle extends _Wire<TextStyle> {
+  /// A computed value; the expression must result in the JSON of the
+  /// prop.
+  const TextStyle._of(Expr<Object?> this._value)
+    : token = null,
+      color = null,
+      backgroundColor = null,
+      fontSize = null,
+      fontWeight = null,
+      fontStyle = null,
+      letterSpacing = null,
+      height = null,
+      fontFamily = null;
+
+  /// The value of [value], computed on the device: binds the prop to the
+  /// state, `env` or a parameter.
+  const TextStyle.of(Expr<TextStyle> value) : this._of(value);
+
   /// Creates the style; every field is optional.
   const TextStyle({
     this.color,
@@ -570,7 +741,8 @@ final class TextStyle implements _Wire {
     this.letterSpacing,
     this.height,
     this.fontFamily,
-  }) : token = null;
+  }) : token = null,
+       _value = null;
 
   /// Starts from the `TextTheme` style [token] (such as `headlineMedium`)
   /// and overrides the given fields.
@@ -584,7 +756,7 @@ final class TextStyle implements _Wire {
     this.letterSpacing,
     this.height,
     this.fontFamily,
-  });
+  }) : _value = null;
 
   /// The name of the `TextTheme` style it starts from.
   final String? token;
@@ -596,7 +768,7 @@ final class TextStyle implements _Wire {
   final Color? backgroundColor;
 
   /// The size of the text.
-  final Object? fontSize;
+  final double? fontSize;
 
   /// The weight of the text.
   final FontWeight? fontWeight;
@@ -605,16 +777,18 @@ final class TextStyle implements _Wire {
   final FontStyle? fontStyle;
 
   /// The space between letters.
-  final Object? letterSpacing;
+  final double? letterSpacing;
 
   /// The height of a line, as a multiple of the font size.
-  final Object? height;
+  final double? height;
 
   /// The font family.
-  final Object? fontFamily;
+  final String? fontFamily;
+
+  final Expr<Object?>? _value;
 
   @override
-  Expr<Object?>? get _dynamic => null;
+  Expr<Object?>? get _dynamic => _value;
 
   @override
   Object? get _constant {
@@ -634,13 +808,27 @@ final class TextStyle implements _Wire {
 }
 
 /// The radius of the corners of a box (`borderRadius`).
-final class BorderRadius implements _Wire {
-  /// The same [radius] on every corner; written as the number.
-  const BorderRadius.circular(Object this.radius)
-    : topLeft = null,
+final class BorderRadius extends _Wire<BorderRadius> {
+  /// A computed value; the expression must result in the JSON of the
+  /// prop.
+  const BorderRadius._of(Expr<Object?> this._value)
+    : radius = null,
+      topLeft = null,
       topRight = null,
       bottomLeft = null,
       bottomRight = null;
+
+  /// The value of [value], computed on the device: binds the prop to the
+  /// state, `env` or a parameter.
+  const BorderRadius.of(Expr<BorderRadius> value) : this._of(value);
+
+  /// The same [radius] on every corner; written as the number.
+  const BorderRadius.circular(double this.radius)
+    : topLeft = null,
+      topRight = null,
+      bottomLeft = null,
+      bottomRight = null,
+      _value = null;
 
   /// Each corner on its own; the others are square.
   const BorderRadius.only({
@@ -648,25 +836,28 @@ final class BorderRadius implements _Wire {
     this.topRight,
     this.bottomLeft,
     this.bottomRight,
-  }) : radius = null;
+  }) : radius = null,
+       _value = null;
 
   /// The radius of every corner.
-  final Object? radius;
+  final double? radius;
 
   /// The radius of the top left corner.
-  final Object? topLeft;
+  final double? topLeft;
 
   /// The radius of the top right corner.
-  final Object? topRight;
+  final double? topRight;
 
   /// The radius of the bottom left corner.
-  final Object? bottomLeft;
+  final double? bottomLeft;
 
   /// The radius of the bottom right corner.
-  final Object? bottomRight;
+  final double? bottomRight;
+
+  final Expr<Object?>? _value;
 
   @override
-  Expr<Object?>? get _dynamic => null;
+  Expr<Object?>? get _dynamic => _value;
 
   @override
   Object? get _constant =>
@@ -680,42 +871,68 @@ final class BorderRadius implements _Wire {
 }
 
 /// The line of a border (`BorderSide`): its color and width.
-final class BorderSide implements _Wire {
+final class BorderSide extends _Wire<BorderSide> {
+  /// A computed value; the expression must result in the JSON of the
+  /// prop.
+  const BorderSide._of(Expr<Object?> this._value) : color = null, width = null;
+
+  /// The value of [value], computed on the device: binds the prop to the
+  /// state, `env` or a parameter.
+  const BorderSide.of(Expr<BorderSide> value) : this._of(value);
+
   /// A side of [color] and [width].
-  const BorderSide({this.color, this.width});
+  const BorderSide({this.color, this.width}) : _value = null;
 
   /// The color of the line.
   final Color? color;
 
   /// The width of the line.
-  final Object? width;
+  final double? width;
+
+  final Expr<Object?>? _value;
 
   @override
-  Expr<Object?>? get _dynamic => null;
+  Expr<Object?>? get _dynamic => _value;
 
   @override
   Object? get _constant => {'color': ?color, 'width': ?width};
 }
 
 /// The border of a [BoxDecoration].
-final class Border implements _Wire {
+final class Border extends _Wire<Border> {
+  /// A computed value; the expression must result in the JSON of the
+  /// prop.
+  const Border._of(Expr<Object?> this._value)
+    : color = null,
+      width = null,
+      top = null,
+      bottom = null,
+      left = null,
+      right = null;
+
+  /// The value of [value], computed on the device: binds the prop to the
+  /// state, `env` or a parameter.
+  const Border.of(Expr<Border> value) : this._of(value);
+
   /// The same line on every side.
   const Border.all({Color this.color = const Color(0xFF000000), this.width = 1})
     : top = null,
       bottom = null,
       left = null,
-      right = null;
+      right = null,
+      _value = null;
 
   /// A line on each side given.
   const Border({this.top, this.bottom, this.left, this.right})
     : color = null,
-      width = null;
+      width = null,
+      _value = null;
 
   /// The color of every side, for [Border.all].
   final Color? color;
 
   /// The width of every side, for [Border.all].
-  final Object? width;
+  final double? width;
 
   /// The top side.
   final BorderSide? top;
@@ -729,8 +946,10 @@ final class Border implements _Wire {
   /// The right side.
   final BorderSide? right;
 
+  final Expr<Object?>? _value;
+
   @override
-  Expr<Object?>? get _dynamic => null;
+  Expr<Object?>? get _dynamic => _value;
 
   @override
   Object? get _constant => color != null
@@ -739,7 +958,19 @@ final class Border implements _Wire {
 }
 
 /// The shadow of a box (`BoxShadow`).
-final class BoxShadow implements _Wire {
+final class BoxShadow extends _Wire<BoxShadow> {
+  /// A computed value; the expression must result in the JSON of the
+  /// prop.
+  const BoxShadow._of(Expr<Object?> this._value)
+    : color = null,
+      offset = null,
+      blurRadius = null,
+      spreadRadius = null;
+
+  /// The value of [value], computed on the device: binds the prop to the
+  /// state, `env` or a parameter.
+  const BoxShadow.of(Expr<BoxShadow> value) : this._of(value);
+
   /// A shadow of [color], moved by [offset] (`[x, y]`) and blurred by
   /// [blurRadius].
   const BoxShadow({
@@ -747,7 +978,7 @@ final class BoxShadow implements _Wire {
     this.offset,
     this.blurRadius,
     this.spreadRadius,
-  });
+  }) : _value = null;
 
   /// The color of the shadow.
   final Color? color;
@@ -756,13 +987,15 @@ final class BoxShadow implements _Wire {
   final List<num>? offset;
 
   /// How blurred the shadow is.
-  final Object? blurRadius;
+  final double? blurRadius;
 
   /// How much the shadow grows before the blur.
-  final Object? spreadRadius;
+  final double? spreadRadius;
+
+  final Expr<Object?>? _value;
 
   @override
-  Expr<Object?>? get _dynamic => null;
+  Expr<Object?>? get _dynamic => _value;
 
   @override
   Object? get _constant => {
@@ -775,7 +1008,20 @@ final class BoxShadow implements _Wire {
 
 /// The decoration of a `Container` (`decoration`), written as a map with
 /// the fields of Flutter's `BoxDecoration`.
-final class BoxDecoration implements _Wire {
+final class BoxDecoration extends _Wire<BoxDecoration> {
+  /// A computed value; the expression must result in the JSON of the
+  /// prop.
+  const BoxDecoration._of(Expr<Object?> this._value)
+    : color = null,
+      border = null,
+      borderRadius = null,
+      boxShadow = null,
+      shape = null;
+
+  /// The value of [value], computed on the device: binds the prop to the
+  /// state, `env` or a parameter.
+  const BoxDecoration.of(Expr<BoxDecoration> value) : this._of(value);
+
   /// Creates the decoration; every field is optional.
   const BoxDecoration({
     this.color,
@@ -783,7 +1029,7 @@ final class BoxDecoration implements _Wire {
     this.borderRadius,
     this.boxShadow,
     this.shape,
-  });
+  }) : _value = null;
 
   /// The background color.
   final Color? color;
@@ -800,8 +1046,10 @@ final class BoxDecoration implements _Wire {
   /// `rectangle` (the default) or `circle`.
   final BoxShape? shape;
 
+  final Expr<Object?>? _value;
+
   @override
-  Expr<Object?>? get _dynamic => null;
+  Expr<Object?>? get _dynamic => _value;
 
   @override
   Object? get _constant => {
@@ -827,7 +1075,34 @@ enum BoxShape {
 /// be an expression (an `errorText` computed from the state shows
 /// validation as the user types); the widget fields ([prefixIcon],
 /// [suffixIcon]...) go to the slots of the node with the same name.
-final class InputDecoration implements _Wire {
+final class InputDecoration extends _Wire<InputDecoration> {
+  /// A computed value; the expression must result in the JSON of the
+  /// prop.
+  const InputDecoration._of(Expr<Object?> this._value)
+    : labelText = null,
+      hintText = null,
+      helperText = null,
+      errorText = null,
+      prefixText = null,
+      suffixText = null,
+      counterText = null,
+      filled = null,
+      fillColor = null,
+      isDense = null,
+      icon = null,
+      label = null,
+      prefix = null,
+      prefixIcon = null,
+      suffix = null,
+      suffixIcon = null,
+      helper = null,
+      error = null,
+      counter = null;
+
+  /// The value of [value], computed on the device: binds the prop to the
+  /// state, `env` or a parameter.
+  const InputDecoration.of(Expr<InputDecoration> value) : this._of(value);
+
   /// Creates the decoration; every field is optional.
   const InputDecoration({
     this.labelText,
@@ -849,37 +1124,60 @@ final class InputDecoration implements _Wire {
     this.helper,
     this.error,
     this.counter,
-  });
+  }) : _value = null;
+
+  /// The decoration of a decoded node: its map and its widget slots.
+  const InputDecoration._decoded(
+    this._value, {
+    this.icon,
+    this.label,
+    this.prefix,
+    this.prefixIcon,
+    this.suffix,
+    this.suffixIcon,
+    this.helper,
+    this.error,
+    this.counter,
+  }) : labelText = null,
+       hintText = null,
+       helperText = null,
+       errorText = null,
+       prefixText = null,
+       suffixText = null,
+       counterText = null,
+       filled = null,
+       fillColor = null,
+       isDense = null;
 
   /// The label above the field.
-  final Object? labelText;
+  final String? labelText;
 
   /// The hint shown while the field is empty.
-  final Object? hintText;
+  final String? hintText;
 
   /// The help shown below the field.
-  final Object? helperText;
+  final String? helperText;
 
   /// The error shown below the field.
-  final Object? errorText;
+  final String? errorText;
 
   /// The text before the input.
-  final Object? prefixText;
+  final String? prefixText;
 
   /// The text after the input.
-  final Object? suffixText;
+  final String? suffixText;
 
   /// The text of the counter.
-  final Object? counterText;
+  final String? counterText;
 
   /// Whether the field is filled with [fillColor].
-  final Object? filled;
+  final bool? filled;
 
   /// The color that fills the field.
   final Color? fillColor;
 
   /// Whether the field is compact.
-  final Object? isDense;
+  final bool? isDense;
 
   /// The `icon` slot: before the field, outside it.
   final Widget? icon;
@@ -921,8 +1219,10 @@ final class InputDecoration implements _Wire {
     'counter': counter,
   };
 
+  final Expr<Object?>? _value;
+
   @override
-  Expr<Object?>? get _dynamic => null;
+  Expr<Object?>? get _dynamic => _value;
 
   @override
   Object? get _constant => {
@@ -940,11 +1240,15 @@ final class InputDecoration implements _Wire {
 }
 
 /// An animation curve (`curve`), with the names of Flutter's `Curves`.
-final class Curve implements _Wire {
+final class Curve extends _Wire<Curve> {
   const Curve._(this._constant) : _dynamic = null;
 
   /// A computed value; the expression must result in a name of `Curves`.
-  const Curve.dynamic(Expr<Object?> this._dynamic) : _constant = null;
+  const Curve._of(Expr<Object?> this._dynamic) : _constant = null;
+
+  /// The value of [value], computed on the device: binds the prop to the
+  /// state, `env` or a parameter.
+  const Curve.of(Expr<Curve> value) : this._of(value);
 
   @override
   final Object? _constant;

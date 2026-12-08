@@ -5,9 +5,10 @@
 The testing guide (a screen without Flutter, a screen in the app, hybrid
 pages, the `capabilities.json` of the app, asking for an update) lives on
 the documentation site:
-[trama.arvidev.com/docs/guides/testing](https://trama.arvidev.com/docs/guides/testing/).
+[trama.arvidev.com/docs/reference/testing](https://trama.arvidev.com/docs/reference/testing/).
 
-Every recipe there is a test of the [example app](../example).
+The apps under [`examples/`](../../../examples) of the repository have
+widget tests that use these helpers.
 
 ## `package:trama_flutter/testing.dart`
 
@@ -17,7 +18,7 @@ doubles of `package:trama_core/testing.dart` (`FakeService`,
 
 | Helper | Does |
 |---|---|
-| `pumpTramaScreen(tester, screen, components: ..., services: ...)` | Shows a `TramaDocument`, its JSON or a DSL `Screen` with the components of the app and fake services, checks that it is valid and lets it start. It navigates with a `FakeNavigator` (or the real routes with `fakeNavigator: false`) inside `app`, a bare `WidgetsApp` by default |
+| `pumpTramaScreen(tester, screen, components: ..., services: ...)` | Shows a `TramaDocument`, its JSON or an instance of a DSL `Screen` class (`OrdersScreen()`) with the components of the app and fake services, checks that it is valid and lets it start. It navigates with a `FakeNavigator` (or the real routes with `fakeNavigator: false`) inside `app`, a bare `WidgetsApp` by default |
 | `TramaTester.of(tester, finder)` | The trama fragment of a real Flutter page, around the widget `finder` finds |
 | `settle()` | Pumps until no frame is scheduled and no request of the fake services is waiting, on the fake clock |
 | `read`, `write` | The state of the screen |
@@ -37,7 +38,7 @@ testWidgets('the orders screen loads its first page', (tester) async {
     ..replyJson('GET', '/orders', 200, {'items': [], 'next': null});
   final screen = await pumpTramaScreen(
     tester,
-    ordersScreen, // a Screen of the DSL
+    OrdersScreen(), // a Screen class of the DSL
     components: materialComponents,
     services: {shopApi: api},
     app: (screen) => MaterialApp(home: Scaffold(body: screen)),
@@ -58,5 +59,5 @@ expect(items.read('cart.count'), 1);
 expect(items.eventNames, isEmpty);
 ```
 
-The example uses `TramaTester.of` in
-[`example/test/hybrid_test.dart`](../example/test/hybrid_test.dart).
+[`examples/counter_four_ways/app/test/shared_counter_test.dart`](../../../examples/counter_four_ways/app/test/shared_counter_test.dart)
+tests a counter shared by Flutter pages and trama screens.

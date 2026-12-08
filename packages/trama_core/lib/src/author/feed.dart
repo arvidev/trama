@@ -47,7 +47,7 @@ final class Feed<T extends Object?> {
     required this.args,
     required this.firstPage,
     required this.autoload,
-    required Object? Function(Ref<T> item)? key,
+    required Value<Object?> Function(Ref<T> item)? key,
     required Action Function(FeedPage page) load,
   }) : _key = key {
     _born(this);
@@ -72,7 +72,7 @@ final class Feed<T extends Object?> {
 
   /// More arguments of the page action, evaluated when each page is
   /// asked.
-  final Map<String, Object?> args;
+  final Map<String, Value<Object?>> args;
 
   /// The number of the first page, with `by: .page`.
   final int firstPage;
@@ -80,7 +80,7 @@ final class Feed<T extends Object?> {
   /// Whether the first page loads when a node bound to the feed shows up.
   final bool autoload;
 
-  final Object? Function(Ref<T> item)? _key;
+  final Value<Object?> Function(Ref<T> item)? _key;
   late final NamedAction<Object?> _load;
 
   _N get _root => _Root(name)..feed = this;
@@ -177,7 +177,7 @@ String _defineFeedLoad(NamedAction<Object?> action) {
 ///             query: {'cursor': page.cursor, 'limit': page.size,
 ///                     'status': page.arg('status')},
 ///             into: r)
-///         .then(Do.returns({'items': r.body['data'], 'next': r.body['next']}));
+///         .then(Do.returns(.literal({'items': r.body['data'], 'next': r.body['next']})));
 ///   },
 /// );
 ///
@@ -203,8 +203,8 @@ Feed<T> feed<T extends Object?>(
   required FeedPaging by,
   required Action Function(FeedPage page) load,
   int pageSize = 20,
-  Object? Function(Ref<T> item)? key,
-  Map<String, Object?> args = const {},
+  Value<Object?> Function(Ref<T> item)? key,
+  Map<String, Value<Object?>> args = const {},
   int firstPage = 1,
   bool autoload = true,
 }) {

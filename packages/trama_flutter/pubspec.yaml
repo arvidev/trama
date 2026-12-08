@@ -1,6 +1,6 @@
 name: trama_flutter
 description: "Flutter renderer for trama, a Server-Driven UI SDK: render JSON screens with your own widgets, load them with cache and fallback, and navigate both ways."
-version: 0.0.1
+version: 0.0.2
 homepage: https://github.com/arvidev/trama
 repository: https://github.com/arvidev/trama/tree/main/packages/trama_flutter
 issue_tracker: https://github.com/arvidev/trama/issues
@@ -30,9 +30,9 @@ dependencies:
   # Only for lib/testing.dart, which tests import.
   flutter_test:
     sdk: flutter
-  trama_core: ^0.0.1
+  trama_core: ^0.0.2
 
 dev_dependencies:
-  trama: ^0.0.1
+  trama: ^0.0.2
   # analysis_options.yaml includes its strict preset.
-  trama_lint: ^0.0.1
+  trama_lint: ^0.0.2

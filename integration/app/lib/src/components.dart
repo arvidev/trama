@@ -9,10 +9,10 @@ import 'package:trama_flutter/trama_flutter.dart';
 void Function(TramaWidgets) marketComponents({bool withDeliveryEta = true}) =>
     (widgets) {
       widgets
-        ..component(const ComponentDefinition(productCard, _productCard))
-        ..component(const ComponentDefinition(mapPreview, _mapPreview));
+        ..node(ProductCard.fromJson, const ProductCardBuilder())
+        ..node(MapPreview.fromJson, const MapPreviewBuilder());
       if (withDeliveryEta) {
-        widgets.component(const ComponentDefinition(deliveryEta, _deliveryEta));
+        widgets.node(DeliveryEta.fromJson, const DeliveryEtaBuilder());
       }
     };
 
@@ -22,57 +22,81 @@ String formatCents(Object? cents) {
   return '\$${(value / 100).toStringAsFixed(2)}';
 }
 
-Widget _productCard(TramaContext c) {
-  final title = c.string('title') ?? '';
-  final badge = c.string('badge');
-  final unit = c.string('unit');
-  final onAdd = c.handler('add');
-  return Card(
-    margin: EdgeInsets.zero,
-    child: ListTile(
-      onTap: c.handler('tap'),
-      leading: Badge(
-        isLabelVisible: badge != null,
-        label: Text(badge ?? ''),
-        child: CircleAvatar(
-          backgroundColor:
-              TramaStyle.color(c.value('color')) ?? Colors.green.shade200,
-          child: Text(title.isEmpty ? '?' : title[0]),
+/// Draws `market.productCard` as a Material list tile.
+final class ProductCardBuilder extends TramaBuilder<ProductCard> {
+  /// The builder.
+  const ProductCardBuilder();
+
+  @override
+  Widget build(BuildContext context, ProductCard node, TramaBuildScope s) {
+    final title = s.text(node.title) ?? '';
+    final badge = s.text(node.badge);
+    final unit = s.text(node.unit);
+    final onAdd = s.handler(node.onAdd);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: ListTile(
+        onTap: s.handler(node.onTap),
+        leading: Badge(
+          isLabelVisible: badge != null,
+          label: Text(badge ?? ''),
+          child: CircleAvatar(
+            backgroundColor:
+                TramaStyle.color(s.raw(node.color)) ?? Colors.green.shade200,
+            child: Text(title.isEmpty ? '?' : title[0]),
+          ),
         ),
+        title: Text(title),
+        subtitle: Text(
+          '${formatCents(s.watch(node.price))}'
+          '${unit == null ? '' : ' / $unit'}',
+        ),
+        trailing: onAdd == null
+            ? null
+            : IconButton.filledTonal(
+                key: ValueKey('add-$title'),
+                tooltip: 'Add $title',
+                onPressed: onAdd,
+                icon: const Icon(Icons.add_shopping_cart),
+              ),
       ),
-      title: Text(title),
-      subtitle: Text(
-        '${formatCents(c.value('price'))}${unit == null ? '' : ' / $unit'}',
-      ),
-      trailing: onAdd == null
-          ? null
-          : IconButton.filledTonal(
-              key: ValueKey('add-$title'),
-              tooltip: 'Add $title',
-              onPressed: onAdd,
-              icon: const Icon(Icons.add_shopping_cart),
-            ),
-    ),
-  );
+    );
+  }
 }
 
-Widget _deliveryEta(TramaContext c) {
-  final express = c.flag('express') ?? false;
-  return Align(
-    alignment: Alignment.centerLeft,
-    child: Chip(
-      key: const ValueKey('delivery-eta'),
-      avatar: Icon(express ? Icons.bolt : Icons.schedule),
-      label: Text('Arrives in ${c.integer('minutes') ?? 0} min'),
-    ),
-  );
+/// Draws `market.deliveryEta` as a chip with a clock (a bolt when
+/// express).
+final class DeliveryEtaBuilder extends TramaBuilder<DeliveryEta> {
+  /// The builder.
+  const DeliveryEtaBuilder();
+
+  @override
+  Widget build(BuildContext context, DeliveryEta node, TramaBuildScope s) {
+    final express = s.watch(node.express) ?? false;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Chip(
+        key: const ValueKey('delivery-eta'),
+        avatar: Icon(express ? Icons.bolt : Icons.schedule),
+        label: Text('Arrives in ${s.watch(node.minutes) ?? 0} min'),
+      ),
+    );
+  }
 }
 
-Widget _mapPreview(TramaContext c) => MapPreviewWidget(
-  label: c.string('label') ?? '',
-  distanceKm: c.number('distanceKm'),
-  onTap: c.handler('tap'),
-);
+/// Draws `market.mapPreview` with the native [MapPreviewWidget].
+final class MapPreviewBuilder extends TramaBuilder<MapPreview> {
+  /// The builder.
+  const MapPreviewBuilder();
+
+  @override
+  Widget build(BuildContext context, MapPreview node, TramaBuildScope s) =>
+      MapPreviewWidget(
+        label: s.text(node.label) ?? '',
+        distanceKm: s.watch(node.distanceKm),
+        onTap: s.handler(node.onTap),
+      );
+}
 
 /// A native map: the store, the address and the road between them, painted
 /// by the app.

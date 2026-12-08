@@ -3,8 +3,11 @@ import 'package:trama_core/renderer.dart';
 
 import 'support/core_functions.dart';
 
-class _Tela {
-  _Tela(Map<String, Object?> root, {Map<String, Object?> extra = const {}}) {
+class _TestScreen {
+  _TestScreen(
+    Map<String, Object?> root, {
+    Map<String, Object?> extra = const {},
+  }) {
     session = TramaSession(
       document: TramaDocument.parse(<String, Object?>{
         'sdui': 1,
@@ -37,203 +40,209 @@ Map<String, Object?> _expr(String source) => {r'$': source};
 
 void main() {
   group('expandNodes', () {
-    test('if decide se o nó entra; a chave é o id', () {
-      final tela = _Tela(
+    test('if decides whether the node enters; the key is the id', () {
+      final screen = _TestScreen(
         {
           'type': 'column',
           'children': [
-            {'type': 'text', 'id': 'a', 'if': 'mostra'},
-            {'type': 'text', 'id': 'b', 'if': '!mostra'},
+            {'type': 'text', 'id': 'a', 'if': 'shown'},
+            {'type': 'text', 'id': 'b', 'if': '!shown'},
             {'type': 'text'},
           ],
         },
         extra: {
-          'state': {'mostra': true},
+          'state': {'shown': true},
         },
       );
-      expect([for (final i in tela.expand()) i.key], ['a', '@root/2']);
-      tela.session.write('mostra', false);
-      expect([for (final i in tela.expand()) i.key], ['b', '@root/2']);
+      expect([for (final i in screen.expand()) i.key], ['a', '@root/2']);
+      screen.session.write('shown', false);
+      expect([for (final i in screen.expand()) i.key], ['b', '@root/2']);
     });
 
-    test('for repete com as, index e key, e if por item', () {
-      final tela = _Tela(
+    test('for repeats with as, index and key, and if per item', () {
+      final screen = _TestScreen(
         {
           'type': 'column',
           'children': [
             {
               'type': 'text',
-              'id': 'linha',
+              'id': 'row',
               'for': {
-                'each': 'itens',
-                'as': 'produto',
+                'each': 'items',
+                'as': 'product',
                 'index': 'i',
-                'key': 'produto.id',
+                'key': 'product.id',
               },
-              'if': '!produto.oculto',
-              'text': _expr(r"'${i}: ${produto.nome}'"),
+              'if': '!product.hidden',
+              'text': _expr(r"'${i}: ${product.name}'"),
             },
           ],
         },
         extra: {
           'state': {
-            'itens': [
-              {'id': 7, 'nome': 'sete'},
-              {'id': 8, 'nome': 'oito', 'oculto': true},
-              {'id': 9, 'nome': 'nove'},
+            'items': [
+              {'id': 7, 'name': 'seven'},
+              {'id': 8, 'name': 'eight', 'hidden': true},
+              {'id': 9, 'name': 'nine'},
             ],
           },
         },
       );
-      final instances = tela.expand();
-      expect([for (final i in instances) i.key], ['linha/7', 'linha/9']);
+      final instances = screen.expand();
+      expect([for (final i in instances) i.key], ['row/7', 'row/9']);
       expect(
-        [for (final i in instances) tela.prop(i, 'text')],
-        ['0: sete', '2: nove'],
+        [for (final i in instances) screen.prop(i, 'text')],
+        ['0: seven', '2: nine'],
       );
-      expect(tela.errors, isEmpty);
+      expect(screen.errors, isEmpty);
     });
 
-    test('sem key, a chave é o índice; for em texto usa item e index', () {
-      final tela = _Tela(
-        {
-          'type': 'column',
-          'children': [
-            {
-              'type': 'text',
-              'id': 'n',
-              'for': 'numeros',
-              'text': _expr(r"'${index}=${item}'"),
-            },
-          ],
-        },
-        extra: {
-          'state': {
-            'numeros': [10, 20],
+    test(
+      'without key, the key is the index; for over text uses item and index',
+      () {
+        final screen = _TestScreen(
+          {
+            'type': 'column',
+            'children': [
+              {
+                'type': 'text',
+                'id': 'n',
+                'for': 'numbers',
+                'text': _expr(r"'${index}=${item}'"),
+              },
+            ],
           },
-        },
-      );
-      final instances = tela.expand();
-      expect([for (final i in instances) i.key], ['n/0', 'n/1']);
-      expect(tela.prop(instances[1], 'text'), '1=20');
-    });
+          extra: {
+            'state': {
+              'numbers': [10, 20],
+            },
+          },
+        );
+        final instances = screen.expand();
+        expect([for (final i in instances) i.key], ['n/0', 'n/1']);
+        expect(screen.prop(instances[1], 'text'), '1=20');
+      },
+    );
 
-    test('chave repetida é relatada e ganha o índice', () {
-      final tela = _Tela(
+    test('a repeated key is reported and gets the index', () {
+      final screen = _TestScreen(
         {
           'type': 'column',
           'children': [
             {
               'type': 'text',
               'id': 'x',
-              'for': {'each': 'itens', 'key': 'item.id'},
+              'for': {'each': 'items', 'key': 'item.id'},
             },
           ],
         },
         extra: {
           'state': {
-            'itens': [
+            'items': [
               {'id': 1},
               {'id': 1},
             ],
           },
         },
       );
-      expect([for (final i in tela.expand()) i.key], ['x/1', 'x/1#1']);
-      expect(tela.errors.single.kind, ErrorKind.build);
-      expect(tela.errors.single.nodeId, 'x');
-      expect(tela.errors.single.message, contains('repeated'));
+      expect([for (final i in screen.expand()) i.key], ['x/1', 'x/1#1']);
+      expect(screen.errors.single.kind, ErrorKind.build);
+      expect(screen.errors.single.nodeId, 'x');
+      expect(screen.errors.single.message, contains('repeated'));
     });
 
-    test('for.each que não é lista é relatado; nulo some calado', () {
-      final tela = _Tela(
-        {
-          'type': 'column',
-          'children': [
-            {'type': 'text', 'id': 'a', 'for': 'texto'},
-            {'type': 'text', 'id': 'b', 'for': 'nada'},
-          ],
-        },
-        extra: {
-          'state': {'texto': 'abc'},
-        },
-      );
-      expect(tela.expand(), isEmpty);
-      expect(tela.errors.single.kind, ErrorKind.expression);
-      expect(tela.errors.single.nodeId, 'a');
-    });
+    test(
+      'a for.each that is not a list is reported; null disappears silently',
+      () {
+        final screen = _TestScreen(
+          {
+            'type': 'column',
+            'children': [
+              {'type': 'text', 'id': 'a', 'for': 'word'},
+              {'type': 'text', 'id': 'b', 'for': 'nothing'},
+            ],
+          },
+          extra: {
+            'state': {'word': 'abc'},
+          },
+        );
+        expect(screen.expand(), isEmpty);
+        expect(screen.errors.single.kind, ErrorKind.expression);
+        expect(screen.errors.single.nodeId, 'a');
+      },
+    );
 
-    test('o item tem alias de caminho: escrever nele escreve na origem', () {
-      final tela = _Tela(
+    test('the item has a path alias: writing to it writes to the source', () {
+      final screen = _TestScreen(
         {
           'type': 'column',
           'children': [
             {
               'type': 'input',
-              'id': 'feita',
-              'for': 'tarefas',
-              'bind': 'item.feita',
+              'id': 'done',
+              'for': 'tasks',
+              'bind': 'item.done',
             },
           ],
         },
         extra: {
           'state': {
-            'tarefas': [
-              {'feita': false},
-              {'feita': false},
+            'tasks': [
+              {'done': false},
+              {'done': false},
             ],
           },
         },
       );
-      final segunda = tela.expand()[1];
-      tela.session.assign(segunda.node.bind!, segunda.scope, true);
-      expect(tela.session.read('tarefas[1].feita'), true);
-      expect(tela.session.read('tarefas[0].feita'), false);
+      final second = screen.expand()[1];
+      screen.session.assign(second.node.bind!, second.scope, true);
+      expect(screen.session.read('tasks[1].done'), true);
+      expect(screen.session.read('tasks[0].done'), false);
     });
 
-    test('o tracker registra só o que a expansão leu', () {
-      final tela = _Tela(
+    test('the tracker records only what the expansion read', () {
+      final screen = _TestScreen(
         {
           'type': 'column',
           'children': [
             {'type': 'text', 'if': 'a'},
-            {'type': 'text', 'for': 'lista'},
+            {'type': 'text', 'for': 'values'},
           ],
         },
         extra: {
           'state': {
             'a': true,
             'b': 1,
-            'lista': [1],
+            'values': [1],
           },
         },
       );
       final tracker = Tracker();
-      tela.expand(tracker);
-      var avisos = 0;
-      tela.session.subscribe(tracker.deps, () => avisos++);
-      tela.session.write('b', 2);
-      expect(avisos, 0);
-      tela.session.write('lista', [1, 2]);
-      tela.session.write('a', false);
-      expect(avisos, 2);
+      screen.expand(tracker);
+      var notices = 0;
+      screen.session.subscribe(tracker.deps, () => notices++);
+      screen.session.write('b', 2);
+      expect(notices, 0);
+      screen.session.write('values', [1, 2]);
+      screen.session.write('a', false);
+      expect(notices, 2);
     });
   });
 
   group('instantiateTemplate', () {
-    Map<String, Object?> extra({bool mostra = true}) => {
+    Map<String, Object?> extra({bool shown = true}) => {
       'state': {
-        'produtos': [
-          {'nome': 'café', 'favorito': false},
+        'products': [
+          {'name': 'coffee', 'favorite': false},
         ],
-        'mostra': mostra,
+        'shown': shown,
       },
       'templates': {
-        'linha': {
+        'row': {
           'type': 'button',
-          'if': 'visivel',
-          'label': _expr(r"'${titulo}: ${produto.nome}'"),
-          'bind': 'produto.favorito',
+          'if': 'visible',
+          'label': _expr(r"'${title}: ${product.name}'"),
+          'bind': 'product.favorite',
         },
       },
     };
@@ -242,49 +251,49 @@ void main() {
       'type': 'column',
       'children': [
         {
-          'use': 'linha',
-          'id': 'uso',
-          'for': {'each': 'produtos', 'as': 'p'},
+          'use': 'row',
+          'id': 'usage',
+          'for': {'each': 'products', 'as': 'p'},
           'with': {
-            'produto': _expr('p'),
-            'titulo': 'Produto',
-            'visivel': _expr('mostra'),
+            'product': _expr('p'),
+            'title': 'Product',
+            'visible': _expr('shown'),
           },
         },
       ],
     };
 
-    test('avalia with num escopo novo e expande a raiz do template', () {
-      final tela = _Tela(root(), extra: extra());
-      final uso = tela.expand().single;
+    test('evaluates with in a new scope and expands the template root', () {
+      final screen = _TestScreen(root(), extra: extra());
+      final usage = screen.expand().single;
       final instance = instantiateTemplate(
-        tela.session,
-        uso.node,
-        uso.scope,
+        screen.session,
+        usage.node,
+        usage.scope,
         Tracker(),
       )!;
-      expect(instance.key, '@template.linha');
+      expect(instance.key, '@template.row');
       expect(instance.scope.has('p'), false);
-      expect(tela.prop(instance, 'label'), 'Produto: café');
-      tela.session.assign(instance.node.bind!, instance.scope, true);
-      expect(tela.session.read('produtos[0].favorito'), true);
+      expect(screen.prop(instance, 'label'), 'Product: coffee');
+      screen.session.assign(instance.node.bind!, instance.scope, true);
+      expect(screen.session.read('products[0].favorite'), true);
     });
 
-    test('if falso na raiz do template devolve null', () {
-      final tela = _Tela(root(), extra: extra(mostra: false));
-      final uso = tela.expand().single;
+    test('a false if on the template root returns null', () {
+      final screen = _TestScreen(root(), extra: extra(shown: false));
+      final usage = screen.expand().single;
       expect(
-        instantiateTemplate(tela.session, uso.node, uso.scope, Tracker()),
+        instantiateTemplate(screen.session, usage.node, usage.scope, Tracker()),
         isNull,
       );
     });
 
-    test('nó sem use devolve null', () {
-      final tela = _Tela(root(), extra: extra());
+    test('a node without use returns null', () {
+      final screen = _TestScreen(root(), extra: extra());
       expect(
         instantiateTemplate(
-          tela.session,
-          tela.session.document.root,
+          screen.session,
+          screen.session.document.root,
           TramaSession.rootScope,
           Tracker(),
         ),

@@ -273,14 +273,13 @@ class TramaController extends ChangeNotifier {
   /// await controller.dispatch('balance.updated', {'value': 10});
   /// ```
   ///
-  /// The screen side (DSL):
+  /// The screen side (DSL), in the screen class:
   ///
   /// ```dart
-  /// Screen(
-  ///   id: 'bank/home',
-  ///   on: {'balance.updated': [balance.set(event['value'])]},
-  ///   build: ...,
-  /// )
+  /// @override
+  /// Map<String, Action> get on => {
+  ///   'balance.updated': balance.set(event['value']),
+  /// };
   /// ```
   Future<void> dispatch(String event, [Object? data]) =>
       _session.dispatch(event, data, _context);
@@ -562,22 +561,22 @@ final class FlutterActionContext implements ActionContext {
 /// `ActionContext.none`), so always handle that case:
 ///
 /// ```dart
-/// const showToast = ActionSpec(
-///   'shop.toast',
-///   args: {'message': Prop(PropType.string, required: true)},
-/// );
+/// final class ShowToastHandler extends TramaActionHandler<ShowToast> {
+///   const ShowToastHandler();
 ///
-/// Object? toast(ActionCall call) {
-///   final context = call.buildContext;
-///   if (context != null && context.mounted) {
-///     ScaffoldMessenger.of(context).showSnackBar(
-///       SnackBar(content: Text(call.string('message') ?? '')),
-///     );
+///   @override
+///   Object? handle(ShowToast action, ActionCall call) {
+///     final context = call.buildContext;
+///     if (context != null && context.mounted) {
+///       ScaffoldMessenger.of(context).showSnackBar(
+///         SnackBar(content: Text(action.message.value ?? '')),
+///       );
+///     }
+///     return null;
 ///   }
-///   return null;
 /// }
 ///
-/// registry.action(const ActionDefinition(showToast, toast));
+/// registry.handler(ShowToast.fromJson, const ShowToastHandler());
 /// ```
 extension FlutterActionCall on ActionCall {
   /// The `BuildContext` of the node that fired the action (of its screen,

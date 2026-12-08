@@ -12,7 +12,7 @@
 /// ```text
 /// screens package (DSL)  ----trama export---->     JSON + manifest.json
 ///        |                                                  |
-///   lib/screens/*.dart                              CDN / blob storage
+///  Screen + TramaModule                             CDN / blob storage
 ///                                                           |
 /// app: TramaRegistry --freeze--> RegistrySnapshot     TramaRepository.load
 ///        (contracts + implementations)          manifest -> candidate -> file
@@ -23,9 +23,10 @@
 ///                                     fetch -> TramaService, push/pop   -> TramaNavigator
 /// ```
 ///
-/// 1. A screens package writes `Screen`s with
-///    `package:trama/widgets.dart` and exports them to JSON files addressed
-///    by SHA-256 plus a [Manifest] per namespace.
+/// 1. A screens package writes `Screen` classes with
+///    `package:trama/widgets.dart`, lists them in `TramaModule`s and exports
+///    them to JSON files addressed by SHA-256 plus a [Manifest] per
+///    namespace (one per module).
 /// 2. The app builds a [TramaRegistry] with the components, actions,
 ///    functions and services it offers (each with its contract) and the
 ///    extensions it wants (middlewares, observers, validators, codec).
@@ -40,8 +41,7 @@
 /// ```dart
 /// final registry = (TramaRegistry<void>()
 ///       ..use(coreFunctions)
-///       ..use(sdkActions)
-///       ..component(const ComponentDefinition(deferSpec, null)))
+///       ..use(sdkActions))
 ///     .freeze();
 /// final document = TramaDocument.parse({
 ///   'sdui': 1,
@@ -82,7 +82,7 @@ export 'src/adapters/map_source.dart';
 export 'src/adapters/memory_storage.dart';
 export 'src/adapters/persisted_state.dart';
 export 'src/adapters/storage_cache.dart';
-export 'src/application/actions/action_call.dart';
+export 'src/application/actions/action_call.dart' hide ActionHandler;
 export 'src/application/actions/action_interpreter.dart' show MethodCaller;
 export 'src/application/actions/action_invocation.dart' show ActionInvocation;
 export 'src/application/actions/builtin/sdk_actions.dart';
@@ -105,16 +105,33 @@ export 'src/application/ports/session_hook.dart';
 export 'src/application/ports/source.dart';
 export 'src/application/ports/state_middleware.dart';
 export 'src/application/ports/storage.dart';
-export 'src/application/ports/validator.dart';
+export 'src/domain/contract/validator.dart';
 export 'src/application/redaction/redactor.dart';
-export 'src/application/registry/definitions.dart';
+export 'src/application/registry/definitions.dart'
+    show FunctionDefinition, TramaActions;
 export 'src/application/registry/name_policy.dart';
-export 'src/application/registry/registry.dart';
+export 'src/application/registry/registry.dart' hide RegistryDefinitions;
 export 'src/application/session/extensions.dart';
 export 'src/application/session/session.dart';
 export 'src/application/state/shared_state.dart' show TramaSharedState;
 export 'src/application/state/store.dart' show Subscription;
 export 'src/application/validation/validate.dart';
+export 'src/author/author.dart'
+    show
+        ActionDecoder,
+        ArgsReader,
+        ConfigReader,
+        NodeDecoder,
+        NodeReader,
+        TramaAction,
+        TramaWidget,
+        Value,
+        ValueReader,
+        ValueReaders,
+        actionSpecOf,
+        specOf;
+export 'src/components/actions.dart';
+export 'src/components/declarations.dart';
 export 'src/domain/contract/core_catalog.dart';
 export 'src/domain/contract/catalog.dart';
 export 'src/domain/contract/contract_checker.dart';

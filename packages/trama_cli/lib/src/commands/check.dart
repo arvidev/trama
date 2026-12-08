@@ -14,13 +14,14 @@ const _usage = '''
 usage: trama check [--format text|json] [export options]
 
 Checks that the exported screens in --out (default: build/trama) match
-lib/screens, as trama export --check, and writes nothing. Takes the
-options of trama export (see trama export --help) except --watch.
+the modules of lib/, as trama export --check, and writes nothing. Takes
+the options of trama export (see trama export --help) except --watch.
 
 Besides the files, it reports what the export finds in the screens: the
 contracts of the catalog, ids the runtime repeats, navigation to a screen
-of the namespace that is not exported and requires that grew since the
-published manifest. Errors fail; warnings are only reported.
+of the namespace that is not exported, requires that grew since the
+published manifest and classes that extend Screen but that no module
+lists. Errors fail; warnings are only reported.
 
   --format text|json    text (default) prints what trama export --check
                         prints; json prints one object on stdout:
@@ -325,7 +326,7 @@ final class CheckProblem {
   /// What is wrong.
   final String message;
 
-  /// The file: the screen (`lib/screens/home.dart`) or the exported file
+  /// The file: the screen (`lib/home/home_screen.dart`) or the exported file
   /// that is out of date.
   final String? source;
 

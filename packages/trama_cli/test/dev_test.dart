@@ -22,9 +22,21 @@ void _app(String root, [String extra = '']) {
   );
 }
 
-/// A screens package at [root] (no export).
+/// A module in [file] of the package at [root], as `trama dev` finds it.
+void _module(String root, [String file = 'lib/module.dart']) =>
+    File(p.join(root, file))
+      ..createSync(recursive: true)
+      ..writeAsStringSync(
+        'final class AModule extends TramaModule {\n'
+        "  String get namespace => 'a';\n"
+        '  List<Screen> get screens => [];\n'
+        '}\n',
+      );
+
+/// A screens package at [root] (no export): a module in any folder of
+/// `lib/`.
 void _screens(String root, {String name = 'screens', String paths = ''}) {
-  Directory(p.join(root, 'lib', 'screens')).createSync(recursive: true);
+  _module(root, 'lib/features/a/module.dart');
   File(
     p.join(root, 'pubspec.yaml'),
   ).writeAsStringSync('name: $name\ndependencies:\n$paths');
@@ -139,18 +151,20 @@ void main() {
     test('one package, and an app with screens packages inside', () {
       final single = temporary('trama_dev_single').path;
       _app(single);
-      Directory(
-        p.join(single, 'lib', 'trama', 'screens'),
-      ).createSync(recursive: true);
+      _module(single, 'lib/anywhere/shop_module.dart');
       final project = DevProject.find(single);
       expect(project.app, single);
       expect(project.screens.single.root, single);
-      expect(project.screens.single.watched, [p.join(single, 'lib', 'trama')]);
+      expect(project.screens.single.watched, [p.join(single, 'lib')]);
 
       final example = temporary('trama_dev_example').path;
       _app(example);
       _screens(p.join(example, 'screens_promo'), name: 'promo');
       _screens(p.join(example, 'screens'), name: 'shop');
+      // A folder without a module is no screens package.
+      File(p.join(example, 'other', 'pubspec.yaml'))
+        ..createSync(recursive: true)
+        ..writeAsStringSync('name: other\n');
       Directory(p.join(example, 'lib')).createSync();
       expect(
         [for (final screens in DevProject.find(example).screens) screens.name],
@@ -256,33 +270,42 @@ void main() {
     expect(readyData['namespaces'], ['ok']);
 
     // Save a screen: the app hears about it and reads the new file.
-    final home = File(p.join(screens, 'lib', 'screens', 'inicio.dart'));
+    final home = File(
+      p.join(screens, 'lib', 'features', 'home', 'home_screen.dart'),
+    );
     final original = home.readAsStringSync();
     final saved = Stopwatch()..start();
-    home.writeAsStringSync(original.replaceFirst('Início', 'Começo'));
+    home.writeAsStringSync(original.replaceFirst('Welcome', 'Hello'));
     final (change, changeData) = await events.next();
     final elapsed = saved.elapsedMilliseconds;
     expect(change, 'change');
     expect(changeData, {
       'namespace': 'ok',
-      'screens': ['ok/inicio'],
+      'screens': ['ok/home'],
       'removed': <Object?>[],
     });
     final manifest = Manifest.parse(
       utf8.decode(await _get('$url/ok/manifest.json')),
     );
-    final file = manifest.entry('ok/inicio')!.candidates.single.file;
-    expect(utf8.decode(await _get('$url/ok/$file')), contains('Começo'));
+    final file = manifest.entry('ok/home')!.candidates.single.file;
+    expect(utf8.decode(await _get('$url/ok/$file')), contains('Hello'));
     printOnFailure('save to change event: $elapsed ms');
 
     // An invalid screen: an error event, and the last good version stays.
     home.writeAsStringSync(
       original
           .replaceFirst(
-            "import '../catalog.dart';",
-            "import '../catalog.dart';\n\nconst map = ComponentSpec('ok.map');",
+            "import '../../contracts.dart';",
+            "import '../../contracts.dart';\n\n"
+                'final class _Map extends TramaWidget {\n'
+                '  const _Map();\n'
+                '  @override\n'
+                "  String get type => 'ok.map';\n"
+                '  @override\n'
+                '  void encode(NodeWriter w) {}\n'
+                '}',
           )
-          .replaceFirst("const Text('Início'),", "const Text('x'), Node(map),"),
+          .replaceFirst("const Text('Welcome'),", "const Text('x'), _Map(),"),
     );
     final (error, errorData) = await events.next();
     expect(error, 'error');

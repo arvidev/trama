@@ -1,0 +1,1560 @@
+{
+  "components": {
+    "card": {
+      "name": "card",
+      "props": {
+        "color": {
+          "type": "color"
+        },
+        "shadowColor": {
+          "type": "color"
+        },
+        "surfaceTintColor": {
+          "type": "color"
+        },
+        "elevation": {
+          "type": "number"
+        },
+        "shape": {
+          "type": "shape"
+        },
+        "borderOnForeground": {
+          "type": "boolean"
+        },
+        "margin": {
+          "type": "insets"
+        },
+        "clipBehavior": {
+          "type": {
+            "oneOf": [
+              "none",
+              "hardEdge",
+              "antiAlias",
+              "antiAliasWithSaveLayer"
+            ]
+          }
+        },
+        "semanticContainer": {
+          "type": "boolean"
+        }
+      },
+      "variants": {
+        "filled": {
+          "color": {
+            "type": "color"
+          },
+          "shadowColor": {
+            "type": "color"
+          },
+          "surfaceTintColor": {
+            "type": "color"
+          },
+          "elevation": {
+            "type": "number"
+          },
+          "shape": {
+            "type": "shape"
+          },
+          "borderOnForeground": {
+            "type": "boolean"
+          },
+          "margin": {
+            "type": "insets"
+          },
+          "clipBehavior": {
+            "type": {
+              "oneOf": [
+                "none",
+                "hardEdge",
+                "antiAlias",
+                "antiAliasWithSaveLayer"
+              ]
+            }
+          },
+          "semanticContainer": {
+            "type": "boolean"
+          }
+        },
+        "outlined": {
+          "color": {
+            "type": "color"
+          },
+          "shadowColor": {
+            "type": "color"
+          },
+          "surfaceTintColor": {
+            "type": "color"
+          },
+          "elevation": {
+            "type": "number"
+          },
+          "shape": {
+            "type": "shape"
+          },
+          "borderOnForeground": {
+            "type": "boolean"
+          },
+          "margin": {
+            "type": "insets"
+          },
+          "clipBehavior": {
+            "type": {
+              "oneOf": [
+                "none",
+                "hardEdge",
+                "antiAlias",
+                "antiAliasWithSaveLayer"
+              ]
+            }
+          },
+          "semanticContainer": {
+            "type": "boolean"
+          }
+        }
+      },
+      "events": [],
+      "answers": [],
+      "slots": [],
+      "listSlots": [],
+      "locals": {},
+      "children": "one",
+      "childTypes": null,
+      "parent": null,
+      "ancestor": null,
+      "methods": {},
+      "bind": null,
+      "sensitive": false,
+      "version": 1
+    },
+    "divider": {
+      "name": "divider",
+      "props": {
+        "height": {
+          "type": "number"
+        },
+        "thickness": {
+          "type": "number"
+        },
+        "indent": {
+          "type": "number"
+        },
+        "endIndent": {
+          "type": "number"
+        },
+        "color": {
+          "type": "color"
+        },
+        "radius": {
+          "type": "borderRadius"
+        }
+      },
+      "variants": {},
+      "events": [],
+      "answers": [],
+      "slots": [],
+      "listSlots": [],
+      "locals": {},
+      "children": "none",
+      "childTypes": null,
+      "parent": null,
+      "ancestor": null,
+      "methods": {},
+      "bind": null,
+      "sensitive": false,
+      "version": 1
+    },
+    "verticalDivider": {
+      "name": "verticalDivider",
+      "props": {
+        "width": {
+          "type": "number"
+        },
+        "thickness": {
+          "type": "number"
+        },
+        "indent": {
+          "type": "number"
+        },
+        "endIndent": {
+          "type": "number"
+        },
+        "color": {
+          "type": "color"
+        },
+        "radius": {
+          "type": "borderRadius"
+        }
+      },
+      "variants": {},
+      "events": [],
+      "answers": [],
+      "slots": [],
+      "listSlots": [],
+      "locals": {},
+      "children": "none",
+      "childTypes": null,
+      "parent": null,
+      "ancestor": null,
+      "methods": {},
+      "bind": null,
+      "sensitive": false,
+      "version": 1
+    },
+    "expansionTile": {
+      "name": "expansionTile",
+      "props": {
+        "showTrailingIcon": {
+          "type": "boolean"
+        },
+        "initiallyExpanded": {
+          "type": "boolean"
+        },
+        "maintainState": {
+          "type": "boolean"
+        },
+        "tilePadding": {
+          "type": "insets"
+        },
+        "expandedCrossAxisAlignment": {
+          "type": {
+            "oneOf": [
+              "start",
+              "end",
+              "center",
+              "stretch",
+              "baseline"
+            ]
+          }
+        },
+        "expandedAlignment": {
+          "type": "alignment"
+        },
+        "childrenPadding": {
+          "type": "insets"
+        },
+        "backgroundColor": {
+          "type": "color"
+        },
+        "collapsedBackgroundColor": {
+          "type": "color"
+        },
+        "textColor": {
+          "type": "color"
+        },
+        "collapsedTextColor": {
+          "type": "color"
+        },
+        "iconColor": {
+          "type": "color"
+        },
+        "collapsedIconColor": {
+          "type": "color"
+        },
+        "shape": {
+          "type": "shape"
+        },
+        "collapsedShape": {
+          "type": "shape"
+        },
+        "clipBehavior": {
+          "type": {
+            "oneOf": [
+              "none",
+              "hardEdge",
+              "antiAlias",
+              "antiAliasWithSaveLayer"
+            ]
+          }
+        },
+        "controlAffinity": {
+          "type": {
+            "oneOf": [
+              "leading",
+              "trailing",
+              "platform"
+            ]
+          }
+        },
+        "dense": {
+          "type": "boolean"
+        },
+        "splashColor": {
+          "type": "color"
+        },
+        "visualDensity": {
+          "type": {
+            "oneOf": [
+              "standard",
+              "comfortable",
+              "compact",
+              "adaptivePlatformDensity"
+            ]
+          }
+        },
+        "minTileHeight": {
+          "type": "number"
+        },
+        "enableFeedback": {
+          "type": "boolean"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "expansionAnimationStyle": {
+          "type": "animationStyle"
+        },
+        "internalAddSemanticForOnTap": {
+          "type": "boolean"
+        }
+      },
+      "variants": {},
+      "events": [
+        "expansionChanged"
+      ],
+      "answers": [],
+      "slots": [
+        "leading",
+        "title",
+        "subtitle",
+        "trailing"
+      ],
+      "listSlots": [],
+      "locals": {},
+      "children": "many",
+      "childTypes": null,
+      "parent": null,
+      "ancestor": null,
+      "methods": {
+        "expand": {},
+        "collapse": {}
+      },
+      "bind": "boolean",
+      "sensitive": false,
+      "version": 1
+    },
+    "listTile": {
+      "name": "listTile",
+      "props": {
+        "isThreeLine": {
+          "type": "boolean"
+        },
+        "dense": {
+          "type": "boolean"
+        },
+        "visualDensity": {
+          "type": {
+            "oneOf": [
+              "standard",
+              "comfortable",
+              "compact",
+              "adaptivePlatformDensity"
+            ]
+          }
+        },
+        "shape": {
+          "type": "shape"
+        },
+        "style": {
+          "type": {
+            "oneOf": [
+              "list",
+              "drawer"
+            ]
+          }
+        },
+        "selectedColor": {
+          "type": "color"
+        },
+        "iconColor": {
+          "type": "color"
+        },
+        "textColor": {
+          "type": "color"
+        },
+        "titleTextStyle": {
+          "type": "textStyle"
+        },
+        "subtitleTextStyle": {
+          "type": "textStyle"
+        },
+        "leadingAndTrailingTextStyle": {
+          "type": "textStyle"
+        },
+        "contentPadding": {
+          "type": "insets"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "selected": {
+          "type": "boolean"
+        },
+        "focusColor": {
+          "type": "color"
+        },
+        "hoverColor": {
+          "type": "color"
+        },
+        "splashColor": {
+          "type": "color"
+        },
+        "autofocus": {
+          "type": "boolean"
+        },
+        "tileColor": {
+          "type": "color"
+        },
+        "selectedTileColor": {
+          "type": "color"
+        },
+        "enableFeedback": {
+          "type": "boolean"
+        },
+        "horizontalTitleGap": {
+          "type": "number"
+        },
+        "minVerticalPadding": {
+          "type": "number"
+        },
+        "minLeadingWidth": {
+          "type": "number"
+        },
+        "minTileHeight": {
+          "type": "number"
+        },
+        "titleAlignment": {
+          "type": {
+            "oneOf": [
+              "threeLine",
+              "titleHeight",
+              "top",
+              "center",
+              "bottom"
+            ]
+          }
+        },
+        "internalAddSemanticForOnTap": {
+          "type": "boolean"
+        }
+      },
+      "variants": {},
+      "events": [
+        "tap",
+        "longPress",
+        "focusChange"
+      ],
+      "answers": [],
+      "slots": [
+        "leading",
+        "title",
+        "subtitle",
+        "trailing"
+      ],
+      "listSlots": [],
+      "locals": {},
+      "children": "none",
+      "childTypes": null,
+      "parent": null,
+      "ancestor": null,
+      "methods": {
+        "requestFocus": {},
+        "unfocus": {}
+      },
+      "bind": null,
+      "sensitive": false,
+      "version": 1
+    },
+    "dialog": {
+      "name": "dialog",
+      "props": {
+        "backgroundColor": {
+          "type": "color"
+        },
+        "elevation": {
+          "type": "number"
+        },
+        "shadowColor": {
+          "type": "color"
+        },
+        "surfaceTintColor": {
+          "type": "color"
+        },
+        "insetAnimationDuration": {
+          "type": "duration"
+        },
+        "insetAnimationCurve": {
+          "type": "curve"
+        },
+        "insetPadding": {
+          "type": "insets"
+        },
+        "clipBehavior": {
+          "type": {
+            "oneOf": [
+              "none",
+              "hardEdge",
+              "antiAlias",
+              "antiAliasWithSaveLayer"
+            ]
+          }
+        },
+        "shape": {
+          "type": "shape"
+        },
+        "alignment": {
+          "type": "alignment"
+        },
+        "semanticsRole": {
+          "type": {
+            "oneOf": [
+              "none",
+              "tab",
+              "tabBar",
+              "tabPanel",
+              "dialog",
+              "alertDialog",
+              "table",
+              "cell",
+              "row",
+              "columnHeader",
+              "dragHandle",
+              "spinButton",
+              "comboBox",
+              "menuBar",
+              "menu",
+              "menuItem",
+              "menuItemCheckbox",
+              "menuItemRadio",
+              "list",
+              "listItem",
+              "form",
+              "tooltip",
+              "loadingSpinner",
+              "progressBar",
+              "hotKey",
+              "radioGroup",
+              "status",
+              "alert",
+              "complementary",
+              "contentInfo",
+              "main",
+              "navigation",
+              "region",
+              "slider"
+            ]
+          }
+        },
+        "constraints": {
+          "type": "constraints"
+        }
+      },
+      "variants": {
+        "fullscreen": {
+          "backgroundColor": {
+            "type": "color"
+          },
+          "insetAnimationDuration": {
+            "type": "duration"
+          },
+          "insetAnimationCurve": {
+            "type": "curve"
+          },
+          "semanticsRole": {
+            "type": {
+              "oneOf": [
+                "none",
+                "tab",
+                "tabBar",
+                "tabPanel",
+                "dialog",
+                "alertDialog",
+                "table",
+                "cell",
+                "row",
+                "columnHeader",
+                "dragHandle",
+                "spinButton",
+                "comboBox",
+                "menuBar",
+                "menu",
+                "menuItem",
+                "menuItemCheckbox",
+                "menuItemRadio",
+                "list",
+                "listItem",
+                "form",
+                "tooltip",
+                "loadingSpinner",
+                "progressBar",
+                "hotKey",
+                "radioGroup",
+                "status",
+                "alert",
+                "complementary",
+                "contentInfo",
+                "main",
+                "navigation",
+                "region",
+                "slider"
+              ]
+            }
+          }
+        }
+      },
+      "events": [],
+      "answers": [],
+      "slots": [],
+      "listSlots": [],
+      "locals": {},
+      "children": "one",
+      "childTypes": null,
+      "parent": null,
+      "ancestor": null,
+      "methods": {},
+      "bind": null,
+      "sensitive": false,
+      "version": 1
+    },
+    "simpleDialog": {
+      "name": "simpleDialog",
+      "props": {
+        "titlePadding": {
+          "type": "insets"
+        },
+        "titleTextStyle": {
+          "type": "textStyle"
+        },
+        "contentPadding": {
+          "type": "insets"
+        },
+        "contentTextStyle": {
+          "type": "textStyle"
+        },
+        "backgroundColor": {
+          "type": "color"
+        },
+        "elevation": {
+          "type": "number"
+        },
+        "shadowColor": {
+          "type": "color"
+        },
+        "surfaceTintColor": {
+          "type": "color"
+        },
+        "semanticLabel": {
+          "type": "string"
+        },
+        "insetPadding": {
+          "type": "insets"
+        },
+        "clipBehavior": {
+          "type": {
+            "oneOf": [
+              "none",
+              "hardEdge",
+              "antiAlias",
+              "antiAliasWithSaveLayer"
+            ]
+          }
+        },
+        "shape": {
+          "type": "shape"
+        },
+        "alignment": {
+          "type": "alignment"
+        },
+        "constraints": {
+          "type": "constraints"
+        }
+      },
+      "variants": {},
+      "events": [],
+      "answers": [],
+      "slots": [
+        "title"
+      ],
+      "listSlots": [],
+      "locals": {},
+      "children": "many",
+      "childTypes": null,
+      "parent": null,
+      "ancestor": null,
+      "methods": {},
+      "bind": null,
+      "sensitive": false,
+      "version": 1
+    },
+    "simpleDialogOption": {
+      "name": "simpleDialogOption",
+      "props": {
+        "padding": {
+          "type": "insets"
+        }
+      },
+      "variants": {},
+      "events": [
+        "pressed"
+      ],
+      "answers": [],
+      "slots": [],
+      "listSlots": [],
+      "locals": {},
+      "children": "one",
+      "childTypes": null,
+      "parent": null,
+      "ancestor": null,
+      "methods": {},
+      "bind": null,
+      "sensitive": false,
+      "version": 1
+    },
+    "snackBar": {
+      "name": "snackBar",
+      "props": {
+        "backgroundColor": {
+          "type": "color"
+        },
+        "elevation": {
+          "type": "number"
+        },
+        "margin": {
+          "type": "insets"
+        },
+        "padding": {
+          "type": "insets"
+        },
+        "width": {
+          "type": "number"
+        },
+        "shape": {
+          "type": "shape"
+        },
+        "hitTestBehavior": {
+          "type": {
+            "oneOf": [
+              "deferToChild",
+              "opaque",
+              "translucent"
+            ]
+          }
+        },
+        "behavior": {
+          "type": {
+            "oneOf": [
+              "fixed",
+              "floating"
+            ]
+          }
+        },
+        "actionOverflowThreshold": {
+          "type": "number"
+        },
+        "showCloseIcon": {
+          "type": "boolean"
+        },
+        "closeIconColor": {
+          "type": "color"
+        },
+        "duration": {
+          "type": "duration"
+        },
+        "persist": {
+          "type": "boolean"
+        },
+        "dismissDirection": {
+          "type": {
+            "oneOf": [
+              "vertical",
+              "horizontal",
+              "endToStart",
+              "startToEnd",
+              "up",
+              "down",
+              "none"
+            ]
+          }
+        },
+        "clipBehavior": {
+          "type": {
+            "oneOf": [
+              "none",
+              "hardEdge",
+              "antiAlias",
+              "antiAliasWithSaveLayer"
+            ]
+          }
+        }
+      },
+      "variants": {},
+      "events": [
+        "visible"
+      ],
+      "answers": [],
+      "slots": [
+        "content",
+        "action"
+      ],
+      "listSlots": [],
+      "locals": {},
+      "children": "none",
+      "childTypes": null,
+      "parent": null,
+      "ancestor": null,
+      "methods": {},
+      "bind": null,
+      "sensitive": false,
+      "version": 1
+    },
+    "snackBarAction": {
+      "name": "snackBarAction",
+      "props": {
+        "textColor": {
+          "type": "color"
+        },
+        "disabledTextColor": {
+          "type": "color"
+        },
+        "backgroundColor": {
+          "type": "color"
+        },
+        "disabledBackgroundColor": {
+          "type": "color"
+        },
+        "label": {
+          "required": true,
+          "type": "string"
+        }
+      },
+      "variants": {},
+      "events": [
+        "pressed"
+      ],
+      "answers": [],
+      "slots": [],
+      "listSlots": [],
+      "locals": {},
+      "children": "none",
+      "childTypes": null,
+      "parent": null,
+      "ancestor": null,
+      "methods": {},
+      "bind": null,
+      "sensitive": false,
+      "version": 1
+    },
+    "circularProgressIndicator": {
+      "name": "circularProgressIndicator",
+      "props": {
+        "value": {
+          "type": "number"
+        },
+        "backgroundColor": {
+          "type": "color"
+        },
+        "color": {
+          "type": "color"
+        },
+        "strokeWidth": {
+          "type": "number"
+        },
+        "strokeAlign": {
+          "type": "number"
+        },
+        "semanticsLabel": {
+          "type": "string"
+        },
+        "semanticsValue": {
+          "type": "string"
+        },
+        "strokeCap": {
+          "type": {
+            "oneOf": [
+              "butt",
+              "round",
+              "square"
+            ]
+          }
+        },
+        "constraints": {
+          "type": "constraints"
+        },
+        "trackGap": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "insets"
+        }
+      },
+      "variants": {
+        "adaptive": {
+          "value": {
+            "type": "number"
+          },
+          "backgroundColor": {
+            "type": "color"
+          },
+          "strokeWidth": {
+            "type": "number"
+          },
+          "semanticsLabel": {
+            "type": "string"
+          },
+          "semanticsValue": {
+            "type": "string"
+          },
+          "strokeCap": {
+            "type": {
+              "oneOf": [
+                "butt",
+                "round",
+                "square"
+              ]
+            }
+          },
+          "strokeAlign": {
+            "type": "number"
+          },
+          "constraints": {
+            "type": "constraints"
+          },
+          "trackGap": {
+            "type": "number"
+          },
+          "padding": {
+            "type": "insets"
+          }
+        }
+      },
+      "events": [],
+      "answers": [],
+      "slots": [],
+      "listSlots": [],
+      "locals": {},
+      "children": "none",
+      "childTypes": null,
+      "parent": null,
+      "ancestor": null,
+      "methods": {},
+      "bind": null,
+      "sensitive": false,
+      "version": 1
+    },
+    "linearProgressIndicator": {
+      "name": "linearProgressIndicator",
+      "props": {
+        "value": {
+          "type": "number"
+        },
+        "backgroundColor": {
+          "type": "color"
+        },
+        "color": {
+          "type": "color"
+        },
+        "minHeight": {
+          "type": "number"
+        },
+        "semanticsLabel": {
+          "type": "string"
+        },
+        "semanticsValue": {
+          "type": "string"
+        },
+        "borderRadius": {
+          "type": "borderRadius"
+        },
+        "stopIndicatorColor": {
+          "type": "color"
+        },
+        "stopIndicatorRadius": {
+          "type": "number"
+        },
+        "trackGap": {
+          "type": "number"
+        }
+      },
+      "variants": {},
+      "events": [],
+      "answers": [],
+      "slots": [],
+      "listSlots": [],
+      "locals": {},
+      "children": "none",
+      "childTypes": null,
+      "parent": null,
+      "ancestor": null,
+      "methods": {},
+      "bind": null,
+      "sensitive": false,
+      "version": 1
+    }
+  },
+  "actions": {
+    "showDialog": {
+      "name": "showDialog",
+      "args": {
+        "child": {
+          "type": "node"
+        },
+        "screen": {
+          "type": "string"
+        },
+        "params": {
+          "type": "map"
+        },
+        "route": {
+          "type": "string"
+        },
+        "arguments": {
+          "type": "any"
+        },
+        "barrierDismissible": {
+          "type": "boolean"
+        },
+        "barrierColor": {
+          "type": "color"
+        },
+        "barrierLabel": {
+          "type": "string"
+        },
+        "useSafeArea": {
+          "type": "boolean"
+        },
+        "useRootNavigator": {
+          "type": "boolean"
+        },
+        "anchorPoint": {
+          "type": "offset"
+        },
+        "traversalEdgeBehavior": {
+          "type": {
+            "oneOf": [
+              "closedLoop",
+              "leaveFlutterView",
+              "parentScope",
+              "stop"
+            ]
+          }
+        },
+        "fullscreenDialog": {
+          "type": "boolean"
+        },
+        "requestFocus": {
+          "type": "boolean"
+        },
+        "animationStyle": {
+          "type": "animationStyle"
+        }
+      },
+      "locals": {},
+      "version": 1,
+      "sensitive": false,
+      "timeout": null
+    },
+    "showAdaptiveDialog": {
+      "name": "showAdaptiveDialog",
+      "args": {
+        "child": {
+          "type": "node"
+        },
+        "screen": {
+          "type": "string"
+        },
+        "params": {
+          "type": "map"
+        },
+        "route": {
+          "type": "string"
+        },
+        "arguments": {
+          "type": "any"
+        },
+        "barrierDismissible": {
+          "type": "boolean"
+        },
+        "barrierColor": {
+          "type": "color"
+        },
+        "barrierLabel": {
+          "type": "string"
+        },
+        "useSafeArea": {
+          "type": "boolean"
+        },
+        "useRootNavigator": {
+          "type": "boolean"
+        },
+        "anchorPoint": {
+          "type": "offset"
+        },
+        "traversalEdgeBehavior": {
+          "type": {
+            "oneOf": [
+              "closedLoop",
+              "leaveFlutterView",
+              "parentScope",
+              "stop"
+            ]
+          }
+        },
+        "requestFocus": {
+          "type": "boolean"
+        },
+        "animationStyle": {
+          "type": "animationStyle"
+        }
+      },
+      "locals": {},
+      "version": 1,
+      "sensitive": false,
+      "timeout": null
+    },
+    "showModalBottomSheet": {
+      "name": "showModalBottomSheet",
+      "args": {
+        "child": {
+          "type": "node"
+        },
+        "screen": {
+          "type": "string"
+        },
+        "params": {
+          "type": "map"
+        },
+        "route": {
+          "type": "string"
+        },
+        "arguments": {
+          "type": "any"
+        },
+        "backgroundColor": {
+          "type": "color"
+        },
+        "barrierLabel": {
+          "type": "string"
+        },
+        "elevation": {
+          "type": "number"
+        },
+        "shape": {
+          "type": "shape"
+        },
+        "clipBehavior": {
+          "type": {
+            "oneOf": [
+              "none",
+              "hardEdge",
+              "antiAlias",
+              "antiAliasWithSaveLayer"
+            ]
+          }
+        },
+        "constraints": {
+          "type": "constraints"
+        },
+        "barrierColor": {
+          "type": "color"
+        },
+        "isScrollControlled": {
+          "type": "boolean"
+        },
+        "scrollControlDisabledMaxHeightRatio": {
+          "type": "number"
+        },
+        "useRootNavigator": {
+          "type": "boolean"
+        },
+        "isDismissible": {
+          "type": "boolean"
+        },
+        "enableDrag": {
+          "type": "boolean"
+        },
+        "showDragHandle": {
+          "type": "boolean"
+        },
+        "useSafeArea": {
+          "type": "boolean"
+        },
+        "anchorPoint": {
+          "type": "offset"
+        },
+        "sheetAnimationStyle": {
+          "type": "animationStyle"
+        },
+        "requestFocus": {
+          "type": "boolean"
+        }
+      },
+      "locals": {},
+      "version": 1,
+      "sensitive": false,
+      "timeout": null
+    },
+    "showSnackBar": {
+      "name": "showSnackBar",
+      "args": {
+        "child": {
+          "type": "node"
+        },
+        "content": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "snackBarAnimationStyle": {
+          "type": "animationStyle"
+        }
+      },
+      "locals": {},
+      "version": 1,
+      "sensitive": false,
+      "timeout": null
+    },
+    "hideCurrentSnackBar": {
+      "name": "hideCurrentSnackBar",
+      "args": {},
+      "locals": {},
+      "version": 1,
+      "sensitive": false,
+      "timeout": null
+    },
+    "removeCurrentSnackBar": {
+      "name": "removeCurrentSnackBar",
+      "args": {},
+      "locals": {},
+      "version": 1,
+      "sensitive": false,
+      "timeout": null
+    },
+    "clearSnackBars": {
+      "name": "clearSnackBars",
+      "args": {},
+      "locals": {},
+      "version": 1,
+      "sensitive": false,
+      "timeout": null
+    },
+    "showDatePicker": {
+      "name": "showDatePicker",
+      "args": {
+        "initialDate": {
+          "type": "dateTime"
+        },
+        "firstDate": {
+          "required": true,
+          "type": "dateTime"
+        },
+        "lastDate": {
+          "required": true,
+          "type": "dateTime"
+        },
+        "currentDate": {
+          "type": "dateTime"
+        },
+        "initialEntryMode": {
+          "type": {
+            "oneOf": [
+              "calendar",
+              "input",
+              "calendarOnly",
+              "inputOnly"
+            ]
+          }
+        },
+        "helpText": {
+          "type": "string"
+        },
+        "cancelText": {
+          "type": "string"
+        },
+        "confirmText": {
+          "type": "string"
+        },
+        "locale": {
+          "type": "locale"
+        },
+        "barrierDismissible": {
+          "type": "boolean"
+        },
+        "barrierColor": {
+          "type": "color"
+        },
+        "barrierLabel": {
+          "type": "string"
+        },
+        "useRootNavigator": {
+          "type": "boolean"
+        },
+        "textDirection": {
+          "type": {
+            "oneOf": [
+              "rtl",
+              "ltr"
+            ]
+          }
+        },
+        "initialDatePickerMode": {
+          "type": {
+            "oneOf": [
+              "day",
+              "year"
+            ]
+          }
+        },
+        "errorFormatText": {
+          "type": "string"
+        },
+        "errorInvalidText": {
+          "type": "string"
+        },
+        "fieldHintText": {
+          "type": "string"
+        },
+        "fieldLabelText": {
+          "type": "string"
+        },
+        "keyboardType": {
+          "type": {
+            "oneOf": [
+              "text",
+              "multiline",
+              "number",
+              "phone",
+              "datetime",
+              "emailAddress",
+              "url",
+              "visiblePassword",
+              "name",
+              "streetAddress",
+              "none",
+              "webSearch",
+              "twitter"
+            ]
+          }
+        },
+        "anchorPoint": {
+          "type": "offset"
+        },
+        "switchToInputEntryModeIcon": {
+          "type": "icon"
+        },
+        "switchToCalendarEntryModeIcon": {
+          "type": "icon"
+        },
+        "selectableDayPredicate": {
+          "type": "boolean"
+        }
+      },
+      "locals": {
+        "selectableDayPredicate": [
+          "day"
+        ]
+      },
+      "version": 1,
+      "sensitive": false,
+      "timeout": null
+    },
+    "showDateRangePicker": {
+      "name": "showDateRangePicker",
+      "args": {
+        "initialDateRange": {
+          "type": "map"
+        },
+        "firstDate": {
+          "required": true,
+          "type": "dateTime"
+        },
+        "lastDate": {
+          "required": true,
+          "type": "dateTime"
+        },
+        "currentDate": {
+          "type": "dateTime"
+        },
+        "initialEntryMode": {
+          "type": {
+            "oneOf": [
+              "calendar",
+              "input",
+              "calendarOnly",
+              "inputOnly"
+            ]
+          }
+        },
+        "helpText": {
+          "type": "string"
+        },
+        "cancelText": {
+          "type": "string"
+        },
+        "confirmText": {
+          "type": "string"
+        },
+        "saveText": {
+          "type": "string"
+        },
+        "errorFormatText": {
+          "type": "string"
+        },
+        "errorInvalidText": {
+          "type": "string"
+        },
+        "errorInvalidRangeText": {
+          "type": "string"
+        },
+        "fieldStartHintText": {
+          "type": "string"
+        },
+        "fieldEndHintText": {
+          "type": "string"
+        },
+        "fieldStartLabelText": {
+          "type": "string"
+        },
+        "fieldEndLabelText": {
+          "type": "string"
+        },
+        "locale": {
+          "type": "locale"
+        },
+        "barrierDismissible": {
+          "type": "boolean"
+        },
+        "barrierColor": {
+          "type": "color"
+        },
+        "barrierLabel": {
+          "type": "string"
+        },
+        "useRootNavigator": {
+          "type": "boolean"
+        },
+        "textDirection": {
+          "type": {
+            "oneOf": [
+              "rtl",
+              "ltr"
+            ]
+          }
+        },
+        "anchorPoint": {
+          "type": "offset"
+        },
+        "keyboardType": {
+          "type": {
+            "oneOf": [
+              "text",
+              "multiline",
+              "number",
+              "phone",
+              "datetime",
+              "emailAddress",
+              "url",
+              "visiblePassword",
+              "name",
+              "streetAddress",
+              "none",
+              "webSearch",
+              "twitter"
+            ]
+          }
+        },
+        "switchToInputEntryModeIcon": {
+          "type": "icon"
+        },
+        "switchToCalendarEntryModeIcon": {
+          "type": "icon"
+        },
+        "selectableDayPredicate": {
+          "type": "boolean"
+        }
+      },
+      "locals": {
+        "selectableDayPredicate": [
+          "day",
+          "selectedStartDay",
+          "selectedEndDay"
+        ]
+      },
+      "version": 1,
+      "sensitive": false,
+      "timeout": null
+    },
+    "showTimePicker": {
+      "name": "showTimePicker",
+      "args": {
+        "initialTime": {
+          "required": true,
+          "type": "timeOfDay"
+        },
+        "barrierDismissible": {
+          "type": "boolean"
+        },
+        "barrierColor": {
+          "type": "color"
+        },
+        "barrierLabel": {
+          "type": "string"
+        },
+        "useRootNavigator": {
+          "type": "boolean"
+        },
+        "initialEntryMode": {
+          "type": {
+            "oneOf": [
+              "dial",
+              "input",
+              "dialOnly",
+              "inputOnly"
+            ]
+          }
+        },
+        "cancelText": {
+          "type": "string"
+        },
+        "confirmText": {
+          "type": "string"
+        },
+        "helpText": {
+          "type": "string"
+        },
+        "errorInvalidText": {
+          "type": "string"
+        },
+        "hourLabelText": {
+          "type": "string"
+        },
+        "minuteLabelText": {
+          "type": "string"
+        },
+        "anchorPoint": {
+          "type": "offset"
+        },
+        "orientation": {
+          "type": {
+            "oneOf": [
+              "portrait",
+              "landscape"
+            ]
+          }
+        },
+        "switchToInputEntryModeIcon": {
+          "type": "icon"
+        },
+        "switchToTimerEntryModeIcon": {
+          "type": "icon"
+        },
+        "emptyInitialInput": {
+          "type": "boolean"
+        }
+      },
+      "locals": {},
+      "version": 1,
+      "sensitive": false,
+      "timeout": null
+    }
+  }
+}

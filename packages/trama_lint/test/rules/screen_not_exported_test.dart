@@ -17,64 +17,87 @@ class ScreenNotExportedTest extends TramaRuleTest {
     super.setUp();
   }
 
-  static const _screen = r'''
+  static const _screens = r'''
 import 'package:trama/widgets.dart';
 
-final screen = Screen(id: 'shop/home', build: () => const Text('home'));
+final class HomeScreen extends Screen {
+  HomeScreen() : super('shop/home');
+
+  @override
+  Widget build() => const Text('home');
+}
+
+final class DraftScreen extends Screen {
+  DraftScreen() : super('shop/draft');
+
+  @override
+  Widget build() => const Text('draft');
+}
+
+/// A base of other screens: abstract, never listed.
+abstract class BaseScreen extends Screen {
+  BaseScreen(super.id);
+}
 ''';
 
-  Future<void> test_outside_screens_folder() async {
-    final path = inPackage('lib/home.dart');
-    newFile(path, _screen);
-    await assertDiagnosticsInFile(path, [
-      lintAt(_screen, 'screen =', length: 6),
-    ]);
-  }
-
-  Future<void> test_helper_file() async {
-    final path = inPackage('lib/screens/_home.dart');
-    newFile(path, _screen);
-    await assertDiagnosticsInFile(path, [
-      lintAt(_screen, 'screen =', length: 6),
-    ]);
-  }
-
-  Future<void> test_exported_or_local_screens() async {
-    final exported = inPackage('lib/screens/home.dart');
-    newFile(exported, _screen);
-    await assertNoDiagnosticsInFile(exported);
-    // A screen built in an app, under another name, is never exported.
-    const local = r'''
+  static const _module = r'''
 import 'package:trama/widgets.dart';
 
-final summary = Screen(id: 'local/summary', build: () => const Text('s'));
+import '../features/home/screens.dart';
+
+final class ShopModule extends TramaModule {
+  @override
+  String get namespace => 'shop';
+
+  @override
+  List<Screen> get screens => [HomeScreen()];
+}
 ''';
-    final app = inPackage('lib/hybrid/summary.dart');
-    newFile(app, local);
-    await assertNoDiagnosticsInFile(app);
-    final test = inPackage('test/home_test.dart');
-    newFile(test, _screen);
-    await assertNoDiagnosticsInFile(test);
-  }
 
-  Future<void> test_screens_of_an_app_in_lib_trama() async {
-    // Without lib/screens/, the export reads lib/trama/screens/.
-    final exported = inPackage('lib/trama/screens/home.dart');
-    newFile(exported, _screen);
-    await assertNoDiagnosticsInFile(exported);
-    final outside = inPackage('lib/trama/home.dart');
-    newFile(outside, _screen);
-    await assertDiagnosticsInFile(outside, [
-      lintAt(_screen, 'screen =', length: 6),
-    ]);
-  }
-
-  Future<void> test_lib_screens_wins_over_lib_trama() async {
-    newFile(inPackage('lib/screens/home.dart'), _screen);
-    final path = inPackage('lib/trama/screens/other.dart');
-    newFile(path, _screen);
+  Future<void> test_a_screen_no_module_lists() async {
+    newFile(inPackage('lib/modules/shop_module.dart'), _module);
+    final path = inPackage('lib/features/home/screens.dart');
+    newFile(path, _screens);
     await assertDiagnosticsInFile(path, [
-      lintAt(_screen, 'screen =', length: 6),
+      lintAt(_screens, 'DraftScreen', length: 'DraftScreen'.length),
     ]);
+  }
+
+  Future<void> test_listed_screens_in_any_folder() async {
+    const listed = r'''
+import 'package:trama/widgets.dart';
+
+final class ShopModule extends TramaModule {
+  @override
+  String get namespace => 'shop';
+
+  @override
+  List<Screen> get screens => [_Private(), OtherScreen()];
+}
+
+final class _Private extends Screen {
+  _Private() : super('shop/private');
+
+  @override
+  Widget build() => const Text('p');
+}
+
+final class OtherScreen extends Screen {
+  OtherScreen() : super('shop/other');
+
+  @override
+  Widget build() => const Text('o');
+}
+''';
+    final path = inPackage('lib/a/b/c/module.dart');
+    newFile(path, listed);
+    await assertNoDiagnosticsInFile(path);
+  }
+
+  Future<void> test_a_package_without_modules_is_not_exported() async {
+    // An app that builds its screens on the device has no module.
+    final path = inPackage('lib/hybrid/summary.dart');
+    newFile(path, _screens);
+    await assertNoDiagnosticsInFile(path);
   }
 }

@@ -18,7 +18,7 @@ import '../ports/session_hook.dart';
 import '../ports/source.dart';
 import '../ports/state_middleware.dart';
 import '../ports/tools.dart';
-import '../ports/validator.dart';
+import '../../domain/contract/validator.dart';
 import '../redaction/redactor.dart';
 import '../session/extensions.dart';
 import '../session/observers.dart';
@@ -32,13 +32,13 @@ import 'name_policy.dart';
 /// ```dart
 /// void shopWidgets<B>(TramaRegistry<B> registry) {
 ///   registry
-///     ..action(ActionDefinition(toastSpec, showToast))
+///     ..handler(ShowToast.fromJson, const ShowToastHandler())
 ///     ..function(const FunctionDefinition(moneySpec, formatMoney));
 /// }
 ///
 /// final registry = TramaRegistry<void>()..use(shopWidgets);
 /// ```
-typedef TramaModule<B> = void Function(TramaRegistry<B> registry);
+typedef RegistryModule<B> = void Function(TramaRegistry<B> registry);
 
 /// What the app offers to screens: components (with builders of type [B]),
 /// functions, actions and services, each with its contract, and the
@@ -50,26 +50,28 @@ typedef TramaModule<B> = void Function(TramaRegistry<B> registry);
 /// pipelines built once. At each point, the first registered middleware is
 /// the outermost.
 ///
-/// The core does not know what a component builder is: [B] is the builder
-/// type of the renderer (`ComponentBuilder` in `trama_flutter`, whose
-/// `TramaWidgets` is a `TramaRegistry<ComponentBuilder>`). A registry
-/// without a renderer, on a server, in a tool or in a test, is a
-/// `TramaRegistry<void>` with `null` builders.
+/// Components and app actions are classes: a component is a `TramaWidget`
+/// (its `fromJson` is the contract) registered with its builder by the
+/// renderer (`registry.node(OrderLine.fromJson, const OrderLineBuilder())`
+/// in `trama_flutter`), an app action a `TramaAction` registered with its
+/// `TramaActionHandler` (`registry.handler(ShowToast.fromJson, const
+/// ShowToastHandler())`). The core does not know what a component builder
+/// is: [B] is the builder type of the renderer. A registry without a
+/// renderer, on a server, in a tool or in a test, is a
+/// `TramaRegistry<void>` that `declare`s the
+/// components it knows.
 ///
-/// Every registration pairs a contract (spec) with its implementation, so
-/// the same spec drives validation, the DSL, the capabilities of the app
+/// The contract of each registration is derived from the class, so the
+/// same contract drives validation, the DSL, the capabilities of the app
 /// and the runtime.
 ///
 /// ```dart
 /// final snapshot = (TramaRegistry<void>()
 ///       ..use(coreFunctions)
 ///       ..use(sdkActions)
-///       ..component(const ComponentDefinition(orderLine, null))
+///       ..declare(OrderLine.fromJson)
 ///       ..function(const FunctionDefinition(moneySpec, formatMoney))
-///       ..action(ActionDefinition(toastSpec, (call) {
-///         showToast(call.string('message')!);
-///         return null;
-///       }))
+///       ..handler(ShowToast.fromJson, const ShowToastHandler())
 ///       ..service(ordersApi, OrdersHttpService(client))
 ///       ..serviceMiddleware(AuthHeader(tokens), service: 'shop.orders')
 ///       ..observer(LoggingObserver(print)))
@@ -98,31 +100,9 @@ final class TramaRegistry<B> {
   TramaCodec? _codec;
   TramaRedactor? _redactor;
   EvaluationLimits _limits = EvaluationLimits.standard;
-  final Map<String, Object> _icons = {};
   final Map<String, Object> _presenters = {};
   Object? _feedPlaceholder;
   RegistrySnapshot<B>? _snapshot;
-
-  /// Registers the icons of [set], by name: what the `icon` props of the
-  /// screens may name. `trama_components/material.dart` registers every
-  /// icon of Material without a prefix; an icon set of the app takes a
-  /// prefix (`brand.logo`). A name registered twice throws, unless
-  /// [override] (the new icon wins).
-  ///
-  /// ```dart
-  /// registry.icons(IconSet({'logo': BrandIcons.logo}, prefix: 'brand'));
-  /// ```
-  void icons(IconSet set, {bool override = false}) => _extend(() {
-    set.named.forEach((name, icon) {
-      if (_icons.containsKey(name) && !override) {
-        throw StateError(
-          'the icon "$name" is already registered; register the set with '
-          'override: true to replace it',
-        );
-      }
-      _icons[name] = icon;
-    });
-  });
 
   /// Registers the presenter of the overlays of [type] (`generalDialog`,
   /// `dialog`, `modalBottomSheet`...): what the navigator of the renderer
@@ -176,14 +156,7 @@ final class TramaRegistry<B> {
         _feedPlaceholder = placeholder;
       });
 
-  /// Registers a component: its [ComponentSpec] and the builder of the
-  /// renderer. With [override], replaces an earlier registration (once per
-  /// name), as a design system that swaps a basic component does.
-  ///
-  /// ```dart
-  /// registry.component(ComponentDefinition(orderLine, buildOrderLine));
-  /// ```
-  void component(ComponentDefinition<B> definition, {bool override = false}) {
+  void _component(ComponentDefinition<B> definition, {bool override = false}) {
     _policy.component(definition.spec);
     _claim('component', definition.spec.name, _components, override);
     _components[definition.spec.name] = definition;
@@ -203,18 +176,7 @@ final class TramaRegistry<B> {
     _functions[definition.spec.name] = definition;
   }
 
-  /// Registers an action callable with `{"do": name}`. The handler gets an
-  /// `ActionCall` and may return a value (normalized to JSON, for `as`) or
-  /// throw an `ActionException` (caught by `onError`). The control-flow
-  /// names (`set`, `if`, `run`, `return`, `emit`) cannot be registered.
-  ///
-  /// ```dart
-  /// registry.action(ActionDefinition(toastSpec, (call) {
-  ///   messenger.show(call.string('message')!);
-  ///   return null;
-  /// }));
-  /// ```
-  void action(ActionDefinition definition, {bool override = false}) {
+  void _action(ActionDefinition definition, {bool override = false}) {
     _policy.action(definition.spec);
     _claim('action', definition.spec.name, _actions, override);
     _actions[definition.spec.name] = definition;
@@ -249,13 +211,13 @@ final class TramaRegistry<B> {
   /// ```dart
   /// registry
   ///   ..reserve(basicCatalog)
-  ///   ..component(ComponentDefinition(textSpec, buildText));
+  ///   ..declare(t.Text.fromJson);
   /// ```
   void reserve(TramaCatalog catalog) => _policy = _policy.reserving(catalog);
 
   /// Applies [module], which registers its own definitions, such as
   /// `coreFunctions`, `sdkActions` or `materialComponents`.
-  void use(TramaModule<B> module) => module(this);
+  void use(RegistryModule<B> module) => module(this);
 
   /// Adds a middleware around every registered action (the `CallStep`s,
   /// `fetch` and the navigation actions included; not the control flow).
@@ -461,16 +423,14 @@ final class TramaRegistry<B> {
         for (final MapEntry(:key, :value) in _functions.entries)
           key: value.impl,
       }),
-      actions: Map.unmodifiable(_actions),
+      actions: tramaActions(_actions),
       services: services,
       catalog: TramaCatalog(
         components: [for (final d in _components.values) d.spec],
         actions: [for (final d in _actions.values) d.spec],
         functions: [for (final d in _functions.values) d.spec],
         services: [for (final (spec, _) in _services.values) spec],
-        icons: _icons.keys,
       ),
-      icons: Map.unmodifiable(_icons),
       presenters: Map.unmodifiable(_presenters),
       feedPlaceholder: _feedPlaceholder,
       extensions: TramaExtensions(
@@ -612,7 +572,6 @@ final class RegistrySnapshot<B> {
     required this.actions,
     required this.services,
     required this.catalog,
-    required this.icons,
     required this.presenters,
     required this.feedPlaceholder,
     required this.extensions,
@@ -633,8 +592,9 @@ final class RegistrySnapshot<B> {
   /// The function implementations by name, for `TramaSession.functions`.
   final Map<String, TramaFunction> functions;
 
-  /// The actions by name (spec and handler), for `TramaSession.actions`.
-  final Map<String, ActionDefinition> actions;
+  /// The actions by name, for `TramaSession(actions:)`; their contracts
+  /// are also in [catalog].
+  final TramaActions actions;
 
   /// The services by name. A service with middlewares or observers is
   /// already wrapped by its pipeline: global middlewares, then its own, then
@@ -643,11 +603,6 @@ final class RegistrySnapshot<B> {
 
   /// The contracts of everything registered.
   final TramaCatalog catalog;
-
-  /// The icons of the registered [IconSet]s by full name (`refresh`,
-  /// `brand.logo`); the renderer gives the `icon` props their values from
-  /// here.
-  final Map<String, Object> icons;
 
   /// The presenters of overlays by type, as registered with
   /// `TramaRegistry.presenter`; the navigator of the renderer shows each
@@ -867,4 +822,22 @@ final class _ObserveNavigation implements NavigationMiddleware {
       rethrow;
     }
   }
+}
+
+/// The registration of the definitions behind the classes: a contract
+/// paired with a builder function of the renderer or a handler function.
+/// For renderers and the SDK itself (`package:trama_core/renderer.dart`);
+/// apps register classes with `registry.node` (`trama_flutter`),
+/// `declare` and `registry.handler`.
+extension RegistryDefinitions<B> on TramaRegistry<B> {
+  /// Registers a component: its [ComponentSpec] and the builder of the
+  /// renderer. With [override], replaces an earlier registration (once per
+  /// name).
+  void component(ComponentDefinition<B> definition, {bool override = false}) =>
+      _component(definition, override: override);
+
+  /// Registers an action callable with `{"do": name}`. The control-flow
+  /// names (`set`, `if`, `run`, `return`, `emit`) cannot be registered.
+  void action(ActionDefinition definition, {bool override = false}) =>
+      _action(definition, override: override);
 }

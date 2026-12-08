@@ -29,11 +29,11 @@ final class _NoFixedText implements TramaValidator {
 }
 
 void main() {
-  test('trama.dart expõe o que um TramaValidator usa', () {
+  test('trama.dart exposes what a TramaValidator uses', () {
     final document = TramaDocument.parse({
       'sdui': 1,
       'state': {'m': 'x'},
-      'root': {'type': 'text', 'text': 'fixo'},
+      'root': {'type': 'text', 'text': 'fixed'},
       'on': {
         'go': [
           {
@@ -52,7 +52,7 @@ void main() {
     );
   });
 
-  test('export.dart expõe a linha de comando', () {
+  test('export.dart exposes the command line', () {
     final ExportOptions options = parseExportOptions([
       '--check',
       '--keep',

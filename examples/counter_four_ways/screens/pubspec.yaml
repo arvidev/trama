@@ -1,0 +1,19 @@
+name: counter_four_ways_screens
+description: The trama screens of the counter_four_ways example, written with the trama DSL. Namespace "counter".
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  counter_four_ways_contracts:
+    path: ../contracts
+  trama: ^0.0.2
+
+dev_dependencies:
+  test: ^1.25.0
+  # trama export, in this folder.
+  trama_cli: ^0.0.2

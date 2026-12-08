@@ -1,0 +1,102 @@
+{
+  "id": "counter/saved",
+  "params": {
+    "counts": {
+      "required": true,
+      "type": "list"
+    }
+  },
+  "root": {
+    "slots": {
+      "appBar": {
+        "slots": {
+          "title": {
+            "data": "Saved counts",
+            "type": "text"
+          }
+        },
+        "type": "appBar"
+      },
+      "body": {
+        "children": [
+          {
+            "children": [
+              {
+                "data": "Nothing saved yet",
+                "id": "empty",
+                "textAlign": "center",
+                "type": "text"
+              }
+            ],
+            "if": "isEmpty(params.counts)",
+            "padding": 24,
+            "type": "padding"
+          },
+          {
+            "for": {
+              "as": "_1",
+              "each": "params.counts",
+              "index": "_2",
+              "key": "_1"
+            },
+            "on": {
+              "tap": [
+                {
+                  "as": "picked",
+                  "do": "push",
+                  "params": {
+                    "count": {
+                      "$": "_1"
+                    },
+                    "position": {
+                      "$": "_2 + 1"
+                    }
+                  },
+                  "screen": "counter/detail"
+                },
+                {
+                  "do": "if",
+                  "then": [
+                    {
+                      "do": "pop",
+                      "result": {
+                        "$": "picked"
+                      }
+                    }
+                  ],
+                  "when": "picked != null"
+                }
+              ]
+            },
+            "slots": {
+              "leading": {
+                "data": {
+                  "$": "'#${_2 + 1}'"
+                },
+                "type": "text"
+              },
+              "title": {
+                "data": {
+                  "$": "'Count ${_1}'"
+                },
+                "type": "text"
+              },
+              "trailing": {
+                "icon": {
+                  "codePoint": 57695,
+                  "fontFamily": "MaterialIcons",
+                  "matchTextDirection": true
+                },
+                "type": "icon"
+              }
+            },
+            "type": "listTile"
+          }
+        ],
+        "type": "listView"
+      }
+    },
+    "type": "scaffold"
+  },
+  "sdui": 1
+}

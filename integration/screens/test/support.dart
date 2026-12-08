@@ -79,12 +79,7 @@ final class OpenedScreen {
                       '\$${((args.first! as num) / 100).toStringAsFixed(2)}',
                 ),
               )
-              ..action(
-                ActionDefinition(showToast, (call) {
-                  toasts.add(call.string('message'));
-                  return null;
-                }),
-              )
+              ..handler(ShowToast.fromJson, _ToastRecorder(toasts))
               ..observer(observer))
             .freeze();
     session = TramaSession(
@@ -133,5 +128,18 @@ final class OpenedScreen {
       TramaSession.rootScope.child({'event': data}),
       context: navigator.context,
     );
+  }
+}
+
+/// Records the message of every `market.toast` step.
+final class _ToastRecorder extends TramaActionHandler<ShowToast> {
+  const _ToastRecorder(this.toasts);
+
+  final List<String?> toasts;
+
+  @override
+  Object? handle(ShowToast action, ActionCall call) {
+    toasts.add(action.message);
+    return null;
   }
 }

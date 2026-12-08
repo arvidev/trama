@@ -1,5 +1,5 @@
-import '../ai/docs.g.dart';
-import '../ai/skills.g.dart';
+import '../package_files.dart';
+import 'server.dart';
 
 /// One section of a page of [DocsIndex]: the text under a heading.
 final class DocsSection {
@@ -26,28 +26,45 @@ final class DocsSection {
 /// (`skills/...`), split into sections at `##` and `###` headings.
 final class DocsIndex {
   /// The index of [pages], by path.
-  DocsIndex(Map<String, String> pages) : pages = Map.unmodifiable(pages) {
-    for (final MapEntry(key: page, value: text) in pages.entries) {
-      _split(page, text);
-    }
-  }
+  DocsIndex(Map<String, String> pages) : this._(() => pages);
 
-  /// The pages embedded in `trama_cli`: the site and the skills.
-  factory DocsIndex.embedded() => DocsIndex({
-    for (final MapEntry(:key, :value) in tramaDocs.entries) 'docs/$key': value,
-    for (final MapEntry(:key, :value) in tramaSkills.entries)
-      'skills/$key': value,
-  });
+  /// The pages that ship in the `trama_cli` package [files] (by default
+  /// the one this program runs from): its `doc/` folder, the pages of the
+  /// documentation site, and its `skills/`. They are read on first use;
+  /// when the package cannot be found, that use is an [McpToolError] that
+  /// says why.
+  DocsIndex.packaged({PackageFiles Function()? files})
+    : this._(() {
+        try {
+          final package = (files ?? PackageFiles.current)();
+          return {
+            for (final MapEntry(:key, :value)
+                in package.folder('doc', extensions: {'.md', '.mdx'}).entries)
+              'docs/$key': value,
+            for (final MapEntry(:key, :value)
+                in package.folder('skills', extensions: {'.md'}).entries)
+              'skills/$key': value,
+          };
+        } on PackageFilesError catch (error) {
+          throw McpToolError(error.message);
+        }
+      });
+
+  DocsIndex._(this._read);
+
+  final Map<String, String> Function() _read;
 
   /// The text of each page, by path.
-  final Map<String, String> pages;
-
-  final List<DocsSection> _sections = [];
+  late final Map<String, String> pages = Map.unmodifiable(_read());
 
   /// Every section of every page.
-  List<DocsSection> get sections => List.unmodifiable(_sections);
+  late final List<DocsSection> sections = List.unmodifiable([
+    for (final MapEntry(key: page, value: text) in pages.entries)
+      ..._split(page, text),
+  ]);
 
-  void _split(String page, String text) {
+  static List<DocsSection> _split(String page, String text) {
+    final sections = <DocsSection>[];
     final title =
         RegExp(
           r'^title:\s*(.+)$',
@@ -62,7 +79,7 @@ final class DocsIndex {
     void flush() {
       final body = '$buffer'.trim();
       if (body.isNotEmpty) {
-        _sections.add(DocsSection(page, title.trim(), heading, body));
+        sections.add(DocsSection(page, title.trim(), heading, body));
       }
       buffer = StringBuffer();
     }
@@ -77,6 +94,7 @@ final class DocsIndex {
       buffer.writeln(line);
     }
     flush();
+    return sections;
   }
 
   /// The sections that best match [query], at most [limit]: each word of
@@ -88,7 +106,7 @@ final class DocsIndex {
     ];
     if (words.isEmpty) return const [];
     final scored = <(double, DocsSection)>[];
-    for (final section in _sections) {
+    for (final section in sections) {
       final text = section.text.toLowerCase();
       final heading = section.heading.toLowerCase();
       final title = section.title.toLowerCase();

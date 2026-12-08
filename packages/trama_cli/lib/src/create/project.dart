@@ -1,7 +1,6 @@
-import '../ai/skills.g.dart';
+import '../package_files.dart';
 import '../version.dart';
 import 'publish.dart';
-import 'sample.g.dart';
 import 'templates.dart';
 
 /// How `trama create` lays out a project.
@@ -11,7 +10,8 @@ enum Layout {
   three('Three packages (app, contracts, screens)'),
 
   /// One Flutter package at the root of the project, with the contracts in
-  /// `lib/trama/contracts/` and the screens in `lib/trama/screens/`.
+  /// `lib/trama/contracts/` and the screens and their module in
+  /// `lib/trama/screens/`.
   single('One package');
 
   const Layout(this.label);
@@ -165,28 +165,21 @@ final class Project {
   String get contractsUri =>
       three ? 'package:${name}_contracts' : 'package:$name/trama/contracts';
 
-  /// The URI of the folder of the screens, as `package:shop_screens/screens`.
+  /// The URI of the folder of the screens, as `package:shop_screens`.
   String get screensUri =>
-      three ? 'package:${name}_screens/screens' : 'package:$name/trama/screens';
+      three ? 'package:${name}_screens' : 'package:$name/trama/screens';
 
   /// The path of a contract library, relative to the root of the project.
   String contract(String file) =>
       three ? 'contracts/lib/$file' : 'lib/trama/contracts/$file';
 
-  /// The path of a screen, relative to the root of the project.
+  /// The path of a screen (or of the module), relative to the root of the
+  /// project.
   String screen(String file) =>
-      three ? 'screens/lib/screens/$file' : 'lib/trama/screens/$file';
+      three ? 'screens/lib/$file' : 'lib/trama/screens/$file';
 
   /// The path of a file of the app, relative to the root of the project.
   String app(String path) => three ? 'app/$path' : path;
-
-  /// [template] with the placeholders of the sample filled for this
-  /// project.
-  String fill(String template) => template
-      .replaceAll('{{contracts}}', contractsUri)
-      .replaceAll('{{ns}}', namespace)
-      .replaceAll('{{prefix}}', prefix)
-      .replaceAll('{{Prefix}}', pascal);
 }
 
 /// Where `--skills` puts the skills for AI agents, relative to the root of
@@ -195,58 +188,31 @@ final class Project {
 const skillsFolder = '.claude/skills';
 
 /// The files of [project], by path relative to its root (with `/`),
-/// written over what `flutter create --empty` made.
-Map<String, String> projectFiles(Project project) {
-  final p = project;
-  final files = <String, String>{
-    if (p.three) ...{
-      'pubspec.yaml': workspacePubspec(p),
-      'analysis_options.yaml': rootAnalysisOptions(p),
-      '.gitignore': workspaceGitignore,
-      'contracts/pubspec.yaml': contractsPubspec(p),
-      'contracts/analysis_options.yaml': memberAnalysisOptions,
-      'screens/pubspec.yaml': screensPubspec(p),
-      'screens/analysis_options.yaml': memberAnalysisOptions,
-      'screens/lib/catalog.dart': catalogFile(p),
-      'screens/test/home_test.dart': homeTest(p),
-      'app/pubspec.yaml': appPubspec(p),
-      'app/analysis_options.yaml': appAnalysisOptions,
-    } else ...{
-      'pubspec.yaml': singlePubspec(p),
-      'analysis_options.yaml': rootAnalysisOptions(p),
-      'lib/trama/catalog.dart': catalogFile(p),
-      'test/home_test.dart': homeTest(p),
-    },
-    'README.md': readme(p),
-    p.contract('contracts.dart'): contractsFile(p),
-    p.contract('widgets.dart'): widgetsFile(p),
-    p.screen('home.dart'): homeScreen(p),
-    p.app('lib/main.dart'): p.sample ? sampleMain(p) : mainFile(p),
-    p.app('lib/trama/host.dart'): hostFile(p),
-    p.app('lib/trama/badge.dart'): badgeFile(p),
-    p.app('lib/trama/toast.dart'): toastFile(p),
-    if (p.ci == Ci.github) '.github/workflows/trama.yml': githubWorkflow(p),
-    if (p.ci == Ci.gitlab) '.gitlab-ci.yml': gitlabCi(p),
-    if (p.localPackages case final packages?)
-      'pubspec_overrides.yaml': localOverrides(packages),
+/// written over what `flutter create --empty` made: the templates of
+/// [projectTemplates] filled with [templateValues], and with `--skills`
+/// the skills. Both are read from [files], the `trama_cli` this program
+/// runs from by default; a [PackageFilesError] when it cannot be found.
+Map<String, String> projectFiles(Project project, {PackageFiles? files}) {
+  final package = files ?? PackageFiles.current();
+  final values = templateValues(project);
+  final result = <String, String>{
+    for (final MapEntry(key: path, value: template) in projectTemplates(
+      project,
+      package,
+    ).entries)
+      path: renderTemplate(
+        package.read('$templatesFolder/$template$templateExtension'),
+        values,
+        source: '$templatesFolder/$template$templateExtension',
+      ),
   };
-  if (p.sample) {
-    for (final MapEntry(:key, :value) in sampleScreens.entries) {
-      files[p.screen(key)] = p.fill(value);
-    }
-    for (final MapEntry(:key, :value) in sampleApp.entries) {
-      var text = p.fill(value);
-      if (key == 'api.dart') text = '$text\n${p.fill(sampleAuthHeader)}';
-      files[p.app('lib/sample/$key')] = text;
-    }
-  }
-  if (p.publish != null) files[publishScriptPath] = publishScript(p);
-  if (p.skills) {
-    for (final MapEntry(:key, :value) in tramaSkills.entries) {
+  if (project.skills) {
+    for (final MapEntry(:key, :value)
+        in package.folder('skills', extensions: {'.md'}).entries) {
       // The README of the folder explains the skills to whoever copies
       // them; inside the project each skill stands alone.
-      if (key.contains('/')) files['$skillsFolder/$key'] = value;
+      if (key.contains('/')) result['$skillsFolder/$key'] = value;
     }
   }
-  return files;
+  return result;
 }

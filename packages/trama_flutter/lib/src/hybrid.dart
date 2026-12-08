@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-import 'package:trama_core/trama.dart';
+import 'package:trama_core/renderer.dart';
 
 import 'component.dart';
 import 'watch.dart';

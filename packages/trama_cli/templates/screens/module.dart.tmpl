@@ -1,0 +1,32 @@
+import '{{contracts}}/contracts.dart';
+import 'package:trama/widgets.dart';
+
+import 'home.dart';
+{{#sample}}
+import 'catalog.dart';
+import 'product.dart';
+import 'checkout_form.dart';
+{{/sample}}
+
+/// The screens of the namespace `{{namespace}}`, checked against the
+/// contracts of the app. A screen that no module lists fails the export.
+final class {{Prefix}}Module extends TramaModule {
+  @override
+  String get namespace => '{{namespace}}';
+
+  @override
+  TramaCatalog get catalog => {{prefix}}Catalog;
+
+  @override
+{{#sample}}
+  List<Screen> get screens => [
+    HomeScreen(),
+    CatalogScreen(),
+    ProductScreen(),
+    CheckoutFormScreen(),
+  ];
+{{/sample}}
+{{^sample}}
+  List<Screen> get screens => [HomeScreen()];
+{{/sample}}
+}

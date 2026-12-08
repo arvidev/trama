@@ -1,0 +1,126 @@
+name: trama
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Get the packages
+        run: flutter pub get
+      - name: Analyze
+        run: dart analyze --fatal-warnings
+      - name: Analyze with Flutter
+        run: flutter analyze --fatal-warnings
+      - name: The exported screens match the screens
+{{#three}}
+        working-directory: screens
+{{/three}}
+        run: dart run trama_cli:trama check --out {{assets}}
+      - name: Test
+{{#three}}
+        working-directory: screens
+        run: dart test
+{{/three}}
+{{^three}}
+        run: flutter test
+{{/three}}
+      # Compares against the manifest committed in the output folder, so it only guards what has already been committed as published.
+      - name: Every released app version still opens its screens
+{{#three}}
+        working-directory: screens
+{{/three}}
+        run: |
+          files=$(ls {{capabilities}}/*.json 2>/dev/null | paste -sd, -)
+          if [ -n "$files" ]; then
+            dart run trama_cli:trama export --check --out {{assets}} --capabilities "$files" --require-compatible
+          fi
+{{#publish}}
+
+  # Publishes the screens to {{publish_label}} on every push to main:
+  # the files first, manifest.json last. Roll back with
+  # `sh scripts/trama_publish.sh rollback` (see `history`).
+  publish:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: trama-publish
+    permissions:
+      contents: read
+      id-token: write
+    env:
+{{#s3}}
+      TRAMA_S3_BUCKET: ${{ vars.TRAMA_S3_BUCKET }}
+{{/s3}}
+{{#gcs}}
+      TRAMA_GCS_BUCKET: ${{ vars.TRAMA_GCS_BUCKET }}
+{{/gcs}}
+{{#azure}}
+      TRAMA_AZURE_CONTAINER: ${{ vars.TRAMA_AZURE_CONTAINER }}
+      AZURE_STORAGE_ACCOUNT: ${{ vars.TRAMA_AZURE_STORAGE_ACCOUNT }}
+{{/azure}}
+{{#firebase}}
+      TRAMA_FIREBASE_PROJECT: ${{ vars.TRAMA_FIREBASE_PROJECT }}
+      TRAMA_PUBLIC_URL: ${{ vars.TRAMA_PUBLIC_URL }}
+{{/firebase}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Get the packages
+        run: flutter pub get
+{{#s3}}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.TRAMA_AWS_ROLE }}
+          aws-region: ${{ vars.TRAMA_AWS_REGION }}
+{{/s3}}
+{{#gcs}}
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.TRAMA_GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.TRAMA_GCP_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+{{/gcs}}
+{{#azure}}
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.TRAMA_AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.TRAMA_AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.TRAMA_AZURE_SUBSCRIPTION_ID }}
+{{/azure}}
+{{#firebase}}
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.TRAMA_GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.TRAMA_GCP_SERVICE_ACCOUNT }}
+      - run: npm install --global firebase-tools
+{{/firebase}}
+      - name: Export against the published manifest
+{{#three}}
+        working-directory: screens
+{{/three}}
+        run: |
+          sh {{#three}}../{{/three}}scripts/trama_publish.sh current > published.json || rm -f published.json
+          args="--out build/publish"
+          if [ -f published.json ]; then
+            args="$args --previous published.json"
+            files=$(ls {{capabilities}}/*.json 2>/dev/null | paste -sd, -)
+            if [ -n "$files" ]; then
+              args="$args --keep-for $files --require-compatible"
+            fi
+          fi
+          dart run trama_cli:trama export $args
+      - name: Publish, the manifest last
+        run: sh scripts/trama_publish.sh publish {{published_export}}
+{{/publish}}

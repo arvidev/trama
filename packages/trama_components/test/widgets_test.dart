@@ -3,10 +3,11 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trama/trama.dart';
+import 'package:trama/widgets.dart' as t;
 import 'package:trama_components/widgets.dart';
 import 'package:trama_flutter/trama_flutter.dart';
 
-const _sem = [
+const _withoutMaterial = [
   'align',
   'aspectRatio',
   'center',
@@ -47,6 +48,12 @@ const _sem = [
   'sliverList',
   'sliverPadding',
   'sliverToBoxAdapter',
+  'sliverFillRemaining',
+  'sliverFixedExtentList',
+  'sliverMainAxisGroup',
+  'sliverSafeArea',
+  'sliverVisibility',
+  'pinnedHeaderSliver',
   'animatedContainer',
   'animatedCrossFade',
   'animatedOpacity',
@@ -64,14 +71,23 @@ const _sem = [
   'hostSlot',
 ];
 
-Widget _button(TramaContext c) =>
-    GestureDetector(onTap: c.handler('pressed'), child: c.child);
+/// A design system's own button, written as a class.
+final class _ButtonBuilder extends TramaBuilder<t.FilledButton> {
+  const _ButtonBuilder();
+
+  @override
+  Widget build(BuildContext context, t.FilledButton node, TramaBuildScope s) =>
+      GestureDetector(
+        onTap: s.handler(node.onPressed),
+        child: s.child(node.child),
+      );
+}
 
 void main() {
-  test('widgetComponents registra só os componentes sem Material', () {
+  test('widgetComponents registers only the components without Material', () {
     final catalog = (TramaWidgets()..use(widgetComponents)).catalog;
-    expect(catalog.components.keys, unorderedEquals(_sem));
-    for (final name in _sem) {
+    expect(catalog.components.keys, unorderedEquals(_withoutMaterial));
+    for (final name in _withoutMaterial) {
       expect(
         catalog.components[name],
         same(basicCatalog.components[name]),
@@ -80,26 +96,26 @@ void main() {
     }
   });
 
-  test('os outros nomes do basicCatalog ficam reservados para o DS', () {
+  test('the other names of the basicCatalog stay reserved for the DS', () {
     final registry = TramaWidgets()
       ..use(widgetComponents)
-      ..component(const ComponentDefinition(filledButtonSpec, _button));
+      ..node(t.FilledButton.fromJson, const _ButtonBuilder());
     expect(
       registry.catalog.components['filledButton'],
-      same(filledButtonSpec),
+      same(basicCatalog.components['filledButton']),
     );
-    expect(registry.freeze().icons, isEmpty);
     expect(
-      () => registry.component(
-        // The registry must refuse a name of the basic catalog.
-        // ignore: trama_lint/app_name_needs_namespace
-        const ComponentDefinition(ComponentSpec('textField'), _button),
+      // The registry refuses another contract under a name of the basic
+      // catalog.
+      () => registry.node(
+        _OtherTextField.fromJson,
+        const _OtherTextFieldBuilder(),
       ),
       throwsArgumentError,
     );
   });
 
-  test('a biblioteca widgets.dart não importa Material', () {
+  test('the widgets.dart library does not import Material', () {
     final files = [
       File('lib/widgets.dart'),
       ...Directory('lib/src/widgets')
@@ -119,7 +135,7 @@ void main() {
     }
   });
 
-  testWidgets('desenha texto, coluna e toque num WidgetsApp sem Material', (
+  testWidgets('draws text, column and tap in a WidgetsApp without Material', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
@@ -191,4 +207,28 @@ void main() {
     expect(tester.takeException(), isNull);
     semantics.dispose();
   });
+}
+
+/// A `textField` with a contract of its own, which the registry refuses.
+final class _OtherTextField extends t.TramaWidget {
+  const _OtherTextField();
+
+  factory _OtherTextField.fromJson(t.NodeReader r) => const _OtherTextField();
+
+  // The name of trama on purpose: the test checks that the registry
+  // refuses it.
+  @override
+  // ignore: trama_lint/app_name_needs_namespace
+  String get type => 'textField';
+
+  @override
+  void encode(t.NodeWriter w) {}
+}
+
+final class _OtherTextFieldBuilder extends TramaBuilder<_OtherTextField> {
+  const _OtherTextFieldBuilder();
+
+  @override
+  Widget build(BuildContext context, _OtherTextField node, TramaBuildScope s) =>
+      const SizedBox();
 }

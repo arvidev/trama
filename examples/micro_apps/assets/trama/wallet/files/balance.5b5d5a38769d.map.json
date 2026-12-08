@@ -1,0 +1,88 @@
+{
+  "hash": "5b5d5a38769dc7b1f57ac0895b5be0fcf5051b4481c257041673daa19ac56f96",
+  "locations": {
+    "@node:activity": [
+      [
+        "lib/home/balance_screen.dart",
+        50,
+        23
+      ]
+    ],
+    "@node:balance": [
+      [
+        "lib/home/balance_screen.dart",
+        10,
+        21
+      ],
+      [
+        "lib/wallet_module.dart",
+        14,
+        32
+      ]
+    ],
+    "@node:send": [
+      [
+        "lib/home/balance_screen.dart",
+        39,
+        23
+      ]
+    ],
+    "root.slots.body.children[1].on.tap[0]": [
+      [
+        "lib/home/balance_screen.dart",
+        39,
+        23
+      ]
+    ],
+    "root.slots.body.children[1].on.tap[1]": [
+      [
+        "lib/home/balance_screen.dart",
+        43,
+        23
+      ]
+    ],
+    "root.slots.body.children[1].on.tap[1].then[0]": [
+      [
+        "lib/home/balance_screen.dart",
+        59,
+        8
+      ],
+      [
+        "lib/home/balance_screen.dart",
+        43,
+        50
+      ]
+    ],
+    "root.slots.body.children[1].on.tap[1].then[1]": [
+      [
+        "lib/home/balance_screen.dart",
+        61,
+        18
+      ],
+      [
+        "lib/home/balance_screen.dart",
+        43,
+        50
+      ]
+    ],
+    "root.slots.body.children[2].on.tap[0]": [
+      [
+        "lib/home/balance_screen.dart",
+        50,
+        23
+      ]
+    ]
+  },
+  "map": 1,
+  "package": "wallet",
+  "screen": "wallet/balance",
+  "source": [
+    "lib/home/balance_screen.dart",
+    10,
+    21
+  ],
+  "sourceHash": {
+    "lib/home/balance_screen.dart": "cde8522404e3e716794960c253a29f5d7563caea4eb7908eb993461b2e952ecd",
+    "lib/wallet_module.dart": "1b32ebb770f6eb09a2dd15773b65a4aa40dd205530865c0965d704055312fbbd"
+  }
+}

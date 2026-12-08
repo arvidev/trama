@@ -21,9 +21,13 @@ import 'package:trama_core/trama.dart'
         TramaRepository,
         TramaSource;
 
+import 'package:trama_core/testing.dart' show TestModule;
+
+import 'support/inline_screen.dart';
+
 const _rating = ComponentSpec(
-  'loja.avaliacao',
-  props: {'nota': Prop(PropType.number, required: true)},
+  'shop.rating',
+  props: {'score': Prop(PropType.number, required: true)},
 );
 
 final _newCatalog = TramaCatalog(components: const [_rating]);
@@ -36,24 +40,31 @@ final _newApp = Capabilities.of(
   TramaCatalog.merge([basicCatalog, _newCatalog]),
 );
 
-final class _Rating extends StatelessWidget {
+final class _Rating extends TramaWidget {
   const _Rating(this.score);
 
   final num score;
 
   @override
-  Widget build(BuildContext context) => Node(_rating, props: {'nota': score});
+  String get type => _rating.name;
+
+  @override
+  int get version => _rating.version;
+
+  @override
+  void encode(NodeWriter w) => w.config('score', score);
 }
 
 Screen _textOnly() =>
-    Screen(id: 'loja/produto', build: () => const Text('Nota 4 de 5'));
+    InlineScreen(id: 'shop/product', build: () => const Text('Rating 4 of 5'));
 
 Screen _withRating() =>
-    Screen(id: 'loja/produto', build: () => const _Rating(4));
+    InlineScreen(id: 'shop/product', build: () => const _Rating(4));
 
-Screen _withFallback() => Screen(
-  id: 'loja/produto',
-  build: () => const Fallback(child: _Rating(4), fallback: Text('Nota 4 de 5')),
+Screen _withFallback() => InlineScreen(
+  id: 'shop/product',
+  build: () =>
+      const Fallback(child: _Rating(4), fallback: Text('Rating 4 of 5')),
 );
 
 ExportPlan _plan(
@@ -61,16 +72,11 @@ ExportPlan _plan(
   Manifest? previous,
   List<Capabilities> keepFor = const [],
 }) {
-  final plan =
-      ExportPlanner(
-        catalog: _newCatalog,
-        base: basicCatalog,
-        package: 'loja_screens',
-      ).plan(
-        [ScreenEntry('lib/screens/produto.dart', screen)],
-        previous: previous,
-        keepFor: keepFor,
-      );
+  final plan = ExportPlanner(
+    TestModule('shop', [screen()], catalog: _newCatalog),
+    base: basicCatalog,
+    package: 'shop_screens',
+  ).plan(previous: previous, keepFor: keepFor);
   expect(plan.errors, isEmpty);
   return plan;
 }
@@ -79,7 +85,7 @@ ExportPlan _plan(
 /// the last one.
 Map<String, List<int>> _blob(List<ExportPlan> plans) => {
   for (final plan in plans)
-    for (final MapEntry(:key, :value) in plan.files.entries) 'loja/$key': value,
+    for (final MapEntry(:key, :value) in plan.files.entries) 'shop/$key': value,
 };
 
 RegistrySnapshot<Object?> _registry() => TramaRegistry<Object?>().freeze();
@@ -115,70 +121,73 @@ final class _Server implements TramaSource {
 }
 
 void main() {
-  group('dois apps, capacidades diferentes', () {
-    test('com Fallback, os dois abrem o mesmo candidato', () async {
+  group('two apps, different capabilities', () {
+    test('with Fallback, both open the same candidate', () async {
       final plan = _plan(_withFallback);
       final candidate = plan.manifest!.screens.single.candidates.single;
       expect(
         candidate.requires.components.keys,
-        isNot(contains('loja.avaliacao')),
+        isNot(contains('shop.rating')),
       );
       final remote = MapSource(_blob([plan]));
 
       final old = await _repository(remote, _oldApp).load(
-        ScreenId.parse('loja/produto'),
+        ScreenId.parse('shop/product'),
       );
       final current = await _repository(remote, _newApp).load(
-        ScreenId.parse('loja/produto'),
+        ScreenId.parse('shop/product'),
       );
       expect(old.hash, candidate.hash);
       expect(current.hash, candidate.hash);
       final root = current.document.root;
-      expect(root.type, 'loja.avaliacao');
+      expect(root.type, 'shop.rating');
       expect(root.fallback!.type, 'text');
       expect(
         (root.fallback!.props['data']! as TramaConstant).value,
-        'Nota 4 de 5',
+        'Rating 4 of 5',
       );
-    });
-
-    test('sem Fallback, cada app abre o candidato que suporta', () async {
-      final first = _plan(_textOnly);
-      final second = _plan(_withRating, previous: first.manifest);
-      final candidates = second.manifest!.screens.single.candidates;
-      expect(candidates, hasLength(2));
-      final remote = MapSource(_blob([first, second]));
-
-      final old = await _repository(remote, _oldApp).load(
-        ScreenId.parse('loja/produto'),
-      );
-      final current = await _repository(remote, _newApp).load(
-        ScreenId.parse('loja/produto'),
-      );
-      expect(_rootType(old), 'text');
-      expect(old.hash, candidates.last.hash);
-      expect(_rootType(current), 'loja.avaliacao');
-      expect(current.hash, candidates.first.hash);
     });
 
     test(
-      'sem candidato que abre, o erro é de versão com o que falta',
+      'without Fallback, each app opens the candidate it supports',
+      () async {
+        final first = _plan(_textOnly);
+        final second = _plan(_withRating, previous: first.manifest);
+        final candidates = second.manifest!.screens.single.candidates;
+        expect(candidates, hasLength(2));
+        final remote = MapSource(_blob([first, second]));
+
+        final old = await _repository(remote, _oldApp).load(
+          ScreenId.parse('shop/product'),
+        );
+        final current = await _repository(remote, _newApp).load(
+          ScreenId.parse('shop/product'),
+        );
+        expect(_rootType(old), 'text');
+        expect(old.hash, candidates.last.hash);
+        expect(_rootType(current), 'shop.rating');
+        expect(current.hash, candidates.first.hash);
+      },
+    );
+
+    test(
+      'with no candidate that opens, the error is a version error listing what is missing',
       () async {
         final remote = MapSource(_blob([_plan(_withRating)]));
         await expectLater(
-          _repository(remote, _oldApp).load(ScreenId.parse('loja/produto')),
+          _repository(remote, _oldApp).load(ScreenId.parse('shop/product')),
           throwsA(
             isA<TramaLoadError>()
                 .having((e) => e.kind, 'kind', ErrorKind.version)
                 .having((e) => e.missing, 'missing', [
-                  'component loja.avaliacao v1',
+                  'component shop.rating v1',
                 ]),
           ),
         );
       },
     );
 
-    test('keepFor guarda só o candidato de cada versão atendida', () {
+    test('keepFor keeps only the candidate of each supported version', () {
       final first = _plan(_textOnly);
       final second = _plan(_withRating, previous: first.manifest);
       final third = _plan(
@@ -201,9 +210,9 @@ void main() {
     });
   });
 
-  group('negociação no servidor', () {
+  group('negotiation on the server', () {
     test(
-      'CapabilitiesHeader manda o hash só na leitura do manifesto',
+      'CapabilitiesHeader sends the hash only when reading the manifest',
       () async {
         final requests = <SourceRequest>[];
         final plan = _plan(_textOnly);
@@ -211,33 +220,33 @@ void main() {
           _Recording(MapSource(_blob([plan])), requests),
           _oldApp,
         );
-        await _repository(source, _oldApp).load(ScreenId.parse('loja/produto'));
+        await _repository(source, _oldApp).load(ScreenId.parse('shop/product'));
         expect(requests, hasLength(2));
-        expect(requests.first.path, 'loja/manifest.json');
+        expect(requests.first.path, 'shop/manifest.json');
         expect(requests.first.metadata, {'x-trama-capabilities': _oldApp.hash});
         expect(requests.last.metadata, isEmpty);
       },
     );
 
-    test('o servidor responde a cada app só com o candidato dele', () async {
+    test('the server answers each app with only its own candidate', () async {
       final first = _plan(_textOnly);
       final second = _plan(_withRating, previous: first.manifest);
       final server = _Server(_blob([first, second]), [_oldApp, _newApp]);
 
       for (final (app, type) in [
         (_oldApp, 'text'),
-        (_newApp, 'loja.avaliacao'),
+        (_newApp, 'shop.rating'),
       ]) {
         final repository = _repository(CapabilitiesHeader(server, app), app);
-        final loaded = await repository.load(ScreenId.parse('loja/produto'));
+        final loaded = await repository.load(ScreenId.parse('shop/product'));
         expect(_rootType(loaded), type);
-        final manifest = await repository.manifest('loja');
+        final manifest = await repository.manifest('shop');
         expect(manifest.screens.single.candidates, hasLength(1));
       }
       expect(server.received, [_oldApp.hash, _newApp.hash]);
     });
 
-    test('hash desconhecido recebe o manifesto inteiro', () async {
+    test('an unknown hash gets the whole manifest', () async {
       final first = _plan(_textOnly);
       final second = _plan(_withRating, previous: first.manifest);
       final server = _Server(_blob([first, second]), [_newApp]);
@@ -245,15 +254,15 @@ void main() {
         CapabilitiesHeader(server, _oldApp),
         _oldApp,
       );
-      final loaded = await repository.load(ScreenId.parse('loja/produto'));
+      final loaded = await repository.load(ScreenId.parse('shop/product'));
       expect(_rootType(loaded), 'text');
       expect(
-        (await repository.manifest('loja')).screens.single.candidates,
+        (await repository.manifest('shop')).screens.single.candidates,
         hasLength(2),
       );
     });
 
-    test('Manifest.select mantém o mais novo quando nada abre', () {
+    test('Manifest.select keeps the newest when nothing opens', () {
       final manifest = _plan(_withRating).manifest!;
       final selected = manifest.select(_oldApp);
       expect(
@@ -264,12 +273,15 @@ void main() {
   });
 
   group('Capabilities.hash', () {
-    test('é o SHA-256 do JSON sem espaços e muda com as capacidades', () {
-      expect(_oldApp.hash, sha256(utf8.encode(jsonEncode(_oldApp.toJson()))));
-      expect(_oldApp.hash, matches(RegExp(r'^[0-9a-f]{64}$')));
-      expect(_oldApp.hash, isNot(_newApp.hash));
-      expect(Capabilities.fromJson(_newApp.toJson()).hash, _newApp.hash);
-    });
+    test(
+      'is the SHA-256 of the compact JSON and changes with the capabilities',
+      () {
+        expect(_oldApp.hash, sha256(utf8.encode(jsonEncode(_oldApp.toJson()))));
+        expect(_oldApp.hash, matches(RegExp(r'^[0-9a-f]{64}$')));
+        expect(_oldApp.hash, isNot(_newApp.hash));
+        expect(Capabilities.fromJson(_newApp.toJson()).hash, _newApp.hash);
+      },
+    );
   });
 }
 

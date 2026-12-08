@@ -79,8 +79,6 @@ final class ComponentSpec {
   final PropType? bind;
 }
 
-const builderChildSpec = ComponentSpec('builderChild');
-
 final class EdgeInsets {
   const EdgeInsets.all(double value);
 }
@@ -100,26 +98,26 @@ final class ServiceSpec {
   final String name;
 }
 
-final class Node extends Widget {
-  const Node(
-    this.spec, {
-    super.key,
-    this.variant,
-    this.props = const {},
-    this.on = const {},
-    this.children = const [],
-    this.slots = const {},
-    this.listSlots = const {},
-    this.bind,
-  });
-  final ComponentSpec spec;
-  final String? variant;
-  final Map<String, Object?> props;
-  final Map<String, Action?> on;
-  final List<Widget> children;
-  final Map<String, Widget?> slots;
-  final Map<String, List<Widget>> listSlots;
-  final Ref<Object?>? bind;
+abstract interface class NodeWriter {
+  void value(String name, Value<Object?>? value);
+  void text(String name, String? value);
+  void config<T extends Object>(String name, T? value);
+  void child(Widget? child);
+  void children(List<Widget> children);
+  void slot(String name, Widget? child);
+  void event(String name, Action? action);
+}
+
+abstract class TramaWidget extends Widget {
+  const TramaWidget({super.key});
+  String get type;
+  void encode(NodeWriter w);
+}
+
+abstract interface class ArgsWriter {
+  void value(String name, Value<Object?>? value);
+  void text(String name, String? value);
+  void config<T extends Object>(String name, T? value);
 }
 
 final class Visibility extends Widget {
@@ -129,17 +127,28 @@ final class Visibility extends Widget {
     required this.child,
     this.replacement,
   });
-  final Object visible;
+  final Value<bool> visible;
   final Widget child;
   final Widget? replacement;
 }
 
-class Expr<T extends Object?> {
-  Expr._();
-  Expr<bool> eq(Object? other) => throw 0;
-  Expr<bool> neq(Object? other) => throw 0;
-  Expr<T> orElse(Object? other) => throw 0;
-  Expr<Object?> operator [](Object key) => throw 0;
+sealed class Value<T extends Object?> {
+  const Value._();
+  const factory Value.literal(T value) = _Literal<T>;
+}
+
+final class _Literal<T extends Object?> extends Value<T> {
+  const _Literal(this.literal) : super._();
+  final T literal;
+}
+
+class Expr<T extends Object?> extends Value<T> {
+  Expr._() : super._();
+  Expr<bool> and(Value<bool?> other) => throw 0;
+  Expr<bool> not() => throw 0;
+  Expr<R> cast<R extends Object?>() => throw 0;
+  Expr<Object?> operator [](String key) => throw 0;
+  String get asText => throw 0;
   @override
   bool operator ==(Object other) => throw StateError('use .eq()');
   @override
@@ -149,7 +158,31 @@ class Expr<T extends Object?> {
 class Ref<T extends Object?> extends Expr<T> {
   Ref._() : super._();
   @override
-  Ref<Object?> operator [](Object key) => throw 0;
+  Ref<Object?> operator [](String key) => throw 0;
+}
+
+extension RefSet<T extends Object?> on Ref<T> {
+  Action set(Value<T> value) => throw 0;
+}
+
+extension ExprOps<T extends Object?> on Expr<T> {
+  Expr<bool> eq(Value<T?> other) => throw 0;
+  Expr<bool> neq(Value<T?> other) => throw 0;
+  Expr<bool> get isNull => throw 0;
+  Expr<bool> get isNotNull => throw 0;
+}
+
+extension NullableExpr<T extends Object> on Expr<T?> {
+  Expr<T> orElse(Value<T> other) => throw 0;
+}
+
+extension NumExpr on Expr<num?> {
+  Expr<num> operator +(Value<num?> other) => throw 0;
+  Expr<bool> operator >(Value<num?> other) => throw 0;
+}
+
+extension IntExpr on Expr<int?> {
+  Expr<int> operator +(Value<int?> other) => throw 0;
 }
 
 final class StateRef<T extends Object?> extends Ref<T> {
@@ -166,8 +199,11 @@ ParamRef<T> param<T extends Object?>(String name) => throw 0;
 
 Ref<T> local<T extends Object?>(String name) => throw 0;
 
-Expr<R> when<R extends Object?>(Object? test, Object? then, Object? otherwise) =>
-    throw 0;
+Expr<R> when<R extends Object?>(
+  Value<bool?> test,
+  Value<R> then,
+  Value<R> otherwise,
+) => throw 0;
 
 abstract final class HttpResult {}
 
@@ -189,8 +225,14 @@ sealed class Action {
       throw 0;
 }
 
+abstract class TramaAction extends Action {
+  TramaAction();
+  String get name;
+  void encode(ArgsWriter w);
+}
+
 final class If extends Action {
-  If(Object condition, {required Action then, Action? orElse});
+  If(Value<bool?> condition, {required Action then, Action? orElse});
 }
 
 final class Handler extends Action {
@@ -209,38 +251,40 @@ final class NamedAction<T extends Object?> extends Action {
 final class DoActions {
   const DoActions._();
   Action all(List<Action> steps) => throw 0;
+  Action parallel(List<Action> branches) => throw 0;
+  Action unawaited(Action action) => throw 0;
   Action get nothing => throw 0;
-  Action set<T extends Object?>(Ref<T> target, Object? value) => throw 0;
-  Action when(Object condition, {required Action then, Action? orElse}) =>
+  Action set<T extends Object?>(Ref<T> target, Value<T> value) => throw 0;
+  Action when(Value<bool?> condition, {required Action then, Action? orElse}) =>
       throw 0;
   Action run<T extends Object?>(NamedAction<T> action,
-          [Map<String, Object?> args = const {}, Ref<T?>? into]) =>
+          [Map<String, Value<Object?>> args = const {}, Ref<T?>? into]) =>
       throw 0;
-  Action fetch(ServiceSpec service, Object path, {Ref<HttpResult?>? into}) =>
+  Action fetch(ServiceSpec service, String path, {Ref<HttpResult?>? into}) =>
       throw 0;
-  Action get(ServiceSpec service, Object path, {Ref<HttpResult?>? into}) =>
+  Action get(ServiceSpec service, String path, {Ref<HttpResult?>? into}) =>
       throw 0;
-  Action post(ServiceSpec service, Object path,
-          {Object? body, Ref<HttpResult?>? into}) =>
+  Action post(ServiceSpec service, String path,
+          {Value<Object?>? body, Ref<HttpResult?>? into}) =>
       throw 0;
-  Action put(ServiceSpec service, Object path,
-          {Object? body, Ref<HttpResult?>? into}) =>
+  Action put(ServiceSpec service, String path,
+          {Value<Object?>? body, Ref<HttpResult?>? into}) =>
       throw 0;
-  Action patch(ServiceSpec service, Object path,
-          {Object? body, Ref<HttpResult?>? into}) =>
+  Action patch(ServiceSpec service, String path,
+          {Value<Object?>? body, Ref<HttpResult?>? into}) =>
       throw 0;
-  Action delete(ServiceSpec service, Object path,
-          {Object? body, Ref<HttpResult?>? into}) =>
+  Action delete(ServiceSpec service, String path,
+          {Value<Object?>? body, Ref<HttpResult?>? into}) =>
       throw 0;
   Action method(Key target, String method) => throw 0;
-  Action returns([Object? value]) => throw 0;
+  Action returns([Value<Object?>? value]) => throw 0;
 }
 
 const Do = DoActions._();
 
 Action fetch(
   ServiceSpec service, {
-  required Object path,
+  required String path,
   Ref<Object?>? result,
   Action? onError,
   Action? whenComplete,
@@ -259,134 +303,152 @@ final class ForEach<E extends Object?> extends Widget {
   ForEach(
     Expr<List<E>?> items,
     Widget Function(Ref<E> item) builder, {
-    Object? Function(Ref<E> item)? key,
+    Value<Object?> Function(Ref<E> item)? key,
   });
 
   ForEach.indexed(
     Expr<List<E>?> items,
     Widget Function(Ref<E> item, Expr<int> index) builder, {
-    Object? Function(Ref<E> item)? key,
+    Value<Object?> Function(Ref<E> item)? key,
   });
 }
 
-final class Screen {
-  Screen({
-    required this.id,
-    this.params = const [],
-    this.state = const [],
-    this.shared = const [],
-    this.onInit,
-    required this.build,
-  });
+abstract class Screen {
+  Screen(this.id);
   final String id;
-  final List<ParamRef<Object?>> params;
-  final List<StateRef<Object?>> state;
-  final List<StateRef<Object?>> shared;
-  final Action? onInit;
-  final Widget Function() build;
+  List<ParamRef<Object?>> get params => const [];
+  List<StateRef<Object?>> get extraState => const [];
+  List<StateRef<Object?>> get shared => const [];
+  Action? get onInit => null;
+  Map<String, Action> get on => const {};
+  Value<bool>? get canPop => null;
+  Action? get onPopRequest => null;
+  Widget build();
+}
+
+final class TramaCatalog {
+  TramaCatalog();
+}
+
+abstract class TramaModule {
+  const TramaModule();
+  String get namespace;
+  TramaCatalog get catalog => TramaCatalog();
+  List<Screen> get screens;
 }
 ''';
 
-/// `package:trama/src/catalog/specs.g.dart`, reduced: the contracts of the
-/// basic catalog.
-const componentSpecs = r'''
-import 'package:trama_core/widgets.dart';
-
-const textSpec = ComponentSpec('text');
-const cardSpec = ComponentSpec('card', children: ChildPolicy.one);
-''';
-
-/// `package:trama/src/catalog/widgets.g.dart`, reduced: a few components
-/// with the names of Flutter.
+/// `package:trama/src/nodes/nodes.dart`, reduced: a few components with
+/// the names of Flutter, written as classes.
 const componentWidgets = r'''
 import 'package:trama_core/widgets.dart' hide Visibility;
 
-import 'specs.g.dart';
-
-final class Text extends StatelessWidget {
+final class Text extends TramaWidget {
   const Text(this.data, {super.key});
   final Object data;
   @override
-  Widget build(BuildContext context) => throw 0;
+  String get type => 'text';
+  @override
+  void encode(NodeWriter w) {}
 }
 
-final class Column extends StatelessWidget {
+final class Column extends TramaWidget {
   const Column({super.key, this.children = const []});
   final List<Widget> children;
   @override
-  Widget build(BuildContext context) => throw 0;
+  String get type => 'column';
+  @override
+  void encode(NodeWriter w) {}
 }
 
-final class Row extends StatelessWidget {
+final class Row extends TramaWidget {
   const Row({super.key, this.spacing, this.children = const []});
   final Object? spacing;
   final List<Widget> children;
   @override
-  Widget build(BuildContext context) => throw 0;
+  String get type => 'row';
+  @override
+  void encode(NodeWriter w) {}
 }
 
-final class Padding extends StatelessWidget {
+final class Padding extends TramaWidget {
   const Padding({super.key, required this.padding, this.child});
   final EdgeInsets padding;
   final Widget? child;
   @override
-  Widget build(BuildContext context) => throw 0;
+  String get type => 'padding';
+  @override
+  void encode(NodeWriter w) {}
 }
 
-final class Center extends StatelessWidget {
+final class Center extends TramaWidget {
   const Center({super.key, this.widthFactor, this.child});
   final Object? widthFactor;
   final Widget? child;
   @override
-  Widget build(BuildContext context) => throw 0;
+  String get type => 'center';
+  @override
+  void encode(NodeWriter w) {}
 }
 
-final class GestureDetector extends StatelessWidget {
+final class GestureDetector extends TramaWidget {
   const GestureDetector({super.key, this.child, this.onTap});
   final Widget? child;
   final Action? onTap;
   @override
-  Widget build(BuildContext context) => throw 0;
+  String get type => 'gestureDetector';
+  @override
+  void encode(NodeWriter w) {}
 }
 
-final class Visibility extends StatelessWidget {
+final class Visibility extends TramaWidget {
   const Visibility({super.key, required this.child, this.visible});
   final Widget child;
-  final Object? visible;
+  final Value<bool>? visible;
   @override
-  Widget build(BuildContext context) => throw 0;
+  String get type => 'visibility';
+  @override
+  void encode(NodeWriter w) {}
 }
 
-final class Card extends StatelessWidget {
+final class Card extends TramaWidget {
   const Card({super.key, this.child});
   final Widget? child;
   @override
-  Widget build(BuildContext context) => Node(cardSpec, key: key);
+  String get type => 'card';
+  @override
+  void encode(NodeWriter w) {}
 }
 
-final class ListTile extends StatelessWidget {
+final class ListTile extends TramaWidget {
   const ListTile({super.key, this.title, this.subtitle});
   final Widget? title;
   final Widget? subtitle;
   @override
-  Widget build(BuildContext context) => throw 0;
+  String get type => 'listTile';
+  @override
+  void encode(NodeWriter w) {}
 }
 
-final class TextField extends StatelessWidget {
+final class TextField extends TramaWidget {
   const TextField({super.key, this.bind, this.onChanged, this.onSubmitted});
   final Ref<Object?>? bind;
   final Action? onChanged;
   final Action? onSubmitted;
   @override
-  Widget build(BuildContext context) => throw 0;
+  String get type => 'textField';
+  @override
+  void encode(NodeWriter w) {}
 }
 
-final class FilledButton extends StatelessWidget {
+final class FilledButton extends TramaWidget {
   const FilledButton({super.key, this.onPressed, this.child});
   final Action? onPressed;
   final Widget? child;
   @override
-  Widget build(BuildContext context) => throw 0;
+  String get type => 'filledButton';
+  @override
+  void encode(NodeWriter w) {}
 }
 ''';
 
@@ -395,7 +457,7 @@ abstract class TramaRuleTest extends AnalysisRuleTest {
   @override
   bool get addFlutterPackageDep => true;
 
-  /// The path of [relative] (such as `lib/screens/home.dart`) in the
+  /// The path of [relative] (such as `lib/home/home_screen.dart`) in the
   /// package under test.
   String inPackage(String relative) => '$testPackageRootPath/$relative';
 
@@ -405,12 +467,11 @@ abstract class TramaRuleTest extends AnalysisRuleTest {
       ..addFile('lib/src/author/author.dart', coreAuthor)
       ..addFile('lib/widgets.dart', "export 'src/author/author.dart';");
     newPackage('trama')
-      ..addFile('lib/src/catalog/specs.g.dart', componentSpecs)
-      ..addFile('lib/src/catalog/widgets.g.dart', componentWidgets)
+      ..addFile('lib/src/nodes/nodes.dart', componentWidgets)
       ..addFile(
         'lib/widgets.dart',
         "export 'package:trama_core/widgets.dart' hide Visibility;\n"
-            "export 'src/catalog/widgets.g.dart';",
+            "export 'src/nodes/nodes.dart';",
       );
     super.setUp();
   }

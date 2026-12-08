@@ -1,0 +1,36 @@
+name: micro_apps_app
+description: The base app of the micro_apps example. It hosts the wallet and profile micro-apps, each one a package of trama modules.
+version: 1.0.0+1
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.11.1
+  profile:
+    path: profile
+  trama_components: ^0.0.2
+  trama_flutter: ^0.0.2
+  wallet:
+    path: wallet
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+# One folder per namespace, written by `trama export` in each micro-app.
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/trama/payments/
+    - assets/trama/payments/files/
+    - assets/trama/profile/
+    - assets/trama/profile/files/
+    - assets/trama/wallet/
+    - assets/trama/wallet/files/

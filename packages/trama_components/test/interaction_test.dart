@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:trama/widgets.dart' as t;
 import 'package:trama_flutter/trama_flutter.dart';
 
 import 'support/harness.dart';
@@ -13,13 +14,31 @@ Map<String, Object?> _box(String text) => {
   'children': [label(text)],
 };
 
-const _radio = ComponentSpec(
-  't.radio',
-  props: {'value': Prop(PropType.any)},
-);
+/// The `t.radio` component of the test: a radio drawn as text.
+final class _Radio extends t.TramaWidget {
+  const _Radio({Object? value}) : value = value as t.Value<Object?>?;
 
-Widget _buildRadio(TramaContext c) {
-  final value = c.value('value');
+  factory _Radio.fromJson(t.NodeReader r) =>
+      _Radio(value: r.value<Object?>('value', PropType.any));
+
+  final t.Value<Object?>? value;
+
+  @override
+  String get type => 't.radio';
+
+  @override
+  void encode(t.NodeWriter w) => w.value('value', value);
+}
+
+final class _RadioBuilder extends TramaBuilder<_Radio> {
+  const _RadioBuilder();
+
+  @override
+  Widget build(BuildContext context, _Radio node, TramaBuildScope s) =>
+      _buildRadio(s.watch<Object?>(node.value));
+}
+
+Widget _buildRadio(Object? value) {
   return Builder(
     builder: (context) {
       final group = RadioGroup.maybeOf<Object?>(context);
@@ -32,7 +51,7 @@ Widget _buildRadio(TramaContext c) {
 }
 
 void main() {
-  testWidgets('gestureDetector: eventos com os detalhes em event', (
+  testWidgets('gestureDetector: events with the details in event', (
     tester,
   ) async {
     final screen = await plain(
@@ -147,7 +166,7 @@ void main() {
     expect(scope().canPop, isTrue);
   });
 
-  testWidgets('semantics: props novas e ações', (tester) async {
+  testWidgets('semantics: new props and actions', (tester) async {
     final handle = tester.ensureSemantics();
     final screen = await plain(
       tester,
@@ -206,7 +225,7 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('radioGroup: bind e changed com os rádios abaixo', (
+  testWidgets('radioGroup: bind and changed with the radios below', (
     tester,
   ) async {
     final screen = await plain(
@@ -229,7 +248,7 @@ void main() {
       },
       state: {'plan': 'monthly', 'picked': null},
       setup: (registry) =>
-          registry.component(const ComponentDefinition(_radio, _buildRadio)),
+          registry.node(_Radio.fromJson, const _RadioBuilder()),
     );
     expect(find.text('(x) monthly'), findsOneWidget);
     await tester.tap(find.text('( ) yearly'));

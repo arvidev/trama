@@ -80,26 +80,17 @@ final class _Keys extends RecursiveAstVisitor<void> {
     }
   }
 
-  /// The build that [node] belongs to: the `build:` of a `Screen`, the
-  /// `build` method of a `StatelessWidget` of the DSL, or else the
+  /// The build that [node] belongs to: the `build` method of a `Screen` or
+  /// of a `StatelessWidget` of the DSL, or else the
   /// outermost widget of the DSL around it.
   static AstNode? _buildOf(AstNode node) {
     AstNode? outermost;
     for (AstNode? at = node.parent; at != null; at = at.parent) {
-      if (at
-          case NamedArgument(
-            name: Token(lexeme: 'build'),
-            parent: ArgumentList(
-              parent: final InstanceCreationExpression screen,
-            ),
-          )
-          when createdCoreClass(screen, {'Screen'}) != null) {
-        return at;
-      }
       if (at is MethodDeclaration && at.name.lexeme == 'build') {
         final owner = at.declaredFragment?.element.enclosingElement;
         if (owner is InterfaceElement &&
-            isCoreType(owner.thisType, 'StatelessWidget')) {
+            (isCoreType(owner.thisType, 'StatelessWidget') ||
+                isCoreType(owner.thisType, 'Screen'))) {
           return at;
         }
       }

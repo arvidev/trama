@@ -1,0 +1,66 @@
+{
+  "id": "wallet/activity",
+  "params": {
+    "receipts": {
+      "required": true,
+      "type": "list"
+    }
+  },
+  "root": {
+    "slots": {
+      "appBar": {
+        "slots": {
+          "title": {
+            "data": "Activity",
+            "type": "text"
+          }
+        },
+        "type": "appBar"
+      },
+      "body": {
+        "children": [
+          {
+            "children": [
+              {
+                "data": "No payments yet",
+                "textAlign": "center",
+                "type": "text"
+              }
+            ],
+            "if": "isEmpty(params.receipts)",
+            "padding": 24,
+            "type": "padding"
+          },
+          {
+            "for": {
+              "as": "_1",
+              "each": "params.receipts",
+              "index": "_2",
+              "key": "_1"
+            },
+            "slots": {
+              "leading": {
+                "icon": {
+                  "codePoint": 58737,
+                  "fontFamily": "MaterialIcons",
+                  "matchTextDirection": true
+                },
+                "type": "icon"
+              },
+              "title": {
+                "data": {
+                  "$": "_1"
+                },
+                "type": "text"
+              }
+            },
+            "type": "listTile"
+          }
+        ],
+        "type": "listView"
+      }
+    },
+    "type": "scaffold"
+  },
+  "sdui": 1
+}

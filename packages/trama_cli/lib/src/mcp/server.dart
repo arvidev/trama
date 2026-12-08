@@ -102,8 +102,9 @@ const debuggerToolNames = {
 /// What the server tells the agent on initialization.
 const mcpInstructions = '''
 Tools of trama, a server-driven UI SDK for Flutter: screens are written in a
-Dart DSL (lib/screens/*.dart of the screens package, or lib/trama/screens),
-exported to JSON by trama export and rendered by the app.
+Dart DSL (classes that extend Screen, listed by a TramaModule, anywhere in
+the lib/ of the screens package), exported to JSON by trama export and
+rendered by the app.
 
 - trama_screens lists the screens packages and their screens.
 - trama_catalog shows the contracts the screens may use: components (props,

@@ -123,6 +123,21 @@ Expression? firstPositional(ArgumentList arguments) {
   return null;
 }
 
+/// Whether [node] declares a class that extends the class [name] of
+/// `package:trama_core` (`Screen` or `TramaModule`), directly or not.
+bool extendsCore(ClassDeclaration node, String name) {
+  final element = node.declaredFragment?.element;
+  return element != null && isCoreType(element.thisType, name);
+}
+
+/// The classes of [unit] that extend the class [name] of
+/// `package:trama_core`.
+List<ClassDeclaration> coreSubclasses(CompilationUnit unit, String name) => [
+  for (final declaration in unit.declarations)
+    if (declaration is ClassDeclaration && extendsCore(declaration, name))
+      declaration,
+];
+
 /// Where the file being analyzed sits in its package.
 final class SourceFile {
   /// Reads the location of the defining unit of [context].
@@ -161,39 +176,76 @@ final class SourceFile {
   final Folder? root;
 
   /// The path from the root of the package, with `/`, such as
-  /// `lib/screens/home.dart`; `null` outside a package.
+  /// `lib/home/home_screen.dart`; `null` outside a package.
   final String? relative;
 
   /// Whether the file is in `lib/` of its package.
   bool get inLib => relative?.startsWith('lib/') ?? false;
 
-  /// The folder `trama export` reads the screens from, relative to the
-  /// root, as it picks it: `lib/screens`, or `lib/trama/screens` in a
-  /// package without `lib/screens` (an app that keeps its screens next to
-  /// its host).
-  String get screensFolder {
+  /// The texts of the `.dart` files of `lib/`, by path, read once per
+  /// file object.
+  Map<String, String> get _libTexts {
     final lib = root?.getFolder('lib');
-    if (lib != null &&
-        !lib.getFolder('screens').exists &&
-        lib.getFolder('trama').getFolder('screens').exists) {
-      return 'lib/trama/screens';
+    final texts = <String, String>{};
+    if (lib == null || !lib.exists) return texts;
+    void scan(Folder folder) {
+      for (final child in folder.getChildren()) {
+        if (child is Folder) {
+          scan(child);
+        } else if (child is File && child.shortName.endsWith('.dart')) {
+          try {
+            texts[child.path] = child.readAsStringSync();
+          } on FileSystemException {
+            continue;
+          }
+        }
+      }
     }
-    return 'lib/screens';
+
+    scan(lib);
+    return texts;
   }
 
-  /// The path inside the [screensFolder] without `.dart`, such as `home`
-  /// or `cart/summary`; `null` for a file outside of it.
-  String? get screenPath {
-    final path = relative;
-    if (path == null || !path.endsWith('.dart')) return null;
-    final folder = '$screensFolder/';
-    if (!path.startsWith(folder)) return null;
-    return path.substring(folder.length, path.length - '.dart'.length);
+  /// The bodies (from `{` to `}`) of the classes of `lib/` that extend
+  /// `TramaModule`, as `trama export` finds them: in any folder.
+  List<String> get moduleBodies => [
+    for (final text in _libTexts.values)
+      for (final match in _moduleHeader.allMatches(text))
+        _body(text, match.end),
+  ];
+
+  /// The namespaces the modules of the package declare with a literal, as
+  /// `String get namespace => 'shop'`.
+  Set<String> get moduleNamespaces => {
+    for (final body in moduleBodies)
+      if (_namespace.firstMatch(body) case final match?) match.group(1)!,
+  };
+
+  /// Whether a module of the package creates the class [name] (lists it in
+  /// its `screens`).
+  bool listedByModule(String name) {
+    final created = RegExp('(?<![\\w\$.])${RegExp.escape(name)}\\s*\\(');
+    return moduleBodies.any(created.hasMatch);
   }
 
-  /// Whether the name of the file starts with `_`, the helper files that
-  /// `trama export` skips.
-  bool get isHelper => file.shortName.startsWith('_');
+  static final _moduleHeader = RegExp(
+    r'\bclass\s+[A-Za-z_$][\w$]*(?:<[^{]*?>)?\s+extends\s+'
+    r'(?:[A-Za-z_$][\w$]*\.)?TramaModule\b[^{]*',
+  );
+  static final _namespace = RegExp(
+    r'''\bnamespace\s*(?:=>|=)\s*['"]([a-z][a-z0-9_]*)['"]''',
+  );
+
+  static String _body(String text, int from) {
+    final open = text.indexOf('{', from);
+    if (open < 0) return '';
+    var depth = 0;
+    for (var i = open; i < text.length; i++) {
+      if (text[i] == '{') depth++;
+      if (text[i] == '}' && --depth == 0) return text.substring(open, i + 1);
+    }
+    return text.substring(open);
+  }
 
   /// The `name` of the `pubspec.yaml` of the package, or `null`.
   String? get packageName {

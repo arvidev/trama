@@ -3,8 +3,9 @@
 /// Register [materialComponents] in a `TramaWidgets` registry to render
 /// every component of `basicCatalog` (from `package:trama`): the ones of
 /// `package:trama_components/widgets.dart` plus the Material ones
-/// (`filledButton`, `textField`, `checkbox`...), and every icon of
-/// Material ([materialIcons]). It also brings `coreWidgets` of
+/// (`filledButton`, `textField`, `checkbox`...). Icons travel as code
+/// points, so the app keeps the whole MaterialIcons font: build it with
+/// `flutter build --no-tree-shake-icons`. It also brings `coreWidgets` of
 /// `trama_flutter`: the built-in functions, `fetch`, the navigation,
 /// `defer`, `hostSlot` and `builderChild`.
 ///
@@ -40,11 +41,9 @@ library;
 export 'src/material/material_components.dart'
     show
         buttonStyleOf,
-        inputDecorationOf,
         materialColorTokens,
         materialComponents,
         materialTextStyles;
-export 'src/material/material_icons.g.dart' show materialIcons;
 export 'src/material/material_presenters.dart'
     show
         materialActions,

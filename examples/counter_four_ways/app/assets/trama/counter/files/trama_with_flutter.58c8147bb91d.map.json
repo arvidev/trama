@@ -1,0 +1,24 @@
+{
+  "hash": "58c8147bb91d869215ea095efd40dbd1c75bc349b274fef686978661e49bf288",
+  "locations": {
+    "root.slots.body.children[0].children[1].on.increment[0]": [
+      [
+        "lib/trama_with_flutter/trama_with_flutter_screen.dart",
+        24,
+        32
+      ]
+    ]
+  },
+  "map": 1,
+  "package": "counter_four_ways_screens",
+  "screen": "counter/trama_with_flutter",
+  "source": [
+    "lib/trama_with_flutter/trama_with_flutter_screen.dart",
+    11,
+    30
+  ],
+  "sourceHash": {
+    "lib/counter_module.dart": "df185f8463ac50f056da7b5df7d3fbd7b2e27af1f408a9edb69482749036d6b7",
+    "lib/trama_with_flutter/trama_with_flutter_screen.dart": "4c3b0bfd5f84067a1e532d41126cf16de5661df57ee655a442d18f662cf56fc3"
+  }
+}

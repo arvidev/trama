@@ -4,6 +4,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trama/trama.dart';
+import 'package:trama/widgets.dart' as t;
 import 'package:trama_flutter/trama_flutter.dart';
 import 'package:trama_components/material.dart';
 
@@ -82,8 +83,8 @@ T one<T extends Widget>(WidgetTester tester) => tester.widget<T>(
 );
 
 void main() {
-  group('registro', () {
-    test('materialComponents registra exatamente o basicCatalog', () {
+  group('registration', () {
+    test('materialComponents registers exactly the basicCatalog', () {
       final catalog = (TramaWidgets()..use(materialComponents)).catalog;
       expect(
         catalog.components.keys,
@@ -102,7 +103,7 @@ void main() {
       }
     });
 
-    test('capabilities iguais às do basicCatalog', () {
+    test('capabilities equal to those of the basicCatalog', () {
       final capabilities =
           (TramaWidgets()..use(materialComponents)).capabilities;
       expect(capabilities.toJson(), Capabilities.of(basicCatalog).toJson());
@@ -117,34 +118,35 @@ void main() {
       expect(capabilities.toJson()['services'], isEmpty);
     });
 
-    test('materialComponents duas vezes colide, e com coreWidgets também', () {
+    test('materialComponents twice collides, and so does coreWidgets', () {
       final registry = TramaWidgets()..use(materialComponents);
       expect(() => registry.use(materialComponents), throwsStateError);
       expect(() => registry.use(coreWidgets), throwsStateError);
     });
 
-    test('design system troca um builder com o mesmo spec', () {
-      Widget outro(TramaContext c) => const Placeholder();
+    test('design system swaps a builder with the same spec', () {
       final registry = TramaWidgets()
         ..use(materialComponents)
-        ..component(
-          ComponentDefinition(filledButtonSpec, outro),
-          override: true,
-        );
+        ..node(t.FilledButton.fromJson, const _OtherButton(), override: true);
       final snapshot = registry.freeze();
-      expect(snapshot.components['filledButton']!.build, same(outro));
       expect(
         snapshot.catalog.components['filledButton'],
-        same(filledButtonSpec),
+        same(basicCatalog.components['filledButton']),
       );
       expect(
-        () => registry.component(
-          ComponentDefinition(
-            // The registry must refuse a name of the basic catalog.
-            // ignore: trama_lint/app_name_needs_namespace
-            const ComponentSpec('filledButton', events: {'tap'}),
-            outro,
-          ),
+        () => registry.node(
+          t.FilledButton.fromJson,
+          const _OtherButton(),
+          override: true,
+        ),
+        throwsStateError,
+      );
+      expect(
+        // The registry refuses another contract under a name of the basic
+        // catalog.
+        () => registry.node(
+          _OtherFilledButton.fromJson,
+          const _OtherFilledButtonBuilder(),
           override: true,
         ),
         throwsArgumentError,
@@ -152,7 +154,7 @@ void main() {
     });
   });
 
-  testWidgets('text: data, style do tema e campos, alinhamento e linhas', (
+  testWidgets('text: data, theme style and fields, alignment and lines', (
     tester,
   ) async {
     final h = await render(
@@ -174,9 +176,9 @@ void main() {
             'maxLines': 2,
             'overflow': 'ellipsis',
             'softWrap': false,
-            'semanticsLabel': 'número',
+            'semanticsLabel': 'number',
           },
-          {'type': 'text', 'data': 'só nome', 'style': 'bodySmall'},
+          {'type': 'text', 'data': 'name only', 'style': 'bodySmall'},
         ],
       },
       state: {'n': 3},
@@ -195,9 +197,9 @@ void main() {
     expect(text.maxLines, 2);
     expect(text.overflow, TextOverflow.ellipsis);
     expect(text.softWrap, isFalse);
-    expect(text.semanticsLabel, 'número');
+    expect(text.semanticsLabel, 'number');
     expect(
-      tester.widget<Text>(find.text('só nome')).style!.fontSize,
+      tester.widget<Text>(find.text('name only')).style!.fontSize,
       Theme.of(context).textTheme.bodySmall!.fontSize,
     );
     h.controller.write('n', 4);
@@ -205,7 +207,7 @@ void main() {
     expect(find.text('n = 4'), findsOneWidget);
   });
 
-  testWidgets('column e row: os nomes e valores do Flutter', (tester) async {
+  testWidgets('column and row: Flutter names and values', (tester) async {
     await render(tester, {
       'type': 'column',
       'mainAxisAlignment': 'spaceBetween',
@@ -235,7 +237,7 @@ void main() {
     expect(row.spacing, 4);
   });
 
-  testWidgets('stack, center, expanded, padding e sizedBox', (tester) async {
+  testWidgets('stack, center, expanded, padding and sizedBox', (tester) async {
     await render(tester, {
       'type': 'stack',
       'alignment': 'bottomEnd',
@@ -309,7 +311,7 @@ void main() {
     );
   });
 
-  testWidgets('container: decoração, tamanho, espaços e recorte', (
+  testWidgets('container: decoration, size, spacing and clipping', (
     tester,
   ) async {
     await render(tester, {
@@ -369,7 +371,7 @@ void main() {
     expect(container.constraints!.maxHeight, 60);
   });
 
-  testWidgets('singleChildScrollView e listView: props e métodos', (
+  testWidgets('singleChildScrollView and listView: props and methods', (
     tester,
   ) async {
     final h = await render(tester, {
@@ -379,11 +381,11 @@ void main() {
           'type': 'filledButton',
           'on': {
             'pressed': [
-              {'do': 'jumpTo', 'target': 'lista', 'value': 200},
+              {'do': 'jumpTo', 'target': 'list', 'value': 200},
             ],
           },
           'children': [
-            {'type': 'text', 'data': 'pular'},
+            {'type': 'text', 'data': 'skip'},
           ],
         },
         {
@@ -392,7 +394,7 @@ void main() {
           'children': [
             {
               'type': 'listView',
-              'id': 'lista',
+              'id': 'list',
               'padding': 4,
               'itemExtent': 40,
               'slots': {
@@ -417,12 +419,12 @@ void main() {
           'children': [
             {
               'type': 'singleChildScrollView',
-              'id': 'pagina',
+              'id': 'page',
               'scrollDirection': 'horizontal',
               'reverse': true,
               'padding': 2,
               'children': [
-                {'type': 'text', 'data': 'conteúdo'},
+                {'type': 'text', 'data': 'content'},
               ],
             },
           ],
@@ -437,14 +439,14 @@ void main() {
     expect(find.text('item 0'), findsOneWidget);
     final list = one<ListView>(tester);
     expect(list.padding, const EdgeInsets.all(4));
-    await tester.tap(find.text('pular'));
+    await tester.tap(find.text('skip'));
     await tester.pumpAndSettle();
     expect(list.controller!.offset, 200);
     expect(find.text('item 0'), findsNothing);
     expect(h.errors, isEmpty);
   });
 
-  testWidgets('botões: variantes, filhos, slots, eventos e enabled', (
+  testWidgets('buttons: variants, children, slots, events and enabled', (
     tester,
   ) async {
     final h = await render(
@@ -454,9 +456,9 @@ void main() {
         'children': [
           {
             'type': 'filledButton',
-            'on': {'pressed': emit('filled'), 'longPress': emit('longo')},
+            'on': {'pressed': emit('filled'), 'longPress': emit('long')},
             'children': [
-              {'type': 'text', 'data': 'cheio'},
+              {'type': 'text', 'data': 'full'},
             ],
           },
           {
@@ -471,46 +473,52 @@ void main() {
             'type': 'filledButton',
             'variant': 'icon',
             'iconAlignment': 'end',
-            'on': {'pressed': emit('icone')},
+            'on': {'pressed': emit('icon')},
             'slots': {
-              'icon': {'type': 'icon', 'icon': 'add'},
-              'label': {'type': 'text', 'data': 'com ícone'},
+              'icon': {
+                'type': 'icon',
+                'icon': {'codePoint': 57415, 'fontFamily': 'MaterialIcons'},
+              },
+              'label': {'type': 'text', 'data': 'with icon'},
             },
           },
           {
             'type': 'outlinedButton',
-            'enabled': expr('ativo'),
+            'enabled': expr('active'),
             'style': {
               'backgroundColor': {'default': '#00FF00', 'disabled': '#9E9E9E'},
               'padding': [16, 8],
               'shape': {'type': 'stadium'},
             },
-            'on': {'pressed': emit('contorno')},
+            'on': {'pressed': emit('outline')},
             'children': [
-              {'type': 'text', 'data': 'contorno'},
+              {'type': 'text', 'data': 'outline'},
             ],
           },
           {
             'type': 'textButton',
             'variant': 'icon',
-            'on': {'pressed': emit('texto')},
+            'on': {'pressed': emit('plain')},
             'slots': {
-              'icon': {'type': 'icon', 'icon': 'close'},
-              'label': {'type': 'text', 'data': 'texto'},
+              'icon': {
+                'type': 'icon',
+                'icon': {'codePoint': 57706, 'fontFamily': 'MaterialIcons'},
+              },
+              'label': {'type': 'text', 'data': 'plain'},
             },
           },
         ],
       },
-      state: {'ativo': false},
+      state: {'active': false},
     );
-    await tester.tap(find.text('cheio'));
-    await tester.longPress(find.text('cheio'));
+    await tester.tap(find.text('full'));
+    await tester.longPress(find.text('full'));
     await tester.tap(find.text('tonal'));
-    await tester.tap(find.text('com ícone'));
-    await tester.tap(find.text('contorno'));
-    await tester.tap(find.text('texto'));
+    await tester.tap(find.text('with icon'));
+    await tester.tap(find.text('outline'));
+    await tester.tap(find.text('plain'));
     await tester.pump();
-    expect(h.names, ['filled', 'longo', 'tonal', 'icone', 'texto']);
+    expect(h.names, ['filled', 'long', 'tonal', 'icon', 'plain']);
     final outlined = one<OutlinedButton>(tester);
     expect(outlined.onPressed, isNull);
     expect(
@@ -526,37 +534,37 @@ void main() {
       const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     );
     expect(outlined.style!.shape!.resolve({}), isA<StadiumBorder>());
-    h.controller.write('ativo', true);
+    h.controller.write('active', true);
     await tester.pump();
-    await tester.tap(find.text('contorno'));
+    await tester.tap(find.text('outline'));
     await tester.pump();
-    expect(h.names.last, 'contorno');
+    expect(h.names.last, 'outline');
     expect(find.byIcon(Icons.add), findsOneWidget);
     expect(h.errors, isEmpty);
   });
 
-  testWidgets('gestureDetector: toque, toque duplo e toque longo', (
+  testWidgets('gestureDetector: tap, double tap and long press', (
     tester,
   ) async {
     final h = await render(tester, {
       'type': 'gestureDetector',
       'behavior': 'opaque',
       'on': {
-        'tap': emit('toque'),
-        'longPress': emit('longo'),
+        'tap': emit('tapped'),
+        'longPress': emit('long'),
       },
       'children': [
-        {'type': 'text', 'data': 'alvo'},
+        {'type': 'text', 'data': 'target'},
       ],
     });
     expect(one<GestureDetector>(tester).behavior, HitTestBehavior.opaque);
-    await tester.tap(find.text('alvo'));
-    await tester.longPress(find.text('alvo'));
+    await tester.tap(find.text('target'));
+    await tester.longPress(find.text('target'));
     await tester.pump();
-    expect(h.names, ['toque', 'longo']);
+    expect(h.names, ['tapped', 'long']);
   });
 
-  testWidgets('textField: bind, decoração, slots, eventos e métodos', (
+  testWidgets('textField: bind, decoration, slots, events and methods', (
     tester,
   ) async {
     final h = await render(
@@ -566,35 +574,38 @@ void main() {
         'children': [
           {
             'type': 'textField',
-            'id': 'campo',
+            'id': 'field',
             'bind': 'email',
             'keyboardType': 'emailAddress',
             'textInputAction': 'done',
             'maxLength': 30,
             'decoration': {
               'labelText': 'E-mail',
-              'hintText': 'nome@x',
-              'errorText': expr("contains(email, '@') ? null : 'inválido'"),
+              'hintText': 'name@x',
+              'errorText': expr("contains(email, '@') ? null : 'invalid'"),
               'filled': true,
               'border': {'type': 'outline', 'borderRadius': 8},
             },
             'slots': {
-              'prefixIcon': {'type': 'icon', 'icon': 'mail'},
+              'prefixIcon': {
+                'type': 'icon',
+                'icon': {'codePoint': 58307, 'fontFamily': 'MaterialIcons'},
+              },
             },
             'on': {
-              'changed': emit('mudou', expr('event')),
-              'submitted': emit('enviou', expr('event')),
+              'changed': emit('modified', expr('event')),
+              'submitted': emit('sent', expr('event')),
             },
           },
           {
             'type': 'textButton',
             'on': {
               'pressed': [
-                {'do': 'requestFocus', 'target': 'campo'},
+                {'do': 'requestFocus', 'target': 'field'},
               ],
             },
             'children': [
-              {'type': 'text', 'data': 'focar'},
+              {'type': 'text', 'data': 'focus'},
             ],
           },
         ],
@@ -606,12 +617,12 @@ void main() {
     expect(field.textInputAction, TextInputAction.done);
     expect(field.maxLength, 30);
     expect(field.decoration!.labelText, 'E-mail');
-    expect(field.decoration!.hintText, 'nome@x');
-    expect(field.decoration!.errorText, 'inválido');
+    expect(field.decoration!.hintText, 'name@x');
+    expect(field.decoration!.errorText, 'invalid');
     expect(field.decoration!.filled, isTrue);
     expect(field.decoration!.border, isA<OutlineInputBorder>());
     expect(find.byIcon(Icons.mail), findsOneWidget);
-    await tester.tap(find.text('focar'));
+    await tester.tap(find.text('focus'));
     await tester.pump();
     expect(one<TextField>(tester).focusNode!.hasFocus, isTrue);
     await tester.enterText(find.byType(TextField), 'a@b');
@@ -619,12 +630,12 @@ void main() {
     await tester.pump();
     expect(h.controller.read('email'), 'a@b');
     expect(one<TextField>(tester).decoration!.errorText, isNull);
-    expect(h.names, ['mudou', 'enviou']);
+    expect(h.names, ['modified', 'sent']);
     expect(h.events.first.data, 'a@b');
     expect(h.errors, isEmpty);
   });
 
-  testWidgets('textField: obscureText, enabled, readOnly e linhas', (
+  testWidgets('textField: obscureText, enabled, readOnly and lines', (
     tester,
   ) async {
     await render(
@@ -647,7 +658,7 @@ void main() {
           {'type': 'textField', 'bind': 'c', 'maxLines': 4, 'minLines': 2},
         ],
       },
-      state: {'a': 'x', 'b': 'fixo', 'c': ''},
+      state: {'a': 'x', 'b': 'fixed', 'c': ''},
     );
     final fields = tester
         .widgetList<TextField>(find.byType(TextField))
@@ -656,12 +667,12 @@ void main() {
     expect(fields[0].maxLines, 1);
     expect(fields[1].enabled, isFalse);
     expect(fields[1].readOnly, isTrue);
-    expect(fields[1].controller!.text, 'fixo');
+    expect(fields[1].controller!.text, 'fixed');
     expect(fields[2].maxLines, 4);
     expect(fields[2].minLines, 2);
   });
 
-  testWidgets('checkbox e switch: bind, changed, cores e enabled', (
+  testWidgets('checkbox and switch: bind, changed, colors and enabled', (
     tester,
   ) async {
     final h = await render(
@@ -671,32 +682,32 @@ void main() {
         'children': [
           {
             'type': 'checkbox',
-            'bind': 'aceito',
+            'bind': 'accepted',
             'activeColor': '#00FF00',
-            'semanticLabel': 'Aceito',
-            'on': {'changed': emit('marcou', expr('event'))},
+            'semanticLabel': 'Accept',
+            'on': {'changed': emit('checked', expr('event'))},
           },
           {
             'type': 'switch',
-            'bind': 'avisos',
+            'bind': 'alerts',
             'activeThumbColor': '#0000FF',
-            'on': {'changed': emit('ligou', expr('event'))},
+            'on': {'changed': emit('switched on', expr('event'))},
           },
           {'type': 'checkbox', 'value': true, 'enabled': false},
           {'type': 'checkbox', 'tristate': true, 'value': null},
         ],
       },
-      state: {'aceito': false, 'avisos': false},
+      state: {'accepted': false, 'alerts': false},
     );
     await tester.tap(find.byType(Checkbox).first);
     await tester.tap(find.byType(Switch));
     await tester.pump();
-    expect(h.controller.read('aceito'), isTrue);
-    expect(h.controller.read('avisos'), isTrue);
-    expect(h.names, ['marcou', 'ligou']);
+    expect(h.controller.read('accepted'), isTrue);
+    expect(h.controller.read('alerts'), isTrue);
+    expect(h.names, ['checked', 'switched on']);
     final boxes = tester.widgetList<Checkbox>(find.byType(Checkbox)).toList();
     expect(boxes[0].activeColor, const Color(0xFF00FF00));
-    expect(boxes[0].semanticLabel, 'Aceito');
+    expect(boxes[0].semanticLabel, 'Accept');
     expect(boxes[1].value, isTrue);
     expect(boxes[1].onChanged, isNull);
     expect(boxes[2].value, isNull);
@@ -705,17 +716,17 @@ void main() {
   });
 
   group('image', () {
-    testWidgets('asset com tamanho, fit e template de erro', (tester) async {
+    testWidgets('asset with size, fit and error template', (tester) async {
       final h = await render(tester, {
         'type': 'image',
         'variant': 'asset',
-        'name': 'nao/existe.png',
+        'name': 'no/such.png',
         'width': 50,
         'height': 40,
         'fit': 'cover',
         'semanticLabel': 'logo',
         'slots': {
-          'error': {'type': 'text', 'data': expr("'falhou'")},
+          'error': {'type': 'text', 'data': expr("'failed'")},
         },
       });
       await tester.pumpAndSettle();
@@ -725,11 +736,11 @@ void main() {
       expect(image.height, 40);
       expect(image.fit, BoxFit.cover);
       expect(image.semanticLabel, 'logo');
-      expect(find.text('falhou'), findsOneWidget);
+      expect(find.text('failed'), findsOneWidget);
       expect(h.errors, isEmpty);
     });
 
-    testWidgets('rede usa NetworkImage; image escolhe pelo texto', (
+    testWidgets('network uses NetworkImage; image picks by text', (
       tester,
     ) async {
       await render(tester, {
@@ -763,7 +774,7 @@ void main() {
     });
   });
 
-  testWidgets('divider e progress', (tester) async {
+  testWidgets('divider and progress', (tester) async {
     await render(tester, {
       'type': 'column',
       'children': [
@@ -779,7 +790,7 @@ void main() {
           'type': 'circularProgressIndicator',
           'value': 0.5,
           'strokeWidth': 6,
-          'semanticsLabel': 'Carregando',
+          'semanticsLabel': 'Loading',
         },
         {
           'type': 'linearProgressIndicator',
@@ -798,21 +809,21 @@ void main() {
     final circular = one<CircularProgressIndicator>(tester);
     expect(circular.value, 0.5);
     expect(circular.strokeWidth, 6);
-    expect(circular.semanticsLabel, 'Carregando');
+    expect(circular.semanticsLabel, 'Loading');
     final linear = one<LinearProgressIndicator>(tester);
     expect(linear.value, 0.25);
     expect(linear.minHeight, 8);
     expect(linear.semanticsValue, '25%');
   });
 
-  testWidgets('container sem decoração não decora', (tester) async {
+  testWidgets('container without decoration does not decorate', (tester) async {
     await render(tester, {'type': 'container', 'width': 10, 'height': 10});
     final box = one<Container>(tester);
     expect(box.decoration, isNull);
     expect(box.clipBehavior, Clip.none);
   });
 
-  testWidgets('listView é preguiçosa, com separator e shrinkWrap', (
+  testWidgets('listView is lazy, with separator and shrinkWrap', (
     tester,
   ) async {
     await render(tester, {
@@ -825,7 +836,7 @@ void main() {
           'for': 'range(300)',
           'height': 40,
           'children': [
-            {'type': 'text', 'data': expr("'linha ' + item")},
+            {'type': 'text', 'data': expr("'row ' + item")},
           ],
         },
       ],
@@ -837,45 +848,45 @@ void main() {
     expect(list.shrinkWrap, isTrue);
     expect(list.padding, const EdgeInsets.all(5));
     expect(list.scrollDirection, Axis.vertical);
-    expect(find.text('linha 0'), findsOneWidget);
-    expect(find.text('linha 299'), findsNothing);
-    final first = tester.getRect(find.text('linha 0'));
-    final second = tester.getRect(find.text('linha 1'));
+    expect(find.text('row 0'), findsOneWidget);
+    expect(find.text('row 299'), findsNothing);
+    final first = tester.getRect(find.text('row 0'));
+    final second = tester.getRect(find.text('row 1'));
     expect(second.top - first.top, 50);
   });
 
-  testWidgets('filledButton sem handler fica desabilitado', (tester) async {
+  testWidgets('filledButton without a handler is disabled', (tester) async {
     await render(tester, {
       'type': 'filledButton',
       'children': [
-        {'type': 'text', 'data': 'nada'},
+        {'type': 'text', 'data': 'nothing'},
       ],
     });
     expect(one<FilledButton>(tester).onPressed, isNull);
   });
 
-  testWidgets('bind de checkbox em repetição e template escreve na origem', (
+  testWidgets('checkbox bind in a repeat and template writes to the source', (
     tester,
   ) async {
     final controller = TramaController(
       document: TramaDocument.parse({
         'sdui': 1,
         'state': {
-          'tarefas': [
-            {'id': 1, 'feita': false},
-            {'id': 2, 'feita': false},
+          'tasks': [
+            {'id': 1, 'done': false},
+            {'id': 2, 'done': false},
           ],
         },
         'templates': {
-          'linha': {'type': 'checkbox', 'bind': 'tarefa.feita'},
+          'row': {'type': 'checkbox', 'bind': 'task.done'},
         },
         'root': {
           'type': 'column',
           'children': [
             {
-              'for': {'each': 'tarefas', 'as': 't', 'key': 't.id'},
-              'use': 'linha',
-              'with': {'tarefa': expr('t')},
+              'for': {'each': 'tasks', 'as': 't', 'key': 't.id'},
+              'use': 'row',
+              'with': {'task': expr('t')},
             },
           ],
         },
@@ -890,35 +901,35 @@ void main() {
     );
     await tester.tap(find.byType(Checkbox).last);
     await tester.pump();
-    expect(controller.read('tarefas[1].feita'), true);
-    expect(controller.read('tarefas[0].feita'), false);
+    expect(controller.read('tasks[1].done'), true);
+    expect(controller.read('tasks[0].done'), false);
     expect(tester.widget<Checkbox>(find.byType(Checkbox).last).value, true);
   });
 
-  testWidgets('textField: errorText aparece abaixo do campo', (tester) async {
+  testWidgets('textField: errorText shows below the field', (tester) async {
     final h = await render(
       tester,
       {
         'type': 'textField',
-        'bind': 'nome',
+        'bind': 'name',
         'decoration': {
-          'labelText': 'Nome',
-          'helperText': 'como no documento',
-          'errorText': expr("len(nome) < 3 ? 'curto' : null"),
+          'labelText': 'Name',
+          'helperText': 'as in the document',
+          'errorText': expr("len(name) < 3 ? 'short' : null"),
         },
       },
-      state: {'nome': 'a'},
+      state: {'name': 'a'},
     );
-    expect(find.text('curto'), findsOneWidget);
-    expect(find.text('como no documento'), findsNothing);
+    expect(find.text('short'), findsOneWidget);
+    expect(find.text('as in the document'), findsNothing);
     await tester.enterText(find.byType(TextField), 'Ana');
     await tester.pumpAndSettle();
-    expect(find.text('curto'), findsNothing);
-    expect(find.text('como no documento'), findsOneWidget);
+    expect(find.text('short'), findsNothing);
+    expect(find.text('as in the document'), findsOneWidget);
     expect(h.errors, isEmpty);
   });
 
-  testWidgets('singleChildScrollView: animateTo e unfocus pelos métodos', (
+  testWidgets('singleChildScrollView: animateTo and unfocus through methods', (
     tester,
   ) async {
     final h = await render(
@@ -928,8 +939,8 @@ void main() {
         'children': [
           {
             'type': 'textField',
-            'id': 'campo',
-            'bind': 'texto',
+            'id': 'field',
+            'bind': 'plain',
             'autofocus': true,
           },
           {
@@ -938,16 +949,16 @@ void main() {
               'pressed': [
                 {
                   'do': 'animateTo',
-                  'target': 'pagina',
+                  'target': 'page',
                   'offset': 120,
                   'duration': 100,
                   'curve': 'easeOut',
                 },
-                {'do': 'unfocus', 'target': 'campo'},
+                {'do': 'unfocus', 'target': 'field'},
               ],
             },
             'children': [
-              {'type': 'text', 'data': 'descer'},
+              {'type': 'text', 'data': 'down'},
             ],
           },
           {
@@ -956,7 +967,7 @@ void main() {
             'children': [
               {
                 'type': 'singleChildScrollView',
-                'id': 'pagina',
+                'id': 'page',
                 'children': [
                   {'type': 'sizedBox', 'height': 1000},
                 ],
@@ -965,19 +976,19 @@ void main() {
           },
         ],
       },
-      state: {'texto': ''},
+      state: {'plain': ''},
     );
     await tester.pump();
     expect(one<TextField>(tester).focusNode!.hasFocus, isTrue);
-    await tester.tap(find.text('descer'));
+    await tester.tap(find.text('down'));
     await tester.pumpAndSettle();
     expect(one<SingleChildScrollView>(tester).controller!.offset, 120);
     expect(one<TextField>(tester).focusNode!.hasFocus, isFalse);
     expect(h.errors, isEmpty);
   });
 
-  group('revisão: bind reconciliado (B2)', () {
-    testWidgets('middleware que normaliza: o campo mostra o valor gravado', (
+  group('review: reconciled bind (B2)', () {
+    testWidgets('normalizing middleware: the field shows the stored value', (
       tester,
     ) async {
       final h = await render(
@@ -988,9 +999,9 @@ void main() {
             {
               'type': 'textField',
               'bind': 'code',
-              'on': {'changed': emit('mudou', expr('event'))},
+              'on': {'changed': emit('modified', expr('event'))},
             },
-            {'type': 'text', 'data': expr(r"'estado=${code}'")},
+            {'type': 'text', 'data': expr(r"'state=${code}'")},
           ],
         },
         state: {'code': ''},
@@ -1002,12 +1013,12 @@ void main() {
       await tester.pump();
       expect(fieldValue(tester).text, '12');
       expect(h.controller.read('code'), '12');
-      expect(find.text('estado=12'), findsOneWidget);
+      expect(find.text('state=12'), findsOneWidget);
       expect(h.events.map((e) => e.data), ['12', '12']);
       expect(h.errors, isEmpty);
     });
 
-    testWidgets('veto: o campo volta ao valor do estado', (tester) async {
+    testWidgets('veto: the field returns to the state value', (tester) async {
       final h = await render(
         tester,
         {'type': 'textField', 'bind': 'pin'},
@@ -1029,7 +1040,7 @@ void main() {
       expect(h.controller.read('pin'), '123');
     });
 
-    testWidgets('máscara no meio do texto mantém o cursor no lugar', (
+    testWidgets('a mask in the middle of the text keeps the cursor in place', (
       tester,
     ) async {
       await render(
@@ -1051,11 +1062,13 @@ void main() {
       expect(value.selection, const TextSelection.collapsed(offset: 1));
     });
 
-    testWidgets('valor que muda por fora preserva a seleção', (tester) async {
+    testWidgets('a value changed from outside preserves the selection', (
+      tester,
+    ) async {
       final h = await render(
         tester,
-        {'type': 'textField', 'bind': 'nome'},
-        state: {'nome': 'abcd'},
+        {'type': 'textField', 'bind': 'name'},
+        state: {'name': 'abcd'},
       );
       await tester.showKeyboard(find.byType(TextField));
       tester.testTextInput.updateEditingValue(
@@ -1065,7 +1078,7 @@ void main() {
         ),
       );
       await tester.pump();
-      h.controller.write('nome', 'Xabcd');
+      h.controller.write('name', 'Xabcd');
       await tester.pump();
       final value = fieldValue(tester);
       expect(value.text, 'Xabcd');
@@ -1073,7 +1086,7 @@ void main() {
     });
   });
 
-  testWidgets('revisão: list mantém o estado do item quando entra outro acima '
+  testWidgets('review: list keeps the item state when another enters above '
       '(I4)', (tester) async {
     final h = await render(
       tester,
@@ -1126,7 +1139,7 @@ void main() {
       matching: find.byType(EditableText),
     );
     await tester.showKeyboard(find.widgetWithText(TextField, 'b'));
-    await tester.enterText(find.widgetWithText(TextField, 'b'), 'oi');
+    await tester.enterText(find.widgetWithText(TextField, 'b'), 'hi');
     await tester.pump();
     final before = tester.state<EditableTextState>(editable());
     expect(before.widget.focusNode.hasFocus, isTrue);
@@ -1137,44 +1150,47 @@ void main() {
     final after = tester.state<EditableTextState>(editable());
     expect(after, same(before));
     expect(after.widget.focusNode.hasFocus, isTrue);
-    expect(h.controller.read('items[2].t'), 'oi');
-    await tester.enterText(find.widgetWithText(TextField, 'b'), 'oi!');
+    expect(h.controller.read('items[2].t'), 'hi');
+    await tester.enterText(find.widgetWithText(TextField, 'b'), 'hi!');
     await tester.pump();
-    expect(h.controller.read('items[2].t'), 'oi!');
+    expect(h.controller.read('items[2].t'), 'hi!');
     expect(h.errors, isEmpty);
   });
 
-  group('revisão: acessibilidade (I5)', () {
-    testWidgets('semantics nomeia e marca um gestureDetector como botão', (
+  group('review: accessibility (I5)', () {
+    testWidgets('semantics names and marks a gestureDetector as a button', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
       final h = await render(tester, {
         'type': 'semantics',
-        'label': 'Favoritar',
+        'label': 'Favorite',
         'button': true,
         'children': [
           {
             'type': 'gestureDetector',
-            'on': {'tap': emit('toque')},
+            'on': {'tap': emit('tapped')},
             'children': [
-              {'type': 'icon', 'icon': 'star'},
+              {
+                'type': 'icon',
+                'icon': {'codePoint': 58873, 'fontFamily': 'MaterialIcons'},
+              },
             ],
           },
         ],
       });
       final data = tester
-          .getSemantics(find.bySemanticsLabel('Favoritar'))
+          .getSemantics(find.bySemanticsLabel('Favorite'))
           .getSemanticsData();
       expect(data.flagsCollection.isButton, isTrue);
       expect(data.hasAction(SemanticsAction.tap), isTrue);
       await tester.tap(find.byType(Icon));
       await tester.pump();
-      expect(h.names, ['toque']);
+      expect(h.names, ['tapped']);
       semantics.dispose();
     });
 
-    testWidgets('semantics: cabeçalho e exclusão', (tester) async {
+    testWidgets('semantics: header and exclusion', (tester) async {
       final semantics = tester.ensureSemantics();
       await render(tester, {
         'type': 'column',
@@ -1183,27 +1199,27 @@ void main() {
             'type': 'semantics',
             'header': true,
             'children': [
-              {'type': 'text', 'data': 'Pedidos'},
+              {'type': 'text', 'data': 'Orders'},
             ],
           },
           {
             'type': 'semantics',
             'excludeSemantics': true,
             'children': [
-              {'type': 'text', 'data': 'invisível'},
+              {'type': 'text', 'data': 'hidden'},
             ],
           },
         ],
       });
       final header = tester
-          .getSemantics(find.text('Pedidos'))
+          .getSemantics(find.text('Orders'))
           .getSemanticsData();
       expect(header.flagsCollection.isHeader, isTrue);
-      expect(find.bySemanticsLabel('invisível'), findsNothing);
+      expect(find.bySemanticsLabel('hidden'), findsNothing);
       semantics.dispose();
     });
 
-    testWidgets('checkbox, switch, image e progress com rótulos', (
+    testWidgets('checkbox, switch, image and progress with labels', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
@@ -1214,23 +1230,23 @@ void main() {
           'children': [
             {
               'type': 'checkbox',
-              'bind': 'aceito',
-              'semanticLabel': 'Aceito os termos',
+              'bind': 'accepted',
+              'semanticLabel': 'I accept the terms',
             },
             {
               'type': 'semantics',
-              'label': 'Receber avisos',
+              'label': 'Get alerts',
               'children': [
-                {'type': 'switch', 'bind': 'avisos'},
+                {'type': 'switch', 'bind': 'alerts'},
               ],
             },
             {
               'type': 'image',
               'variant': 'asset',
-              'name': 'nao/existe.png',
+              'name': 'no/such.png',
               'width': 10,
               'height': 10,
-              'semanticLabel': 'Foto do produto',
+              'semanticLabel': 'Product photo',
               'slots': {
                 'error': {'type': 'sizedBox', 'height': 10},
               },
@@ -1238,7 +1254,7 @@ void main() {
             {
               'type': 'image',
               'variant': 'asset',
-              'name': 'nao/existe.png',
+              'name': 'no/such.png',
               'width': 10,
               'height': 10,
               'excludeFromSemantics': true,
@@ -1246,27 +1262,27 @@ void main() {
                 'error': {'type': 'sizedBox', 'height': 10},
               },
             },
-            {'type': 'linearProgressIndicator', 'semanticsLabel': 'Carregando'},
+            {'type': 'linearProgressIndicator', 'semanticsLabel': 'Loading'},
           ],
         },
-        state: {'aceito': false, 'avisos': true},
+        state: {'accepted': false, 'alerts': true},
       );
       final checkbox = tester
           .getSemantics(find.byType(Checkbox))
           .getSemanticsData();
-      expect(checkbox.label, 'Aceito os termos');
+      expect(checkbox.label, 'I accept the terms');
       expect(checkbox.flagsCollection.isChecked, CheckedState.isFalse);
-      expect(find.bySemanticsLabel(RegExp('Receber avisos')), findsWidgets);
+      expect(find.bySemanticsLabel(RegExp('Get alerts')), findsWidgets);
       final images = tester.widgetList<Image>(find.byType(Image)).toList();
-      expect(images[0].semanticLabel, 'Foto do produto');
+      expect(images[0].semanticLabel, 'Product photo');
       expect(images[0].excludeFromSemantics, isFalse);
       expect(images[1].excludeFromSemantics, isTrue);
-      expect(one<LinearProgressIndicator>(tester).semanticsLabel, 'Carregando');
+      expect(one<LinearProgressIndicator>(tester).semanticsLabel, 'Loading');
       semantics.dispose();
     });
   });
 
-  testWidgets('revisão: align start/end segue a direção do texto (I6)', (
+  testWidgets('review: align start/end follows the text direction (I6)', (
     tester,
   ) async {
     await render(tester, {
@@ -1292,9 +1308,7 @@ void main() {
     );
   });
 
-  group('revisão: init e erros fora do build (B1, I2)', () {
-    const toast = ActionSpec('t.toast');
-
+  group('review: init and errors outside build (B1, I2)', () {
     Future<(List<TramaError>, List<TramaEvent>)> open(
       WidgetTester tester,
       Map<String, Object?> document,
@@ -1306,30 +1320,18 @@ void main() {
         registry:
             (TramaWidgets()
                   ..use(materialComponents)
-                  ..action(
-                    ActionDefinition(toast, (call) {
-                      final context = call.buildContext!;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'toast ${Theme.of(context).brightness.name}',
-                          ),
-                        ),
-                      );
-                      return null;
-                    }),
-                  ))
+                  ..handler(_Toast.fromJson, const _ToastHandler()))
                 .freeze(),
         onError: (error) {
           errors.add(error);
           messenger.currentState!.showSnackBar(
-            SnackBar(content: Text('erro ${error.kind.name}')),
+            SnackBar(content: Text('error ${error.kind.name}')),
           );
         },
         onEvent: (event) {
           events.add(event);
           messenger.currentState!.showSnackBar(
-            SnackBar(content: Text('evento ${event.name}')),
+            SnackBar(content: Text('event ${event.name}')),
           );
         },
       );
@@ -1348,40 +1350,43 @@ void main() {
       return (errors, events);
     }
 
-    testWidgets('ação com ScaffoldMessenger e Theme no init, sem gancho', (
-      tester,
-    ) async {
-      final (errors, _) = await open(tester, {
-        'sdui': 1,
-        'root': {'type': 'text', 'data': 'home'},
-        'on': {
-          'init': [
-            {'do': 't.toast'},
-          ],
-        },
-      });
-      expect(tester.takeException(), isNull);
-      expect(errors, isEmpty);
-      expect(find.text('toast light'), findsOneWidget);
-    });
+    testWidgets(
+      'action with ScaffoldMessenger and Theme in init, without a hook',
+      (
+        tester,
+      ) async {
+        final (errors, _) = await open(tester, {
+          'sdui': 1,
+          'root': {'type': 'text', 'data': 'home'},
+          'on': {
+            'init': [
+              {'do': 't.toast'},
+            ],
+          },
+        });
+        expect(tester.takeException(), isNull);
+        expect(errors, isEmpty);
+        expect(find.text('toast light'), findsOneWidget);
+      },
+    );
 
-    testWidgets('emit no init mostra SnackBar no onEvent', (tester) async {
+    testWidgets('emit in init shows a SnackBar in onEvent', (tester) async {
       final (errors, events) = await open(tester, {
         'sdui': 1,
         'root': {'type': 'text', 'data': 'home'},
         'on': {
           'init': [
-            {'do': 'emit', 'name': 'aberta'},
+            {'do': 'emit', 'name': 'opened'},
           ],
         },
       });
       expect(tester.takeException(), isNull);
       expect(errors, isEmpty);
-      expect(events.single.name, 'aberta');
-      expect(find.text('evento aberta'), findsOneWidget);
+      expect(events.single.name, 'opened');
+      expect(find.text('event opened'), findsOneWidget);
     });
 
-    testWidgets('onError mostra SnackBar para erro achado no build', (
+    testWidgets('onError shows a SnackBar for an error found in build', (
       tester,
     ) async {
       final (errors, _) = await open(tester, {
@@ -1391,7 +1396,72 @@ void main() {
       });
       expect(tester.takeException(), isNull);
       expect(errors.single.kind, ErrorKind.expression);
-      expect(find.text('erro expression'), findsOneWidget);
+      expect(find.text('error expression'), findsOneWidget);
     });
   });
+}
+
+final class _OtherButton extends TramaBuilder<t.FilledButton> {
+  const _OtherButton();
+
+  @override
+  Widget build(BuildContext context, t.FilledButton node, TramaBuildScope s) =>
+      const Placeholder();
+}
+
+/// A `filledButton` with a contract of its own, which the registry refuses.
+final class _OtherFilledButton extends t.TramaWidget {
+  const _OtherFilledButton({this.onTap});
+
+  factory _OtherFilledButton.fromJson(t.NodeReader r) =>
+      _OtherFilledButton(onTap: r.event('tap'));
+
+  final t.Action? onTap;
+
+  // The name of trama on purpose: the test checks that the registry
+  // refuses it.
+  @override
+  // ignore: trama_lint/app_name_needs_namespace
+  String get type => 'filledButton';
+
+  @override
+  void encode(t.NodeWriter w) => w.event('tap', onTap);
+}
+
+final class _OtherFilledButtonBuilder extends TramaBuilder<_OtherFilledButton> {
+  const _OtherFilledButtonBuilder();
+
+  @override
+  Widget build(
+    BuildContext context,
+    _OtherFilledButton node,
+    TramaBuildScope s,
+  ) => const Placeholder();
+}
+
+/// The `t.toast` action: a snack bar that says the brightness of the theme
+/// of the node that fired it.
+final class _Toast extends t.TramaAction {
+  _Toast();
+
+  factory _Toast.fromJson(t.ArgsReader r) => _Toast();
+
+  @override
+  String get name => 't.toast';
+
+  @override
+  void encode(t.ArgsWriter w) {}
+}
+
+final class _ToastHandler extends TramaActionHandler<_Toast> {
+  const _ToastHandler();
+
+  @override
+  Object? handle(_Toast action, ActionCall call) {
+    final context = call.buildContext!;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('toast ${Theme.of(context).brightness.name}')),
+    );
+    return null;
+  }
 }

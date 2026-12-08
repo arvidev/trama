@@ -14,8 +14,8 @@ final class Entry {
   final Scope scope;
 }
 
-final class Tela {
-  Tela(Map<String, Object?> json, {Map<String, Object?> env = const {}})
+final class Harness {
+  Harness(Map<String, Object?> json, {Map<String, Object?> env = const {}})
     : document = TramaDocument.parse(jsonDecode(jsonEncode(json)) as Object) {
     session = TramaSession(
       document: document,
@@ -25,7 +25,7 @@ final class Tela {
         'app.brl': (args) =>
             'R\$ ${(args.first! as num).toStringAsFixed(2).replaceAll('.', ',')}',
       },
-      actions: {
+      actions: tramaActions({
         'app.toast': ActionDefinition(
           const ActionSpec('app.toast'),
           (call) => toasts.add(call.string('message')!),
@@ -34,13 +34,13 @@ final class Tela {
           const ActionSpec('app.navigate'),
           (call) => navigations.add(call.string('screen')!),
         ),
-      },
+      }),
       onError: errors.add,
     );
   }
 
-  factory Tela.of(Screen screen, {Map<String, Object?> env = const {}}) =>
-      Tela(screen.toJson(), env: env);
+  factory Harness.of(Screen screen, {Map<String, Object?> env = const {}}) =>
+      Harness(screen.toJson(), env: env);
 
   final TramaDocument document;
   late final TramaSession session;
@@ -48,7 +48,7 @@ final class Tela {
   final List<String> navigations = [];
   final List<TramaError> errors = [];
 
-  List<TramaIssue> validate() => tramaValidate(document, catalogo);
+  List<TramaIssue> validate() => tramaValidate(document, catalog);
 
   List<Entry> entries() {
     final out = <Entry>[];
@@ -107,7 +107,7 @@ final class Tela {
 
   Object? text(String id) => prop(byId(id), 'data');
 
-  /// Dispara [event]; `tap` num botão é o `pressed` dele (onPressed).
+  /// Fires [event]; `tap` on a button is its `pressed` (onPressed).
   Future<void> fire(Entry entry, String event, [Object? payload]) {
     final on = entry.node.on;
     final handler =

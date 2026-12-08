@@ -43,8 +43,8 @@ final bool none = picked['value'] == null;
 import 'package:trama/widgets.dart';
 
 final failure = state<String?>('failure', null);
-final shown = failure.neq(null);
-final gone = failure.eq(null);
+final shown = failure.isNotNull;
+final gone = failure.isNull;
 Expr<int>? maybe() => null;
 final bool declared = maybe() != null;
 final String? text = null;
@@ -67,7 +67,7 @@ import 'package:trama/widgets.dart';
 
 final failure = state<String?>('failure', null);
 // ignore: unnecessary_null_comparison
-final bool shown = failure.neq(null);
+final bool shown = failure.isNotNull;
 ''',
       UseExprNullComparison.new,
     );
@@ -87,7 +87,7 @@ import 'package:trama/widgets.dart';
 
 final id = param<String>('id');
 // ignore: unnecessary_null_comparison
-final bool missing = id.eq(null);
+final bool missing = id.isNull;
 ''',
       UseExprNullComparison.new,
     );

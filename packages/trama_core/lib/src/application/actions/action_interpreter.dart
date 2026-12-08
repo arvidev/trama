@@ -48,6 +48,16 @@ final class _Cancelled {
   const _Cancelled();
 }
 
+/// The locals a `parallel` leaves for the next steps: every name of
+/// [ParallelStep.exports], `null` until a branch that produced it ends.
+final class _Exports {
+  _Exports(Set<String> names) : values = {for (final name in names) name: null};
+
+  final Map<String, Object?> values;
+}
+
+void _noTokenRelease(CancelToken token) {}
+
 final class _Run {
   _Run(this.trigger);
 
@@ -112,7 +122,11 @@ final class ActionInterpreter {
     MethodCaller? methods,
     TramaDebugger? debugger,
     TramaSession? session,
+    CancelToken Function() backgroundToken = CancelToken.new,
+    void Function(CancelToken token) backgroundDone = _noTokenRelease,
   }) : _evaluator = evaluator,
+       _backgroundToken = backgroundToken,
+       _backgroundDone = backgroundDone,
        _actions = actions,
        _state = state,
        _namedActions = namedActions,
@@ -149,6 +163,13 @@ final class ActionInterpreter {
   final TramaDebugger? _debugger;
   final TramaSession? _session;
   final bool _observed;
+
+  /// The token of the work an `unawaited` starts: the session cancels it
+  /// on `dispose`, not with the sequence that started it.
+  final CancelToken Function() _backgroundToken;
+
+  /// Called when the work of an `unawaited` ends.
+  final void Function(CancelToken token) _backgroundDone;
 
   /// Whether steps get invocation ids: someone observes or debugs, the
   /// app or a tool ([TramaTools]).
@@ -281,7 +302,9 @@ final class ActionInterpreter {
     }
   }
 
-  Future<void> _sequence(
+  /// Runs [steps] in order and returns the scope after the last one, with
+  /// the `as` of every step.
+  Future<Scope> _sequence(
     List<ActionStep> steps,
     Scope scope,
     ActionContext context,
@@ -298,6 +321,11 @@ final class ActionInterpreter {
         if (token.isCancelled) throw const _Stop();
       }
       final id = _tracing ? ++_invocations : null;
+      if (step is UnawaitedStep) {
+        _detach(step, current, context, run, depth, id, parent);
+        continue;
+      }
+      final exports = step is ParallelStep ? _Exports(step.exports) : null;
       final always = step.finallySteps;
       final Object? result;
       if (always == null) {
@@ -310,6 +338,7 @@ final class ActionInterpreter {
           depth,
           id,
           parent,
+          exports,
         );
       } else {
         try {
@@ -322,13 +351,103 @@ final class ActionInterpreter {
             depth,
             id,
             parent,
+            exports,
           );
         } finally {
           await _cleanup(always, current, context, run, depth, id);
         }
       }
+      if (exports != null) current = current.child(exports.values);
       final resultName = step.resultName;
       if (resultName != null) current = current.child({resultName: result});
+    }
+    return current;
+  }
+
+  /// Starts [step] (an `unawaited`) on its own token and returns at once.
+  /// Its `onError` and `finally` run with the background work; a failure
+  /// nobody handles is reported.
+  void _detach(
+    UnawaitedStep step,
+    Scope scope,
+    ActionContext context,
+    _Run run,
+    int depth,
+    int? id,
+    int? parent,
+  ) {
+    final token = _backgroundToken();
+    final own = _Run(run.trigger)..runs = run.runs?.toList();
+    Future<void> work() async {
+      try {
+        try {
+          await _attempt(step, scope, context, token, own, depth, id, parent);
+        } finally {
+          final always = step.finallySteps;
+          if (always != null) {
+            await _cleanup(always, scope, context, own, depth, id);
+          }
+        }
+      } on _Failure catch (failure) {
+        _report(failure.report);
+      } on _Stop {
+        return;
+      } on _Return {
+        return;
+      } finally {
+        _backgroundDone(token);
+      }
+    }
+
+    unawaited(work());
+  }
+
+  /// Runs every branch of [step] at once and waits for all of them; the
+  /// locals of the branches that end go to [exports]. Then the first
+  /// failure, in the order they happened, fails the step.
+  Future<void> _parallel(
+    ParallelStep step,
+    Scope scope,
+    ActionContext context,
+    CancelToken token,
+    _Run run,
+    int depth,
+    int? parent,
+    _Exports exports,
+  ) async {
+    (Object, StackTrace)? first;
+    Future<void> branch(List<ActionStep> steps) async {
+      final own = _Run(run.trigger)..runs = run.runs?.toList();
+      try {
+        final end = await _sequence(
+          steps,
+          scope,
+          context,
+          token,
+          own,
+          depth,
+          parent,
+        );
+        final produced = <String, Object?>{};
+        for (Scope? at = end; at != null && at != scope; at = at.parent) {
+          at.values.forEach(
+            (key, value) => produced.putIfAbsent(key, () => value),
+          );
+        }
+        for (final name in {for (final s in steps) ...s.leaves}) {
+          if (produced.containsKey(name)) exports.values[name] = produced[name];
+        }
+      } on _Return {
+        return;
+      } catch (error, stackTrace) {
+        first ??= (error, stackTrace);
+      }
+    }
+
+    await Future.wait([for (final steps in step.branches) branch(steps)]);
+    if (token.isCancelled) throw const _Stop();
+    if (first case (final error, final stackTrace)) {
+      Error.throwWithStackTrace(error, stackTrace);
     }
   }
 
@@ -359,8 +478,9 @@ final class ActionInterpreter {
     _Run run,
     int depth,
     int? id,
-    int? parent,
-  ) async {
+    int? parent, [
+    _Exports? exports,
+  ]) async {
     final debugger = _stepDebugger;
     final slot = debugger == null ? null : _Slot(debugger);
     try {
@@ -374,6 +494,7 @@ final class ActionInterpreter {
         id,
         parent,
         slot,
+        exports,
       );
       if (slot != null) {
         _after(slot, step, scope, token, run, depth, id, parent, result, null);
@@ -577,8 +698,9 @@ final class ActionInterpreter {
     int depth,
     int? id,
     int? parent,
-    _Slot? slot,
-  ) async {
+    _Slot? slot, [
+    _Exports? exports,
+  ]) async {
     switch (step) {
       case SetStep(:final path, :final value):
         final target = _evaluator.path(path, scope);
@@ -613,6 +735,31 @@ final class ActionInterpreter {
           depth,
           id,
         );
+        return null;
+      case ParallelStep(:final branches):
+        if (slot != null) {
+          await _before(slot, step, scope, token, run, depth, id, parent, {
+            'branches': branches.length,
+          });
+        }
+        await _parallel(
+          step,
+          scope,
+          context,
+          token,
+          run,
+          depth,
+          id,
+          exports ?? _Exports(step.exports),
+        );
+        return null;
+      case UnawaitedStep(:final steps):
+        if (slot != null) {
+          await _before(slot, step, scope, token, run, depth, id, parent, {
+            'steps': steps.length,
+          });
+        }
+        await _sequence(steps, scope, context, token, run, depth, id);
         return null;
       case RunStep(:final action, :final args):
         if (depth >= Protocol.maxRunDepth) {
@@ -875,8 +1022,8 @@ final class ActionInterpreter {
     final outcome = pipeline == null
         ? runActionHandler(definition, args, _state, context, token, _ports)
         : pipeline(
-            ActionInvocation(
-              definition: definition,
+            newActionInvocation(
+              definition,
               args: args,
               state: _state,
               context: context,

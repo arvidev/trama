@@ -21,12 +21,35 @@ class UnusedStateTest extends TramaRuleTest {
     const code = r'''
 import 'package:trama/widgets.dart';
 
-final draft = state('draft', '');
-final open = state('open', false);
+final class HomeScreen extends Screen {
+  HomeScreen() : super('shop/home');
 
-final screen = Screen(id: 'shop/home', build: () => Text('$open'));
+  late final draft = state('draft', '');
+  late final open = state('open', false);
+
+  @override
+  Widget build() => Text('$open');
+}
 ''';
-    final path = inPackage('lib/screens/home.dart');
+    final path = inPackage('lib/home/home_screen.dart');
+    newFile(path, code);
+    await assertDiagnosticsInFile(path, [lintAt(code, 'draft')]);
+  }
+
+  Future<void> test_top_level_state_of_a_screen_file() async {
+    const code = r'''
+import 'package:trama/widgets.dart';
+
+final draft = state('draft', '');
+
+final class HomeScreen extends Screen {
+  HomeScreen() : super('shop/home');
+
+  @override
+  Widget build() => const Text('home');
+}
+''';
+    final path = inPackage('lib/home.dart');
     newFile(path, code);
     await assertDiagnosticsInFile(path, [lintAt(code, 'draft')]);
   }
@@ -35,20 +58,24 @@ final screen = Screen(id: 'shop/home', build: () => Text('$open'));
     const code = r'''
 import 'package:trama/widgets.dart';
 
-final count = state('count', 0);
-final saving = state('saving', false);
-final kept = state('kept', 0);
+final class HomeScreen extends Screen {
+  HomeScreen() : super('shop/home');
 
-final screen = Screen(
-  id: 'shop/home',
-  state: [kept],
-  build: () => Column(children: [
+  late final count = state('count', 0);
+  late final saving = state('saving', false);
+  late final kept = state('kept', 0);
+
+  @override
+  List<StateRef<Object?>> get extraState => [kept];
+
+  @override
+  Widget build() => Column(children: [
     Text('$count'),
-    FilledButton(onPressed: Do.set(saving, true)),
-  ]),
-);
+    FilledButton(onPressed: Do.set(saving, .literal(true))),
+  ]);
+}
 ''';
-    final path = inPackage('lib/screens/home.dart');
+    final path = inPackage('lib/home.dart');
     newFile(path, code);
     await assertNoDiagnosticsInFile(path);
   }
@@ -69,13 +96,14 @@ void build() {
   }
 
   Future<void> test_state_of_a_helper_file_read_by_the_screens() async {
-    // A `_*.dart` helper holds the state its importing screens share.
+    // A file without a screen class holds the state its importing screens
+    // share.
     const code = r'''
 import 'package:trama/widgets.dart';
 
 final user = state<Map<String, Object?>?>('user', null);
 ''';
-    final path = inPackage('lib/screens/_session.dart');
+    final path = inPackage('lib/session.dart');
     newFile(path, code);
     await assertNoDiagnosticsInFile(path);
   }
@@ -85,19 +113,29 @@ final user = state<Map<String, Object?>?>('user', null);
       r'''
 import 'package:trama/widgets.dart';
 
-/// Not used.
-final draft = state('draft', '');
+final class HomeScreen extends Screen {
+  HomeScreen() : super('shop/home');
 
-final screen = Screen(id: 'shop/home', build: () => const Text('home'));
+  /// Not used.
+  late final draft = state('draft', '');
+
+  @override
+  Widget build() => const Text('home');
+}
 ''',
       r'''
 import 'package:trama/widgets.dart';
 
+final class HomeScreen extends Screen {
+  HomeScreen() : super('shop/home');
 
-final screen = Screen(id: 'shop/home', build: () => const Text('home'));
+
+  @override
+  Widget build() => const Text('home');
+}
 ''',
       RemoveUnusedDeclaration.new,
-      path: inPackage('lib/screens/home.dart'),
+      path: inPackage('lib/home.dart'),
     );
   }
 }

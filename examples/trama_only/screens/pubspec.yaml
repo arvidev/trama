@@ -1,0 +1,17 @@
+name: trama_only_screens
+description: The screens of the trama_only example, written with the trama DSL. Namespace "counter".
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  trama: ^0.0.2
+
+dev_dependencies:
+  test: ^1.25.0
+  # trama export, in this folder.
+  trama_cli: ^0.0.2

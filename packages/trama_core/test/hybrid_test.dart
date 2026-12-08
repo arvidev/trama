@@ -2,6 +2,8 @@ import 'package:test/test.dart';
 import 'package:trama_core/renderer.dart';
 import 'package:trama_core/widgets.dart' as dsl;
 
+import 'support/inline_screen.dart';
+
 TramaDocument _doc(Map<String, Object?> extra) => TramaDocument.parse({
   'sdui': 1,
   'root': {'type': 'hostSlot', 'name': 'x'},
@@ -394,9 +396,9 @@ void main() {
   });
 
   group('DSL', () {
-    test('Screen(shared:) declares the state and lists it', () {
+    test('Screen.shared declares the state and lists it', () {
       final cart = dsl.state<Map<String, Object?>>('cart', {'total': 0});
-      final json = dsl.Screen(
+      final json = InlineScreen(
         id: 'cart/summary',
         shared: [cart],
         build: () => const dsl.HostSlot(name: 'promo'),
@@ -412,17 +414,17 @@ void main() {
     test('a state shared twice is an AuthorException', () {
       final cart = dsl.state('cart', 0);
       expect(
-        () => dsl.Screen(
+        () => InlineScreen(
           id: 'cart/summary',
           shared: [cart, cart],
           build: () => const dsl.HostSlot(name: 'promo'),
-        ),
+        ).toJson(),
         throwsA(isA<dsl.AuthorException>()),
       );
     });
 
     test('HostSlot generates its child as the fallback', () {
-      final json = dsl.Screen(
+      final json = InlineScreen(
         id: 'cart/summary',
         build: () => const dsl.HostSlot(
           name: 'promo',
@@ -437,7 +439,7 @@ void main() {
         ],
       });
       expect(
-        () => dsl.Screen(
+        () => InlineScreen(
           id: 'cart/summary',
           build: () => const dsl.HostSlot(name: ''),
         ).toJson(),

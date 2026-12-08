@@ -5,14 +5,15 @@ description: Scripts prontos que publicam as telas exportadas no Amazon S3, Goog
 
 # Publicar numa CDN
 
-O `trama export` grava uma pasta por namespace: `files/`, cujos nomes
-trazem o hash e nunca mudam, e `manifest.json`, o único arquivo que o app
-lê de novo. Publicar é subir essa pasta de modo que um app nunca veja uma
-publicação pela metade. O `trama create` grava um script que faz isso com
-a CLI oficial do seu armazenamento, e um job de CI que o executa:
+O `trama export` grava uma pasta por namespace (uma por `TramaModule` do
+pacote): `files/`, cujos nomes trazem o hash e nunca mudam, e
+`manifest.json`, o único arquivo que o app lê de novo. Publicar é subir
+essa pasta de modo que um app nunca veja uma publicação pela metade. O
+`trama create` grava um script que faz isso com a CLI oficial do seu
+armazenamento, e um job de CI que o executa:
 
 ```bash
-trama create shop --ci github --publish s3   # ou gcs, azure, firebase
+trama create shop --ci github --publish s3   # or gcs, azure, firebase
 ```
 
 | Provedor | `--publish` | CLI |
@@ -33,10 +34,10 @@ O bucket (ou contêiner, ou site) guarda, em
 `<TRAMA_PREFIX>/<namespace>/` (`trama/shop/`):
 
 ```text
-trama/shop/files/home.5713e4190c7c.json   nunca mudam, em cache por um ano
-trama/shop/manifest.json                  o que os apps leem, em cache por 60 s
-trama/shop/manifests/<id>.json            os últimos 10 manifestos publicados
-trama/shop/manifests/index.txt            os ids deles, do mais antigo ao mais novo
+trama/shop/files/home.5713e4190c7c.json   never change, cached for a year
+trama/shop/manifest.json                  what apps read, cached for 60 s
+trama/shop/manifests/<id>.json            the last 10 published manifests
+trama/shop/manifests/index.txt            their ids, oldest first
 ```
 
 `sh scripts/trama_publish.sh publish <export>`:
@@ -70,8 +71,7 @@ que mais o site tiver.
 
 ## O app {#the-app}
 
-Aponte a fonte remota do `buildTrama()` para a URL pública do prefixo,
-como em [Publique as telas](../tutorials/publish.md#read-the-screens-from-a-cdn):
+Aponte a fonte remota do `buildTrama()` para a URL pública do prefixo:
 
 ```dart
 remote: TramaDev.sourceOr(

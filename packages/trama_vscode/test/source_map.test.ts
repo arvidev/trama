@@ -6,8 +6,8 @@ import { SourceMapIndex, parseSourceMap, sha256 } from '../src/source_map';
 import { cartMap } from './fixtures';
 
 const root = path.join(path.sep, 'work', 'shop_screens');
-const cart = path.join(root, 'lib', 'screens', 'cart.dart');
-const helpers = path.join(root, 'lib', 'screens', 'helpers.dart');
+const cart = path.join(root, 'lib', 'cart.dart');
+const helpers = path.join(root, 'lib', 'helpers.dart');
 
 
 function index(): SourceMapIndex {
@@ -20,7 +20,7 @@ test('parses a map of format 1 and refuses others', () => {
   const map = parseSourceMap(JSON.stringify(cartMap));
   assert.equal(map.screen, 'shop/cart');
   assert.deepEqual(map.locations['root.on.init[0]'], [
-    { file: 'lib/screens/cart.dart', line: 20, column: 9 },
+    { file: 'lib/cart.dart', line: 20, column: 9 },
   ]);
   assert.throws(() => parseSourceMap(JSON.stringify({ ...cartMap, map: 2 })));
   assert.throws(() => parseSourceMap('{"version": 3, "mappings": ""}'));
@@ -62,7 +62,7 @@ test('a file no map points to is not covered', () => {
   const maps = index();
   assert.equal(maps.covers(cart), true);
   assert.equal(maps.covers(path.join(root, 'lib', 'main.dart')), false);
-  assert.equal(maps.covers(path.join(path.sep, 'elsewhere', 'lib', 'screens', 'cart.dart')), false);
+  assert.equal(maps.covers(path.join(path.sep, 'elsewhere', 'lib', 'cart.dart')), false);
   const [line] = maps.verify(path.join(root, 'lib', 'main.dart'), [3]);
   assert.equal(line.verified, false);
 });
@@ -83,7 +83,7 @@ test('a newer map of the same screen replaces the older one', () => {
       JSON.stringify({
         ...cartMap,
         hash: '7777',
-        locations: { 'root.on.init[0]': [['lib/screens/cart.dart', 30, 9]] },
+        locations: { 'root.on.init[0]': [['lib/cart.dart', 30, 9]] },
       }),
     ),
     root,
@@ -92,7 +92,7 @@ test('a newer map of the same screen replaces the older one', () => {
   assert.equal(maps.mapOf('shop/cart')?.hash, '7777');
   assert.equal(maps.verify(cart, [20])[0].line, 30);
   assert.equal(
-    maps.absolutePath('shop/cart', { file: 'lib/screens/cart.dart', line: 30, column: 9 }),
+    maps.absolutePath('shop/cart', { file: 'lib/cart.dart', line: 30, column: 9 }),
     cart,
   );
 });

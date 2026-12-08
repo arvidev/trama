@@ -29,29 +29,17 @@ final class FunctionDefinition {
   final TramaFunction impl;
 }
 
-/// A registered action: the contract and the handler together.
+/// A registered action: the contract and a handler function together,
+/// what `registry.handler(Y.fromJson, const YHandler())` compiles an app
+/// action written as a class to, and how the SDK registers its own effects
+/// (`fetch`, the navigation). Internal: renderers and the SDK use it through
+/// `package:trama_core/renderer.dart`; apps write a `TramaAction` and a
+/// `TramaActionHandler`.
 ///
 /// The handler runs for each `{"do": "<name>", ...}` step. What it returns
 /// is normalized to JSON and goes to the `as` of the step; an
 /// `ActionException` it throws reaches the `onError` of the step as
 /// `error = {type, message, data}`.
-///
-/// ```dart
-/// const paySpec = ActionSpec(
-///   'shop.pay',
-///   args: {'amount': Prop(PropType.number, required: true)},
-///   sensitive: true,
-///   timeout: Duration(seconds: 30),
-/// );
-///
-/// final pay = ActionDefinition(paySpec, (call) async {
-///   final receipt = await payments.charge(call.number('amount')!);
-///   if (receipt == null) {
-///     throw ActionException('declined', type: 'payment');
-///   }
-///   return {'receipt': receipt.id};
-/// });
-/// ```
 final class ActionDefinition {
   /// Pairs [spec] with [handler].
   const ActionDefinition(this.spec, this.handler, {this.sensitiveWhen});
@@ -75,16 +63,52 @@ final class ActionDefinition {
       spec.sensitive || (sensitiveWhen?.call(args, ports) ?? false);
 }
 
-/// A component: the contract and the renderer builder together. The core
-/// does not know the builder type; in Flutter it is a `ComponentBuilder`.
-///
-/// Outside a renderer (servers, tools, tests) register the specs with a
-/// `null` builder on a `TramaRegistry<void>`, so the capabilities and the
-/// validation know the component:
+/// The actions an open screen calls by name (`{"do": "<name>", ...}`):
+/// what a frozen registry gives as `snapshot.actions`, for
+/// `TramaSession(actions:)`. What each action runs stays inside: an app
+/// reads the names and the contracts ([spec]); renderers build one with
+/// `tramaActions` of `package:trama_core/renderer.dart`.
 ///
 /// ```dart
-/// registry.component(const ComponentDefinition(orderLine, null));
+/// final snapshot = registry.freeze();
+/// final session = TramaSession(
+///   document: document,
+///   functions: snapshot.functions,
+///   actions: snapshot.actions,
+/// );
+/// snapshot.actions.spec('shop.toast')?.timeout;
 /// ```
+final class TramaActions {
+  const TramaActions._(this._definitions);
+
+  /// No action besides the ones the session always has.
+  static const TramaActions none = TramaActions._({});
+
+  final Map<String, ActionDefinition> _definitions;
+
+  /// The names of the actions.
+  Iterable<String> get names => _definitions.keys;
+
+  /// Whether the action [name] is here.
+  bool contains(String name) => _definitions.containsKey(name);
+
+  /// The contract of the action [name], or `null` when it is not here.
+  ActionSpec? spec(String name) => _definitions[name]?.spec;
+}
+
+/// The actions of [definitions], for renderers and the SDK.
+TramaActions tramaActions(Map<String, ActionDefinition> definitions) =>
+    TramaActions._(Map.unmodifiable(definitions));
+
+/// The definitions of [actions], for the interpreter of a session.
+Map<String, ActionDefinition> actionDefinitionsOf(TramaActions actions) =>
+    actions._definitions;
+
+/// A registered component: the contract and the builder of the renderer
+/// together, what `registry.node(X.fromJson, const XBuilder())` compiles a
+/// component written as a class to. Internal: renderers use it through
+/// `package:trama_core/renderer.dart`; apps write a `TramaWidget` and a
+/// builder, or `declare` the component on a registry that does not render.
 final class ComponentDefinition<B> {
   /// Pairs [spec] with [build].
   const ComponentDefinition(this.spec, this.build);
@@ -94,33 +118,4 @@ final class ComponentDefinition<B> {
 
   /// The builder of the renderer.
   final B build;
-}
-
-/// A set of icons by name, registered with `TramaRegistry.icons`: the names
-/// the `icon` props of the screens may use, each with the icon of the
-/// renderer (an `IconData` in Flutter).
-///
-/// ```dart
-/// const brandIcons = IconSet({'logo': BrandIcons.logo}, prefix: 'brand');
-/// brandIcons.named; // {brand.logo: ...}
-/// ```
-final class IconSet {
-  /// The [icons] by name, under [prefix] when given.
-  const IconSet(this.icons, {this.prefix});
-
-  /// The icons by their name in the set, such as `logo`.
-  final Map<String, Object> icons;
-
-  /// Goes before each name with a dot (`brand` makes `brand.logo`); the
-  /// icon sets of the app take one, as host components take a namespace.
-  final String? prefix;
-
-  /// The icons by full name, the one the screens write.
-  Map<String, Object> get named {
-    final prefix = this.prefix;
-    if (prefix == null) return icons;
-    return {
-      for (final MapEntry(:key, :value) in icons.entries) '$prefix.$key': value,
-    };
-  }
 }

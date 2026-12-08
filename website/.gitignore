@@ -9,9 +9,9 @@
 .docusaurus
 .cache-loader
 
-# Generated from STABILITY.md and STABILITY.pt-BR.md by scripts/sync-stability.mjs
-/docs/guides/stability.md
-/i18n/pt-BR/docusaurus-plugin-content-docs/current/guides/stability.md
+# Generated from STABILITY.pt-BR.md by scripts/sync-stability.mjs (the English
+# page goes to packages/trama_cli/doc, ignored by the .gitignore at the root)
+/i18n/pt-BR/docusaurus-plugin-content-docs/current/reference/stability.md
 
 npm-debug.log*
 .DS_Store

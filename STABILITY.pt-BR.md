@@ -122,7 +122,7 @@ e a exportação no CI guarda e protege essas versões:
 ```
 
 Detalhes e o lado do servidor estão no
-[guia das estratégias de compatibilidade](https://trama.arvidev.com/pt-BR/docs/guides/compatibility/#compatibility-strategies)
+[guia das estratégias de compatibilidade](https://trama.arvidev.com/pt-BR/docs/reference/compatibility/#compatibility-strategies)
 (em inglês).
 
 ## 7. Obsoleto e migração

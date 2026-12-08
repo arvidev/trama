@@ -7,14 +7,14 @@ TramaStore _store() => TramaStore(
     'b': {
       'z': [1, 2],
     },
-    'lista': [
+    'list': [
       {'n': 1},
       {'n': 2},
     ],
-    'm': {'1': 'um'},
-    'contador': 0,
+    'm': {'1': 'single'},
+    'counter': 0,
   },
-  env: {'locale': 'pt'},
+  env: {'locale': 'fr'},
 );
 
 int Function() _listen(TramaStore store, List<TramaPath> deps) {
@@ -24,17 +24,17 @@ int Function() _listen(TramaStore store, List<TramaPath> deps) {
 }
 
 void main() {
-  group('leitura', () {
-    test('peek e read', () {
+  group('reading', () {
+    test('peek and read', () {
       final store = _store();
       expect(store.peek(['state', 'a', 'x']), 1);
-      expect(store.peek(['state', 'lista', 1, 'n']), 2);
-      expect(store.peek(['state', 'lista', 5]), isNull);
-      expect(store.peek(['state', 'nada', 'x']), isNull);
-      expect(store.peek(['env', 'locale']), 'pt');
+      expect(store.peek(['state', 'list', 1, 'n']), 2);
+      expect(store.peek(['state', 'list', 5]), isNull);
+      expect(store.peek(['state', 'missing', 'x']), isNull);
+      expect(store.peek(['env', 'locale']), 'fr');
     });
 
-    test('read registra o caminho no tracker', () {
+    test('read records the path in the tracker', () {
       final store = _store();
       final tracker = Tracker();
       store.read(['state', 'a', 'x'], tracker);
@@ -45,88 +45,88 @@ void main() {
     });
   });
 
-  group('escrita com cópia no caminho', () {
-    test('o que não está no caminho mantém identidade', () {
+  group('copy-on-path writes', () {
+    test('what is not on the path keeps its identity', () {
       final store = _store();
       final state = store.state;
       final a = state['a'];
       final b = state['b'];
-      final lista = state['lista'];
+      final list = state['list'];
       store.write(['state', 'a', 'x'], 10);
       expect(store.peek(['state', 'a', 'x']), 10);
       expect(identical(store.state['b'], b), true);
-      expect(identical(store.state['lista'], lista), true);
+      expect(identical(store.state['list'], list), true);
       expect(identical(store.state['a'], a), false);
       expect(identical(store.state, state), false);
     });
 
-    test('o valor antigo não é alterado', () {
+    test('the old value is not changed', () {
       final store = _store();
       final a = store.state['a']! as Map<String, Object?>;
       store.write(['state', 'a', 'x'], 10);
       expect(a['x'], 1);
     });
 
-    test('irmão dentro de lista mantém identidade', () {
+    test('a sibling inside a list keeps its identity', () {
       final store = _store();
-      final lista = store.state['lista']! as List<Object?>;
-      final primeiro = lista[0];
-      store.write(['state', 'lista', 1, 'n'], 20);
-      final nova = store.state['lista']! as List<Object?>;
-      expect(identical(nova[0], primeiro), true);
-      expect(identical(nova, lista), false);
-      expect((lista[1]! as Map<String, Object?>)['n'], 2);
+      final list = store.state['list']! as List<Object?>;
+      final first = list[0];
+      store.write(['state', 'list', 1, 'n'], 20);
+      final created = store.state['list']! as List<Object?>;
+      expect(identical(created[0], first), true);
+      expect(identical(created, list), false);
+      expect((list[1]! as Map<String, Object?>)['n'], 2);
     });
 
-    test('cria mapas intermediários', () {
+    test('creates intermediate maps', () {
       final store = _store();
-      store.write(['state', 'novo', 'x', 'y'], 1);
-      expect(store.state['novo'], {
+      store.write(['state', 'fresh', 'x', 'y'], 1);
+      expect(store.state['fresh'], {
         'x': {'y': 1},
       });
     });
 
-    test('índice igual ao tamanho acrescenta', () {
+    test('an index equal to the length appends', () {
       final store = _store();
       store.write(['state', 'b', 'z', 2], 3);
       expect(store.peek(['state', 'b', 'z']), [1, 2, 3]);
     });
 
-    test('índice inteiro em valor ausente cria lista', () {
+    test('an integer index on a missing value creates a list', () {
       final store = _store();
-      store.write(['state', 'nova', 0], 'a');
-      expect(store.state['nova'], ['a']);
+      store.write(['state', 'created', 0], 'a');
+      expect(store.state['created'], ['a']);
     });
 
-    test('índice além do tamanho é erro', () {
+    test('an index beyond the length is an error', () {
       final store = _store();
       expect(() => store.write(['state', 'b', 'z', 3], 3), throwsStateError);
       expect(() => store.write(['state', 'b', 'z', -1], 3), throwsStateError);
       expect(store.peek(['state', 'b', 'z']), [1, 2]);
     });
 
-    test('chave de texto em lista é erro', () {
+    test('a text key on a list is an error', () {
       final store = _store();
       expect(() => store.write(['state', 'b', 'z', 'x'], 1), throwsStateError);
     });
 
-    test('escrever dentro de primitivo é erro', () {
+    test('writing inside a primitive is an error', () {
       final store = _store();
       expect(
-        () => store.write(['state', 'contador', 'x'], 1),
+        () => store.write(['state', 'counter', 'x'], 1),
         throwsStateError,
       );
     });
 
-    test('raiz precisa ser mapa', () {
+    test('the root must be a map', () {
       final store = _store();
       expect(() => store.write(['state'], 1), throwsStateError);
       expect(() => store.write([], 1), throwsStateError);
     });
   });
 
-  group('notificação', () {
-    test('quem lê o caminho escrito é notificado', () {
+  group('notification', () {
+    test('whoever reads the written path is notified', () {
       final store = _store();
       final calls = _listen(store, [
         ['state', 'a', 'x'],
@@ -135,34 +135,34 @@ void main() {
       expect(calls(), 1);
     });
 
-    test('quem lê um prefixo do caminho escrito é notificado', () {
+    test('whoever reads a prefix of the written path is notified', () {
       final store = _store();
       final calls = _listen(store, [
         ['state', 'a'],
       ]);
-      final raiz = _listen(store, [
+      final root = _listen(store, [
         ['state'],
       ]);
       store.write(['state', 'a', 'x'], 5);
       expect(calls(), 1);
-      expect(raiz(), 1);
+      expect(root(), 1);
     });
 
-    test('quem lê abaixo do caminho escrito é notificado', () {
+    test('whoever reads below the written path is notified', () {
       final store = _store();
       final calls = _listen(store, [
         ['state', 'a', 'x'],
       ]);
-      final fundo = _listen(store, [
-        ['state', 'lista', 0, 'n'],
+      final deep = _listen(store, [
+        ['state', 'list', 0, 'n'],
       ]);
       store.write(['state', 'a'], {'x': 9});
-      store.write(['state', 'lista'], <Object?>[]);
+      store.write(['state', 'list'], <Object?>[]);
       expect(calls(), 1);
-      expect(fundo(), 1);
+      expect(deep(), 1);
     });
 
-    test('escrita na raiz notifica todos daquela raiz', () {
+    test('a write at the root notifies everyone on that root', () {
       final store = _store();
       final calls = _listen(store, [
         ['state', 'a', 'x'],
@@ -175,7 +175,7 @@ void main() {
       expect(env(), 0);
     });
 
-    test('caminho irmão não é notificado', () {
+    test('a sibling path is not notified', () {
       final store = _store();
       final y = _listen(store, [
         ['state', 'a', 'y'],
@@ -183,21 +183,21 @@ void main() {
       final b = _listen(store, [
         ['state', 'b'],
       ]);
-      final outro = _listen(store, [
-        ['state', 'lista', 1],
+      final other = _listen(store, [
+        ['state', 'list', 1],
       ]);
       final env = _listen(store, [
         ['env'],
       ]);
       store.write(['state', 'a', 'x'], 5);
-      store.write(['state', 'lista', 0, 'n'], 5);
+      store.write(['state', 'list', 0, 'n'], 5);
       expect(y(), 0);
       expect(b(), 0);
-      expect(outro(), 0);
+      expect(other(), 0);
       expect(env(), 0);
     });
 
-    test('um assinante com vários caminhos é notificado uma vez', () {
+    test('a subscriber with several paths is notified once', () {
       final store = _store();
       final calls = _listen(store, [
         ['state', 'a'],
@@ -208,17 +208,17 @@ void main() {
       expect(calls(), 1);
     });
 
-    test('sem notificação quando o valor primitivo não muda', () {
+    test('no notification when the primitive value does not change', () {
       final store = _store();
       final calls = _listen(store, [
         ['state', 'a', 'x'],
       ]);
       store.write(['state', 'a', 'x'], 1);
-      store.write(['state', 'ausente'], null);
+      store.write(['state', 'absent'], null);
       expect(calls(), 0);
     });
 
-    test('sem notificação quando o mesmo objeto é escrito', () {
+    test('no notification when the same object is written', () {
       final store = _store();
       final calls = _listen(store, [
         ['state', 'a'],
@@ -227,17 +227,20 @@ void main() {
       expect(calls(), 0);
     });
 
-    test('chave inteira em mapa notifica quem lê a mesma chave como texto', () {
-      final store = _store();
-      final calls = _listen(store, [
-        ['state', 'm', '1'],
-      ]);
-      store.write(['state', 'm', 1], 'one');
-      expect(store.peek(['state', 'm', '1']), 'one');
-      expect(calls(), 1);
-    });
+    test(
+      'an integer key on a map notifies whoever reads the same key as text',
+      () {
+        final store = _store();
+        final calls = _listen(store, [
+          ['state', 'm', '1'],
+        ]);
+        store.write(['state', 'm', 1], 'one');
+        expect(store.peek(['state', 'm', '1']), 'one');
+        expect(calls(), 1);
+      },
+    );
 
-    test('env notifica só quem lê env', () {
+    test('env notifies only whoever reads env', () {
       final store = _store();
       final env = _listen(store, [
         ['env', 'locale'],
@@ -252,7 +255,7 @@ void main() {
   });
 
   group('batch', () {
-    test('agrupa várias escritas em uma notificação', () {
+    test('groups several writes into one notification', () {
       final store = _store();
       final calls = _listen(store, [
         ['state', 'a'],
@@ -267,7 +270,7 @@ void main() {
       expect(calls(), 1);
     });
 
-    test('batch aninhado notifica só no fim do mais externo', () {
+    test('a nested batch notifies only at the end of the outermost', () {
       final store = _store();
       final calls = _listen(store, [
         ['state', 'a'],
@@ -280,7 +283,7 @@ void main() {
       expect(calls(), 1);
     });
 
-    test('batch notifica mesmo se o corpo lançar', () {
+    test('batch notifies even if the body throws', () {
       final store = _store();
       final calls = _listen(store, [
         ['state', 'a'],
@@ -288,14 +291,14 @@ void main() {
       expect(
         () => store.batch(() {
           store.write(['state', 'a', 'x'], 5);
-          throw StateError('falha');
+          throw StateError('failure');
         }),
         throwsStateError,
       );
       expect(calls(), 1);
     });
 
-    test('quem cancela dentro do batch não é notificado', () {
+    test('whoever cancels inside the batch is not notified', () {
       final store = _store();
       var calls = 0;
       final subscription = store.subscribe([
@@ -310,7 +313,7 @@ void main() {
   });
 
   group('cancel', () {
-    test('depois de cancelar não há notificação', () {
+    test('after cancelling there is no notification', () {
       final store = _store();
       var calls = 0;
       final subscription = store.subscribe([
@@ -326,7 +329,7 @@ void main() {
       expect(calls, 0);
     });
 
-    test('cancelar um não afeta os outros', () {
+    test('cancelling one does not affect the others', () {
       final store = _store();
       final s1 = store.subscribe([
         ['state', 'a'],
@@ -340,43 +343,43 @@ void main() {
       expect(store.subscriptionCount, 1);
     });
 
-    test('cancelar durante a notificação impede chamada pendente', () {
+    test('cancelling during notification prevents a pending call', () {
       final store = _store();
-      late Subscription segundo;
-      var chamadasSegundo = 0;
+      late Subscription second;
+      var secondCalls = 0;
       store.subscribe([
         ['state', 'a'],
-      ], () => segundo.cancel());
-      segundo = store.subscribe([
+      ], () => second.cancel());
+      second = store.subscribe([
         ['state', 'a'],
-      ], () => chamadasSegundo++);
+      ], () => secondCalls++);
       store.subscribe([
         ['state', 'a'],
-      ], () => segundo.cancel());
+      ], () => second.cancel());
       store.write(['state', 'a', 'x'], 5);
-      expect(chamadasSegundo, 0);
+      expect(secondCalls, 0);
       store.write(['state', 'a', 'x'], 6);
-      expect(chamadasSegundo, 0);
+      expect(secondCalls, 0);
     });
   });
 
   group('reset', () {
-    test('troca estado e env e notifica uma vez', () {
+    test('replaces state and env and notifies once', () {
       final store = _store();
       final calls = _listen(store, [
         ['state', 'a'],
         ['env', 'locale'],
       ]);
-      store.reset(state: {'novo': 1}, env: {'locale': 'en'});
-      expect(store.state, {'novo': 1});
+      store.reset(state: {'fresh': 1}, env: {'locale': 'en'});
+      expect(store.state, {'fresh': 1});
       expect(store.env, {'locale': 'en'});
       expect(calls(), 1);
     });
 
-    test('reset só do estado mantém env', () {
+    test('a state-only reset keeps env', () {
       final store = _store();
       store.reset(state: {'x': 1});
-      expect(store.env, {'locale': 'pt'});
+      expect(store.env, {'locale': 'fr'});
       expect(store.state, {'x': 1});
     });
   });

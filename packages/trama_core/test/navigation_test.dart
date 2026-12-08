@@ -7,10 +7,11 @@ import 'support/legacy_catalog.dart';
 
 import 'package:trama_core/renderer.dart';
 import 'package:trama_core/testing.dart';
+import 'package:trama_core/widgets.dart' show ArgsWriter;
 
 import 'support/screen.dart';
 
-enum _Escolha { sim }
+enum _Choice { yes }
 
 Map<String, Object?> _expr(String source) => {r'$': source};
 
@@ -18,18 +19,18 @@ Map<String, Object?> _doc(
   Map<String, Object?> step, {
   Map<String, Object?> extra = const {},
 }) => {
-  'id': 'ns/origem',
-  'state': {'n': 3, 'r': null, 'erro': null, 'fim': 0},
+  'id': 'ns/origin',
+  'state': {'n': 3, 'r': null, 'failure': null, 'finals': 0},
   'actions': {
     'a': [
       {
         ...step,
         'as': 'res',
         'onError': [
-          {'do': 'set', 'path': 'erro', 'value': _expr('error')},
+          {'do': 'set', 'path': 'failure', 'value': _expr('error')},
         ],
         'finally': [
-          {'do': 'set', 'path': 'fim', 'value': _expr('fim + 1')},
+          {'do': 'set', 'path': 'finals', 'value': _expr('finals + 1')},
         ],
       },
       {'do': 'set', 'path': 'r', 'value': _expr('res')},
@@ -50,125 +51,125 @@ TestScreen _screen(
   },
 );
 
-Future<Object?> _run(TestScreen tela, FakeNavigator navigator) =>
-    tela.session.run('a', context: navigator.context);
+Future<Object?> _run(TestScreen view, FakeNavigator navigator) =>
+    view.session.run('a', context: navigator.context);
 
 void main() {
   group('push', () {
-    test('tela com params devolve o valor do pop em as', () async {
+    test('a screen with params returns the pop value in as', () async {
       final navigator = FakeNavigator({
-        'ns/detalhe': {'ok': true},
+        'ns/detail': {'ok': true},
       });
-      final tela = _screen(
+      final view = _screen(
         _doc({
           'do': 'push',
-          'screen': 'ns/detalhe',
-          'params': {'id': _expr('n'), 'fixo': 'x'},
+          'screen': 'ns/detail',
+          'params': {'id': _expr('n'), 'fixed': 'x'},
         }),
       );
-      expect(await _run(tela, navigator), {'ok': true});
-      expect(tela.read('r.ok'), true);
+      expect(await _run(view, navigator), {'ok': true});
+      expect(view.read('r.ok'), true);
       final request = navigator.requests.single as Push;
       final target = request.target as ScreenTarget;
-      expect(target.id.value, 'ns/detalhe');
-      expect(target.params, {'id': 3, 'fixo': 'x'});
+      expect(target.id.value, 'ns/detail');
+      expect(target.params, {'id': 3, 'fixed': 'x'});
       expect(request.context, same(navigator.context));
-      expect(tela.read('fim'), 1);
+      expect(view.read('finals'), 1);
     });
 
-    test('rota com arguments', () async {
-      final navigator = FakeNavigator({'/perfil': 2});
-      final tela = _screen(
+    test('a route with arguments', () async {
+      final navigator = FakeNavigator({'/profile': 2});
+      final view = _screen(
         _doc({
           'do': 'push',
-          'route': '/perfil',
-          'arguments': {'aba': _expr('n')},
+          'route': '/profile',
+          'arguments': {'tab': _expr('n')},
         }),
       );
-      expect(await _run(tela, navigator), 2);
+      expect(await _run(view, navigator), 2);
       final target = (navigator.requests.single as Push).target as RouteTarget;
-      expect(target.name, '/perfil');
-      expect(target.arguments, {'aba': 3});
-      expect(navigator.pushed, ['/perfil']);
+      expect(target.name, '/profile');
+      expect(target.arguments, {'tab': 3});
+      expect(navigator.pushed, ['/profile']);
     });
 
-    test('resultado é normalizado para JSON antes de as', () async {
-      final quando = DateTime.utc(2026, 1, 2);
+    test('the result is normalized to JSON before as', () async {
+      final when = DateTime.utc(2026, 1, 2);
       final navigator = FakeNavigator({
-        '/escolha': {'e': _Escolha.sim, 'quando': quando},
+        '/choice': {'e': _Choice.yes, 'when': when},
       });
-      final tela = _screen(_doc({'do': 'push', 'route': '/escolha'}));
-      await _run(tela, navigator);
-      expect(tela.read('r'), {'e': 'sim', 'quando': quando.toIso8601String()});
+      final view = _screen(_doc({'do': 'push', 'route': '/choice'}));
+      await _run(view, navigator);
+      expect(view.read('r'), {'e': 'yes', 'when': when.toIso8601String()});
     });
 
-    test('resultado que não é JSON vira erro action', () async {
+    test('a result that is not JSON becomes an action error', () async {
       final navigator = FakeNavigator({'/x': Object()});
-      final tela = _screen(_doc({'do': 'push', 'route': '/x'}));
-      await _run(tela, navigator);
-      expect(tela.read('erro.type'), 'action');
+      final view = _screen(_doc({'do': 'push', 'route': '/x'}));
+      await _run(view, navigator);
+      expect(view.read('failure.type'), 'action');
     });
 
-    test('espera o usuário sem prazo', () {
+    test('waits for the user with no deadline', () {
       fakeAsync((async) {
-        final volta = Completer<Object?>();
+        final back = Completer<Object?>();
         final navigator = FakeNavigator()
-          ..answer('ns/detalhe', (_) => volta.future);
-        final tela = _screen(_doc({'do': 'push', 'screen': 'ns/detalhe'}));
-        unawaited(_run(tela, navigator));
+          ..answer('ns/detail', (_) => back.future);
+        final view = _screen(_doc({'do': 'push', 'screen': 'ns/detail'}));
+        unawaited(_run(view, navigator));
         async.elapse(const Duration(hours: 2));
-        expect(tela.read('fim'), 0);
-        expect(tela.read('erro'), isNull);
-        volta.complete('feito');
+        expect(view.read('finals'), 0);
+        expect(view.read('failure'), isNull);
+        back.complete('done');
         async.flushMicrotasks();
-        expect(tela.read('r'), 'feito');
-        expect(tela.read('fim'), 1);
+        expect(view.read('r'), 'done');
+        expect(view.read('finals'), 1);
       });
     });
 
-    test('dispose durante a espera descarta o resultado e roda o finally', () {
+    test('dispose while waiting drops the result and runs the finally', () {
       fakeAsync((async) {
-        final volta = Completer<Object?>();
+        final back = Completer<Object?>();
         final navigator = FakeNavigator()
-          ..answer('ns/detalhe', (_) => volta.future);
-        final tela = _screen(_doc({'do': 'push', 'screen': 'ns/detalhe'}));
-        unawaited(_run(tela, navigator));
+          ..answer('ns/detail', (_) => back.future);
+        final view = _screen(_doc({'do': 'push', 'screen': 'ns/detail'}));
+        unawaited(_run(view, navigator));
         async.flushMicrotasks();
-        tela.session.dispose();
-        volta.complete('tarde');
+        view.session.dispose();
+        back.complete('late');
         async.flushMicrotasks();
-        expect(tela.read('r'), isNull);
-        expect(tela.read('fim'), 1);
-        expect(tela.errors, isEmpty);
+        expect(view.read('r'), isNull);
+        expect(view.read('finals'), 1);
+        expect(view.errors, isEmpty);
       });
     });
 
-    test('sem navegador, erro claro', () async {
-      final tela = _screen(_doc({'do': 'push', 'screen': 'ns/detalhe'}));
-      await tela.run('a');
-      expect(tela.read('erro.type'), 'action');
-      expect(tela.read('erro.message'), contains('no navigator'));
+    test('without a navigator, a clear error', () async {
+      final view = _screen(_doc({'do': 'push', 'screen': 'ns/detail'}));
+      await view.run('a');
+      expect(view.read('failure.type'), 'action');
+      expect(view.read('failure.message'), contains('no navigator'));
     });
 
     for (final (name, step, message) in [
-      ('sem alvo', <String, Object?>{'do': 'push'}, 'only one'),
+      ('no target', <String, Object?>{'do': 'push'}, 'only one'),
       (
-        'screen e route',
+        'screen and route',
         <String, Object?>{'do': 'push', 'screen': 'ns/a', 'route': '/b'},
         'only one',
       ),
       (
-        'id inválido',
-        <String, Object?>{'do': 'push', 'screen': 'semnamespace'},
+        'invalid id',
+        <String, Object?>{'do': 'push', 'screen': 'nonamespace'},
         'not a screen id',
       ),
       (
-        'arguments com screen',
+        'arguments with screen',
         <String, Object?>{'do': 'push', 'screen': 'ns/a', 'arguments': 1},
         '"arguments" goes with "route"',
       ),
       (
-        'params com route',
+        'params with route',
         <String, Object?>{
           'do': 'push',
           'route': '/a',
@@ -177,7 +178,7 @@ void main() {
         '"params" goes with "screen"',
       ),
       (
-        'until vazio',
+        'empty until',
         <String, Object?>{
           'do': 'pushAndRemoveUntil',
           'route': '/a',
@@ -186,31 +187,31 @@ void main() {
         '"until"',
       ),
     ]) {
-      test('em execução: $name', () async {
+      test('at run time: $name', () async {
         final navigator = FakeNavigator();
-        final tela = _screen(_doc(step));
-        await _run(tela, navigator);
-        expect(tela.read('erro.message'), contains(message));
+        final view = _screen(_doc(step));
+        await _run(view, navigator);
+        expect(view.read('failure.message'), contains(message));
         expect(navigator.requests, isEmpty);
       });
     }
   });
 
-  group('demais métodos do Navigator', () {
-    test('pushReplacement leva o result da rota substituída', () async {
+  group('other Navigator methods', () {
+    test('pushReplacement carries the result of the replaced route', () async {
       final navigator = FakeNavigator({'ns/b': 'b'});
-      final tela = _screen(
+      final view = _screen(
         _doc({'do': 'pushReplacement', 'screen': 'ns/b', 'result': 7}),
       );
-      expect(await _run(tela, navigator), 'b');
+      expect(await _run(view, navigator), 'b');
       final request = navigator.requests.single as PushReplacement;
       expect(request.result, 7);
       expect(request.target.name, 'ns/b');
     });
 
-    test('pushAndRemoveUntil lê until como first ou nome', () async {
+    test('pushAndRemoveUntil reads until as first or a name', () async {
       final navigator = FakeNavigator();
-      final tela = _screen({
+      final view = _screen({
         ..._doc({'do': 'pop'}),
         'actions': {
           'a': [
@@ -219,7 +220,7 @@ void main() {
           ],
         },
       });
-      await _run(tela, navigator);
+      await _run(view, navigator);
       final [first, named] = navigator.requests.cast<PushAndRemoveUntil>();
       expect(first.until, const RouteMatch.first());
       expect(first.until.isFirst, isTrue);
@@ -228,73 +229,73 @@ void main() {
     });
 
     test('popAndPush', () async {
-      final navigator = FakeNavigator({'/recibo': 'ok'});
-      final tela = _screen(
-        _doc({'do': 'popAndPush', 'route': '/recibo', 'result': true}),
+      final navigator = FakeNavigator({'/receipt': 'ok'});
+      final view = _screen(
+        _doc({'do': 'popAndPush', 'route': '/receipt', 'result': true}),
       );
-      expect(await _run(tela, navigator), 'ok');
+      expect(await _run(view, navigator), 'ok');
       expect((navigator.requests.single as PopAndPush).result, isTrue);
     });
 
-    test('pop entrega o result e devolve null', () async {
+    test('pop delivers the result and returns null', () async {
       final navigator = FakeNavigator();
-      final tela = _screen(
+      final view = _screen(
         _doc({
           'do': 'pop',
           'result': {'id': _expr('n')},
         }),
       );
-      expect(await _run(tela, navigator), isNull);
+      expect(await _run(view, navigator), isNull);
       expect(navigator.popped, [
         {'id': 3},
       ]);
       expect(navigator.requests.single.context, same(navigator.context));
     });
 
-    test('pop sem result fecha com null', () async {
+    test('pop without a result closes with null', () async {
       final navigator = FakeNavigator();
-      final tela = _screen(_doc({'do': 'pop'}));
-      await _run(tela, navigator);
+      final view = _screen(_doc({'do': 'pop'}));
+      await _run(view, navigator);
       expect(navigator.popped, [null]);
     });
 
-    test('maybePop devolve se fechou', () async {
+    test('maybePop returns whether it closed', () async {
       final navigator = FakeNavigator();
-      final tela = _screen(_doc({'do': 'maybePop', 'result': 1}));
-      expect(await _run(tela, navigator), isTrue);
+      final view = _screen(_doc({'do': 'maybePop', 'result': 1}));
+      expect(await _run(view, navigator), isTrue);
       navigator.canPopValue = false;
-      expect(await _run(tela, navigator), isFalse);
+      expect(await _run(view, navigator), isFalse);
       expect((navigator.requests.last as MaybePop).result, 1);
     });
 
-    test('popUntil e canPop', () async {
+    test('popUntil and canPop', () async {
       final navigator = FakeNavigator();
-      final tela = _screen({
+      final view = _screen({
         ..._doc({'do': 'pop'}),
         'actions': {
           'a': [
             {'do': 'popUntil', 'until': '/home'},
-            {'do': 'canPop', 'as': 'pode'},
-            {'do': 'return', 'value': _expr('pode')},
+            {'do': 'canPop', 'as': 'can'},
+            {'do': 'return', 'value': _expr('can')},
           ],
         },
       });
-      expect(await _run(tela, navigator), isTrue);
+      expect(await _run(view, navigator), isTrue);
       expect(
         (navigator.requests.single as PopUntil).until,
         const RouteMatch.named('/home'),
       );
       navigator.canPopValue = false;
-      expect(await _run(tela, navigator), isFalse);
+      expect(await _run(view, navigator), isFalse);
     });
 
-    test('canPop sem navegador é erro', () async {
-      final tela = _screen(_doc({'do': 'canPop'}));
-      await tela.run('a');
-      expect(tela.read('erro.message'), contains('no navigator'));
+    test('canPop without a navigator is an error', () async {
+      final view = _screen(_doc({'do': 'canPop'}));
+      await view.run('a');
+      expect(view.read('failure.message'), contains('no navigator'));
     });
 
-    test('o navegador base implementa o resto com push e pop', () async {
+    test('the base navigator implements the rest with push and pop', () async {
       final base = _MinimalNavigator();
       await base.pushReplacement(const RouteTarget('/a'), result: 1);
       await base.popAndPush(const RouteTarget('/b'), result: 2);
@@ -322,9 +323,9 @@ void main() {
   });
 
   group('showGeneralDialog', () {
-    test('child vira NodeTarget com o escopo de quem chamou', () async {
-      final navigator = FakeNavigator({'generalDialog': 'sim'});
-      final tela = _screen(
+    test('child becomes a NodeTarget with the caller scope', () async {
+      final navigator = FakeNavigator({'generalDialog': 'yes'});
+      final view = _screen(
         _doc({
           'do': 'showGeneralDialog',
           'child': {
@@ -332,25 +333,25 @@ void main() {
             'props': {'text': _expr('n')},
           },
           'barrierDismissible': true,
-          'barrierLabel': 'Fechar',
+          'barrierLabel': 'Close',
         }),
         setup: (r) => r.use(coreFunctions),
       );
-      expect(await _run(tela, navigator), 'sim');
+      expect(await _run(view, navigator), 'yes');
       final presentation = (navigator.requests.single as Present).presentation;
       expect(presentation.type, 'generalDialog');
       expect(presentation.options, {
         'barrierDismissible': true,
-        'barrierLabel': 'Fechar',
+        'barrierLabel': 'Close',
       });
       final content = presentation.content as NodeTarget;
       expect(content.node.node.type, 'text');
       expect(navigator.pushed, ['generalDialog']);
     });
 
-    test('screen e route também servem de conteúdo', () async {
+    test('screen and route also work as content', () async {
       final navigator = FakeNavigator();
-      final tela = _screen({
+      final view = _screen({
         ..._doc({'do': 'pop'}),
         'actions': {
           'a': [
@@ -363,7 +364,7 @@ void main() {
           ],
         },
       });
-      await _run(tela, navigator);
+      await _run(view, navigator);
       final [screen, route] = [
         for (final request in navigator.requests.cast<Present>())
           request.presentation.content,
@@ -372,57 +373,51 @@ void main() {
       expect((route as RouteTarget).arguments, 2);
     });
 
-    test('child junto com screen é erro', () async {
+    test('child together with screen is an error', () async {
       final navigator = FakeNavigator();
-      final tela = _screen(
+      final view = _screen(
         _doc({
           'do': 'showGeneralDialog',
           'child': {'type': 'box'},
           'screen': 'ns/x',
         }),
       );
-      await _run(tela, navigator);
-      expect(tela.read('erro.message'), contains('"child" (a node)'));
+      await _run(view, navigator);
+      expect(view.read('failure.message'), contains('"child" (a node)'));
       expect(navigator.requests, isEmpty);
     });
 
-    test('cancelar a sequência cancela a apresentação', () {
+    test('cancelling the sequence cancels the presentation', () {
       fakeAsync((async) {
-        final volta = Completer<Object?>();
+        final back = Completer<Object?>();
         final navigator = FakeNavigator()
-          ..answer('generalDialog', (_) => volta.future);
-        final tela = _screen(
+          ..answer('generalDialog', (_) => back.future);
+        final view = _screen(
           _doc({'do': 'showGeneralDialog', 'route': '/x'}),
         );
-        unawaited(_run(tela, navigator));
+        unawaited(_run(view, navigator));
         async.flushMicrotasks();
         final presentation =
             (navigator.requests.single as Present).presentation;
         expect(presentation.cancellation.isCancelled, isFalse);
-        tela.session.dispose();
+        view.session.dispose();
         async.flushMicrotasks();
         expect(presentation.cancellation.isCancelled, isTrue);
       });
     });
 
-    test('presentAction serve aos show* de um design system', () async {
-      const spec = ActionSpec(
-        'app.showSheet',
-        args: {
-          ...SdkActionSpecs.contentArgs,
-          'isScrollControlled': Prop(PropType.boolean),
-        },
-      );
+    test('PresentHandler shows the show* of a design system', () async {
       final navigator = FakeNavigator({'sheet': 1});
-      final tela = _screen(
+      final view = _screen(
         _doc({
           'do': 'app.showSheet',
           'route': '/x',
           'isScrollControlled': true,
         }),
-        setup: (r) => r.action(presentAction(spec, 'sheet')),
+        setup: (r) =>
+            r.handler(_ShowSheet.fromJson, const PresentHandler('sheet')),
       );
-      expect(await _run(tela, navigator), 1);
+      expect(await _run(view, navigator), 1);
       expect((navigator.requests.single as Present).presentation.options, {
         'isScrollControlled': true,
       });
@@ -430,33 +425,33 @@ void main() {
   });
 
   group('NavigationMiddleware', () {
-    test('guarda bloqueia: onError recebe o tipo da guarda e o navegador '
-        'não vê nada', () async {
+    test('a guard blocks: onError gets the guard type and the navigator '
+        'sees nothing', () async {
       final navigator = FakeNavigator();
-      final tela = _screen(
+      final view = _screen(
         _doc({'do': 'push', 'route': '/admin'}),
         setup: (r) => r.navigationMiddleware(
           NavigationMiddleware.of((request, next) {
             if (request case Push(target: RouteTarget(name: '/admin'))) {
-              throw ActionException('sem permissão', type: 'guard');
+              throw ActionException('no permission', type: 'guard');
             }
             return next(request);
           }),
         ),
       );
-      await _run(tela, navigator);
-      expect(tela.read('erro.type'), 'guard');
+      await _run(view, navigator);
+      expect(view.read('failure.type'), 'guard');
       expect(navigator.requests, isEmpty);
     });
 
-    test('reescreve a rota e a tela', () async {
-      final navigator = FakeNavigator({'/novo': 'n', 'ns/v2': 'v2'});
-      final tela = _screen(
+    test('rewrites the route and the screen', () async {
+      final navigator = FakeNavigator({'/new': 'n', 'ns/v2': 'v2'});
+      final view = _screen(
         {
-          ..._doc({'do': 'push', 'route': '/velho'}),
+          ..._doc({'do': 'push', 'route': '/old'}),
           'actions': {
             'a': [
-              {'do': 'push', 'route': '/velho', 'as': 'x'},
+              {'do': 'push', 'route': '/old', 'as': 'x'},
               {'do': 'push', 'screen': 'ns/v1', 'as': 'y'},
               {'do': 'return', 'value': _expr('[x, y]')},
             ],
@@ -465,8 +460,8 @@ void main() {
         setup: (r) => r.navigationMiddleware(
           NavigationMiddleware.of(
             (request, next) => next(switch (request) {
-              Push(target: RouteTarget(name: '/velho')) => request.copyWith(
-                target: const RouteTarget('/novo'),
+              Push(target: RouteTarget(name: '/old')) => request.copyWith(
+                target: const RouteTarget('/new'),
               ),
               Push(target: ScreenTarget(:final id)) when id.value == 'ns/v1' =>
                 request.copyWith(target: ScreenTarget(ScreenId.parse('ns/v2'))),
@@ -475,17 +470,17 @@ void main() {
           ),
         ),
       );
-      expect(await _run(tela, navigator), ['n', 'v2']);
-      expect(navigator.pushed, ['/novo', 'ns/v2']);
+      expect(await _run(view, navigator), ['n', 'v2']);
+      expect(navigator.pushed, ['/new', 'ns/v2']);
     });
 
     test(
-      'pop e Present também passam pelo pipeline, e o observador vê',
+      'pop and Present also go through the pipeline, and the observer sees them',
       () async {
         final seen = <String>[];
         final observer = RecordingObserver();
         final navigator = FakeNavigator();
-        final tela = _screen(
+        final view = _screen(
           {
             ..._doc({'do': 'pop'}),
             'actions': {
@@ -504,14 +499,14 @@ void main() {
               }),
             ),
         );
-        await _run(tela, navigator);
+        await _run(view, navigator);
         expect(seen, ['pop', 'present generalDialog']);
         expect(observer.of<Navigated>().first.request, isA<Pop>());
         expect(observer.of<Navigated>().last.request, isA<Present>());
       },
     );
 
-    test('o pipeline é montado uma vez por navegador', () {
+    test('the pipeline is built once per navigator', () {
       final snapshot = (TramaRegistry<void>()..use(sdkActions)).freeze();
       final navigator = FakeNavigator();
       expect(
@@ -525,8 +520,8 @@ void main() {
     });
   });
 
-  group('presenters no registro', () {
-    test('registra, recusa repetido e aceita override', () {
+  group('presenters in the registry', () {
+    test('registers, rejects a repeat and accepts an override', () {
       final registry = TramaRegistry<void>()..presenter('sheet', 1);
       expect(() => registry.presenter('sheet', 2), throwsStateError);
       registry.presenter('sheet', 3, override: true);
@@ -535,7 +530,7 @@ void main() {
     });
   });
 
-  group('validação', () {
+  group('validation', () {
     List<(String, String)> issues(
       Map<String, Object?> step, {
       Map<String, Map<String, Prop>> screens = const {},
@@ -543,7 +538,7 @@ void main() {
       for (final issue in tramaValidate(
         TramaDocument.parse({
           'sdui': 1,
-          'state': {'n': 1, 'rota': '/a'},
+          'state': {'n': 1, 'target': '/a'},
           'root': {
             'type': 'button',
             'on': {
@@ -557,9 +552,9 @@ void main() {
         (issue.code, issue.path),
     ];
 
-    test('navegações válidas', () {
+    test('valid navigations', () {
       expect(issues({'do': 'push', 'screen': 'ns/a'}), isEmpty);
-      expect(issues({'do': 'push', 'route': _expr('rota')}), isEmpty);
+      expect(issues({'do': 'push', 'route': _expr('target')}), isEmpty);
       expect(issues({'do': 'pop', 'result': _expr('n')}), isEmpty);
       expect(issues({'do': 'popUntil', 'until': 'first'}), isEmpty);
       expect(
@@ -572,7 +567,7 @@ void main() {
       );
     });
 
-    test('screen, route e child são exclusivos', () {
+    test('screen, route and child are exclusive', () {
       expect(issues({'do': 'push'}), [('navigation-target', 'root.on.tap[0]')]);
       expect(issues({'do': 'push', 'screen': 'ns/a', 'route': '/a'}), [
         ('navigation-target', 'root.on.tap[0]'),
@@ -598,7 +593,7 @@ void main() {
       );
     });
 
-    test('child só existe nos diálogos', () {
+    test('child exists only in dialogs', () {
       expect(
         issues({
           'do': 'push',
@@ -611,30 +606,30 @@ void main() {
       );
     });
 
-    test('screen precisa ser id válido', () {
+    test('screen must be a valid id', () {
       expect(issues({'do': 'push', 'screen': 'Home'}), [
         ('invalid-screen', 'root.on.tap[0].screen'),
       ]);
     });
 
-    test('until obrigatório e não vazio', () {
+    test('until is required and not empty', () {
       expect(issues({'do': 'popUntil'}), [('missing-arg', 'root.on.tap[0]')]);
       expect(issues({'do': 'popUntil', 'until': ''}), [
         ('route-match', 'root.on.tap[0].until'),
       ]);
     });
 
-    test('params conferidos com a tela alvo quando ela é conhecida', () {
+    test('params are checked against the target screen when it is known', () {
       final screens = {
-        'ns/detalhe': {
+        'ns/detail': {
           'id': const Prop(PropType.integer, required: true),
-          'aba': const Prop(PropType.string),
+          'tab': const Prop(PropType.string),
         },
       };
       expect(
         issues({
           'do': 'push',
-          'screen': 'ns/detalhe',
+          'screen': 'ns/detail',
           'params': {'id': _expr('n')},
         }, screens: screens),
         isEmpty,
@@ -642,29 +637,29 @@ void main() {
       expect(
         issues({
           'do': 'showGeneralDialog',
-          'screen': 'ns/detalhe',
-          'params': {'aba': 2, 'extra': true},
+          'screen': 'ns/detail',
+          'params': {'tab': 2, 'extra': true},
         }, screens: screens),
         unorderedEquals([
-          ('screen-param-type', 'root.on.tap[0].params.aba'),
+          ('screen-param-type', 'root.on.tap[0].params.tab'),
           ('screen-unknown-param', 'root.on.tap[0].params.extra'),
           ('screen-missing-param', 'root.on.tap[0].params'),
         ]),
       );
       expect(
-        issues({'do': 'push', 'screen': 'ns/outra'}, screens: screens),
+        issues({'do': 'push', 'screen': 'ns/other'}, screens: screens),
         isEmpty,
       );
     });
 
-    test('Manifest.screenParams alimenta a conferência', () {
+    test('Manifest.screenParams feeds the check', () {
       final manifest = Manifest(
         namespace: 'ns',
         package: 'p',
         screens: [
           ManifestEntry(
-            id: 'ns/detalhe',
-            source: 'lib/detalhe.dart',
+            id: 'ns/detail',
+            source: 'lib/detail.dart',
             candidates: const [],
             params: {'id': const Prop(PropType.integer, required: true)},
           ),
@@ -673,172 +668,184 @@ void main() {
       expect(
         issues({
           'do': 'pushReplacement',
-          'screen': 'ns/detalhe',
+          'screen': 'ns/detail',
         }, screens: manifest.screenParams),
         [('screen-missing-param', 'root.on.tap[0].params')],
       );
     });
 
-    test('requires conta componentes, ações e funções do child', () {
-      final document = TramaDocument.parse({
-        'sdui': 1,
-        'root': {
-          'type': 'button',
-          'on': {
-            'tap': [
-              {
-                'do': 'showGeneralDialog',
-                'child': {
-                  'type': 'text',
-                  'props': {'text': _expr('upper("a")')},
-                  'on': {
-                    'tap': [
-                      {'do': 'pop', 'result': true},
-                    ],
+    test(
+      'requires counts the components, actions and functions of the child',
+      () {
+        final document = TramaDocument.parse({
+          'sdui': 1,
+          'root': {
+            'type': 'button',
+            'on': {
+              'tap': [
+                {
+                  'do': 'showGeneralDialog',
+                  'child': {
+                    'type': 'text',
+                    'props': {'text': _expr('upper("a")')},
+                    'on': {
+                      'tap': [
+                        {'do': 'pop', 'result': true},
+                      ],
+                    },
                   },
                 },
-              },
-            ],
+              ],
+            },
           },
-        },
-      });
-      final requires = requirementsOf(document, legacyCatalog);
-      expect(requires.components.keys, containsAll(['button', 'text']));
-      expect(requires.actions.keys, containsAll(['showGeneralDialog', 'pop']));
-      expect(requires.functions.keys, contains('upper'));
-    });
+        });
+        final requires = requirementsOf(document, legacyCatalog);
+        expect(requires.components.keys, containsAll(['button', 'text']));
+        expect(
+          requires.actions.keys,
+          containsAll(['showGeneralDialog', 'pop']),
+        );
+        expect(requires.functions.keys, contains('upper'));
+      },
+    );
   });
 
-  group('guarda de saída', () {
+  group('exit guard', () {
     TestScreen guarded(Map<String, Object?> extra) => _screen({
-      'state': {'sujo': false, 'perguntas': 0},
+      'state': {'dirty': false, 'asks': 0},
       ...extra,
     });
 
-    test('sem canPop nem popRequest, a tela não guarda a saída', () async {
-      final tela = guarded({});
-      expect(tela.session.document.guardsPop, isFalse);
-      expect(tela.session.canPop(), isNull);
-      expect(await tela.session.requestPop(), isFalse);
-    });
+    test(
+      'without canPop or popRequest, the screen does not guard the exit',
+      () async {
+        final view = guarded({});
+        expect(view.session.document.guardsPop, isFalse);
+        expect(view.session.canPop(), isNull);
+        expect(await view.session.requestPop(), isFalse);
+      },
+    );
 
-    test('canPop constante e por expressão reativa', () {
+    test('canPop as a constant and as a reactive expression', () {
       expect(guarded({'canPop': false}).session.canPop(), isFalse);
       expect(guarded({'canPop': true}).session.canPop(), isTrue);
-      final tela = guarded({'canPop': _expr('!sujo')});
+      final view = guarded({'canPop': _expr('!dirty')});
       final tracker = Tracker();
-      expect(tela.session.canPop(tracker: tracker), isTrue);
+      expect(view.session.canPop(tracker: tracker), isTrue);
       tracker.close();
       var changed = 0;
-      tela.session.subscribe(tracker.deps, () => changed++);
-      tela.session.write('sujo', true);
+      view.session.subscribe(tracker.deps, () => changed++);
+      view.session.write('dirty', true);
       expect(changed, 1);
-      expect(tela.session.canPop(), isFalse);
+      expect(view.session.canPop(), isFalse);
     });
 
-    test('só popRequest: canPop vale false', () {
-      final tela = guarded({
+    test('popRequest only: canPop is false', () {
+      final view = guarded({
         'on': {
           'popRequest': [
             {'do': 'return', 'value': true},
           ],
         },
       });
-      expect(tela.session.canPop(), isFalse);
+      expect(view.session.canPop(), isFalse);
     });
 
-    test('popRequest com return true fecha; false ou nada mantém', () async {
-      Future<bool> ask(List<Object?> steps) => guarded({
-        'on': {'popRequest': steps},
-      }).session.requestPop();
-      expect(
-        await ask([
-          {'do': 'return', 'value': true},
-        ]),
-        isTrue,
-      );
-      expect(
-        await ask([
-          {'do': 'return', 'value': false},
-        ]),
-        isFalse,
-      );
-      expect(
-        await ask([
-          {'do': 'set', 'path': 'perguntas', 'value': 1},
-        ]),
-        isFalse,
-      );
-      expect(
-        await ask([
-          {
-            'do': 'if',
-            'when': 'perguntas > 0',
-            'then': [
-              {'do': 'return', 'value': true},
-            ],
-          },
-        ]),
-        isFalse,
-      );
-    });
+    test(
+      'popRequest with return true closes; false or nothing keeps it open',
+      () async {
+        Future<bool> ask(List<Object?> steps) => guarded({
+          'on': {'popRequest': steps},
+        }).session.requestPop();
+        expect(
+          await ask([
+            {'do': 'return', 'value': true},
+          ]),
+          isTrue,
+        );
+        expect(
+          await ask([
+            {'do': 'return', 'value': false},
+          ]),
+          isFalse,
+        );
+        expect(
+          await ask([
+            {'do': 'set', 'path': 'asks', 'value': 1},
+          ]),
+          isFalse,
+        );
+        expect(
+          await ask([
+            {
+              'do': 'if',
+              'when': 'asks > 0',
+              'then': [
+                {'do': 'return', 'value': true},
+              ],
+            },
+          ]),
+          isFalse,
+        );
+      },
+    );
 
-    test('popRequest pode perguntar ao usuário por push', () async {
-      final navigator = FakeNavigator({'ns/confirmar': true});
-      final tela = guarded({
+    test('popRequest can ask the user through push', () async {
+      final navigator = FakeNavigator({'ns/confirm': true});
+      final view = guarded({
         'on': {
           'popRequest': [
-            {'do': 'push', 'screen': 'ns/confirmar', 'as': 'ok'},
+            {'do': 'push', 'screen': 'ns/confirm', 'as': 'ok'},
             {'do': 'return', 'value': _expr('ok')},
           ],
         },
       });
-      expect(await tela.session.requestPop(context: navigator.context), isTrue);
-      navigator.results['ns/confirmar'] = false;
+      expect(await view.session.requestPop(context: navigator.context), isTrue);
+      navigator.results['ns/confirm'] = false;
       expect(
-        await tela.session.requestPop(context: navigator.context),
+        await view.session.requestPop(context: navigator.context),
         isFalse,
       );
     });
 
-    test('pedido em andamento faz o segundo valer false', () async {
-      final volta = Completer<Object?>();
+    test('a request in progress makes the second one false', () async {
+      final back = Completer<Object?>();
       final navigator = FakeNavigator()
-        ..answer('ns/confirmar', (_) => volta.future);
-      final tela = guarded({
+        ..answer('ns/confirm', (_) => back.future);
+      final view = guarded({
         'on': {
           'popRequest': [
-            {'do': 'push', 'screen': 'ns/confirmar', 'as': 'ok'},
+            {'do': 'push', 'screen': 'ns/confirm', 'as': 'ok'},
             {'do': 'return', 'value': _expr('ok')},
           ],
         },
       });
-      final first = tela.session.requestPop(context: navigator.context);
+      final first = view.session.requestPop(context: navigator.context);
       expect(
-        await tela.session.requestPop(context: navigator.context),
+        await view.session.requestPop(context: navigator.context),
         isFalse,
       );
-      volta.complete(true);
+      back.complete(true);
       expect(await first, isTrue);
-      expect(navigator.pushed, ['ns/confirmar']);
+      expect(navigator.pushed, ['ns/confirm']);
     });
 
-    test('popRequest não vale em dispatch', () {
-      final tela = guarded({
+    test('popRequest is not valid in dispatch', () {
+      final view = guarded({
         'on': {
           'popRequest': [
             {'do': 'return', 'value': true},
           ],
         },
       });
-      expect(() => tela.session.dispatch('popRequest'), throwsArgumentError);
+      expect(() => view.session.dispatch('popRequest'), throwsArgumentError);
     });
 
-    test('codec e validação das chaves novas', () {
+    test('codec and validation of the new keys', () {
       expect(
         () => TramaDocument.parse({
           'sdui': 1,
-          'canPop': 'sim',
+          'canPop': 'yes',
           'root': {'type': 'box'},
         }),
         throwsA(
@@ -847,8 +854,8 @@ void main() {
       );
       final document = TramaDocument.parse({
         'sdui': 1,
-        'state': {'sujo': false},
-        'canPop': _expr('!sujo && !outro'),
+        'state': {'dirty': false},
+        'canPop': _expr('!dirty && !other'),
         'on': {
           'popRequest': [
             {'do': 'return', 'value': true},
@@ -883,4 +890,26 @@ final class _MinimalNavigator extends TramaNavigator {
   @override
   void pop([Object? result, ActionContext context = ActionContext.none]) =>
       calls.add('pop $result');
+}
+
+/// The `show*` action of a design system: the content of the sheet and an
+/// option of its own.
+final class _ShowSheet extends TramaAction {
+  _ShowSheet({this.routeName, this.isScrollControlled});
+
+  factory _ShowSheet.fromJson(ArgsReader r) => _ShowSheet(
+    routeName: r.config.string('route'),
+    isScrollControlled: r.config.boolean('isScrollControlled'),
+  );
+
+  final String? routeName;
+  final bool? isScrollControlled;
+
+  @override
+  String get name => 'app.showSheet';
+
+  @override
+  void encode(ArgsWriter w) => w
+    ..config('route', routeName)
+    ..config('isScrollControlled', isScrollControlled);
 }

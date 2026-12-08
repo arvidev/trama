@@ -1,6 +1,6 @@
 name: trama_cli
 description: "Command line of trama, a Server-Driven UI SDK: creates projects, exports and checks screens, serves them to the app while you edit and writes app capabilities."
-version: 0.0.1
+version: 0.0.2
 homepage: https://github.com/arvidev/trama
 repository: https://github.com/arvidev/trama/tree/main/packages/trama_cli
 issue_tracker: https://github.com/arvidev/trama/issues
@@ -22,7 +22,7 @@ dependencies:
   args: ^2.7.0
   dart_mcp: ^0.5.2
   path: ^1.9.1
-  trama_core: ^0.0.1
+  trama_core: ^0.0.2
   vm_service: ^15.0.0
   yaml: ^3.1.4
 
@@ -31,6 +31,6 @@ dev_dependencies:
   stream_channel: ^2.1.4
   test: ^1.25.0
   # The screens packages of test/fixtures import it.
-  trama: ^0.0.1
+  trama: ^0.0.2
   # analysis_options.yaml includes its strict preset.
-  trama_lint: ^0.0.1
+  trama_lint: ^0.0.2

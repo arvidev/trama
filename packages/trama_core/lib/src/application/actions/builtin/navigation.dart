@@ -1,5 +1,4 @@
 import '../../../domain/contract/sdk_action_specs.dart';
-import '../../../domain/contract/specs.dart';
 import '../../../domain/errors.dart';
 import '../../../domain/protocol/screen_id.dart';
 import '../../ports/navigator.dart';
@@ -47,46 +46,33 @@ const canPopAction = ActionDefinition(SdkActionSpecs.canPop, _canPop);
 
 /// `{"do": "showGeneralDialog", "child": {...}, "as": "r"}`: a dialog
 /// without a design of its own, shown by the presenter `generalDialog`.
-final showGeneralDialogAction = presentAction(
+final showGeneralDialogAction = ActionDefinition(
   SdkActionSpecs.showGeneralDialog,
-  'generalDialog',
+  (call) =>
+      present(call, SdkActionSpecs.showGeneralDialog.name, 'generalDialog'),
 );
 
-/// The action of [spec] that shows a dialog, a sheet or another overlay:
-/// it reads the content (`child`, `screen` with `params` or `route` with
+/// Shows the content of [call], a step of the `show*` action [action]: it
+/// reads the content (`child`, `screen` with `params` or `route` with
 /// `arguments`, exactly one), hands every other argument as an option and
-/// sends a [Present] of [type] through the navigation middlewares. `as`
-/// receives the value of the `pop` inside the overlay.
-///
-/// A design system declares its `show*` actions with
-/// `SdkActionSpecs.contentArgs` and registers them with this function and
-/// a presenter of the same [type]:
-///
-/// ```dart
-/// const showSheetSpec = ActionSpec('showModalBottomSheet', args: {
-///   ...SdkActionSpecs.contentArgs,
-///   'isScrollControlled': Prop(PropType.boolean),
-/// });
-/// registry.action(presentAction(showSheetSpec, 'modalBottomSheet'));
-/// ```
-ActionDefinition presentAction(ActionSpec spec, String type) =>
-    ActionDefinition(spec, (call) {
-      final content = navigationTarget(call, spec.name, node: true);
-      return call.ports.navigate(
-        Present(
-          Presentation(
-            type,
-            content,
-            options: {
-              for (final MapEntry(:key, :value) in call.args.entries)
-                if (!SdkActionSpecs.contentArgs.containsKey(key)) key: value,
-            },
-            cancellation: call.cancellation,
-          ),
-          context: call.context,
+/// sends a [Present] of [type] through the navigation middlewares. The
+/// step's `as` receives the value of the `pop` inside the overlay.
+/// `PresentHandler` and `showGeneralDialog` run it.
+Future<Object?> present(ActionCall call, String action, String type) =>
+    call.ports.navigate(
+      Present(
+        Presentation(
+          type,
+          navigationTarget(call, action, node: true),
+          options: {
+            for (final MapEntry(:key, :value) in call.args.entries)
+              if (!SdkActionSpecs.contentArgs.containsKey(key)) key: value,
+          },
+          cancellation: call.cancellation,
         ),
-      );
-    });
+        context: call.context,
+      ),
+    );
 
 /// The target of the navigation action [action] in [call]: `screen` with
 /// `params` or `route` with `arguments` and, when [node] is true, `child`;
