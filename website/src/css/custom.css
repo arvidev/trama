@@ -423,3 +423,10 @@
 .navbar-sidebar .menu {
   overscroll-behavior: contain;
 }
+
+/* No elastic bounce on the page (macOS, iOS): scrolling past the top or
+   the bottom never pulls the navbar away from the top of the window. */
+html,
+body {
+  overscroll-behavior-y: none;
+}
