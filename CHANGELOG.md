@@ -4,6 +4,13 @@ The changes of the repository as a whole. Each package keeps its own
 `CHANGELOG.md` in `packages/<package>/`, and the reference app keeps
 [`integration/CHANGELOG.md`](integration/CHANGELOG.md).
 
+## 0.0.6
+
+- The trama tab of DevTools: its menus ("choose a session") open again
+  instead of a grey box (`trama_flutter`).
+- Tramarket: the gateway no longer repeats the headers of the services
+  (`integration/`).
+
 ## 0.0.5
 
 - A complete project to try trama end to end: **Tramarket**, in

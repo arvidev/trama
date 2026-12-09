@@ -1,4 +1,4 @@
-## Unreleased
+## 0.0.6
 
 - The menus of the trama tab of DevTools open again ("choose a session" of State, Tree and Load showed a grey box): the tab runs in a `MaterialApp` of `material_ui` of its own, so the routes of its menus stay under its localizations and theme. The theme still follows the light or dark choice of DevTools.
 

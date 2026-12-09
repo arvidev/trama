@@ -1,3 +1,7 @@
+## 0.0.6
+
+- No changes of its own; released with trama 0.0.6.
+
 ## 0.0.5
 
 - No changes of its own; released with trama 0.0.5.

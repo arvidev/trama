@@ -11,7 +11,7 @@ resolution: workspace
 dependencies:
   micro_sdui_contracts:
     path: ../contracts
-  trama: ^0.0.5
+  trama: ^0.0.6
 
 dev_dependencies:
   test: ^1.25.0

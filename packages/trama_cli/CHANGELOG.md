@@ -1,3 +1,7 @@
+## 0.0.6
+
+- No changes of its own; released with trama 0.0.6.
+
 ## 0.0.5
 
 - `trama dev --no-run`: exports and serves the screens without running `flutter run`, so an IDE runs the app in its own debug session with `TRAMA_DEV_URL` (the VS Code extension stops on the breakpoints of the screens only in that session).

@@ -1,3 +1,7 @@
+## 0.0.6
+
+- No changes of its own; released with trama 0.0.6.
+
 ## 0.0.5
 
 - The `recommended` and `strict` presets name the version of the package again (0.0.4 shipped them with `trama_lint: ^0.0.3`).

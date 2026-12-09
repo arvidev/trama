@@ -24,7 +24,7 @@ Ou por projeto, como dev dependency:
 
 ```yaml
 dev_dependencies:
-  trama_cli: ^0.0.5
+  trama_cli: ^0.0.6
 ```
 
 ```bash

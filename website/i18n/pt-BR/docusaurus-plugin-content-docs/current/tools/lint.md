@@ -21,7 +21,7 @@ Adicione-o às `dev_dependencies` e inclua um preset no
 ```yaml
 # pubspec.yaml
 dev_dependencies:
-  trama_lint: ^0.0.5
+  trama_lint: ^0.0.6
 ```
 
 ```yaml
@@ -50,7 +50,7 @@ Notas sobre a configuração:
   ```yaml
   plugins:
     trama_lint:
-      version: ^0.0.5
+      version: ^0.0.6
       diagnostics:
         input_action_without_debounce: error
         screen_id_mismatch: false

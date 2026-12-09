@@ -13,11 +13,11 @@ dependencies:
   # follows them and exports their modules with these.
   profile_sdui:
     path: ../profile
-  trama: ^0.0.5
+  trama: ^0.0.6
   wallet_sdui:
     path: ../wallet
 
 dev_dependencies:
   test: ^1.25.0
   # trama export, in this folder.
-  trama_cli: ^0.0.5
+  trama_cli: ^0.0.6
