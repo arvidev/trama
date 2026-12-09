@@ -213,7 +213,8 @@ void main() {
       trama = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       trama.listen((request) async {
         tramaRequests.add(request.headers);
-        final response = request.response;
+        final response = request.response
+          ..headers.set('x-frame-options', 'DENY');
         switch (request.uri.path) {
           case '/trama/market/manifest.json':
             response
@@ -286,6 +287,34 @@ void main() {
         ('/api/auth/login', 200),
       ]);
     });
+
+    test(
+      'the headers of the services are not repeated across requests',
+      () async {
+        for (var i = 0; i < 3; i++) {
+          await send('GET', 'trama/market/manifest.json');
+          await send('GET', 'api/categories');
+        }
+        for (final path in [
+          'trama/market/manifest.json',
+          'api/categories',
+          'healthz',
+        ]) {
+          final (_, _, headers) = await send('GET', path);
+          for (final name in [
+            'x-frame-options',
+            'x-content-type-options',
+            'x-xss-protection',
+          ]) {
+            expect(
+              headers.value(name) ?? '',
+              isNot(contains(',')),
+              reason: '$name of $path',
+            );
+          }
+        }
+      },
+    );
 
     test('x-test-status answers without asking the service', () async {
       final (status, _, _) = await send(

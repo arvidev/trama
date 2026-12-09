@@ -569,10 +569,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('tap  #checkout'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('root.on.tap[0]  lib/cart.dart:71'),
-      findsOneWidget,
-    );
+    expect(find.text('root.on.tap[0]  lib/cart.dart:71'), findsOneWidget);
     await tester.tap(find.byTooltip('Open in editor').first);
     await tester.pumpAndSettle();
     expect(opener.opened.single['line'], 71);
@@ -583,10 +580,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('file:line').last);
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byType(TextField).first,
-      'lib/cart.dart:88',
-    );
+    await tester.enterText(find.byType(TextField).first, 'lib/cart.dart:88');
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
     expect(client.breakpoints, [
@@ -609,9 +603,6 @@ void main() {
     await tester.tap(find.textContaining('tap  #checkout'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Open in editor'), findsNothing);
-    expect(
-      find.text('root.on.tap[0]  lib/cart.dart:71'),
-      findsOneWidget,
-    );
+    expect(find.text('root.on.tap[0]  lib/cart.dart:71'), findsOneWidget);
   });
 }

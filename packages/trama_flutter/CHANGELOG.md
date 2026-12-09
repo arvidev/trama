@@ -1,3 +1,7 @@
+## Unreleased
+
+- The menus of the trama tab of DevTools open again ("choose a session" of State, Tree and Load showed a grey box): the tab runs in a `MaterialApp` of `material_ui` of its own, so the routes of its menus stay under its localizations and theme. The theme still follows the light or dark choice of DevTools.
+
 ## 0.0.5
 
 - The trama tab of DevTools shows again: inside the `MaterialApp` of `package:flutter/material.dart` that DevTools builds, the `material_ui` widgets of the tab found no `MaterialLocalizations` of their own and a release build drew only a grey box. The extension config is on the version of the package again.

@@ -146,7 +146,11 @@ final class Gateway {
       address ?? InternetAddress.anyIPv4,
       port,
     );
+    // The default headers of dart:io are lists every response shares: a
+    // response that adds to one of them adds to all the next ones. The
+    // gateway sends the headers of the service instead, and its own.
     server
+      ..defaultResponseHeaders.clear()
       ..autoCompress = false
       ..listen((request) => unawaited(_serve(request)));
     return server.port;
@@ -230,11 +234,7 @@ final class Gateway {
       }
       final response = request.response..statusCode = answer.status;
       answer.headers.forEach((name, values) {
-        if (!_hopByHop.contains(name)) {
-          for (final value in values) {
-            response.headers.add(name, value);
-          }
-        }
+        if (!_hopByHop.contains(name)) response.headers.set(name, values);
       });
       _record(request, answer.status);
       if (bytes.isNotEmpty) {
@@ -304,7 +304,9 @@ final class Gateway {
 
   Future<void> _json(HttpRequest request, int status, Object? body) async {
     _record(request, status);
-    final response = request.response..statusCode = status;
+    final response = request.response
+      ..statusCode = status
+      ..headers.set('x-content-type-options', 'nosniff');
     if (body != null && status != 204 && status != 304) {
       response
         ..headers.contentType = ContentType.json

@@ -2,6 +2,10 @@
 
 The changes of Tramarket, the reference app of the repository.
 
+## Unreleased
+
+- The gateway no longer repeats the headers of the services (`x-frame-options: SAMEORIGIN, DENY, DENY...` in every answer, longer at each request): the default headers of `dart:io` are lists every response shares, and the gateway added to them. It clears them and sets the headers of the service instead.
+
 ## 0.0.5
 
 - Debug the screens in VS Code: `.vscode/launch.json` at the root of the

@@ -11,6 +11,7 @@ import 'src/tab.dart';
 void main() => runApp(
   DevToolsExtension(
     child: MaterialUiScope(
+      dark: () => extensionManager.darkThemeEnabled,
       child: TramaTab(
         client: const ServiceTabClient(),
         opener: DtdSourceOpener(),
