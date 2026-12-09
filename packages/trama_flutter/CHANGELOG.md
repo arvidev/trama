@@ -1,3 +1,7 @@
+## 0.0.5
+
+- The trama tab of DevTools shows again: inside the `MaterialApp` of `package:flutter/material.dart` that DevTools builds, the `material_ui` widgets of the tab found no `MaterialLocalizations` of their own and a release build drew only a grey box. The extension config is on the version of the package again.
+
 ## 0.0.4
 
 - New `TramaDev.link(screens, base:)`: links the `TramaScreens` of a base_sdui in debug (as `lib/main_dev.dart` of `trama link` does). `TramaDev.sourceOr` then plans the screens in memory, as `trama export` would, and every hot reload plans them again: the open screens that changed load again and keep their state when it fits; a module that fails keeps its last good version under the warning of `trama dev`, and its errors go to the console. Nothing of it runs outside debug builds.

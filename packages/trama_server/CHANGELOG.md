@@ -1,4 +1,4 @@
-## Unreleased
+## 0.0.5
 
 - S3-compatible storage: `TRAMA_STORAGE=s3` keeps the published screens in a bucket of Amazon S3, Cloudflare R2, MinIO, SeaweedFS or any S3-compatible service (`TRAMA_S3_ENDPOINT`, `TRAMA_S3_BUCKET`, `TRAMA_S3_ACCESS_KEY_ID`, `TRAMA_S3_SECRET_ACCESS_KEY`, `TRAMA_S3_REGION`, `TRAMA_S3_PREFIX`, `TRAMA_S3_PATH_STYLE`), with requests signed with AWS Signature Version 4. `disk` stays the default.
 

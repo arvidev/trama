@@ -1,3 +1,7 @@
+## 0.0.5
+
+- No changes of its own; released with trama 0.0.5.
+
 ## 0.0.4
 
 - Released with trama 0.0.4: `TramaScreens` (the modules of a base_sdui, exported by `package:trama/widgets.dart`), `trama link` and the reload with no server. `runExport` takes `packages:` (the micro_sdui folders, for their source maps).

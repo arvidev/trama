@@ -24,7 +24,7 @@ Or per project, as a dev dependency:
 
 ```yaml
 dev_dependencies:
-  trama_cli: ^0.0.4
+  trama_cli: ^0.0.5
 ```
 
 ```bash
@@ -114,6 +114,7 @@ trama dev [--port <port>] [-- <flutter run arguments>]
 | Option | What it does |
 |---|---|
 | `--port` | the port of the server of the screens, `7357` by default |
+| `--no-run` | exports and serves without `flutter run`: your IDE runs the app in its debug session with `--dart-define=TRAMA_DEV_URL=http://localhost:<port>`, which the breakpoints of the [VS Code extension](./vscode.md) need; Ctrl+C stops it |
 | `-- <args>` | everything after `--` goes to `flutter run` (`-- -d chrome`) |
 
 At the root of a project made by `trama create` (or inside its `app/` or

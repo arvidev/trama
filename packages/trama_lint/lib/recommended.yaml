@@ -8,4 +8,4 @@
 # (and its severities); to load the plugin from elsewhere, use
 # `plugins: dependency_overrides:` instead.
 plugins:
-  trama_lint: ^0.0.3
+  trama_lint: ^0.0.5

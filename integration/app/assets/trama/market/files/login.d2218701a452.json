@@ -1,5 +1,29 @@
 {
   "id": "market/login",
+  "on": {
+    "init": [
+      {
+        "do": "if",
+        "then": [
+          {
+            "do": "set",
+            "path": "email",
+            "value": {
+              "$": "env.devLogin.email ?? ''"
+            }
+          },
+          {
+            "do": "set",
+            "path": "password",
+            "value": {
+              "$": "env.devLogin.password ?? ''"
+            }
+          }
+        ],
+        "when": "env.devLogin != null"
+      }
+    ]
+  },
   "root": {
     "children": [
       {

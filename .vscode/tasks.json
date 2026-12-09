@@ -1,0 +1,43 @@
+{
+  // Tramarket (integration/). "Tramarket" in launch.json starts the first
+  // task before it runs the app.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Tramarket: back end",
+      "detail": "./run.sh project --vscode: Docker up, screens deployed, simulator on, trama dev --no-run",
+      "type": "shell",
+      "command": "./run.sh project --vscode",
+      "options": { "cwd": "${workspaceFolder}/integration" },
+      "isBackground": true,
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+      // Ready once trama dev serves the screens; it keeps serving (and
+      // exporting each saved screen) until the task is stopped.
+      "problemMatcher": {
+        "owner": "tramarket",
+        "pattern": { "regexp": "^(?!x)x$" },
+        "background": {
+          "activatesBeforeBegin": true,
+          "beginsPattern": "^==> docker",
+          "endsPattern": "trama: --no-run"
+        }
+      }
+    },
+    {
+      "label": "Tramarket: deploy",
+      "detail": "./run.sh deploy: exports the screens and publishes them to trama_server",
+      "type": "shell",
+      "command": "./run.sh deploy",
+      "options": { "cwd": "${workspaceFolder}/integration" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Tramarket: stop",
+      "detail": "./run.sh project-stop: takes the back end down",
+      "type": "shell",
+      "command": "./run.sh project-stop",
+      "options": { "cwd": "${workspaceFolder}/integration" },
+      "problemMatcher": []
+    }
+  ]
+}

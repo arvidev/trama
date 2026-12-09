@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:market_contracts/contracts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trama_components/material.dart';
@@ -18,6 +19,14 @@ const defaultServer = String.fromEnvironment(
   'MARKET_SERVER',
   defaultValue: 'http://localhost:8790',
 );
+
+/// The account the login screen opens filled with, in debug builds only:
+/// `--dart-define=MARKET_EMAIL=... --dart-define=MARKET_PASSWORD=...`
+/// (`./run.sh project` passes a test account of the local back end).
+const devEmail = String.fromEnvironment('MARKET_EMAIL');
+
+/// See [devEmail].
+const devPassword = String.fromEnvironment('MARKET_PASSWORD');
 
 /// The composition root of Tramarket: the registry, where screens come
 /// from, the session and everything the screens share.
@@ -119,6 +128,10 @@ class MarketHost {
       envListenable: sessionEnv,
       env: {
         'app': {'version': legacy ? '1.0' : '2.0'},
+        // The key `password` is redacted from logs, DevTools and errors.
+        'devLogin': kDebugMode && devEmail.isNotEmpty
+            ? {'email': devEmail, 'password': devPassword}
+            : null,
         'today': _day(today),
         'lastDay': _day(today.add(const Duration(days: 30))),
       },

@@ -198,6 +198,87 @@ void main() {
     });
   });
 
+  test('trama dev --no-run: exports with source maps and serves, never '
+      'runs flutter, and stops when asked', () async {
+    final root = temporary('trama_dev_no_run').path;
+    final app = p.join(root, 'app');
+    _app(app);
+    await prepareScreens('screens_ok', p.join(root, 'screens'));
+    final assets = p.join(app, 'assets', 'trama', 'ok');
+
+    final system = CliContext.system();
+    final flutterCalls = <List<String>>[];
+    Future<ProcessOutcome> runProcess(
+      String executable,
+      List<String> arguments, {
+      required String workingDirectory,
+      Map<String, String> environment = const {},
+      bool capture = false,
+    }) async {
+      if (executable == system.flutter) {
+        flutterCalls.add(arguments);
+        return const ProcessOutcome(0, stdout: '[]');
+      }
+      return system.runProcess(
+        executable,
+        arguments,
+        workingDirectory: workingDirectory,
+        environment: environment,
+        capture: capture,
+      );
+    }
+
+    Future<Process> startProcess(
+      String executable,
+      List<String> arguments, {
+      required String workingDirectory,
+    }) async {
+      fail('--no-run started $executable $arguments');
+    }
+
+    final out = StringBuffer();
+    final stop = Completer<void>();
+    final dev = runDev(
+      CliContext(
+        workingDirectory: root,
+        environment: const {},
+        out: out,
+        err: StringBuffer(),
+        runProcess: runProcess,
+        startProcess: startProcess,
+        dart: system.dart,
+        flutter: system.flutter,
+      ),
+      port: 0,
+      runApp: false,
+      stop: stop.future,
+    );
+
+    final end = DateTime.now().add(const Duration(seconds: 90));
+    while (!out.toString().contains('--no-run')) {
+      if (DateTime.now().isAfter(end)) fail('never served:\n$out');
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    final url = RegExp(
+      r'TRAMA_DEV_URL=(http://localhost:\d+)',
+    ).firstMatch(out.toString())!.group(1)!;
+    final manifest = Manifest.parse(
+      utf8.decode(await _get('$url/ok/manifest.json')),
+    );
+    expect(manifest.screens, isNotEmpty);
+    // The source maps the VS Code extension reads sit next to the files.
+    expect(
+      Directory(p.join(assets, 'files'))
+          .listSync()
+          .where((f) => f.path.endsWith('.map.json')),
+      isNotEmpty,
+    );
+    expect(flutterCalls, isEmpty);
+
+    stop.complete();
+    expect(await dev.timeout(const Duration(seconds: 30)), 0);
+  });
+
   test('trama dev: exports, serves, tells the app about a change and an '
       'error, runs flutter run and cleans up', () async {
     final root = temporary('trama_dev_run').path;

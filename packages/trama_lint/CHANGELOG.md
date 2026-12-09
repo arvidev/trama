@@ -1,3 +1,7 @@
+## 0.0.5
+
+- The `recommended` and `strict` presets name the version of the package again (0.0.4 shipped them with `trama_lint: ^0.0.3`).
+
 ## 0.0.4
 
 - New rule `app_imports_sdui` (error): a library of a Flutter package that imports a library of another package exporting a `Screen`, a `TramaModule` or a `TramaScreens` (a base_sdui or a micro_sdui). The app reads the screens as exported files; `lib/main_dev.dart` of `trama link` ignores the rule.

@@ -6,10 +6,12 @@
 #
 #   ./run.sh                 everything: up, deploy, unit tests, integration
 #                            tests on the simulator, down
-#   ./run.sh project         up, deploy, simulator and the app, open for you
-#                            to test; it stays up after you quit the app
-#   ./run.sh project --live  the same, with trama dev: a saved screen shows up
-#                            in the app (the screens come from trama dev)
+#   ./run.sh project         up, deploy, simulator and the app through trama
+#                            dev: login filled, a saved screen shows up in
+#                            the app; the back end stays up after you quit
+#   ./run.sh project --deployed  the same, the screens from trama_server
+#   ./run.sh project --vscode    everything but the app, for VS Code: F5
+#                            "Tramarket" runs it, with breakpoints on screens
 #   ./run.sh project-stop    takes down what project started
 #
 #   ./run.sh up              builds and starts the Docker services, deploys
@@ -143,15 +145,28 @@ device_tests() {
   return "$status"
 }
 
+# The account the login screen of debug builds opens filled with: a test
+# user of the local back end (MarketBackend.users), never a real one.
+DEV_EMAIL="ada@tramarket.test"
+DEV_PASSWORD="correct-horse-42"
+
 # The app for a person to test, against the same back end as the tests.
-# With --live, trama dev runs from screens/ (it finds ../app): it exports
-# to app/assets/trama on each save, serves it on :7357 and runs
-# `flutter run`; the screens then come from trama dev, the API still from
-# the gateway. r, R and q go to Flutter. Quitting the app leaves the back
-# end and the simulator up: ./run.sh project-stop takes them down.
+# trama dev runs from screens/ (it finds ../app): it exports the screens
+# with their source maps to app/assets/trama on each save and serves them on
+# :7357, so a saved screen shows up in the app; the API still comes from
+# the gateway. With --deployed the app reads the screens published to
+# trama_server instead (after an edit: ./run.sh deploy, then R).
+#
+# - no option: trama dev also runs `flutter run` here; r, R and q go to
+#   Flutter. No breakpoints on the screens: they need the debug session of
+#   VS Code.
+# - --vscode: everything but the app, which VS Code runs ("Tramarket" in
+#   .vscode/launch.json starts this as its preLaunchTask): trama dev
+#   --no-run serves until the task stops.
+#
+# The back end and the simulator stay up: ./run.sh project-stop.
 project() {
-  local live=""
-  [[ "${1:-}" == "--live" ]] && live=1
+  local mode="${1:-}"
   up
   boot_simulator
   if [[ -n "$BOOTED_HERE" ]]; then touch "$BOOTED_FILE"; fi
@@ -160,18 +175,27 @@ project() {
   open -a "$(xcode-select -p)/Applications/Simulator.app" \
     --args -CurrentDeviceUDID "$DEVICE" 2>/dev/null ||
     echo "Could not open the Simulator window; the app still runs on $DEVICE"
+  local defines=(
+    --dart-define=MARKET_SERVER="$SERVER"
+    --dart-define=MARKET_EMAIL="$DEV_EMAIL"
+    --dart-define=MARKET_PASSWORD="$DEV_PASSWORD"
+  )
+  if [[ "$mode" == "--vscode" ]]; then
+    step "trama dev --no-run: VS Code runs the app"
+    (cd screens && trama dev --no-run)
+    return
+  fi
   step "the app on $DEVICE (r reload, R restart, q quit)"
   cat <<EOF
-Sign in with ada@tramarket.test / correct-horse-42
-Look at the bucket on http://localhost:8792 (SeaweedFS admin)
-Stop everything with ./run.sh project-stop
+The login opens filled with $DEV_EMAIL; tap Sign in.
+Breakpoints in screens/lib need VS Code: Run and Debug, "Tramarket" (F5).
+The bucket: http://localhost:8792 (SeaweedFS admin).
+Stop everything: ./run.sh project-stop
 EOF
-  if [[ -n "$live" ]]; then
-    (cd screens && trama dev -- -d "$DEVICE" \
-      --dart-define=MARKET_SERVER="$SERVER")
+  if [[ "$mode" == "--deployed" ]]; then
+    (cd app && $FLUTTER run -d "$DEVICE" "${defines[@]}")
   else
-    (cd app && $FLUTTER run -d "$DEVICE" \
-      --dart-define=MARKET_SERVER="$SERVER")
+    (cd screens && trama dev -- -d "$DEVICE" "${defines[@]}")
   fi
 }
 
@@ -202,7 +226,7 @@ case "${1:-all}" in
     printf '\nDone in %ss\n' "$(($(date +%s) - started))"
     ;;
   *)
-    sed -n '2,24p' "$0"
+    sed -n '2,26p' "$0"
     exit 64
     ;;
 esac

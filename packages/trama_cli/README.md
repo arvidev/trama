@@ -17,7 +17,7 @@ Or, in a project, as a dev dependency run with `dart run trama_cli:trama`:
 
 ```yaml
 dev_dependencies:
-  trama_cli: ^0.0.4
+  trama_cli: ^0.0.5
 ```
 
 Inside a project whose `pubspec.lock` has `trama_cli` at another version,

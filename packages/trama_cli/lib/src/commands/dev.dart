@@ -26,6 +26,15 @@ final class DevCommand extends TramaCommand {
       defaultsTo: '$defaultDevPort',
       help: 'The port of the server of the screens.',
     );
+    argParser.addFlag(
+      'run',
+      defaultsTo: true,
+      help:
+          'Runs flutter run in the app. --no-run only exports and serves, '
+          'for an IDE that runs the app itself with '
+          '--dart-define=TRAMA_DEV_URL=http://localhost:<port> (the '
+          'breakpoints of the VS Code extension need its debug session).',
+    );
   }
 
   @override
@@ -37,7 +46,8 @@ final class DevCommand extends TramaCommand {
       'and runs flutter run; the app shows each change keeping its state.';
 
   @override
-  String get invocation => 'trama dev [--port <port>] [-- <flutter run args>]';
+  String get invocation =>
+      'trama dev [--port <port>] [--no-run] [-- <flutter run args>]';
 
   @override
   Future<int> run() async {
@@ -46,7 +56,16 @@ final class DevCommand extends TramaCommand {
     if (port == null || port < 0 || port > 65535) {
       usageException('--port takes a number from 0 to 65535');
     }
-    return runDev(context, port: port, flutterArgs: results.rest);
+    final runApp = results.flag('run');
+    if (!runApp && results.rest.isNotEmpty) {
+      usageException('--no-run takes no flutter run arguments');
+    }
+    return runDev(
+      context,
+      port: port,
+      flutterArgs: results.rest,
+      runApp: runApp,
+    );
   }
 }
 
@@ -60,6 +79,11 @@ final class DevCommand extends TramaCommand {
 /// after stopping the watchers, the server and the compilers; 64 on a
 /// usage error and 130 when interrupted before Flutter started.
 ///
+/// Without [runApp] it does everything but `flutter run`: an IDE runs the
+/// app in its own debug session with `TRAMA_DEV_URL` (the address of a
+/// simulator, the desktop or the web: `localhost`), and this serves until
+/// Ctrl+C or SIGTERM, then returns 0.
+///
 /// Ctrl+C reaches `flutter run` too (the same process group): it quits,
 /// and this returns; a SIGTERM to this process is passed on to it.
 /// [lanAddress] finds the IP of this computer on the local network, for a
@@ -69,6 +93,8 @@ Future<int> runDev(
   int port = defaultDevPort,
   List<String> flutterArgs = const [],
   Future<String?> Function() lanAddress = localNetworkAddress,
+  bool runApp = true,
+  Future<void>? stop,
 }) async {
   final DevProject project;
   try {
@@ -80,14 +106,24 @@ Future<int> runDev(
 
   var interrupted = false;
   Process? flutter;
+  final stopped = Completer<void>();
+  void stopServing() {
+    if (!stopped.isCompleted) stopped.complete();
+  }
+
   final signals = [
-    ProcessSignal.sigint.watch().listen((_) => interrupted = true),
+    ProcessSignal.sigint.watch().listen((_) {
+      interrupted = true;
+      stopServing();
+    }),
     if (!context.isWindows)
       ProcessSignal.sigterm.watch().listen((_) {
         interrupted = true;
         flutter?.kill();
+        stopServing();
       }),
   ];
+  if (stop != null) unawaited(stop.then((_) => stopServing()));
   DevServer? server;
   DevTarget? target;
   final exporters = <_Exporter>[];
@@ -101,13 +137,15 @@ Future<int> runDev(
       );
       return 64;
     }
-    target = await devTarget(
-      context,
-      project.app,
-      flutterArgs,
-      server.port,
-      lanAddress: lanAddress,
-    );
+    target = runApp
+        ? await devTarget(
+            context,
+            project.app,
+            flutterArgs,
+            server.port,
+            lanAddress: lanAddress,
+          )
+        : const DevTarget('localhost');
     if (target.lan) {
       final chosen = server.port;
       await server.close();
@@ -138,6 +176,14 @@ Future<int> runDev(
       'trama: serving $assets at http://localhost:${server.port} (the app '
       'reads $url); save a screen to see it in the app',
     );
+    if (!runApp) {
+      context.out.writeln(
+        'trama: --no-run: start the app in debug with '
+        '--dart-define=TRAMA_DEV_URL=$url (Ctrl+C stops serving)',
+      );
+      await stopped.future;
+      return 0;
+    }
     // Where `trama mcp` finds the app for its debugger tools.
     final uriFile = File(p.join(project.app, vmServiceUriFile));
     if (uriFile.existsSync()) uriFile.deleteSync();

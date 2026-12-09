@@ -54,16 +54,41 @@ simulator.
 To test the app yourself:
 
 ```bash
-./run.sh project          # Docker up, screens deployed, the app on the simulator
-./run.sh project --live   # the same with trama dev: a saved screen shows up in the app
-./run.sh project-stop     # takes it all down
+./run.sh project              # Docker up, screens deployed, the app on the simulator (trama dev)
+./run.sh project --deployed   # the same, the screens from trama_server
+./run.sh project-stop         # takes it all down
 ```
 
-Sign in with `ada@tramarket.test` / `correct-horse-42` (or
-`grace@tramarket.test` / `battery-staple-7`). `r`, `R` and `q` go to
-Flutter; quitting the app leaves the back end up for the next run. With
-`--live` the screens come from `trama dev` (port 7357) instead of
-trama_server, and the API still from the gateway.
+The login opens filled with `ada@tramarket.test` / `correct-horse-42`
+(`--dart-define=MARKET_EMAIL` and `MARKET_PASSWORD`, read only by debug
+builds; `grace@tramarket.test` / `battery-staple-7` also works). A saved
+screen shows up in the app. `r`, `R` and `q` go to Flutter; quitting the
+app leaves the back end up for the next run.
+
+To stop on the breakpoints of the screens (`screens/lib`), use VS Code:
+the trama extension stops on them only inside the debug session of VS
+Code, never in a `flutter run` of a terminal.
+
+1. Install the trama extension (`packages/trama_vscode`, see the
+   [VS Code page](../packages/trama_cli/doc/tools/vscode.md)) and open
+   the root of the repository in VS Code.
+2. Run and Debug, **Tramarket**, F5. Its pre-launch task
+   (`./run.sh project --vscode`, in `.vscode/tasks.json`) brings the back
+   end up, deploys, boots the simulator and runs `trama dev --no-run`;
+   then VS Code runs the app with `TRAMA_DEV_URL`.
+3. Put a breakpoint on a line with a step, as
+   `screens/lib/catalog/catalog_screen.dart:132`
+   (`onChanged: products.refresh()`), and type in the search of the
+   catalog. Lines that are not steps (a `state(...)`, the layout) never
+   stop.
+4. Edit and save the screen: trama dev exports it again with its source
+   map, the app shows it, and the breakpoints follow the new lines.
+
+**Tramarket: screens from trama_server** runs the app against the
+published screens instead (after an edit: the task **Tramarket: deploy**,
+then a hot restart). **Tramarket: stop** takes the back end down. The
+`deviceId` of `.vscode/launch.json` is the simulator of `run.sh`
+(`DEVICE`): change both for another one.
 
 The tests:
 

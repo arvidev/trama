@@ -29,6 +29,23 @@ final class LoginScreen extends Screen {
   /// While the request runs.
   late final sending = state('sending', false);
 
+  /// Debug builds started with `--dart-define=MARKET_EMAIL=...` and
+  /// `MARKET_PASSWORD` (as `./run.sh project` does) put them in
+  /// `env.devLogin`: the form opens filled. Release builds never do.
+  @override
+  Action get onInit => Do.when(
+    env['devLogin'].isNotNull,
+    then: Do.set(
+      email,
+      env['devLogin']['email'].cast<String?>().orElse(const .literal('')),
+    ).then(
+      Do.set(
+        password,
+        env['devLogin']['password'].cast<String?>().orElse(const .literal('')),
+      ),
+    ),
+  );
+
   @override
   Widget build() => SingleChildScrollView(
     padding: const .all(24),

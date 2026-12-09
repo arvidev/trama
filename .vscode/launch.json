@@ -1,0 +1,41 @@
+{
+  // Tramarket (integration/), with breakpoints on the lines of its screens
+  // (screens/lib) through the trama extension. F5 on "Tramarket" starts the
+  // back end ("Tramarket: back end" in tasks.json: Docker, the deploy, the
+  // simulator and trama dev --no-run), then runs the app in this debug
+  // session. A saved screen is exported again with its source map and shows
+  // up in the app. Every value below is a local test value; deviceId is the
+  // simulator of run.sh (DEVICE).
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Tramarket",
+      "type": "dart",
+      "request": "launch",
+      "preLaunchTask": "Tramarket: back end",
+      "cwd": "${workspaceFolder}/integration/app",
+      "program": "${workspaceFolder}/integration/app/lib/main.dart",
+      "deviceId": "5D76101D-597E-4DCB-8A22-27567A6D1629",
+      "args": [
+        "--dart-define=MARKET_SERVER=http://localhost:8790",
+        "--dart-define=TRAMA_DEV_URL=http://localhost:7357",
+        "--dart-define=MARKET_EMAIL=ada@tramarket.test",
+        "--dart-define=MARKET_PASSWORD=correct-horse-42"
+      ]
+    },
+    {
+      "name": "Tramarket: screens from trama_server",
+      "type": "dart",
+      "request": "launch",
+      "preLaunchTask": "Tramarket: back end",
+      "cwd": "${workspaceFolder}/integration/app",
+      "program": "${workspaceFolder}/integration/app/lib/main.dart",
+      "deviceId": "5D76101D-597E-4DCB-8A22-27567A6D1629",
+      "args": [
+        "--dart-define=MARKET_SERVER=http://localhost:8790",
+        "--dart-define=MARKET_EMAIL=ada@tramarket.test",
+        "--dart-define=MARKET_PASSWORD=correct-horse-42"
+      ]
+    }
+  ]
+}

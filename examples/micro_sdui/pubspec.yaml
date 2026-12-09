@@ -15,8 +15,8 @@ dependencies:
   material_ui: ^1.11.1
   micro_sdui_contracts:
     path: contracts
-  trama_components: ^0.0.4
-  trama_flutter: ^0.0.4
+  trama_components: ^0.0.5
+  trama_flutter: ^0.0.5
 
 dev_dependencies:
   flutter_test:

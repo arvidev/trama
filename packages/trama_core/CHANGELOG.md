@@ -1,3 +1,7 @@
+## 0.0.5
+
+- No changes of its own; released with trama 0.0.5.
+
 ## 0.0.4
 
 Screens that change while the app runs, with no server, and one entry for the export of a project split by team.

@@ -1,3 +1,7 @@
+## 0.0.5
+
+- `trama dev --no-run`: exports and serves the screens without running `flutter run`, so an IDE runs the app in its own debug session with `TRAMA_DEV_URL` (the VS Code extension stops on the breakpoints of the screens only in that session).
+
 ## 0.0.4
 
 - New `trama link [<base_sdui>]` and `trama unlink`: in the folder of a Flutter app, link a base_sdui in debug and out of git. It writes `lib/main_dev.dart` (`TramaDev.link` with the `TramaScreens`, then the `main` of the app) and, when the app cannot import the base_sdui yet, a marked `dependency_overrides` entry in `pubspec_overrides.yaml` (refused when that file is in git), adds both to `.gitignore` and runs `flutter pub get`. `flutter run -t lib/main_dev.dart` shows every saved screen after the hot reload, with no server.
