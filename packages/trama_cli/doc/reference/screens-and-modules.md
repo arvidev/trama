@@ -182,4 +182,4 @@ final document = TramaDocument.parse(json); // runs in a test, see Testing
 The keys of that JSON are described in [Protocol](./protocol.md). The
 app can also show such a document directly, without a file:
 `TramaScreen.document(document)`. See
-[Integrating into an existing app](../app/flutter-and-trama.md#open-trama-from-flutter).
+[Four ways to show a screen](./flutter-app.md#four-ways-to-show-a-screen).

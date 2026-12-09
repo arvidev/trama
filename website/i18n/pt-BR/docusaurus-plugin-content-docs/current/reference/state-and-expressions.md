@@ -77,7 +77,7 @@ Text('Hello, ${env['user']['name']}')
 
 O app o define em `TramaFlutter(env: {...})` e pode alterá-lo enquanto
 roda (`envListenable`). Um nó que lê `env` é reconstruído quando ele muda.
-Veja [`env` que muda](../integrate.md#env-that-changes).
+Veja [Dados do app: `env`](../app/flutter-and-trama.md#env).
 
 ## Locais {#locals}
 

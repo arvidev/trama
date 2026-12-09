@@ -43,7 +43,8 @@ shop/
 ```
 
 Comece com `trama create shop --layout single`, ou adicione os mesmos
-arquivos ao app que você já tem seguindo [Integrando](../integrate.md).
+arquivos ao app que você já tem seguindo
+[Adicione o trama a um app existente](../integrate.md).
 Nenhuma pasta é especial: o `trama export` acha os módulos em qualquer
 lugar de `lib/`.
 
@@ -80,8 +81,9 @@ estão em [De onde vêm as telas](../delivery/where-screens-come-from.md#setups)
 
 Um monolito raramente passa todas as páginas para o trama, e nem precisa:
 
-- abra uma tela do trama a partir de uma página Flutter, e uma página
-  Flutter a partir de uma tela ([navegação nos dois sentidos](../app/flutter-and-trama.md#open-trama-from-flutter));
+- abra uma tela do trama a partir de uma página Flutter ou do seu
+  roteador, e uma página Flutter a partir de uma tela
+  ([Rotas e roteadores](../app/routing.md));
 - ponha uma tela do trama dentro de uma página Flutter, ou um widget
   Flutter dentro de uma tela ([fragmentos e slots](../app/flutter-and-trama.md#trama-inside-flutter));
 - compartilhe estado entre os dois lados ([estado compartilhado](../app/flutter-and-trama.md#shared-state)).

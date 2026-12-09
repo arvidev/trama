@@ -69,6 +69,9 @@ From Flutter:
 await openTramaScreen(context, 'shop/orders');
 ```
 
+To register it in `go_router`, flutter_modular or your named routes, see
+[Routes and routers](../app/routing.md).
+
 ## Next {#next}
 
 - Params and state: [State and expressions](../reference/state-and-expressions.md).

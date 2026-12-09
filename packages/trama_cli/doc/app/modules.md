@@ -6,7 +6,7 @@ description: Split the app side by team. A micro_module opens screens and may re
 # micro_module and micro_app
 
 The base_app makes the one `TramaFlutter` of the app and puts its
-`TramaScope` above everything ([Integrating](../integrate.md)). Teams that
+`TramaScope` above everything ([Add trama to an existing app](../integrate.md)). Teams that
 own a part of the app plug into it as a **micro_module** or a
 **micro_app** ([Architecture](../architecture.md)). Neither imports a
 base_sdui or a micro_sdui: they open screens by id, and the screens reach
@@ -36,7 +36,7 @@ ListTile(
 ```
 
 `TramaScreen(walletEntry)` puts the screen inside a page instead. The
-other ways are in [Flutter and trama together](./flutter-and-trama.md).
+ways to register it in a router are in [Routes and routers](./routing.md).
 
 ## Register what a part owns {#register-what-a-part-owns}
 

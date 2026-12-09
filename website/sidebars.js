@@ -1,38 +1,47 @@
 // @ts-check
 
-// The order of the documentation: what trama is, its architecture (the
-// roles and where they live), the two boundaries every other page is
-// about (trama <-> app, then trama <-> API/CDN), the API, the tools and
-// short guides. The Portuguese pages (i18n/pt-BR) have the same ids, so
-// both languages share this tree.
+// The documentation is a path: each section needs only the ones before
+// it. First what trama is and a project that runs, then how to write
+// screens, how to put them in an app, how to deliver them without a store
+// release and how to split the work between teams. Recipes, tools and
+// reference pages come last: they are for looking things up.
+//
+// The Portuguese pages (i18n/pt-BR) have the same ids, so both languages
+// share this tree. The ids of the pages do not follow the sections: they
+// are kept so published links keep working.
 
 /** @type {import('@docusaurus/plugin-content-docs').SidebarsConfig} */
 const sidebars = {
   docs: [
     {
       type: 'category',
-      label: 'Introduction',
+      label: '1. Start here',
       collapsed: false,
-      items: ['intro', 'getting-started', 'packages'],
+      items: ['intro', 'getting-started', 'concepts'],
     },
     {
       type: 'category',
-      label: 'Architecture',
+      label: '2. Write screens',
       collapsed: false,
       items: [
-        'architecture',
-        'add-to-your-app/monolith',
-        'add-to-your-app/monorepo',
-        'add-to-your-app/multirepo',
+        'reference/screens-and-modules',
+        'reference/state-and-expressions',
+        'reference/actions',
+        'reference/navigation',
+        'reference/services',
+        'reference/forms-and-lists',
+        'reference/components',
+        'reference/contracts',
+        'reference/testing',
       ],
     },
     {
       type: 'category',
-      label: 'trama ↔ app',
+      label: '3. Put it in your app',
       collapsed: false,
       items: [
         'integrate',
-        'app/modules',
+        'app/routing',
         'app/flutter-and-trama',
         'app/live-edits',
         'reference/flutter-app',
@@ -40,7 +49,7 @@ const sidebars = {
     },
     {
       type: 'category',
-      label: 'trama ↔ API/CDN',
+      label: '4. Deliver the screens',
       collapsed: false,
       items: [
         'delivery/where-screens-come-from',
@@ -52,29 +61,34 @@ const sidebars = {
     },
     {
       type: 'category',
-      label: 'API',
+      label: '5. Grow with teams',
       collapsed: false,
       items: [
-        'reference/screens-and-modules',
-        'reference/state-and-expressions',
-        'reference/props',
-        'reference/actions',
-        'reference/components',
-        'reference/contracts',
-        'reference/navigation',
-        'reference/services',
-        'reference/forms-and-lists',
-        'reference/expressions',
-        'reference/protocol',
-        'reference/testing',
-        'reference/stability',
-        'reference/dartdoc',
+        'architecture',
+        'add-to-your-app/monolith',
+        'add-to-your-app/monorepo',
+        'add-to-your-app/multirepo',
+        'app/modules',
+      ],
+    },
+    {
+      type: 'category',
+      label: 'Recipes',
+      collapsed: true,
+      items: [
+        'guides/add-a-screen',
+        'guides/add-a-component',
+        'guides/add-an-action',
+        'guides/add-a-service',
+        'guides/build-a-form',
+        'guides/load-a-list',
+        'guides/debug-a-screen',
       ],
     },
     {
       type: 'category',
       label: 'Tools',
-      collapsed: false,
+      collapsed: true,
       items: [
         'tools/cli',
         'tools/lint',
@@ -85,16 +99,15 @@ const sidebars = {
     },
     {
       type: 'category',
-      label: 'Guides',
-      collapsed: false,
+      label: 'Reference',
+      collapsed: true,
       items: [
-        'guides/add-a-screen',
-        'guides/add-a-component',
-        'guides/add-an-action',
-        'guides/add-a-service',
-        'guides/build-a-form',
-        'guides/load-a-list',
-        'guides/debug-a-screen',
+        'packages',
+        'reference/props',
+        'reference/expressions',
+        'reference/protocol',
+        'reference/stability',
+        'reference/dartdoc',
       ],
     },
   ],

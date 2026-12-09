@@ -12,12 +12,13 @@
 
 A Server-Driven UI SDK for Flutter.
 
-With trama, a screen of your app is **data**: a JSON document with its
-components, state, actions and navigation. Developers write it in Dart,
-with the Flutter widget names they already know; an export step turns it
-into versioned JSON on your CDN; the app downloads it, checks that it can
-open it and renders it with **its own widgets**. Shipping a new version of
-a screen is a deploy of files, not a store release.
+You write a screen in Dart, with the Flutter widget names you already
+know. `trama export` turns it into versioned JSON. Your app downloads it,
+checks that it can open it and draws it with **its own widgets**.
+Shipping a new version of a screen is a deploy of files, not a store
+release.
+
+## A screen
 
 ```dart
 final class CounterScreen extends Screen {
@@ -38,57 +39,59 @@ final class CounterScreen extends Screen {
 }
 ```
 
-A module lists the screens of a namespace; `trama export` finds it
-anywhere in `lib/` and exports its screens:
+`Column`, `Text` and `FilledButton` are classes of trama with the names
+of Flutter: they build a document, not widgets. The Dart code never runs
+on the phone; the phone receives the JSON and the app draws each node
+with a real widget.
 
-```dart
-final class DemoModule extends TramaModule {
-  @override
-  String get namespace => 'demo';
+## Try it
 
-  @override
-  List<Screen> get screens => [CounterScreen()];
-}
+```bash
+dart pub global activate trama_cli
+trama create shop            # press Enter on the two questions
+cd shop
+trama dev                    # then edit screens/lib/home.dart and save
 ```
 
-Actions are written like code and become the same JSON: one `Action` per
-event, composed with `then`, `onError`, `whenComplete` and `into`:
-
-```dart
-final order = local<HttpResult>('order');
-
-FilledButton(
-  child: const Text('Load'),
-  onPressed: loading.set(const .literal(true))
-      .then(Do.get(ordersApi, '/orders/$id', into: order))
-      .onError((e) => failure.set(
-          when(e.isHttp, .literal('HTTP ${e.status}'), e.message)))
-      .whenComplete(loading.set(const .literal(false)))
-      .then(Do.when(order.ok, then: details.set(order.body))),
-)
-```
-
-Values are typed: a value written to a `Ref<int>` is a `Value<int>`, an
-expression or a constant as `.literal(x)`; the compiler rejects a text.
-See [Actions](https://trama.arvidev.com/docs/reference/actions/) for every
-`Do.*` and the JSON it writes.
+`trama dev` exports the screens on every save, serves them to the app and
+runs `flutter run`: a saved screen shows up in the running app, keeping
+its state.
 
 ## How the pieces fit
 
 ```text
-screens package (Dart)  ──trama export──►  manifest.json + files/*.json  ──►  Flutter app
-  Screen classes                             (assets, CDN or server)          draws them with
-  TramaModule                                                                 its own widgets
+contracts (Dart)       what the screens may use from the app: components, actions, services
+    │             │
+screens (Dart) ──trama export──► manifest.json + files/*.json ──► app (Flutter)
+  Screen classes                   assets, CDN or server            draws them with
+  TramaModule                                                       its own widgets
 ```
 
-The link between both sides is the **contracts**: one Dart class per
-component (`TramaWidget`) or action (`TramaAction`) your app adds. Screens
-write the class; the app pairs it with a Flutter builder or handler
-(`registry.node(Rating.fromJson, const RatingBuilder())`). The export
-checks every screen against the contracts, and each exported screen lists
-what it requires, so an older app opens an older version or its bundled
-copy, never a screen it cannot draw. See
-[Contracts](https://trama.arvidev.com/docs/reference/contracts/).
+- The **contracts** are one Dart class per component (`TramaWidget`) or
+  action (`TramaAction`) your app adds. Screens write the class; the app
+  pairs it with a Flutter builder or handler
+  (`registry.node(Rating.fromJson, const RatingBuilder())`).
+- The **screens** never import Flutter, and the **app** never imports the
+  screens: it reads the exported files.
+- Each exported screen lists what it requires, so an older app opens an
+  older version or its bundled copy, never a screen it cannot draw.
+
+## Learn it in order
+
+The documentation is a path; each step needs only the ones before it.
+
+| Step | Read |
+|---|---|
+| 1. What it is and a project running | [What trama is](https://trama.arvidev.com/docs/intro/), [Getting started](https://trama.arvidev.com/docs/getting-started/), [How it works](https://trama.arvidev.com/docs/concepts/) |
+| 2. Write screens | [Screens and modules](https://trama.arvidev.com/docs/reference/screens-and-modules/), [State](https://trama.arvidev.com/docs/reference/state-and-expressions/), [Actions](https://trama.arvidev.com/docs/reference/actions/), [Contracts](https://trama.arvidev.com/docs/reference/contracts/) |
+| 3. Put it in an app you already have | [Add trama to an existing app](https://trama.arvidev.com/docs/integrate/), [Routes and routers](https://trama.arvidev.com/docs/app/routing/) (Navigator, go_router, flutter_modular) |
+| 4. Deliver screens without a store release | [Where screens come from](https://trama.arvidev.com/docs/delivery/where-screens-come-from/), [Publish to a CDN](https://trama.arvidev.com/docs/guides/publishing/) |
+| 5. Grow with teams | [Architecture](https://trama.arvidev.com/docs/architecture/) |
+
+To look things up: [recipes](https://trama.arvidev.com/docs/guides/add-a-screen/),
+the [CLI](https://trama.arvidev.com/docs/tools/cli/), the
+[lint](https://trama.arvidev.com/docs/tools/lint/) and the
+[Dart API](https://trama.arvidev.com/api/).
 
 ## Packages
 
@@ -96,37 +99,15 @@ copy, never a screen it cannot draw. See
 |---|---|---|
 | [`trama_core`](packages/trama_core) | Pure Dart core: protocol, expressions, contracts, registry, validation, manifest, loading, session, middlewares, the base of the DSL and the export runner | Dart SDK |
 | [`trama`](packages/trama) | The DSL of the built-in components (`Text`, `Column`, `FilledButton`...), their contracts (`basicCatalog`) and the export | `trama_core` |
-| [`trama_flutter`](packages/trama_flutter) | The Flutter renderer: `TramaFlutter`, `TramaScope`, `TramaScreen`, `TramaView`, navigation both ways. No Material | `trama_core`, `flutter/widgets.dart` |
+| [`trama_flutter`](packages/trama_flutter) | The Flutter renderer: `TramaFlutter`, `TramaScope`, `TramaScreen`, `TramaPage`, navigation both ways. No Material | `trama_core`, `flutter/widgets.dart` |
 | [`trama_components`](packages/trama_components) | The Flutter builders of the components: `widgetComponents` (without Material) and `materialComponents` | `trama`, `trama_flutter`, `material_ui` |
-| [`trama_cli`](packages/trama_cli) | The `trama` executable: `create`, `dev`, `export`, `check`, `capabilities`, `doctor` and `mcp` | `trama_core` |
+| [`trama_cli`](packages/trama_cli) | The `trama` executable: `create`, `dev`, `link`, `export`, `check`, `capabilities`, `doctor` and `mcp` | `trama_core` |
 | [`trama_lint`](packages/trama_lint) | Analyzer plugin with lint rules and quick fixes for the DSL | `analysis_server_plugin` |
 
 All packages share one version. What stays stable between versions:
 [STABILITY.md](STABILITY.md). [Packages](https://trama.arvidev.com/docs/packages/)
-on the site says when you depend on each one.
-
-## Quick start
-
-```bash
-dart pub global activate trama_cli
-trama create shop            # asks the layout and the CI; --sample shop adds a small store
-cd shop
-trama dev                    # then edit screens/lib/home.dart and save
-```
-
-`trama dev` exports the screens on every save, serves them to the app and
-runs `flutter run`: a saved screen shows up in the running app, keeping its
-state. Release builds of the app need `flutter build ... --no-tree-shake-icons`.
-
-| I want to | Read |
-|---|---|
-| understand what trama is | [What trama is](https://trama.arvidev.com/docs/intro/) |
-| run a first project | [Getting started](https://trama.arvidev.com/docs/getting-started/) |
-| see how a screen becomes a widget | [Contracts](https://trama.arvidev.com/docs/reference/contracts/) |
-| add trama to an app I already have | [Integrating into an existing app](https://trama.arvidev.com/docs/integrate/) |
-| follow a short recipe | [Guides](https://trama.arvidev.com/docs/guides/add-a-screen/) |
-| know every command and lint rule | [CLI](https://trama.arvidev.com/docs/tools/cli/) and [Lint](https://trama.arvidev.com/docs/tools/lint/) |
-| read the Dart API | [API reference](https://trama.arvidev.com/api/) |
+on the site says when you depend on each one. Release builds of an app
+that uses trama need `flutter build ... --no-tree-shake-icons`.
 
 ## Infrastructure tools are a starting point
 
@@ -156,7 +137,7 @@ See [SECURITY.md](SECURITY.md) for how to report a vulnerability.
 |---|---|
 | [`examples/trama_only`](examples/trama_only) | an app whose screens are all written with trama |
 | [`examples/counter_four_ways`](examples/counter_four_ways) | one shared counter on four identical screens: Flutter only, trama only, Flutter with trama inside, trama with Flutter inside |
-| [`examples/micro_sdui`](examples/micro_sdui) | a base_app that shows the screens of the `wallet_sdui` and `profile_sdui` micro_sdui packages, exported by one base_sdui; the app only knows their entry ids, from `contracts/` |
+| [`examples/micro_sdui`](examples/micro_sdui) | an app whose screens are written by two teams (`wallet_sdui`, `profile_sdui`) and exported together; the app only knows their entry ids, from `contracts/` |
 
 ## Development
 

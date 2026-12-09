@@ -68,7 +68,7 @@ Regras que vale conhecer:
 
 Como o app monta as suas rotas (`onRoute`, `pages`, `pageRoute`) e abre
 telas a partir do Flutter está em
-[Integração em um app existente](../app/flutter-and-trama.md#open-flutter-from-trama).
+[Rotas e roteadores](../app/routing.md#when-a-screen-navigates).
 
 ## Diálogos: `child`, `screen` ou `route` {#dialogs-child-screen-or-route}
 

@@ -1,73 +1,60 @@
 ---
-title: Integrating into an existing app
-description: Add trama to a Flutter app you already have, step by step, then mix trama screens and Flutter pages in both directions.
+title: Add trama to an existing app
+description: Add trama to a Flutter app you already have, one step at a time, from the packages to a trama screen running inside the app and opened from your navigation.
 ---
 
-# Integrating into an existing app
+# Add trama to an existing app
 
-`trama create` starts a new project. For an app you already have, you add
-a few files by hand. This page lists them in order. The result has the
-same shape as a project of `trama create`.
+`trama create` starts a new project. This page is for an app you already
+have. **At the end** your app shows a trama screen, opens it from a
+button, and shows each change as you save. Everything goes inside the
+app package; nothing else in the app changes.
 
-This page is the **trama ↔ app** side: how the base_app starts trama and
-shows screens. Where the exported files come from (assets, CDN, server)
-is the other side: [Where screens come from](./delivery/where-screens-come-from.md).
-The roles (base_app, base_sdui, contracts...) are in
-[Architecture](./architecture.md); where each one lives, in
-[Monolithic app](./add-to-your-app/monolith.md),
-[Monorepo](./add-to-your-app/monorepo.md) and
-[Multirepo](./add-to-your-app/multirepo.md).
+**Before this page:** read [How it works](./concepts.md). This page uses
+its three parts (contracts, screens, app) without explaining them again.
 
-The examples use the namespace `shop`.
+The examples use an app whose package is `shop`, and the namespace
+`shop`. Use your own names.
 
-## The plan {#the-plan}
+## What you will add {#the-plan}
 
-You add three roles of the [Architecture](./architecture.md):
-
-| Role | Inside the app (one package) | Separate packages |
+| Step | File | Part |
 |---|---|---|
-| contracts | `lib/trama/contracts/contracts.dart` | `contracts/lib/contracts.dart` |
-| base_sdui | `lib/trama/screens/` | `screens/lib/` |
-| base_app | `lib/trama/host.dart`, builders and handlers | `app/lib/trama/` |
-| exported files | `assets/trama/shop/` | `app/assets/trama/shop/` |
+| 3 | `lib/trama/contracts/contracts.dart` | contracts |
+| 4 | `lib/trama/screens/home.dart`, `lib/trama/screens/shop_module.dart` | the screens (base_sdui) |
+| 5 | `assets/trama/shop/` | the exported files |
+| 6 | `lib/trama/host.dart`, `lib/trama/toast.dart` | the app (base_app) |
+| 7 and 8 | two changes in `lib/main.dart` and in one page | the app |
 
-Start inside the app. Move the contracts and the screens to their own
-packages when another team or pipeline should export the screens.
+The folder names are a convention: `trama export` finds the modules
+anywhere in `lib/`. When another team or pipeline should own the screens,
+the contracts and the screens move to their own packages without
+changes ([Monorepo](./add-to-your-app/monorepo.md)).
 
-:::note
-Screens and contracts never import Flutter, `dart:ui` or `dart:io`, even
-inside the app: `trama export` runs them on the Dart VM. The lint rule
-`screen_imports_flutter` catches it while you type.
-:::
-
-## 1. Dependencies {#1-dependencies}
+## 1. Add the packages {#1-dependencies}
 
 ```bash
 flutter pub add trama trama_flutter trama_components material_ui
 flutter pub add --dev trama_cli trama_lint test
 ```
 
-With separate packages: the contracts depend on `trama`; the screens on
-`trama` and the contracts, with `trama_cli` and `test` as dev
-dependencies; the app on `trama_flutter`, `trama_components`,
-`material_ui` and the contracts. See [Packages](./packages.md).
+If your app does not use Material, leave `material_ui` out; step 6 says
+what changes.
 
-If the app does not use Material, leave `material_ui` out and use
-`widgetComponents` with builders of your design system (see
-[Without Material](./reference/components.md#without-material)).
-
-## 2. The lint {#2-the-lint}
+## 2. Turn on the lint {#2-the-lint}
 
 ```yaml
 # analysis_options.yaml
 include: package:trama_lint/strict.yaml
 ```
 
-Restart the analysis server once. See [Lint](./tools/lint.md).
+Restart the analysis server once. The lint catches, while you type, the
+mistakes the export would catch later ([Lint](./tools/lint.md)).
 
-## 3. The contracts {#3-the-contracts}
+## 3. Write the contracts {#3-the-contracts}
 
-Start with what the screens need from the app. An empty catalog is fine.
+The contracts say what the screens may use from your app. Start with one
+action, a toast, and the name of your API:
 
 ```dart
 // lib/trama/contracts/contracts.dart
@@ -97,9 +84,12 @@ final shopCatalog = TramaCatalog(
 );
 ```
 
-[Contracts](./reference/contracts.md) explains each part and adds a component.
+:::note
+Contracts and screens never import Flutter, `dart:ui` or `dart:io`, even
+inside the app package: `trama export` runs them on the Dart VM.
+:::
 
-## 4. A screen and its module {#4-a-screen-and-its-module}
+## 4. Write a screen and its module {#4-a-screen-and-its-module}
 
 ```dart
 // lib/trama/screens/home.dart
@@ -140,22 +130,63 @@ final class ShopModule extends TramaModule {
   List<Screen> get screens => [HomeScreen()];
 }
 
-/// Every module the export publishes; `trama link` links it in debug.
+/// Every module the export publishes.
 final class ShopScreens extends TramaScreens {
   @override
   List<TramaModule> get modules => [ShopModule()];
 }
 ```
 
-`ShopScreens` is the entry of the base_sdui: `trama export` exports its
-modules, and later the modules of each micro_sdui it aggregates
-([Architecture](./architecture.md#screens-side)).
+## 5. Export the screen {#5-export}
 
-## 5. The composition root {#5-the-composition-root}
+At the root of the app:
 
-Every piece of trama wiring lives in one function without arguments,
-`buildTrama()`, in `lib/trama/host.dart`. `trama capabilities` calls it,
-and your tests can too.
+```bash
+dart run trama_cli:trama export --out assets/trama
+```
+
+(With the CLI activated globally, `trama export --out assets/trama`.)
+
+Declare both folders of the namespace in `pubspec.yaml`:
+
+```yaml
+flutter:
+  assets:
+    - assets/trama/shop/
+    - assets/trama/shop/files/
+```
+
+**Check:** `assets/trama/shop/manifest.json` exists, and `files/` has one
+JSON file for `home`.
+
+## 6. Tell the app what the screens may use {#6-the-composition-root}
+
+First the Flutter code of the toast:
+
+```dart
+// lib/trama/toast.dart
+import 'package:material_ui/material_ui.dart';
+import 'package:shop/trama/contracts/contracts.dart';
+import 'package:trama_flutter/trama_flutter.dart';
+
+final class ShowToastHandler extends TramaActionHandler<ShowToast> {
+  const ShowToastHandler();
+
+  @override
+  Object? handle(ShowToast action, ActionCall call) {
+    final context = call.buildContext;
+    if (context != null && context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(action.message)));
+    }
+    return null;
+  }
+}
+```
+
+Then one function, `buildTrama()`, with every piece of trama wiring of
+the app:
 
 ```dart
 // lib/trama/host.dart
@@ -167,13 +198,16 @@ import 'package:trama_flutter/trama_flutter.dart';
 import 'toast.dart';
 
 TramaFlutter buildTrama({TramaService? api}) => TramaFlutter(
+  // What the screens may use.
   registry: (TramaWidgets()
         ..use(materialComponents)
         ..handler(ShowToast.fromJson, const ShowToastHandler())
         ..service(shopApi, api ?? const NoBackend()))
       .freeze(),
+  // Where the screens come from.
   remote: TramaDev.sourceOr(const AssetSource('assets/trama')),
   bundled: const AssetSource('assets/trama'),
+  // The page around a screen that trama pushes as a route.
   pageRoute: (page, settings) => MaterialPageRoute(
     settings: settings,
     builder: (_) => Scaffold(appBar: AppBar(), body: SafeArea(child: page)),
@@ -190,120 +224,141 @@ final class NoBackend implements TramaService {
 }
 ```
 
-The handler of `ShowToast` is in [Contracts](./reference/contracts.md#4-the-app-renders-them).
+| Argument | What it decides |
+|---|---|
+| `registry` | each contract paired with the Flutter code that draws or runs it. `materialComponents` brings the built-in components drawn with Material |
+| `remote` and `bundled` | where the files are read from. For now both are the assets; [section 4](./delivery/where-screens-come-from.md) puts a CDN in `remote` |
+| `TramaDev.sourceOr(...)` | in a debug build, lets step 10 show your saves; in release it is the source you passed |
+| `pageRoute` | the route trama builds when a screen is pushed: your transition, your `Scaffold` |
 
-### What the registry takes {#what-the-registry-takes}
+Without Material: use `widgetComponents`
+(`package:trama_components/widgets.dart`) in place of
+`materialComponents`, with builders of your design system
+([Without Material](./reference/components.md#without-material)).
+Everything the registry takes is in
+[The Flutter app](./reference/flutter-app.md#the-registry).
 
-| Registration | Contract | Implementation | In a screen |
-|---|---|---|---|
-| `node(X.fromJson, builder)` | a `TramaWidget` class | a `TramaBuilder<X>` | the class as a widget |
-| `handler(Y.fromJson, handler)` | a `TramaAction` class | a `TramaActionHandler<Y>` | the class as a step |
-| `function(FunctionDefinition(spec, impl))` | a `FunctionSpec` | a Dart function | `invoke(spec.name, [...])` |
-| `service(spec, service)` | a `ServiceSpec` | a `TramaService` | `Do.get(spec, '/path')` |
-| `use(set)` | | `void Function(TramaWidgets)` | a bundle of the above |
+## 7. Put `TramaScope` above the app {#7-tramascope-above-the-app}
 
-Use exactly one base set: `materialComponents`, `widgetComponents` or
-`coreWidgets` (no components at all). Middlewares for analytics, auth
-headers, persisted state and logs go here too; see
-[The Flutter app](./reference/flutter-app.md#middlewares-and-observers).
-
-## 6. `TramaScope` above the app {#6-tramascope-above-the-app}
+Build trama once and put it above `MaterialApp` (or
+`MaterialApp.router`), so every route finds it:
 
 ```dart
 // lib/main.dart
+import 'package:material_ui/material_ui.dart';
+import 'package:trama_flutter/trama_flutter.dart';
+
+import 'trama/host.dart';
+
 void main() {
   final trama = buildTrama();
   runApp(
     TramaScope(
       trama: trama,
-      child: MaterialApp(
-        onGenerateRoute: trama.onGenerateRoute, // optional: screens by route name
-        home: const HomePage(),
-      ),
+      child: const MyApp(), // your app, unchanged
     ),
   );
 }
 ```
 
-`TramaFlutter` is immutable and there is no global. Build it once and put
-it above `MaterialApp` (or `MaterialApp.router`), so every route finds it.
+There is no global: `TramaFlutter` is an immutable object, and widgets
+find it with `TramaScope.of(context)`.
 
-## 7. Export into the assets {#7-export-into-the-assets}
+## 8. Show the screen {#8-show-the-screen}
 
-```bash
-trama export --out assets/trama          # one package, at the root
-trama export --out ../app/assets/trama   # separate packages, in screens/
-```
-
-Declare both folders of each namespace in the `pubspec.yaml` of the app:
-
-```yaml
-flutter:
-  assets:
-    - assets/trama/shop/
-    - assets/trama/shop/files/
-```
-
-`trama doctor` checks the assets, the `PATH` and the lint.
-
-## 8. Live edits in debug {#8-live-edits-in-debug}
-
-`TramaDev.sourceOr(source)` in `buildTrama()` returns `source` in release
-and profile builds. In a debug build, it shows every saved screen in the
-running app: from the base_sdui linked with `trama link` (the hot reload
-of Flutter exports the screens again in memory, no server) or from the server of
-`trama dev`. The app never imports the base_sdui in git. See
-[Live edits](./app/live-edits.md).
-
-## 9. Build with `--no-tree-shake-icons` {#9-build-with-no-tree-shake-icons}
-
-Screens send icons as code points, so every `flutter build` of the app
-needs `--no-tree-shake-icons`. A web build without it does not fail: the
-icons of the screens show as empty boxes. See
-[Building the app](./reference/flutter-app.md#building-the-app).
-
-## `env` that changes {#env-that-changes}
-
-`env` is what every screen reads as `env.<key>`. What the app knows at
-start goes in `TramaFlutter(env: {...})`. What comes later (the user after
-a sign-in, a flag) goes in a `ValueListenable`:
+A trama screen is a widget. Put `TramaScreen` wherever a widget fits, for
+example as the body of a page you already have:
 
 ```dart
-final session = ValueNotifier<Map<String, Object?>>({'user': null});
-
-TramaFlutter(
-  registry: registry,
-  env: {'locale': 'en'},
-  envListenable: session,
-);
-
-// after the sign-in
-session.value = {'user': {'name': 'Ada'}};
+Scaffold(
+  appBar: AppBar(title: const Text('Shop')),
+  body: const SafeArea(child: TramaScreen('shop/home')),
+)
 ```
 
-Open screens get the new keys without loading again, and only the nodes
-that read them rebuild.
+Run the app (`flutter run`).
 
-## Next {#next}
+**Check:** the page shows "Hello from trama", and the button shows the
+toast. The text came from the JSON in the assets; the toast is your
+Flutter code.
 
-- Mix trama screens and Flutter pages both ways, and share state:
-  [Flutter and trama together](./app/flutter-and-trama.md).
-- Split the app side by team: [micro_module and micro_app](./app/modules.md).
-- Serve the screens from a CDN or a server, with a cache:
-  [Where screens come from](./delivery/where-screens-come-from.md).
+## 9. Open it from your navigation {#9-open-it}
+
+To open the screen as a page of its own, push it:
+
+```dart
+FilledButton(
+  onPressed: () => openTramaScreen(context, 'shop/home'),
+  child: const Text('Open the shop'),
+)
+```
+
+`openTramaScreen` pushes the screen on the `Navigator`, inside the
+`pageRoute` of step 6.
+
+If your app has named routes, `go_router`, `flutter_modular` or another
+router, do not stop here: [Routes and routers](./app/routing.md) shows
+how to register a trama screen in each of them, how to pass parameters
+and how to get a result back.
+
+## 10. See each save in the running app {#10-live-edits}
+
+Link the screens to the app for debug, once:
+
+```bash
+dart run trama_cli:trama link
+flutter run -t lib/main_dev.dart
+```
+
+`trama link` writes `lib/main_dev.dart`, out of git. Running the app from
+it, a hot reload after each save exports the screens again in memory and
+the open screens show the change.
+
+**Check:** change `'Hello from trama'`, save and hot reload: the app shows
+the new text.
+
+`trama dev` does the same through a local server, without the hot reload.
+Both are in [Live edits](./app/live-edits.md).
+
+## 11. Build for release {#11-build-with-no-tree-shake-icons}
+
+Every `flutter build` of an app that uses trama needs
+`--no-tree-shake-icons`:
+
+```bash
+flutter build apk --no-tree-shake-icons
+```
+
+Screens send icons as code points, so Flutter cannot trim the icon font.
+Without the flag the build stops with an error; a web build does not
+stop, and the icons of the screens show as empty boxes
+([Building the app](./reference/flutter-app.md#building-the-app)).
+
+Before each release, export again (`trama export --out assets/trama`) so
+the assets have the newest screens. `trama check --out assets/trama`
+fails in CI when you forget.
 
 ## Checklist {#checklist}
 
 - [ ] `trama`, `trama_flutter`, `trama_components` and `material_ui` in
-      the app; `trama_cli` and `trama_lint` as dev dependencies.
+      the app; `trama_cli`, `trama_lint` and `test` as dev dependencies.
 - [ ] `include: package:trama_lint/strict.yaml`.
-- [ ] contracts with a `TramaCatalog`.
-- [ ] a screen class and a `TramaModule` that lists it.
+- [ ] Contracts with a `TramaCatalog`.
+- [ ] A screen class, a `TramaModule` that lists it and a `TramaScreens`.
+- [ ] The export in `assets/trama/<namespace>/`, both folders in the
+      assets of `pubspec.yaml`.
 - [ ] `buildTrama()` in `lib/trama/host.dart`, registering every contract.
 - [ ] `TramaScope` above `MaterialApp`.
-- [ ] the export in `assets/trama/<namespace>/`, both folders in the
-      assets.
-- [ ] with `trama dev`: the macOS entitlement and the Android debug manifest
-      ([Live edits](./app/live-edits.md#trama-dev)).
-- [ ] `trama doctor` passes; `trama link` (or `trama dev`) shows the screen.
+- [ ] A `TramaScreen` on a page, or a route that opens the screen.
+- [ ] `trama doctor` passes.
 - [ ] `flutter build` with `--no-tree-shake-icons`.
+
+## Next {#next}
+
+1. [Routes and routers](./app/routing.md): register screens in your
+   router and move between trama screens and Flutter pages.
+2. [Flutter and trama on the same page](./app/flutter-and-trama.md): put
+   a trama part inside a Flutter page, a Flutter widget inside a screen,
+   and share state.
+3. [Where screens come from](./delivery/where-screens-come-from.md):
+   serve the screens from a CDN, so they change without a store release.

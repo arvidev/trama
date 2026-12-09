@@ -5,9 +5,10 @@ description: Como o renderer funciona, o registry, middlewares e observers, carr
 
 # O app Flutter
 
-Como ligar o trama a um app passo a passo está em
-[Integrar a um app existente](../integrate.md). Esta página explica o que
-acontece em tempo de execução e cada opção do lado do app.
+Esta é a referência do lado do app: o que acontece em tempo de execução
+e cada opção do `TramaFlutter`. Para ligar o trama a um app passo a
+passo, siga [Adicione o trama a um app existente](../integrate.md); para
+abrir telas pela sua navegação, [Rotas e roteadores](../app/routing.md).
 
 ## Como o renderer funciona {#how-the-renderer-works}
 
@@ -49,8 +50,17 @@ flowchart LR
 ## O registry {#the-registry}
 
 O `TramaWidgets` (o `TramaRegistry` de um app Flutter) lista tudo que uma
-tela pode usar; veja a tabela em
-[Integrar](../integrate.md#what-the-registry-takes). Regras:
+tela pode usar:
+
+| Registro | Contrato | Implementação | Em uma tela |
+|---|---|---|---|
+| `node(X.fromJson, builder)` | uma classe `TramaWidget` | um `TramaBuilder<X>` | a classe como widget |
+| `handler(Y.fromJson, handler)` | uma classe `TramaAction` | um `TramaActionHandler<Y>` | a classe como passo |
+| `function(FunctionDefinition(spec, impl))` | um `FunctionSpec` | uma função Dart | `invoke(spec.name, [...])` |
+| `service(spec, service)` | um `ServiceSpec` | um `TramaService` | `Do.get(spec, '/path')` |
+| `use(set)` | | `void Function(TramaWidgets)` | um pacote de registros dos itens acima |
+
+Regras:
 
 - Nomes do app levam um namespace (`shop.card`, `app.toast`). Nomes sem
   ponto pertencem ao trama. Nomes de serviço podem ser simples (`cards`) ou
@@ -307,6 +317,9 @@ controller.setEnv('user', {'name': 'Grace'})        // changes an open screen
   um `SnackBar` ou chamar `setState` ali é seguro.
 
 ## Quatro formas de mostrar uma tela {#four-ways-to-show-a-screen}
+
+Qual usar em cada roteador está em
+[Rotas e roteadores](../app/routing.md); esta tabela compara as quatro.
 
 | | `TramaScreen(id)` | `TramaScreen.document(doc)` / `.json(json)` | `TramaPage.route` / `.documentRoute` / `openTramaScreen` | `TramaView` + controller próprio |
 |---|---|---|---|---|

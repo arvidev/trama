@@ -43,7 +43,8 @@ shop/
 ```
 
 Start it with `trama create shop --layout single`, or add the same files
-to the app you have by following [Integrating](../integrate.md). No
+to the app you have by following
+[Add trama to an existing app](../integrate.md). No
 folder is special: `trama export` finds the modules anywhere in `lib/`.
 
 :::note
@@ -79,8 +80,8 @@ are in [Where screens come from](../delivery/where-screens-come-from.md#setups).
 
 A monolith rarely moves every page to trama, and it does not need to:
 
-- open a trama screen from a Flutter page, and a Flutter page from a
-  screen ([navigation both ways](../app/flutter-and-trama.md#open-trama-from-flutter));
+- open a trama screen from a Flutter page or from your router, and a
+  Flutter page from a screen ([Routes and routers](../app/routing.md));
 - put a trama screen inside a Flutter page, or a Flutter widget inside a
   screen ([fragments and slots](../app/flutter-and-trama.md#trama-inside-flutter));
 - share state between both sides ([shared state](../app/flutter-and-trama.md#shared-state)).

@@ -5,6 +5,10 @@ description: Forms with validators, fields bound to the state, lists with keys a
 
 # Forms and lists
 
+Inputs write the state by themselves, a `Form` validates them together,
+and a list draws one node per item, loaded at once or page by page. This
+page goes from a single input to a list that loads as the user scrolls.
+
 ## Inputs bound to the state {#inputs-bound-to-the-state}
 
 Inputs take `bind:`, a state path they read and write. In the samples of

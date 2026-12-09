@@ -5,6 +5,11 @@ description: Formulários com validadores, campos vinculados ao estado, listas c
 
 # Formulários e listas
 
+Os campos escrevem o estado sozinhos, um `Form` valida todos juntos, e
+uma lista desenha um nó por item, carregada de uma vez ou página por
+página. Esta página vai de um campo só até uma lista que carrega enquanto
+o usuário rola.
+
 ## Campos vinculados ao estado {#inputs-bound-to-the-state}
 
 Os campos de entrada aceitam `bind:`, um caminho do estado que eles leem e

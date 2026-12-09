@@ -1,16 +1,17 @@
 ---
 title: What trama is
-description: What trama is, the problem it solves and how its pieces fit, from the screens package to the app that renders them.
+description: What trama is, the problem it solves, one whole screen from Dart to JSON, when to use it and the order in which to read this documentation.
 ---
 
 # What trama is
 
 trama is a Server-Driven UI SDK for Flutter. You write a screen in Dart,
-with the names of Flutter widgets. `trama export` turns it into a JSON
-file. Your app downloads that file and draws it with its own widgets.
+with the names of Flutter widgets. A command turns it into a JSON file.
+Your app downloads that file and draws it with its own widgets.
 
-To change the screen, you export it again and upload the file. The app
-picks up the new version on the next load, with no store release.
+To change the screen, you export it again and upload the file. Installed
+apps show the new version the next time they open it, with no store
+release.
 
 ## The problem {#the-problem}
 
@@ -20,32 +21,31 @@ version, wait for the store review and wait for people to update. Some
 users stay on old versions for months.
 
 trama moves part of the interface out of the binary. The app ships what
-it knows how to draw (its components) and do (its actions). The screens
-travel as data and use only that vocabulary. The app stays a normal
-Flutter app: it keeps its navigation, its HTTP client, its tokens and
-its design system.
+it knows how to **draw** (its components) and **do** (its actions). The
+screens travel as data and use only that vocabulary. The app stays a
+normal Flutter app: it keeps its navigation, its HTTP client, its tokens
+and its design system.
 
-## The flow {#the-flow}
+## The idea in one picture {#the-flow}
 
 ```mermaid
-flowchart TB
-  pkg["Screens package · Dart<br/>HomeScreen, ShopModule"] -->|"trama export runs build() and checks every screen"| files["Files<br/>shop/manifest.json + shop/files/"]
-  files -->|"assets, CDN or server"| app["Flutter app<br/>picks a version it can open and draws it"]
+flowchart LR
+  write["1 · You write<br/>a screen in Dart"] --> export["2 · trama export<br/>checks it, writes JSON"]
+  export --> files["3 · The files<br/>assets, CDN or server"]
+  files --> app["4 · Your app<br/>draws it with its widgets"]
 ```
 
-1. **The screens package** holds Dart classes. Each screen extends
-   `Screen` and returns its widgets from `build()`. A `TramaModule` lists
-   the screens of one namespace.
-2. **`trama export`** runs every `build()` on the Dart VM, checks each
-   screen against what the app supports, and writes JSON.
-3. **The files** are a `manifest.json` per namespace plus one file per
-   screen, named by its hash. They go in the app assets, on a CDN or
-   behind your own server.
-4. **The app** reads the manifest, picks the newest version of the
-   screen it can open and draws it. When the state changes, only the
-   nodes that read it rebuild.
+1. **You write** a screen as a Dart class, in a package without Flutter.
+2. **`trama export`** runs it on your computer (or in CI), checks that it
+   uses only what your app supports, and writes JSON.
+3. **The files** go where the app can read them: its assets, a CDN or
+   your own server.
+4. **Your app** reads the JSON and draws each part with a real Flutter
+   widget.
 
-Here is a whole screen, and what the export writes for it:
+## One screen, start to finish {#one-screen}
+
+Here is a whole screen:
 
 ```dart
 import 'package:trama/widgets.dart';
@@ -66,15 +66,11 @@ final class CounterScreen extends Screen {
     ],
   );
 }
-
-final class DemoModule extends TramaModule {
-  @override
-  String get namespace => 'demo';
-
-  @override
-  List<Screen> get screens => [CounterScreen()];
-}
 ```
+
+It reads like a `build` method, but `Column`, `Text` and `FilledButton`
+here are not Flutter widgets: they are classes of trama with the same
+names, and they build a document. This is what the export writes for it:
 
 ```json
 {"sdui": 1, "id": "demo/counter", "state": {"count": 0},
@@ -85,52 +81,15 @@ final class DemoModule extends TramaModule {
     "children": [{"type": "text", "data": "+"}]}]}}
 ```
 
-The Dart code never runs on the phone. The phone receives the JSON:
+The Dart code never runs on the phone. The phone receives the JSON: the
 nodes, the state, expressions such as `count + 1` and the steps of each
-event.
-
-## How the pieces fit {#how-the-pieces-fit}
-
-A project that uses trama has three basic roles. They can be three
-packages or folders of one Flutter app.
-
-| Role | Language | What it holds | Who uses it |
-|---|---|---|---|
-| **contracts** | pure Dart | one class per component or action your app adds (`Rating`, `ShowToast`), the services and functions, and a `TramaCatalog` that lists them | the screens and the app |
-| **base_sdui** | pure Dart | the `Screen` classes, their `TramaModule` and the `TramaScreens` that lists every module | `trama export` |
-| **base_app** | Flutter | one builder per component, one handler per action, the services, and the place where screens are shown | your users |
-
-The contracts are the link. A screen writes `Rating(stars: stars)`. The
-export checks that `Rating` is in the catalog. The app registers
-`registry.node(Rating.fromJson, const RatingBuilder())`, so a node of
-type `shop.rating` becomes the widget `RatingBuilder` returns. The
-[Contracts](./reference/contracts.md) page shows the whole path.
-
-When teams split the work, the screens grow micro_sdui packages that the
-base_sdui aggregates, and the app grows micro_module and micro_app
-packages. The app never imports the screens: it reads their exported
-files. [Architecture](./architecture.md) has the roles, the rules between
-them and the two boundaries the rest of the documentation follows:
-**trama ↔ app** and **trama ↔ API/CDN**.
-
-The six packages of trama split the same way:
-
-| Package | Side |
-|---|---|
-| `trama_core` | pure Dart core: protocol, expressions, validation, loading, the session that runs a screen |
-| `trama` | the DSL (`Text`, `Column`, `FilledButton`...) and the export |
-| `trama_flutter` | the renderer of the app |
-| `trama_components` | the Flutter builders of the built-in components |
-| `trama_cli` | the `trama` command |
-| `trama_lint` | lint rules for the analyzer |
-
-[Packages](./packages.md) says what each one does and when you depend on
-it.
+event. The app draws `column` with its `Column`, `text` with its `Text`,
+and runs `set` when the button is pressed.
 
 ## What changes from plain Flutter {#what-changes-from-plain-flutter}
 
-A trama screen reads like a `build` method. The differences come from one
-fact: the screen runs on the device as data, not as compiled Dart.
+Every difference comes from one fact: the screen reaches the device as
+data, not as compiled Dart.
 
 | | Flutter | trama |
 |---|---|---|
@@ -142,19 +101,39 @@ fact: the screen runs on the device as data, not as compiled Dart.
 | Release | build, review, update | `trama export`, upload the files |
 
 What expressions cannot do (format money, read a sensor, draw a chart)
-stays in Flutter and reaches the screens through a contract.
+stays in Flutter, and the screens reach it by name.
 
 ## When to use it {#when-to-use-it}
 
 Use trama for the parts of an app that change often: onboarding, home
 sections, campaigns, forms, account pages, checkout steps, help flows.
-Most apps mix both: trama screens open Flutter pages, Flutter pages open
-trama screens, and either one can hold parts of the other. See
-[Integrating into an existing app](./integrate.md).
+
+You do not move the whole app. Most apps mix both: trama screens open
+Flutter pages, Flutter pages open trama screens, and either one can hold
+parts of the other.
 
 Do not use it for games, heavy custom animations or logic that needs the
 whole Dart language. Expressions are a small language; anything bigger
 belongs in a component or an action of the app.
+
+## How to read this documentation {#the-path}
+
+The sidebar is a path. Each section needs only the ones before it:
+
+| Section | You learn | Start at |
+|---|---|---|
+| **1. Start here** | what trama is, a project running on your machine, and what each part of it does | [Getting started](./getting-started.md) |
+| **2. Write screens** | the DSL: state, actions, navigation, requests, forms, your own components | [Screens and modules](./reference/screens-and-modules.md) |
+| **3. Put it in your app** | add trama to an app you already have and open screens from your routes | [Add trama to an existing app](./integrate.md) |
+| **4. Deliver the screens** | publish screens to a CDN or a server, with a cache and old app versions in mind | [Where screens come from](./delivery/where-screens-come-from.md) |
+| **5. Grow with teams** | split screens and app between teams and repositories | [Architecture](./architecture.md) |
+
+After that, **Recipes** are short how-tos, and **Tools** and
+**Reference** are for looking things up.
+
+In a hurry? Read [Getting started](./getting-started.md) and
+[How it works](./concepts.md); with those two you can follow any other
+page.
 
 ## Examples {#examples}
 
@@ -164,15 +143,9 @@ The repository has three example projects:
 |---|---|
 | [`examples/trama_only`](https://github.com/arvidev/trama/tree/main/examples/trama_only) | an app whose screens are all written with trama |
 | [`examples/counter_four_ways`](https://github.com/arvidev/trama/tree/main/examples/counter_four_ways) | one shared counter on four identical screens: Flutter only, trama only, Flutter with trama inside, and trama with Flutter inside |
-| [`examples/micro_sdui`](https://github.com/arvidev/trama/tree/main/examples/micro_sdui) | a base_app whose screens come from a base_sdui that aggregates two micro_sdui (wallet, profile) |
+| [`examples/micro_sdui`](https://github.com/arvidev/trama/tree/main/examples/micro_sdui) | an app whose screens are written by two teams and published together |
 
-## Where to go next {#where-to-go-next}
+## Next {#next}
 
-| I want to | Read |
-|---|---|
-| run a project in five minutes | [Getting started](./getting-started.md) |
-| know which package to depend on | [Packages](./packages.md) |
-| understand how a screen reaches a real widget | [Contracts](./reference/contracts.md) |
-| add trama to an app I already have | [Integrating into an existing app](./integrate.md) |
-| learn the DSL | [Screens and modules](./reference/screens-and-modules.md) |
-| follow a short recipe | [Add a screen](./guides/add-a-screen.md) |
+[Getting started](./getting-started.md): create a project and see a
+screen change while the app runs.

@@ -1,13 +1,26 @@
 ---
 title: Architecture
-description: The roles of a trama project (base_app, micro_module, micro_app, base_sdui, micro_sdui and the contracts), what each one imports, the rules between them and the two boundaries every other page is about.
+description: How a trama project grows from three parts to several teams. The roles (base_app, micro_module, micro_app, base_sdui, micro_sdui and the contracts), what each one imports and the rules between them.
 ---
 
 # Architecture
 
-A trama project is a few packages, each with one **role**. The rest of the
-documentation uses these names; your packages can be called anything
-(`acme_screens`, `wallet_ui`...).
+Until here a project had three parts: the **contracts**, the screens
+(**base_sdui**) and the app (**base_app**), as in
+[How it works](./concepts.md). That is enough for one team.
+
+This section is for when more teams arrive. The screens split into one
+package per team, and so does the app. Three more roles appear, and
+nothing you learned changes: a screen is written, exported and opened
+the same way.
+
+**At the end of this page** you know the six roles, who imports whom and
+which page to read for your repository layout.
+
+## The roles {#roles}
+
+Each package has one **role**. The documentation uses these names; your
+packages can be called anything (`acme_screens`, `wallet_ui`...).
 
 | Role | What it is | Runs |
 |---|---|---|
@@ -79,7 +92,7 @@ teams split the screens. See [Screens and modules](./reference/screens-and-modul
 The **base_app** makes the one `TramaFlutter` of the app: the registry
 with the builders of the components and the handlers of the actions, the
 sources the screens come from, and the `TramaScope` above everything
-([Integrating](./integrate.md)). micro_module and micro_app packages plug
+([Add trama to an existing app](./integrate.md)). micro_module and micro_app packages plug
 into it; they open screens by id and may register their own builders and
 handlers ([micro_module and micro_app](./app/modules.md)).
 
@@ -110,22 +123,6 @@ the same class, so they cannot disagree. See [Contracts](./reference/contracts.m
    dependency between them. The ids the app opens (the entry of each
    micro_app or micro_module) live in the contracts, not in the screens.
 
-## Two boundaries {#two-boundaries}
-
-Every other page is about one of two boundaries:
-
-- **trama ↔ app**: how the app starts trama, shows screens, runs their
-  actions and mixes them with Flutter pages.
-  [Integrating](./integrate.md), [micro_module and micro_app](./app/modules.md),
-  [Flutter and trama together](./app/flutter-and-trama.md),
-  [Live edits](./app/live-edits.md) and [The Flutter app](./reference/flutter-app.md).
-- **trama ↔ API/CDN**: how the exported files reach the app: bundled in
-  the assets, from a CDN or from a server, with a cache and a fallback.
-  [Where screens come from](./delivery/where-screens-come-from.md),
-  [Loading, cache and fallback](./delivery/loading-and-cache.md),
-  [Publish to a CDN](./guides/publishing.md), [trama_server](./tools/server.md)
-  and [Compatibility](./reference/compatibility.md).
-
 ## Simple or split {#simple-or-split}
 
 | Project | Packages |
@@ -135,7 +132,17 @@ Every other page is about one of two boundaries:
 | Split by team | micro_sdui per team aggregated by the base_sdui; micro_module and micro_app packages aggregated by the base_app |
 
 The code of a screen does not change from one to the other: only where
-the packages live and who depends on whom. Where each role lives:
-[Monolithic app](./add-to-your-app/monolith.md),
-[Monorepo](./add-to-your-app/monorepo.md) and
-[Multirepo](./add-to-your-app/multirepo.md).
+the packages live and who depends on whom.
+
+## Next {#next}
+
+Read the page of the layout you have, or the one you are moving to:
+
+| Layout | Read |
+|---|---|
+| one Flutter package, one repository | [Monolithic app](./add-to-your-app/monolith.md) |
+| several packages, one repository | [Monorepo](./add-to-your-app/monorepo.md) |
+| several repositories | [Multirepo](./add-to-your-app/multirepo.md) |
+
+Then [micro_module and micro_app](./app/modules.md) splits the app side
+by team.

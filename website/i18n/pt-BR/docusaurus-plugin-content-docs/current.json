@@ -3,32 +3,36 @@
     "message": "Próxima",
     "description": "The label for version current"
   },
-  "sidebar.docs.category.Introduction": {
-    "message": "Introdução",
-    "description": "The label for category 'Introduction' in sidebar 'docs'"
+  "sidebar.docs.category.1. Start here": {
+    "message": "1. Comece aqui",
+    "description": "The label for category '1. Start here' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.2. Write screens": {
+    "message": "2. Escreva telas",
+    "description": "The label for category '2. Write screens' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.3. Put it in your app": {
+    "message": "3. Coloque no seu app",
+    "description": "The label for category '3. Put it in your app' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.4. Deliver the screens": {
+    "message": "4. Entregue as telas",
+    "description": "The label for category '4. Deliver the screens' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.5. Grow with teams": {
+    "message": "5. Cresça com times",
+    "description": "The label for category '5. Grow with teams' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Recipes": {
+    "message": "Receitas",
+    "description": "The label for category 'Recipes' in sidebar 'docs'"
   },
   "sidebar.docs.category.Tools": {
     "message": "Ferramentas",
     "description": "The label for category 'Tools' in sidebar 'docs'"
   },
-  "sidebar.docs.category.API": {
-    "message": "API",
-    "description": "The label for category 'API' in sidebar 'docs'"
-  },
-  "sidebar.docs.category.Guides": {
-    "message": "Guias",
-    "description": "The label for category 'Guides' in sidebar 'docs'"
-  },
-  "sidebar.docs.category.Architecture": {
-    "message": "Arquitetura",
-    "description": "The label for category 'Architecture' in sidebar 'docs'"
-  },
-  "sidebar.docs.category.trama ↔ app": {
-    "message": "trama ↔ app",
-    "description": "The label for category 'trama ↔ app' in sidebar 'docs'"
-  },
-  "sidebar.docs.category.trama ↔ API/CDN": {
-    "message": "trama ↔ API/CDN",
-    "description": "The label for category 'trama ↔ API/CDN' in sidebar 'docs'"
+  "sidebar.docs.category.Reference": {
+    "message": "Referência",
+    "description": "The label for category 'Reference' in sidebar 'docs'"
   }
 }

@@ -69,7 +69,7 @@ Rules worth knowing:
 
 How the app builds its routes (`onRoute`, `pages`, `pageRoute`) and opens
 screens from Flutter is in
-[Integrating into an existing app](../app/flutter-and-trama.md#open-flutter-from-trama).
+[Routes and routers](../app/routing.md#when-a-screen-navigates).
 
 ## Dialogs: `child`, `screen` or `route` {#dialogs-child-screen-or-route}
 

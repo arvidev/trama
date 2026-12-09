@@ -1,16 +1,20 @@
 ---
 title: De onde vêm as telas
-description: O lado trama ↔ API/CDN. Como os arquivos do trama export chegam ao app (empacotados nos assets, de uma CDN ou do trama_server), quem os publica e o que fica no app.
+description: Como os arquivos do trama export chegam ao app (empacotados nos assets, de uma CDN ou do trama_server), quem os publica e o que fica no app.
 ---
 
 # De onde vêm as telas
 
-O app nunca compila uma tela. O base_sdui exporta as suas telas, e as dos
-micro_sdui que ele agrega, para um manifest e alguns arquivos JSON por
-namespace; o app lê esses arquivos enquanto roda. Esta parte da
-documentação trata desse caminho, o lado **trama ↔ API/CDN**. Como o app
-mostra as telas que lê é o lado **trama ↔ app**:
-[Integrando](../integrate.md).
+Até aqui o app leu as telas dos próprios assets, então uma tela nova
+ainda precisava de um novo build do app. Esta seção tira os arquivos de
+dentro do app: você publica, e os apps instalados carregam a versão nova.
+**Ao fim desta página** você conhece os três lugares de onde um app lê
+telas e qual configuração serve para você; as próximas páginas montam
+cada uma.
+
+O app nunca compila uma tela. O base_sdui exporta as suas telas para um
+manifest e alguns arquivos JSON por namespace, e o app lê esses arquivos
+enquanto roda.
 
 ```mermaid
 flowchart LR
@@ -74,11 +78,11 @@ nova abre offline, e a reserva quando a fonte remota falha.
 
 ## Quem publica {#who-publishes}
 
-Só o **base_sdui** exporta e publica. Um micro_sdui nunca publica
-sozinho: o base_sdui depende dele sem versão (por path, ou por git sem
-tag), lista os módulos dele no seu `TramaScreens` e os exporta junto com
-os seus, então uma execução de CI envia todos os namespaces com o código
-mais novo de todos os times. Veja [Arquitetura](../architecture.md).
+O pacote de telas (o **base_sdui**) exporta e publica, normalmente no
+CI. Quando vários times escrevem telas, cada um no seu pacote, ele
+continua sendo o único que publica: agrega os pacotes dos times e uma
+execução de CI envia todos os namespaces ([Arquitetura](../architecture.md),
+na seção 5).
 
 - Cada namespace tem o seu `manifest.json`; os nomes dos arquivos levam o
   hash deles, então uma tela que não mudou mantém o seu arquivo, e uma
@@ -102,6 +106,11 @@ para `assets/trama/<namespace>/` antes do build das lojas.
 ## Enquanto você desenvolve {#while-you-develop}
 
 Em um build debug, o `TramaDev.sourceOr` toma o lugar da fonte remota: as
-telas vêm do base_sdui ligado ao app, exportadas de novo em memória a cada hot
-reload, ou do servidor do `trama dev`. Nada disso fica nos builds de
-release. Veja [Edições ao vivo](../app/live-edits.md).
+telas vêm do base_sdui ligado ao app, exportadas de novo em memória a
+cada hot reload, ou do servidor do `trama dev`. Nada disso fica nos
+builds de release. Veja [Edições ao vivo](../app/live-edits.md).
+
+## Próximo passo {#next}
+
+[Carregamento, cache e fallback](./loading-and-cache.md): a ordem em que
+o app tenta as três fontes, e o cache entre execuções.

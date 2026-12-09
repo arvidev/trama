@@ -123,10 +123,10 @@ const config = {
           {
             title: 'Docs',
             items: [
-              {label: 'Introduction', to: '/docs/intro/'},
               {label: 'Getting started', to: '/docs/getting-started/'},
-              {label: 'Contracts', to: '/docs/reference/contracts/'},
-              {label: 'CLI', to: '/docs/tools/cli/'},
+              {label: 'How it works', to: '/docs/concepts/'},
+              {label: 'Add to an existing app', to: '/docs/integrate/'},
+              {label: 'Routes and routers', to: '/docs/app/routing/'},
             ],
           },
           {

@@ -1,13 +1,26 @@
 ---
 title: Arquitetura
-description: Os papéis de um projeto trama (base_app, micro_module, micro_app, base_sdui, micro_sdui e os contratos), o que cada um importa, as regras entre eles e as duas fronteiras de que tratam todas as outras páginas.
+description: Como um projeto trama cresce de três partes para vários times. Os papéis (base_app, micro_module, micro_app, base_sdui, micro_sdui e os contratos), o que cada um importa e as regras entre eles.
 ---
 
 # Arquitetura
 
-Um projeto trama é formado por alguns pacotes, cada um com um **papel**. O
-resto da documentação usa estes nomes; os seus pacotes podem ter qualquer
-nome (`acme_screens`, `wallet_ui`...).
+Até aqui um projeto tinha três partes: os **contratos**, as telas
+(**base_sdui**) e o app (**base_app**), como em
+[Como funciona](./concepts.md). Isso basta para um time.
+
+Esta seção é para quando chegam mais times. As telas se dividem em um
+pacote por time, e o app também. Aparecem mais três papéis, e nada do que
+você aprendeu muda: uma tela é escrita, exportada e aberta do mesmo
+jeito.
+
+**Ao fim desta página** você conhece os seis papéis, quem importa quem e
+qual página ler para o layout do seu repositório.
+
+## Os papéis {#roles}
+
+Cada pacote tem um **papel**. A documentação usa estes nomes; os seus
+pacotes podem ter qualquer nome (`acme_screens`, `wallet_ui`...).
 
 | Papel | O que é | Onde roda |
 |---|---|---|
@@ -79,7 +92,8 @@ quando os times dividem as telas. Veja
 
 O **base_app** cria o único `TramaFlutter` do app: o registry com os
 builders dos componentes e os handlers das ações, as fontes de onde vêm as
-telas e o `TramaScope` acima de tudo ([Integrando](./integrate.md)).
+telas e o `TramaScope` acima de tudo
+([Adicione o trama a um app existente](./integrate.md)).
 Pacotes micro_module e micro_app se encaixam nele; eles abrem telas pelo
 id e podem registrar os seus próprios builders e handlers
 ([micro_module e micro_app](./app/modules.md)).
@@ -111,23 +125,6 @@ classe, então não podem discordar. Veja [Contratos](./reference/contracts.md).
    dependência entre eles. Os ids que o app abre (a entrada de cada micro
    app) ficam nos contratos, não nas telas.
 
-## Duas fronteiras {#two-boundaries}
-
-Todas as outras páginas tratam de uma de duas fronteiras:
-
-- **trama ↔ app**: como o app inicia o trama, mostra telas, executa as
-  ações delas e as mistura com páginas Flutter.
-  [Integrando](./integrate.md), [micro_module e micro_app](./app/modules.md),
-  [Flutter e trama juntos](./app/flutter-and-trama.md),
-  [Edições ao vivo](./app/live-edits.md) e [O app Flutter](./reference/flutter-app.md).
-- **trama ↔ API/CDN**: como os arquivos exportados chegam ao app:
-  empacotados nos assets, de uma CDN ou de um servidor, com cache e
-  fallback.
-  [De onde vêm as telas](./delivery/where-screens-come-from.md),
-  [Carregamento, cache e fallback](./delivery/loading-and-cache.md),
-  [Publicar numa CDN](./guides/publishing.md), [trama_server](./tools/server.md)
-  e [Compatibilidade](./reference/compatibility.md).
-
 ## Simples ou dividido {#simple-or-split}
 
 | Projeto | Pacotes |
@@ -137,7 +134,17 @@ Todas as outras páginas tratam de uma de duas fronteiras:
 | Dividido por time | micro_sdui por time agregados pelo base_sdui; pacotes micro_module e micro_app agregados pelo base_app |
 
 O código de uma tela não muda de um para o outro: só onde os pacotes
-ficam e quem depende de quem. Onde cada papel fica:
-[App monolítico](./add-to-your-app/monolith.md),
-[Monorepo](./add-to-your-app/monorepo.md) e
-[Multirepo](./add-to-your-app/multirepo.md).
+ficam e quem depende de quem.
+
+## Próximo passo {#next}
+
+Leia a página do layout que você tem, ou daquele para o qual está indo:
+
+| Layout | Leia |
+|---|---|
+| um pacote Flutter, um repositório | [App monolítico](./add-to-your-app/monolith.md) |
+| vários pacotes, um repositório | [Monorepo](./add-to-your-app/monorepo.md) |
+| vários repositórios | [Multirepo](./add-to-your-app/multirepo.md) |
+
+Depois, [micro_module e micro_app](./app/modules.md) divide o lado do app
+por time.

@@ -5,9 +5,10 @@ description: How the renderer works, the registry, middlewares and observers, lo
 
 # The Flutter app
 
-How to wire trama into an app step by step is in
-[Integrate into an existing app](../integrate.md). This page explains what
-happens at run time and every option of the app side.
+This is the reference of the app side: what happens at run time and
+every option of `TramaFlutter`. To wire trama into an app step by step,
+follow [Add trama to an existing app](../integrate.md); to open screens
+from your navigation, [Routes and routers](../app/routing.md).
 
 ## How the renderer works {#how-the-renderer-works}
 
@@ -48,8 +49,17 @@ flowchart LR
 ## The registry {#the-registry}
 
 `TramaWidgets` (the `TramaRegistry` of a Flutter app) lists everything a
-screen may use; see the table in
-[Integrate](../integrate.md#what-the-registry-takes). Rules:
+screen may use:
+
+| Registration | Contract | Implementation | In a screen |
+|---|---|---|---|
+| `node(X.fromJson, builder)` | a `TramaWidget` class | a `TramaBuilder<X>` | the class as a widget |
+| `handler(Y.fromJson, handler)` | a `TramaAction` class | a `TramaActionHandler<Y>` | the class as a step |
+| `function(FunctionDefinition(spec, impl))` | a `FunctionSpec` | a Dart function | `invoke(spec.name, [...])` |
+| `service(spec, service)` | a `ServiceSpec` | a `TramaService` | `Do.get(spec, '/path')` |
+| `use(set)` | | `void Function(TramaWidgets)` | a bundle of the above |
+
+Rules:
 
 - Names of the app carry a namespace (`shop.card`, `app.toast`). Names
   without a dot belong to trama. Service names may be plain (`cards`) or
@@ -300,6 +310,9 @@ controller.setEnv('user', {'name': 'Grace'})        // changes an open screen
   `SnackBar` or calling `setState` there is safe.
 
 ## Four ways to show a screen {#four-ways-to-show-a-screen}
+
+Which one to use in each router is in
+[Routes and routers](../app/routing.md); this table compares them.
 
 | | `TramaScreen(id)` | `TramaScreen.document(doc)` / `.json(json)` | `TramaPage.route` / `.documentRoute` / `openTramaScreen` | `TramaView` + own controller |
 |---|---|---|---|---|

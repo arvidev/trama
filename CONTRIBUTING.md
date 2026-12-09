@@ -183,9 +183,15 @@ to the site), and `packages/*/doc/*.md` only point to the site.
   same paths. Change both in the same commit. Every heading carries an
   explicit id (`## Title {#title}`), the same in both languages, so links
   between pages work in both locales.
-- The order of the pages is `website/sidebars.js`: introduction,
-  packages, tools (`tools/`), the API (`reference/`; not `api/`, which
-  `.gitignore` keeps for dartdoc output), integration, guides (`guides/`).
+- The order of the pages is `website/sidebars.js`, and it is a path: each
+  numbered section needs only the ones before it (start here, write
+  screens, put it in your app, deliver the screens, grow with teams);
+  recipes, tools and reference come last. A page of the path says what
+  the reader has at the end and names the page it builds on; it does not
+  use a term a later section introduces. The folders do not follow the
+  sections (`reference/`, `guides/`, `app/`...): the ids of published
+  pages are kept so links keep working. `reference/` is not `api/`, which
+  `.gitignore` keeps for dartdoc output.
 - `reference/stability.md` is generated from `STABILITY.md` and
   `STABILITY.pt-BR.md` (`npm run sync`, run by `start` and `build`): edit
   those files.

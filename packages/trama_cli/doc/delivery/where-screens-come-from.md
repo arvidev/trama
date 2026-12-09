@@ -1,16 +1,19 @@
 ---
 title: Where screens come from
-description: The trama ↔ API/CDN side. How the files of trama export reach the app (bundled in the assets, from a CDN or from trama_server), who publishes them and what stays in the app.
+description: How the files of trama export reach the app (bundled in the assets, from a CDN or from trama_server), who publishes them and what stays in the app.
 ---
 
 # Where screens come from
 
-The app never compiles a screen. The base_sdui exports its screens, and
-those of the micro_sdui it aggregates, to one manifest and a few JSON
-files per namespace; the app reads those files while it runs. This part
-of the documentation is about that path, the **trama ↔ API/CDN** side.
-How the app shows the screens it reads is the **trama ↔ app** side:
-[Integrating](../integrate.md).
+Until here the app read the screens from its own assets, so a new screen
+still needed a new build of the app. This section moves the files out of
+the app: you publish them, and installed apps load the new version.
+**At the end of this page** you know the three places an app reads
+screens from and which setup fits you; the next pages set each one up.
+
+The app never compiles a screen. The base_sdui exports its screens to one
+manifest and a few JSON files per namespace, and the app reads those
+files while it runs.
 
 ```mermaid
 flowchart LR
@@ -74,11 +77,11 @@ offline, and the fallback when the remote source fails.
 
 ## Who publishes {#who-publishes}
 
-Only the **base_sdui** exports and publishes. A micro_sdui never
-publishes on its own: the base_sdui depends on it without a version (by
-path, or by git without a tag), lists its modules in its `TramaScreens`
-and exports them with its own, so one CI run sends every namespace with
-the newest code of every team. See [Architecture](../architecture.md).
+The screens package (the **base_sdui**) exports and publishes, usually
+in CI. When several teams write screens, each in its own package, it is
+still the only publisher: it aggregates the packages of the teams and
+one CI run sends every namespace ([Architecture](../architecture.md),
+in section 5).
 
 - Every namespace has its own `manifest.json`; file names carry their
   hash, so a screen that did not change keeps its file, and a publish
@@ -103,5 +106,11 @@ build.
 
 In a debug build, `TramaDev.sourceOr` takes the place of the remote
 source: the screens come from the base_sdui linked to the app, exported
-again in memory on every hot reload, or from the server of `trama dev`. Nothing of
-it is left in release builds. See [Live edits](../app/live-edits.md).
+again in memory on every hot reload, or from the server of `trama dev`.
+Nothing of it is left in release builds. See
+[Live edits](../app/live-edits.md).
+
+## Next {#next}
+
+[Loading, cache and fallback](./loading-and-cache.md): the order in
+which the app tries the three sources, and the cache between runs.

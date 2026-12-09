@@ -6,8 +6,8 @@ description: Divida o lado do app por time. Um micro_module abre telas e pode re
 # micro_module e micro_app
 
 O base_app cria o único `TramaFlutter` do app e coloca o seu `TramaScope`
-acima de tudo ([Integrando](../integrate.md)). Os times donos de uma parte
-do app se encaixam nele como um **micro_module** ou um **micro_app**
+acima de tudo ([Adicione o trama a um app existente](../integrate.md)).
+Os times donos de uma parte do app se encaixam nele como um **micro_module** ou um **micro_app**
 ([Arquitetura](../architecture.md)). Nenhum dos dois importa um base_sdui
 ou um micro_sdui: eles abrem telas pelo id, e as telas chegam ao app como
 arquivos exportados.
@@ -35,8 +35,9 @@ ListTile(
 )
 ```
 
-O `TramaScreen(walletEntry)` coloca a tela dentro de uma página. As outras
-formas estão em [Flutter e trama juntos](./flutter-and-trama.md).
+O `TramaScreen(walletEntry)` coloca a tela dentro de uma página. As
+formas de registrá-la em um roteador estão em
+[Rotas e roteadores](./routing.md).
 
 ## Registre o que é de cada parte {#register-what-a-part-owns}
 
