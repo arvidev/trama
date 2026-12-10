@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:dart_mcp/server.dart';
+import 'package:mcp_dart/mcp_dart.dart' as mcp;
 
 import '../version.dart';
+import 'schema.dart';
+
+export 'schema.dart';
 
 /// What a tool of [McpTool] answers: a JSON object, sent as text and as
 /// structured content.
@@ -43,38 +46,21 @@ final class McpToolError implements Exception {
   String toString() => message;
 }
 
-/// Adds and removes the tools of a running [TramaMcpServer]; the client is
-/// told that the list changed.
-abstract interface class McpToolHost {
-  /// Adds [tool]; a name already in use is a [StateError].
-  void add(McpTool tool);
-
-  /// Removes the tool [name], if it is there.
-  void remove(String name);
-}
-
-/// A group of tools of `trama mcp`. The server registers [tools] when it
-/// starts, calls [attach] once the client is initialized and [close] when
-/// it stops.
+/// A group of tools of `trama mcp`. The server lists [tools] from the start
+/// (the list never changes: MCP 2026-07-28 has no per-connection tool
+/// lists) and calls [close] when it stops.
 ///
 /// This is the extension point of the server. The authoring tools
 /// (`AuthoringToolset`) work on the files of the project; the debugger
 /// (`DebuggerToolset`) on a running app, through the `ext.trama.*`
-/// extensions of its VM service. Its tools are always listed and connect
-/// when first called, so clients that do not follow list changes see them;
-/// [attach] is there for a toolset that finds its tools later. The names
-/// of the debugger are in [debuggerToolNames], so no other toolset takes
-/// them.
+/// extensions of its VM service. The names of the debugger are in
+/// [debuggerToolNames], so no other toolset takes them.
 abstract class McpToolset {
   /// A toolset.
   const McpToolset();
 
-  /// The tools registered when the server starts.
+  /// The tools of the toolset.
   List<McpTool> get tools;
-
-  /// Called once the client is initialized, with the [host] that adds and
-  /// removes tools later. Does nothing by default.
-  Future<void> attach(McpToolHost host) async {}
 
   /// Releases what the toolset holds (connections, caches). Does nothing
   /// by default.
@@ -99,7 +85,7 @@ const debuggerToolNames = {
   'trama_wait_pause',
 };
 
-/// What the server tells the agent on initialization.
+/// What the server tells the agent.
 const mcpInstructions = '''
 Tools of trama, a server-driven UI SDK for Flutter: screens are written in a
 Dart DSL (classes that extend Screen, listed by a TramaModule, anywhere in
@@ -113,25 +99,33 @@ rendered by the app.
 - trama_check checks the screens as CI does; trama_explain explains a code.
 - trama_validate checks a screen JSON document against the catalog.
 - trama_export exports the screens (dry run by default).
-- trama_docs searches the documentation and the skills of trama.
+- trama_docs searches the documentation of trama written for agents.
 
 With the app running (trama dev, or trama_connect with the VM service URI
 of flutter run), the debugger tools read and change it: trama_sessions,
 trama_state, trama_write, trama_tree, trama_actions, trama_load,
 trama_breakpoints, trama_pause, trama_wait_pause, trama_eval,
-trama_variables and trama_resume. Values come redacted by the app.
+trama_variables and trama_resume. Every one takes the "app" handle that
+trama_connect returns (or connects to the app of trama dev without it).
+Values come redacted by the app.
 
 After editing a screen, run trama_check and fix every error.''';
 
-/// The MCP server of `trama mcp`: the tools of [toolsets] over [channel]
-/// (stdio for `trama mcp`, an in-memory channel in tests).
-base class TramaMcpServer extends MCPServer with ToolsSupport {
-  /// A server with the tools of [toolsets] over [channel].
-  TramaMcpServer(super.channel, {required List<McpToolset> toolsets})
+/// The MCP server of `trama mcp`: the tools of [toolsets] for MCP clients of
+/// every protocol version, from 2024-11-05 to the stateless 2026-07-28
+/// (each request carries its own version and capabilities).
+final class TramaMcpServer {
+  /// A server with the tools of [toolsets].
+  TramaMcpServer({required List<McpToolset> toolsets})
     : _toolsets = List.unmodifiable(toolsets),
-      super.fromStreamChannel(
-        implementation: Implementation(name: 'trama', version: packageVersion),
-        instructions: mcpInstructions,
+      _server = mcp.McpServer(
+        const mcp.Implementation(name: 'trama', version: packageVersion),
+        options: const mcp.McpServerOptions(
+          capabilities: mcp.ServerCapabilities(
+            tools: mcp.ServerCapabilitiesTools(),
+          ),
+          instructions: mcpInstructions,
+        ),
       ) {
     for (final toolset in _toolsets) {
       toolset.tools.forEach(_add);
@@ -139,56 +133,61 @@ base class TramaMcpServer extends MCPServer with ToolsSupport {
   }
 
   final List<McpToolset> _toolsets;
+  final mcp.McpServer _server;
+  final _done = Completer<void>();
 
-  @override
-  FutureOr<InitializeResult> initialize(InitializeRequest request) async {
-    final result = await super.initialize(request);
-    unawaited(_attach());
-    return result;
+  /// Completes when the client closes the connection.
+  Future<void> get done => _done.future;
+
+  /// Serves the tools over [transport] until it closes.
+  Future<void> connect(mcp.Transport transport) async {
+    await _server.connect(transport);
+    final previous = _server.server.onclose;
+    _server.server.onclose = () {
+      previous?.call();
+      unawaited(_close());
+    };
   }
 
-  Future<void> _attach() async {
-    await initialized;
-    final host = _Host(this);
-    for (final toolset in _toolsets) {
-      await toolset.attach(host);
-    }
-  }
+  var _closing = false;
 
-  void _add(McpTool tool) => registerTool(tool.definition, (request) async {
-    try {
-      final result = await tool.handler(request.arguments ?? const {});
-      return CallToolResult(
-        content: [
-          TextContent(text: const JsonEncoder.withIndent('  ').convert(result)),
-        ],
-        structuredContent: result,
-      );
-    } on McpToolError catch (error) {
-      return CallToolResult(
-        isError: true,
-        content: [TextContent(text: error.message)],
-      );
-    }
-  });
-
-  @override
-  Future<void> shutdown() async {
+  Future<void> _close() async {
+    if (_closing) return;
+    _closing = true;
     for (final toolset in _toolsets) {
       await toolset.close();
     }
-    await super.shutdown();
+    _done.complete();
   }
-}
 
-final class _Host implements McpToolHost {
-  _Host(this.server);
+  /// Stops serving and releases the toolsets.
+  Future<void> close() async {
+    await _server.close();
+    await _close();
+  }
 
-  final TramaMcpServer server;
-
-  @override
-  void add(McpTool tool) => server._add(tool);
-
-  @override
-  void remove(String name) => server.unregisterTool(name);
+  void _add(McpTool tool) => _server.registerTool(
+    tool.name,
+    description: tool.definition.description,
+    inputSchema: tool.definition.inputSchema,
+    annotations: tool.definition.annotations?.toMcp,
+    callback: (args, extra) async {
+      try {
+        final result = await tool.handler(Map<String, Object?>.from(args));
+        return mcp.CallToolResult(
+          content: [
+            mcp.TextContent(
+              text: const JsonEncoder.withIndent('  ').convert(result),
+            ),
+          ],
+          structuredContent: result,
+        );
+      } on McpToolError catch (error) {
+        return mcp.CallToolResult(
+          isError: true,
+          content: [mcp.TextContent(text: error.message)],
+        );
+      }
+    },
+  );
 }

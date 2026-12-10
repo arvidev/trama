@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>trama server · trama</title>
+<meta name="description" content="Roda um servidor local de telas para testes, no Docker: um storage, o trama server e um gateway, com chaves geradas para esta máquina. Nunca para produção.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>trama server</h1>
+<p class="lead">Roda um servidor local de telas para testes, no Docker: um storage, o trama server e um gateway, com chaves geradas para esta máquina. Nunca para produção.</p>
+<h2 id="synopsis">Uso</h2>
+<pre><code class="language-text">
+trama server &lt;up|down|status|logs|reset|token&gt; [--dir &lt;folder&gt;]
+</code></pre>
+<pre><code class="language-bash">
+dart run trama_cli:trama server up
+</code></pre>
+
+<h2 id="description">Descrição</h2>
+<p>O primeiro <code>up</code> copia o servidor para o projeto (<code>local_server/</code>), escreve o <code>.env</code> dele com uma porta e chaves feitas para esta máquina e um <code>.gitignore</code> que mantém o <code>.env</code> fora do git, e então o inicia com <code>docker compose up --build --wait</code>. Os arquivos são seus: as próximas execuções mantêm o que você mudou. Precisa do Docker com Compose.</p>
+<h2 id="options">Opções</h2>
+<table>
+<thead><tr><th>Opção</th><th>O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>up [--port 7370]</code></td><td>inicia; <code>--port</code> é a porta do gateway, na primeira vez</td></tr>
+<tr><td><code>down</code></td><td>para e mantém os dados</td></tr>
+<tr><td><code>status</code></td><td>os serviços e a saúde deles</td></tr>
+<tr><td><code>logs [-f]</code></td><td>as últimas linhas dos logs</td></tr>
+<tr><td><code>reset</code></td><td>para e apaga as telas publicadas</td></tr>
+<tr><td><code>token [--subject] [--hours 24]</code></td><td>imprime um token que ele aceita, para o app</td></tr>
+<tr><td><code>--dir local_server</code></td><td>a pasta do servidor no projeto</td></tr>
+</tbody>
+</table>
+<h2 id="exit-codes">Códigos de saída</h2>
+<table><tbody>
+<tr><td><code>0</code></td><td>feito</td></tr>
+<tr><td><code>64</code></td><td>erro de uso</td></tr>
+<tr><td><code>66</code></td><td>nenhum servidor na pasta: rode o up antes</td></tr>
+<tr><td><code>69</code></td><td>sem Docker com Compose</td></tr>
+</tbody></table>
+<h2 id="used-in">Usado em</h2>
+<p><a href="/pt-BR/docs/delivery/local/">Um servidor local para testes</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

@@ -100,14 +100,16 @@ expect(plan.diagnostics, isEmpty);
 
 ## Learn more
 
-- [Getting started](https://trama.arvidev.com/docs/getting-started/)
-- [Contracts](https://trama.arvidev.com/docs/reference/contracts/): how a class of the screens becomes a widget of the app
-- [Screens and modules](https://trama.arvidev.com/docs/reference/screens-and-modules/),
-  [Actions](https://trama.arvidev.com/docs/reference/actions/),
-  [Navigation and dialogs](https://trama.arvidev.com/docs/reference/navigation/),
-  [Forms and lists](https://trama.arvidev.com/docs/reference/forms-and-lists/)
-- [Components reference](https://trama.arvidev.com/docs/reference/components/)
-- [API reference](https://trama.arvidev.com/api/trama/)
+- [Write the screen and the module](https://trama.arvidev.com/docs/first-screen/screen/): the
+  first screen, step by step
+- [State and expressions](https://trama.arvidev.com/docs/screens/state/),
+  [Actions and events](https://trama.arvidev.com/docs/screens/actions/),
+  [Lists](https://trama.arvidev.com/docs/screens/lists/),
+  [Forms and validation](https://trama.arvidev.com/docs/screens/forms/)
+- [Contracts](https://trama.arvidev.com/docs/app/contracts/): how a class of the screens becomes
+  a widget of the app
+- [Built-in components and actions](https://trama.arvidev.com/docs/screens/built-in/)
+- [API reference](https://pub.dev/documentation/trama/latest/)
 
 ## The packages of trama
 

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Um servidor local para testes · trama</title>
+<meta name="description" content="trama server e trama deploy: um servidor na sua máquina com token, API de publicação e falhas de propósito, para testes.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Um servidor local para testes</h1>
+<p class="lead">Um servidor na sua máquina que se comporta como um remoto: pede token, recebe uma publicação e serve as telas. Para testes, com o seu app ou no CI, antes de existir qualquer infraestrutura real.</p>
+<aside class="warning"><p><strong>Só para testes</strong>Ele roda com chaves feitas para a sua máquina e escuta só em <code>127.0.0.1</code>. Em produção, as telas vêm do seu próprio servidor.</p></aside>
+<p>Precisa do Docker com Compose. Ele vem dentro do <code>trama_cli</code>: não há mais nada para baixar.</p>
+
+<h2 id="up">1. Suba o servidor</h2>
+<p>Na raiz do projeto (o app, ou <code>foo/</code> com boas práticas):</p>
+<pre><code class="language-bash">
+dart run trama_cli:trama server up
+</code></pre>
+<pre><code class="language-text">
+trama: wrote local_server/ (keys in local_server/.env)
+ Container trama-local-trama-1 Healthy
+ Container trama-local-storage-1 Healthy
+ Container trama-local-gateway-1 Healthy
+trama: the local server is up at http://127.0.0.1:7370
+  screens:  http://127.0.0.1:7370/trama/&lt;namespace&gt;/manifest.json
+  publish:  trama deploy --local http://127.0.0.1:7370
+  a token:  trama server token
+</code></pre>
+<p>O primeiro <a href="/pt-BR/tools/cli/server/"><code>trama server up</code></a> copia o servidor para o projeto. Os arquivos são seus para mudar; as próximas execuções os mantêm:</p>
+<pre><code class="language-text">
+local_server/
+  .env                 a porta e as chaves desta máquina (fora do git)
+  .gitignore
+  README.md
+  docker-compose.yml   storage, trama, gateway
+  gateway/             o gateway: uma porta, falhas para testes
+  trama_server/        o trama server, montado numa imagem
+</code></pre>
+<pre data-file="local_server/.env"><code class="language-text">
+# The port of the gateway on this machine.
+TRAMA_LOCAL_PORT=7370
+
+# The tokens the app sends (HS256): `trama server token` signs one.
+TRAMA_JWT_HS256_SECRET=…
+TRAMA_JWT_ISSUER=trama-local
+TRAMA_JWT_AUDIENCE=trama-local-app
+
+# The key of the publish API: `trama deploy --local` reads it from here.
+TRAMA_PUBLISH_KEY=…
+
+# The keys of the storage.
+TRAMA_S3_ACCESS_KEY_ID=trama-local
+TRAMA_S3_SECRET_ACCESS_KEY=…
+</code></pre>
+
+<h2 id="deploy">2. Publique as telas</h2>
+<pre><code class="language-bash">
+dart run trama_cli:trama export --out build/trama
+dart run trama_cli:trama deploy --local http://127.0.0.1:7370
+</code></pre>
+<pre><code class="language-text">
+trama: published foo (12 files, 12 new) to http://127.0.0.1:7370/trama/foo/manifest.json
+</code></pre>
+<p>O <a href="/pt-BR/tools/cli/deploy/"><code>trama deploy</code></a> manda os arquivos primeiro e o manifest por último, com a chave de publicação de <code>local_server/.env</code>. Rodar de novo manda só o que mudou (<code>0 new</code>).</p>
+
+<h2 id="app">3. Aponte o app para ele</h2>
+<pre><code class="language-bash">
+dart run trama_cli:trama server token
+</code></pre>
+<p>O token dura 24 horas (<code>--hours</code>). O app o manda como num servidor real:</p>
+<pre><code class="language-dart">
+TramaFlutter(
+  registry: registry,
+  remote: BearerAuthSource(
+    HttpTramaSource(Uri.parse(&#x27;http://127.0.0.1:7370/trama/&#x27;)),
+    token: () =&gt; localToken, // printed by trama server token
+  ),
+  bundled: const AssetSource(&#x27;assets/trama&#x27;),
+)
+</code></pre>
+<p>Sem o token o servidor responde <code>401</code>; com ele, <code>200</code>. No emulador Android, esta máquina é <code>10.0.2.2</code>, não <code>127.0.0.1</code>.</p>
+
+<h2 id="faults">4. Faça ele falhar de propósito</h2>
+<p>Headers de uma requisição pedem uma falha ao gateway, para testar o cache, a cópia nos assets e as telas de erro:</p>
+<table><tbody>
+<tr><td><code>x-test-latency-ms: 1500</code></td><td>espera antes de responder</td></tr>
+<tr><td><code>x-test-status: 503</code></td><td>responde esse status sem perguntar ao servidor</td></tr>
+<tr><td><code>x-test-offline: 1</code></td><td>fecha a conexão sem resposta</td></tr>
+<tr><td><code>x-test-corrupt: 1</code></td><td>adiciona um byte a um arquivo de tela: o SHA-256 dele deixa de conferir</td></tr>
+<tr><td><code>x-test-path: /trama/foo/</code></td><td>aplica os outros só abaixo deste caminho</td></tr>
+</tbody></table>
+<p><code>GET /__test/log</code> lista as requisições que o app fez (método, caminho, status, <code>If-None-Match</code>, capacidades); <code>POST /__test/reset</code> limpa a lista.</p>
+
+<h2 id="stop">5. Pare e limpe</h2>
+<table><tbody>
+<tr><td><code>trama server status</code></td><td>os serviços e a saúde deles</td></tr>
+<tr><td><code>trama server logs</code></td><td>as últimas linhas dos logs (<code>-f</code> para acompanhar)</td></tr>
+<tr><td><code>trama server down</code></td><td>para; o próximo <code>up</code> ainda tem as telas</td></tr>
+<tr><td><code>trama server reset</code></td><td>para e apaga as telas publicadas</td></tr>
+</tbody></table>
+
+<h2 id="next">Próximo</h2>
+<p><a href="/pt-BR/docs/delivery/server/">O que o servidor serve</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

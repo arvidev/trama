@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Combinações e contratos · trama</title>
+<meta name="description" content="Como o app e as telas se dividem de forma independente, onde ficam os contratos e como as capacidades viajam.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Combinações e contratos</h1>
+<p class="lead">O app e as telas se dividem de forma independente: um app monolito pode ter as telas num monorepo, um app multirepo pode ter as telas num repositório só. Diga de qual lado você fala: o app ou o sdui.</p>
+
+<h2 id="combinations">Algumas combinações</h2>
+<table>
+<thead><tr><th>App</th><th>SDUI</th><th>Como fica</th></tr></thead>
+<tbody>
+<tr><td>monolito</td><td>monolito</td><td>um pacote: telas em <code>lib/screens/</code>, contratos em <code>lib/contracts/</code> (seção 2, rápido)</td></tr>
+<tr><td>monolito</td><td>monorepo</td><td>o app é um pacote; telas, micro_sdui e contratos são pacotes ao lado, por path (seção 2, boas práticas)</td></tr>
+<tr><td>monorepo</td><td>monorepo</td><td>toda parte é um pacote de um repositório, por path</td></tr>
+<tr><td>multirepo</td><td>monorepo</td><td>o app e as partes dele em vários repositórios; as telas em um; os contratos num repositório próprio, com tags</td></tr>
+<tr><td>multirepo</td><td>multirepo</td><td>cada time tem os repositórios dele nos dois lados; o base_sdui pega os micro_sdui por branch, os contratos por tag</td></tr>
+</tbody>
+</table>
+
+<h2 id="contracts">Onde ficam os contratos</h2>
+<p>Os dois lados precisam usar os mesmos contratos: o que uma tela exporta como exigido é conferido contra o que o app registrou. Então:</p>
+<ul>
+<li>num repositório só, os contratos são uma pasta ou um pacote que os dois lados pegam por path;</li>
+<li>entre repositórios, os contratos têm repositório próprio, e os dois lados dependem da mesma tag; uma mudança é uma tag nova, que o app pega primeiro.</li>
+</ul>
+
+<h2 id="capabilities">As capacidades vão do app para as telas</h2>
+<p>O CI das telas precisa dos <code>capabilities/*.json</code> de todo app lançado (<a href="/pt-BR/docs/delivery/versions/">Versões do app</a>). Num repositório só, ele os lê da pasta do app; entre repositórios, cada versão do app commita o arquivo dela no repositório das telas.</p>
+
+<h2 id="next">Próximo</h2>
+<p><a href="/pt-BR/docs/teams/dev/">Desenvolver app e telas juntos</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

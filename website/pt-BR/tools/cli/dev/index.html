@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>trama dev · trama</title>
+<meta name="description" content="Exporta as telas a cada save, serve para o app em debug e roda o &lt;code&gt;flutter run&lt;/code&gt;.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>trama dev</h1>
+<p class="lead">Exporta as telas a cada save, serve para o app em debug e roda o <code>flutter run</code>.</p>
+<h2 id="synopsis">Uso</h2>
+<pre><code class="language-text">
+trama dev [--port 7357] [--no-run] [-- &lt;flutter run args&gt;]
+</code></pre>
+<pre><code class="language-bash">
+dart run trama_cli:trama dev
+</code></pre>
+<pre><code class="language-text">
+trama: serving app/assets/trama at http://localhost:7357 (the app reads http://localhost:7357); save a screen to see it in the app
+trama: demo/home (0.4 s)
+</code></pre>
+<h2 id="description">Descrição</h2>
+<p>Roda na raiz do projeto. Cada save exporta a tela de novo (nos assets do app) e a serve; o app a lê quando lê as telas por <code>TramaDev.sourceOr(...)</code>. <code>--no-run</code> só exporta e serve, para uma IDE que roda o app ela mesma com <code>--dart-define=TRAMA_DEV_URL=http://localhost:7357</code> (os breakpoints da extensão do VS Code precisam da sessão de debug dela). Num build de release, <code>TramaDev.sourceOr</code> é a fonte que você passou.</p>
+<h2 id="options">Opções</h2>
+<table>
+<thead><tr><th>Opção</th><th>O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>--port</code></td><td>a porta do servidor das telas; padrão 7357</td></tr>
+<tr><td><code>--[no-]run</code></td><td>roda o <code>flutter run</code> no app; ligado por padrão</td></tr>
+</tbody>
+</table>
+<h2 id="used-in">Usado em</h2>
+<p><a href="/pt-BR/docs/teams/dev/">Desenvolver app e telas juntos</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

@@ -1,3 +1,12 @@
+## 0.0.7
+
+- `trama server`: brings up, in Docker, a local server for tests: storage (SeaweedFS), `trama_server` and a gateway that can inject failures (`x-test-*` headers). Subcommands `up`, `down`, `status`, `logs`, `reset` and `token`. Everything it needs ships in the package (`server/`) and is copied, preconfigured and editable, to `local_server/` (`--dir`). Never for production.
+- `trama deploy --local <url>`: publishes the exported screens (`build/trama` by default) to that local server, the files first and the manifest last, sending only what changed.
+- `trama mcp` follows the stateless MCP protocol (2026-07-28): no `initialize`, `server/discover`, and the protocol version and capabilities in `_meta` of each request. Older clients that send `initialize` keep working. It is built on `mcp_dart` (replaces `dart_mcp`).
+- The debugger tools of `trama mcp` take an `app` handle (returned by `trama_connect`), so one agent can work with more than one running app.
+- `doc/`, the documentation `trama_docs` searches, is new: every page of the new site as Markdown, plus the public API from the doc comments. The search ranks the guide above the API pages.
+- The links of the README point to the new documentation site.
+
 ## 0.0.6
 
 - No changes of its own; released with trama 0.0.6.

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contracts · trama</title>
+<meta name="description" content="Why and when a trama project has contracts, where they live and the catalog that lists them.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Contracts</h1>
+<p class="lead">Until now the screens used only what trama brings. A contract is how a screen uses something of <strong>your app</strong>: a component drawn by your widget, an action run by your code, a service of your backend.</p>
+
+<h2 id="why">Why contracts exist</h2>
+<p>The screens never import Flutter and the app never imports the screens. Something in between has to say, in pure Dart, what the app offers: the name of each thing, its props and their types. That is the contract. Both sides import it:</p>
+<ul>
+<li>the screens write the contract classes, and the export checks each use against them;</li>
+<li>the app pairs each contract with the Flutter code that draws or runs it;</li>
+<li>each exported screen lists the contracts it requires, so an app that lacks one does not open it.</li>
+</ul>
+
+<h2 id="when">When you need them</h2>
+<table>
+<thead><tr><th>The screen needs</th><th>Contract</th><th>Page</th></tr></thead>
+<tbody>
+<tr><td>only built-in components and actions</td><td>none</td><td><a href="/docs/screens/built-in/">Built-in components and actions</a></td></tr>
+<tr><td>a widget of the app</td><td><code>TramaWidget</code></td><td><a href="/docs/app/components/">A component of your own</a></td></tr>
+<tr><td>code of the app to run</td><td><code>TramaAction</code></td><td><a href="/docs/app/actions/">An action of your own</a></td></tr>
+<tr><td>data from a backend</td><td><code>ServiceSpec</code></td><td><a href="/docs/app/services/">Services</a></td></tr>
+</tbody>
+</table>
+
+<h2 id="where">Where they live</h2>
+<div class="paths">
+<div class="path" data-path="quick" data-label="Quick">
+
+<p>A folder of the app, next to the screens: <code>lib/contracts/</code>. The screens import it with a relative path; the app imports it too.</p>
+<pre><code class="language-bash">
+mkdir lib/contracts
+</code></pre>
+<aside class="warning"><p><strong>The same rule as the screens</strong><code>lib/contracts/</code> never imports Flutter: the export runs it on the Dart VM.</p></aside>
+
+</div>
+<div class="path" data-path="best" data-label="Good practices">
+
+<p>A pure Dart package of its own, <code>contracts/</code>, next to <code>app/</code> and <code>screens/</code>. Both depend on it; the app still does not depend on the screens.</p>
+<pre data-file="contracts/pubspec.yaml"><code class="language-yaml">
+name: foo_contracts
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+</code></pre>
+<pre><code class="language-bash">
+cd contracts
+dart pub add trama
+cd ../screens
+dart pub add &#x27;foo_contracts:{&quot;path&quot;:&quot;../contracts&quot;}&#x27;
+cd ../app
+flutter pub add &#x27;foo_contracts:{&quot;path&quot;:&quot;../contracts&quot;}&#x27;
+cd ..
+</code></pre>
+<pre><code class="language-text">
+foo/
+  app/          base_app      depends on foo_contracts
+  contracts/    contracts     pure Dart
+  screens/      base_sdui     depends on foo_contracts
+</code></pre>
+
+</div>
+</div>
+
+<h2 id="catalog">The catalog</h2>
+<p>A <code>TramaCatalog</code> lists the contracts; the module returns it in <code>catalog</code>, and the export rejects a screen that uses something outside it. The built-in components are always in it. The next three pages fill this file:</p>
+<pre data-file="foo_contracts.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+/// A badge with a count, drawn by the app.
+final class FooBadge extends TramaWidget {
+  const FooBadge({super.key, required this.count, this.label, this.onTap});
+
+  factory FooBadge.fromJson(NodeReader r) =&gt; FooBadge(
+    count: r.require&lt;int&gt;(&#x27;count&#x27;, PropType.integer),
+    label: r.text(&#x27;label&#x27;),
+    onTap: r.event(&#x27;tap&#x27;),
+  );
+
+  final Value&lt;int&gt; count; // a value: a state, an item field or .literal(3)
+  final String? label; // a text: &#x27;New&#x27; or &#x27;$count new&#x27;
+  final Action? onTap; // an event: any action
+
+  @override
+  String get type =&gt; &#x27;foo.badge&#x27;;
+
+  @override
+  void encode(NodeWriter w) =&gt; w
+    ..value(&#x27;count&#x27;, count)
+    ..text(&#x27;label&#x27;, label)
+    ..event(&#x27;tap&#x27;, onTap);
+}
+
+/// Shows a short message; the app does it.
+final class ShowFooToast extends TramaAction {
+  ShowFooToast({required this.message});
+
+  factory ShowFooToast.fromJson(ArgsReader r) =&gt;
+      ShowFooToast(message: r.requireText(&#x27;message&#x27;));
+
+  final String message;
+
+  @override
+  String get name =&gt; &#x27;foo.toast&#x27;;
+
+  @override
+  void encode(ArgsWriter w) =&gt; w.text(&#x27;message&#x27;, message);
+}
+
+/// The API of the app, called by the screens by name.
+const fooApi = ServiceSpec(&#x27;foo.api&#x27;);
+
+/// What the screens may use besides what trama brings.
+final fooCatalog = TramaCatalog(
+  components: [specOf(FooBadge.fromJson)],
+  actions: [actionSpecOf(ShowFooToast.fromJson)],
+  services: const [fooApi],
+);
+</code></pre>
+<pre data-file="foo_module.dart"><code class="language-dart">
+@override
+TramaCatalog get catalog =&gt; fooCatalog;
+</code></pre>
+
+<h2 id="next">Next</h2>
+<p><a href="/docs/app/components/">A component of your own</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

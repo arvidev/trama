@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From the assets to a server · trama</title>
+<meta name="description" content="Load the screens from a server, keep them in an encrypted cache and fall back to the copy in the assets.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>From the assets to a server</h1>
+<p class="lead">In section 2 the screens came from the assets, so a new screen needed a new app release. Here they come from a server: publishing new files changes the screen for every user, and the assets stay as the copy for when the server cannot answer.</p>
+<p class="note-path">Screens go in the folder of the screens; app code goes in <code>lib/</code> of the app (<code>app/lib/</code> with good practices).</p>
+
+<h2 id="three-places">Three places, in order</h2>
+<table>
+<thead><tr><th></th><th>Where</th><th>When it is used</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>remote</code>: the server</td><td>always first; the manifest is kept in memory for <code>manifestMaxAge</code> (5 minutes by default)</td></tr>
+<tr><td>2</td><td><code>cache</code>: what was downloaded</td><td>when the server does not answer; files are read by hash, so a file already in the cache is never downloaded again</td></tr>
+<tr><td>3</td><td><code>bundled</code>: the assets</td><td>when neither has the screen, or has no version of it this app can open</td></tr>
+</tbody>
+</table>
+<p>Every file is checked against the SHA-256 in the manifest; a file that does not match is dropped and the next place is tried.</p>
+
+<h2 id="setup">The setup</h2>
+<p><code>HttpTramaSource</code> and <code>FileStorage</code> come from <code>package:trama_core/io.dart</code>: <code>flutter pub add trama_core</code>.</p>
+<pre data-file="trama_setup.dart"><code class="language-dart">
+import &#x27;dart:io&#x27;;
+
+import &#x27;package:material_ui/material_ui.dart&#x27;;
+import &#x27;package:trama_components/material.dart&#x27;;
+import &#x27;package:trama_core/io.dart&#x27;;
+import &#x27;package:trama_flutter/trama_flutter.dart&#x27;;
+
+TramaFlutter buildTrama({
+  required Uri server,
+  required Directory cacheDir,
+  required List&lt;int&gt; cacheKey,
+}) =&gt; TramaFlutter(
+  registry: (TramaWidgets()..use(materialComponents)).freeze(),
+  // Where the screens are published.
+  remote: HttpTramaSource(server),
+  // The copy shipped with the app: no network, no compatible screen.
+  bundled: const AssetSource(&#x27;assets/trama&#x27;),
+  // What was already downloaded, encrypted, kept between runs.
+  cache: StorageCache(FileStorage(cacheDir), key: cacheKey),
+  pageRoute: (page, settings) =&gt; MaterialPageRoute(
+    settings: settings,
+    builder: (_) =&gt; Scaffold(appBar: AppBar(), body: SafeArea(child: page)),
+  ),
+);
+</code></pre>
+
+<h2 id="cache-key">The key of the cache</h2>
+<p><code>StorageCache</code> encrypts what it keeps, and needs a key of 32 bytes. Create it once with <code>EncryptedStorage.newKey()</code> and keep it in the keystore of the platform, never in the source code. Without a key it stops with an error; <code>encrypt: false</code> keeps the cache in plain text.</p>
+<pre><code class="language-bash">
+flutter pub add flutter_secure_storage path_provider
+</code></pre>
+<pre data-file="cache_key.dart"><code class="language-dart">
+import &#x27;dart:convert&#x27;;
+import &#x27;dart:io&#x27;;
+
+import &#x27;package:flutter_secure_storage/flutter_secure_storage.dart&#x27;;
+import &#x27;package:path_provider/path_provider.dart&#x27;;
+import &#x27;package:trama_flutter/trama_flutter.dart&#x27;;
+
+/// The key of the cache: created once, kept in the keystore of the platform.
+Future&lt;List&lt;int&gt;&gt; cacheKey() async {
+  const keystore = FlutterSecureStorage();
+  final stored = await keystore.read(key: &#x27;trama.cache.key&#x27;);
+  if (stored != null) return base64Decode(stored);
+  final key = EncryptedStorage.newKey();
+  await keystore.write(key: &#x27;trama.cache.key&#x27;, value: base64Encode(key));
+  return key;
+}
+
+/// The folder of the cache.
+Future&lt;Directory&gt; cacheDir() async =&gt;
+    Directory(&#x27;${(await getApplicationCacheDirectory()).path}/trama&#x27;);
+</code></pre>
+<pre data-file="main.dart"><code class="language-dart">
+import &#x27;package:material_ui/material_ui.dart&#x27;;
+import &#x27;package:trama_flutter/trama_flutter.dart&#x27;;
+
+import &#x27;cache_key.dart&#x27;;
+import &#x27;trama_remote.dart&#x27;;
+
+Future&lt;void&gt; main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final trama = buildTrama(
+    server: Uri.parse(&#x27;https://screens.example.com/trama/&#x27;),
+    cacheDir: await cacheDir(),
+    cacheKey: await cacheKey(),
+  );
+  runApp(
+    TramaScope(
+      trama: trama,
+      child: const MaterialApp(
+        home: Scaffold(body: SafeArea(child: TramaScreen(&#x27;foo/home&#x27;))),
+      ),
+    ),
+  );
+}
+</code></pre>
+
+<h2 id="bundled">The copy in the assets</h2>
+<p>Export into the assets before each release, as in section 2: it is what the app shows with no network on its first run. <a href="/tools/cli/export/"><code>trama export --check</code></a> fails in CI when the assets are older than the screens.</p>
+
+<h2 id="next">Next</h2>
+<p><a href="/docs/delivery/local/">A local server for tests</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

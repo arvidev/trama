@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The roles · trama</title>
+<meta name="description" content="base_app, micro_module, micro_app, base_sdui, micro_sdui and contracts: what each one is and the rules between them.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>The roles</h1>
+<p class="lead">When the project grows, the screens and the app split into packages, repositories and teams. These names say which part of the architecture a page talks about.</p>
+
+<h2 id="roles">The roles</h2>
+<table>
+<thead><tr><th>Role</th><th>What it is</th><th>Runs in</th></tr></thead>
+<tbody>
+<tr><td><strong>contracts</strong></td><td>what the screens may use from the app, in pure Dart</td><td>both sides</td></tr>
+<tr><td><strong>base_sdui</strong></td><td>the package of screens that exports and publishes; it aggregates the micro_sdui</td><td>the export</td></tr>
+<tr><td><strong>micro_sdui</strong></td><td>the screens of one team; it does not export: the base_sdui does</td><td>inside the export of the base_sdui</td></tr>
+<tr><td><strong>base_app</strong></td><td>the Flutter app that starts trama: registry, sources, <code>TramaScope</code>; it aggregates the micro_module and micro_app</td><td>the store build</td></tr>
+<tr><td><strong>micro_module</strong></td><td>a part of the app of one team that does not run alone; it opens screens and registers what it owns</td><td>inside the base_app</td></tr>
+<tr><td><strong>micro_app</strong></td><td>a part of the app of one team that usually also runs as an app of its own</td><td>inside the base_app, or alone</td></tr>
+</tbody>
+</table>
+<p>Until now every project had one base_sdui and one base_app. The micro_* roles appear when teams split the work.</p>
+
+<h2 id="rules">The rules</h2>
+<ul>
+<li><strong>No app part imports a screens part in production.</strong> base_app, micro_module and micro_app read the exported files. Only in debug, and out of git, the app may link the screens (<a href="/docs/teams/dev/">Develop app and screens together</a>).</li>
+<li><strong>Only the base_sdui exports.</strong> It aggregates every micro_sdui, so one export, one CI and one publication cover every namespace.</li>
+<li><strong>The base_sdui takes the micro_sdui without a version</strong>, so each export has the newest screens of every team.</li>
+<li><strong>The contracts are one package for both sides</strong>, with a version when they live in a repository of their own.</li>
+</ul>
+
+<h2 id="example">The example of this section</h2>
+<p>Three teams: foo owns the base_sdui and the base_app, bar has screens and a part of the app, baz has an app of its own that also runs inside the app.</p>
+<pre><code class="language-text">
+foo/                       one repository (monorepo)
+  contracts/     contracts     foo_contracts
+  screens/       base_sdui     foo_screens:   FooModule + the micro_sdui below
+  bar_screens/   micro_sdui    bar_screens:   the screens of the bar team
+  app/           base_app      the Flutter app
+  bar_feature/   micro_module  a part of the app of the bar team
+  baz_app/       micro_app     the baz team&#x27;s app, also inside the app
+</code></pre>
+
+<h2 id="next">Next</h2>
+<p><a href="/docs/teams/sdui/">Splitting the screens</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

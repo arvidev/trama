@@ -18,7 +18,7 @@ namespace.
 ```yaml
 # pubspec.yaml
 dev_dependencies:
-  trama_lint: ^0.0.6
+  trama_lint: ^0.0.7
 ```
 
 ```yaml
@@ -47,4 +47,4 @@ Suppress one with the plugin name before the code:
 ```
 
 Every rule with a bad and a good example, the configuration and the
-assists are in the [lint reference](https://trama.arvidev.com/docs/tools/lint/).
+assists are in the [lint reference](https://trama.arvidev.com/tools/lint/).

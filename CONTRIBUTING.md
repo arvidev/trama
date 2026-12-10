@@ -14,14 +14,14 @@ their examples:
 | `packages/trama` | Pure Dart contracts (`basicCatalog`) and DSL classes of the components; depends on `trama_core` |
 | `packages/trama_flutter` | Flutter renderer without Material (`flutter/widgets.dart` only); depends on `trama_core` |
 | `packages/trama_components` | Builders of the components: `widgets.dart` without Material, `material.dart` with Material 3 (`material_ui`) |
-| `packages/trama_cli` | The `trama` executable: `create`, `dev`, `export`, `check`, `capabilities`, `doctor`, `mcp`; ships the docs (`doc/`) and the skills; depends on `trama_core` |
+| `packages/trama_cli` | The `trama` executable: `create`, `dev`, `link`, `unlink`, `export`, `check`, `capabilities`, `server`, `deploy`, `doctor`, `mcp`; ships the docs (`doc/`), the skills and the local test server (`server/`); depends on `trama_core` |
 | `packages/trama_lint` | Analyzer plugin (`analysis_server_plugin`): lint rules and quick fixes for the DSL |
-| `packages/trama_server` | Not published: a small back end (Docker, Caddy) that serves the exported screens behind JWT authentication and lets CI publish them; a starting point for usability tests |
+| `packages/trama_server` | Not published: a small back end (Docker, Caddy) that serves the exported screens behind JWT authentication and lets CI publish them. An example back end to reproduce an environment in tests, never for production; `trama_cli/server/` keeps a copy (`dart run tool/sync_server.dart` in `trama_cli`) |
 | `examples/trama_only` | An app whose screens are all trama (`screens/`, `app/`) |
 | `examples/counter_four_ways` | One shared counter on four screens: Flutter only, trama only, Flutter with trama, trama with Flutter (`contracts/`, `screens/`, `app/`) |
 | `examples/micro_sdui` | A base_app (the root), a base_sdui (`base_sdui/`) that aggregates and exports the `wallet/` and `profile/` micro_sdui packages, and the `contracts/` they share with the app |
 | `integration` | The reference app of the end-to-end tests (Tramarket) |
-| `website` | The documentation site (Docusaurus), published at https://trama.arvidev.com |
+| `website` | The documentation site (plain HTML), published at https://trama.arvidev.com |
 
 ## Prerequisites
 
@@ -174,42 +174,40 @@ on the version of the packages.
 
 The guides live in the documentation site, not in the READMEs: the README
 of each package stays short (what it is, install, a minimal example, links
-to the site), and `packages/*/doc/*.md` only point to the site.
+to the site).
 
-- English pages: `packages/trama_cli/doc/`, inside the CLI package so
-  `trama mcp` searches the same files the site shows (`docs.path` in
-  `website/docusaurus.config.js`). Brazilian Portuguese pages:
-  `website/i18n/pt-BR/docusaurus-plugin-content-docs/current/`, with the
-  same paths. Change both in the same commit. Every heading carries an
-  explicit id (`## Title {#title}`), the same in both languages, so links
-  between pages work in both locales.
-- The order of the pages is `website/sidebars.js`, and it is a path: each
-  numbered section needs only the ones before it (start here, write
-  screens, put it in your app, deliver the screens, grow with teams);
-  recipes, tools and reference come last. A page of the path says what
-  the reader has at the end and names the page it builds on; it does not
-  use a term a later section introduces. The folders do not follow the
-  sections (`reference/`, `guides/`, `app/`...): the ids of published
-  pages are kept so links keep working. `reference/` is not `api/`, which
-  `.gitignore` keeps for dartdoc output.
-- `reference/stability.md` is generated from `STABILITY.md` and
-  `STABILITY.pt-BR.md` (`npm run sync`, run by `start` and `build`): edit
-  those files.
-- Strings of the theme, the navbar, the footer and the sidebar are in
-  `website/i18n/pt-BR/*.json` (`npm run write-translations` adds new keys).
+The site is [`website/`](website), plain HTML with no build step: the
+folder is what is published at `trama.arvidev.com`.
+
+- English pages are at the root (`docs/`, `tools/`), Brazilian Portuguese
+  pages at the same paths under `pt-BR/`. Every page has its twin in the
+  other language; change both in the same commit.
+- Every page is a folder with an `index.html`, and every link ends with
+  `/`, so a plain static server serves it with no rewrite.
+- `assets/nav.js` is the sidebar of `docs/` and `tools/`, in reading
+  order. `assets/site.js` adds what repeats on every page: the header, the
+  sidebar, the table of contents, previous/next, the footer, code
+  highlighting and copy buttons. `assets/site.css` is the theme.
+- Code goes in `<pre><code class="language-dart">` (also `json`, `yaml`,
+  `bash`), HTML-escaped; `data-file="lib/foo.dart"` on the `<pre>` shows the
+  file name. The JSON an example generates goes below it, in a
+  `<details class="generated">` that starts closed.
+- Every example is checked before it goes in: it compiles, and its JSON is
+  the output of `trama export`.
 - Install snippets on the site (`trama: ^0.1.0`) follow the version of the
   packages: `tool/version_sync` checks and rewrites them with the READMEs.
+- `packages/trama_cli/doc/` is the documentation `trama mcp` searches
+  (`trama_docs`), written for agents and generated, never edited by hand:
+  every English page of the site as Markdown and the whole public API from
+  the doc comments. Regenerate it after changing the site or the API:
+  `dart run api_inventory mcp-docs`.
+- `dart run api_inventory coverage` lists the public names no page of the
+  site mentions yet.
 
 ```bash
-cd website
-npm ci
-npm start                 # English, live reload (npm run start:pt for Portuguese)
-npm run build             # both locales; fails on any broken link or anchor
-npm run build:all         # dartdoc of the packages + the site, into website/build
+python3 -m http.server 4310 --directory website   # http://localhost:4310
+node website/scripts/check.mjs                     # links and languages
 ```
-
-`website/build` is the folder that is published: the site at the root,
-Portuguese under `/pt-BR/` and the API reference under `/api/<package>/`.
 
 ## Versions and deprecations
 

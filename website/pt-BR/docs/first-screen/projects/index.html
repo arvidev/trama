@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Criar os projetos · trama</title>
+<meta name="description" content="Comece um projeto trama de um de dois jeitos: as telas numa pasta do app, ou num pacote próprio.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Criar os projetos</h1>
+<p class="lead">Um projeto trama tem duas partes: as telas (base_sdui) e o app (base_app). Há dois jeitos de começar. Escolha um: a escolha vale em todas as páginas desta seção.</p>
+<div class="paths">
+<div class="path" data-path="quick" data-label="Rápido">
+
+<p>As telas ficam numa pasta do app, <code>lib/screens/</code>. Há um único pacote, então é o jeito mais rápido de ver uma tela rodando.</p>
+<ol class="steps">
+<li><p>Crie o app, ou abra o que você já tem:</p>
+<pre><code class="language-bash">
+flutter create --empty foo_app
+cd foo_app
+</code></pre></li>
+<li><p>Adicione os pacotes. O <code>trama_cli</code> é dependência de desenvolvimento: roda na sua máquina, nunca no app.</p>
+<pre><code class="language-bash">
+flutter pub add trama trama_flutter trama_components
+flutter pub add --dev trama_cli
+</code></pre></li>
+<li><p>Crie a pasta das telas:</p>
+<pre><code class="language-bash">
+mkdir lib/screens
+</code></pre></li>
+</ol>
+<pre><code class="language-text">
+foo_app/
+  lib/
+    main.dart
+    screens/          base_sdui: as telas
+  pubspec.yaml
+</code></pre>
+<aside class="warning"><p><strong>Duas regras, mesmo num pacote só</strong>Os arquivos de <code>lib/screens/</code> nunca importam o Flutter, e o resto do app nunca importa <code>lib/screens/</code>. O app lê os arquivos exportados, não o código Dart das telas.</p></aside>
+
+</div>
+<div class="path" data-path="best" data-label="Boas práticas">
+
+<p>As telas ficam num pacote próprio, ao lado do app, no mesmo repositório. O app não depende desse pacote, então não consegue importar uma tela por engano, e as telas podem depois ir para um repositório e um time próprios sem mudanças.</p>
+<ol class="steps">
+<li><p>Crie uma pasta para o projeto e o app dentro dela:</p>
+<pre><code class="language-bash">
+mkdir foo &amp;&amp; cd foo
+flutter create --empty app
+</code></pre></li>
+<li><p>Adicione os pacotes do app:</p>
+<pre><code class="language-bash">
+cd app
+flutter pub add trama_flutter trama_components
+cd ..
+</code></pre></li>
+<li><p>Crie o pacote das telas. É um pacote Dart puro: o <code>pubspec.yaml</code> dele não tem Flutter.</p>
+<pre data-file="screens/pubspec.yaml"><code class="language-yaml">
+name: foo_screens
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+</code></pre></li>
+<li><p>Adicione os pacotes dele. O <code>trama_cli</code> é dependência de desenvolvimento: roda na sua máquina, nunca no app.</p>
+<pre><code class="language-bash">
+cd screens
+dart pub add trama
+dart pub add --dev trama_cli
+cd ..
+</code></pre></li>
+</ol>
+<pre><code class="language-text">
+foo/
+  app/                base_app: o app Flutter
+    lib/main.dart
+    pubspec.yaml
+  screens/            base_sdui: as telas
+    lib/
+    pubspec.yaml
+</code></pre>
+
+</div>
+</div>
+<p>Os pacotes estão explicados em <a href="/pt-BR/docs/packages/">Pacotes</a>.</p>
+<h2 id="next">Próximo</h2>
+<p><a href="/pt-BR/docs/first-screen/screen/">Escrever a tela e o módulo</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

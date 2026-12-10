@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Versions of the app · trama</title>
+<meta name="description" content="Capabilities of each release, candidates kept for older apps, the compatibility gate in CI and the update screen.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Versions of the app</h1>
+<p class="lead">Apps in the hands of users are of many versions, and an older one may lack a component a new screen uses. trama keeps each of them opening the newest version of each screen it can draw.</p>
+
+<h2 id="how">How it works</h2>
+<ul>
+<li>Each exported screen says what it <strong>requires</strong>: components, actions, functions and services, each with a version.</li>
+<li>Each app knows its <strong>capabilities</strong>: what its registry has.</li>
+<li>A screen in the manifest can have several <strong>candidates</strong>; each app opens the newest one it can.</li>
+</ul>
+
+<h2 id="capabilities">1. Write the capabilities of each release</h2>
+<p><a href="/tools/cli/capabilities/"><code>trama capabilities</code></a> calls a function of the app, <strong>without arguments</strong>, that returns its <code>TramaFlutter</code> or its registry, and writes what the registry has. A function for the registry alone, used by <code>buildTrama()</code> too, keeps it simple:</p>
+<pre data-file="app_registry.dart"><code class="language-dart">
+import &#x27;package:trama_components/material.dart&#x27;;
+import &#x27;package:trama_flutter/trama_flutter.dart&#x27;;
+
+import &#x27;contracts/foo_contracts.dart&#x27;;
+import &#x27;foo_badge_builder.dart&#x27;;
+import &#x27;show_foo_toast_handler.dart&#x27;;
+
+/// What the app can draw and run; buildTrama() uses it too.
+TramaWidgets appRegistry() =&gt; TramaWidgets()
+  ..use(materialComponents)
+  ..node(FooBadge.fromJson, const FooBadgeBuilder())
+  ..handler(ShowFooToast.fromJson, const ShowFooToastHandler());
+</code></pre>
+<p>Run it at each release and keep the files (by default it calls <code>lib/trama/host.dart:buildTrama</code>):</p>
+<pre><code class="language-bash">
+dart run trama_cli:trama capabilities --host lib/app_registry.dart:appRegistry --app-version app-2.0
+</code></pre>
+<pre><code class="language-text">
+trama: wrote capabilities/app-2.0.json
+</code></pre>
+
+<h2 id="export">2. Export keeping what older apps open</h2>
+<p>The screen <code>foo/news</code> was published as a plain text. Now it uses <code>FooBadge</code>, which app 1.0 does not have:</p>
+<pre data-file="foo_news_screen.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+import &#x27;../contracts/foo_contracts.dart&#x27;;
+
+final class FooNewsScreen extends Screen {
+  FooNewsScreen() : super(&#x27;foo/news&#x27;);
+
+  late final unread = state(&#x27;unread&#x27;, 2);
+
+  @override
+  Widget build() =&gt; Column(
+    children: [
+      const Text(&#x27;News, now with a badge&#x27;),
+      FooBadge(count: unread, label: &#x27;unread&#x27;),
+    ],
+  );
+}
+</code></pre>
+<p>Exporting over the published manifest (<code>--previous</code>) with the capabilities of the versions still in use (<code>--keep-for</code>) keeps, for each version, the newest candidate it opens:</p>
+<pre><code class="language-bash">
+dart run trama_cli:trama export --out build/trama \
+  --previous published/foo/manifest.json \
+  --keep-for capabilities/app-1.0.json,capabilities/app-2.0.json \
+  --require-compatible
+</code></pre>
+<pre><code class="language-text">
+foo/news
+    app-1.0: older #1, ed1b811f347c (newest needs component foo.badge v1)
+    app-2.0: newest, a2b5f3e78238
+</code></pre>
+<p>App 1.0 keeps opening the text; app 2.0 opens the badge. Both candidates are in the manifest.</p>
+
+<h2 id="gate">3. A gate in CI</h2>
+<p><code>--require-compatible</code> stops the export, with exit code 3 and nothing written, when a version would lose a screen it opened:</p>
+<pre><code class="language-text">
+trama: 1 screen was lost by app versions that opened them; nothing was written:
+  app-1.0: foo/news has no candidate it opens; missing component foo.badge v1
+keep the older candidates with --previous and --keep-for, keep the screen in the package, or stop serving that version (remove its capabilities file)
+</code></pre>
+
+<h2 id="update">4. When nothing is left</h2>
+<p>An app that opens no candidate of a screen, and has none in the assets, gets an error of kind <code>version</code>: show your update screen with <code>errorBuilder</code> (<a href="/docs/app/components/">A component of your own</a>). Inside one screen, <code>Fallback</code> keeps one candidate opening in apps without a component.</p>
+
+<h2 id="next">Next</h2>
+<p><a href="/docs/delivery/secure-infra/">A secure remote infrastructure</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

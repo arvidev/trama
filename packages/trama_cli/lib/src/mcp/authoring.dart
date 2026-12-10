@@ -1,4 +1,3 @@
-import 'package:dart_mcp/server.dart';
 import 'package:trama_core/export.dart' show diagnosticCodes, explainDiagnostic;
 
 import 'docs.dart';
@@ -44,7 +43,7 @@ final class AuthoringToolset extends McpToolset {
             'screens (the classes that extend Screen): the class, the file, '
             'the screen id and whether the export has it.',
         inputSchema: Schema.object(),
-        annotations: ToolAnnotations(readOnlyHint: true),
+        annotations: const ToolAnnotations(readOnlyHint: true),
       ),
       (_) => {
         'project': workspace.context.workingDirectory,
@@ -82,7 +81,7 @@ final class AuthoringToolset extends McpToolset {
             'package': _package,
           },
         ),
-        annotations: ToolAnnotations(readOnlyHint: true),
+        annotations: const ToolAnnotations(readOnlyHint: true),
       ),
       _catalog,
     ),
@@ -99,7 +98,7 @@ final class AuthoringToolset extends McpToolset {
         inputSchema: Schema.object(
           properties: {'package': _package, 'out': _out},
         ),
-        annotations: ToolAnnotations(readOnlyHint: true),
+        annotations: const ToolAnnotations(readOnlyHint: true),
       ),
       (arguments) => workspace.check(
         workspace.package(arguments['package'] as String?),
@@ -128,7 +127,7 @@ final class AuthoringToolset extends McpToolset {
             'out': _out,
           },
         ),
-        annotations: ToolAnnotations(
+        annotations: const ToolAnnotations(
           readOnlyHint: false,
           destructiveHint: false,
           idempotentHint: true,
@@ -165,7 +164,7 @@ final class AuthoringToolset extends McpToolset {
           },
           required: ['document'],
         ),
-        annotations: ToolAnnotations(readOnlyHint: true),
+        annotations: const ToolAnnotations(readOnlyHint: true),
       ),
       (arguments) => workspace.validate(
         workspace.package(arguments['package'] as String?),
@@ -183,7 +182,7 @@ final class AuthoringToolset extends McpToolset {
           properties: {'code': Schema.string()},
           required: ['code'],
         ),
-        annotations: ToolAnnotations(readOnlyHint: true),
+        annotations: const ToolAnnotations(readOnlyHint: true),
       ),
       (arguments) {
         final code = arguments['code']! as String;
@@ -211,7 +210,7 @@ final class AuthoringToolset extends McpToolset {
             'page': Schema.string(
               description:
                   'A page of a previous answer, as '
-                  '"docs/reference/forms-and-lists.md".',
+                  '"docs/guide/screens/lists.md".',
             ),
             'limit': Schema.int(
               description: 'At most this many sections (default 5).',
@@ -220,7 +219,7 @@ final class AuthoringToolset extends McpToolset {
             ),
           },
         ),
-        annotations: ToolAnnotations(readOnlyHint: true),
+        annotations: const ToolAnnotations(readOnlyHint: true),
       ),
       _docs,
     ),

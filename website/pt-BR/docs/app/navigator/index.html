@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navegação com Navigator · trama</title>
+<meta name="description" content="Abra telas trama de um app Flutter com o Navigator, navegue entre telas e para páginas do app, e proteja a saída.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Navegação com Navigator</h1>
+<p class="lead">Como o app abre telas com o <code>Navigator</code> do Flutter, e como uma tela abre outra tela ou uma página do app.</p>
+<p class="note-path">Telas ficam na pasta das telas; o código do app fica no <code>lib/</code> do app (<code>app/lib/</code> com boas práticas).</p>
+
+<h2 id="screens">Duas telas</h2>
+<p><code>FooScreen</code> abre <code>FooDetailsScreen</code> com um parâmetro e soma o que ela devolve:</p>
+<pre data-file="foo_screen.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+import &#x27;foo_details_screen.dart&#x27;;
+
+final class FooScreen extends Screen {
+  FooScreen() : super(&#x27;foo/home&#x27;);
+
+  late final picked = local&lt;int?&gt;(&#x27;picked&#x27;);
+  late final total = state(&#x27;total&#x27;, 0);
+
+  @override
+  Widget build() =&gt; Column(
+    children: [
+      Text(&#x27;Total: $total&#x27;),
+      FilledButton(
+        key: const Key(&#x27;open&#x27;),
+        onPressed:
+            Do.push(
+              FooDetailsScreen(),
+              params: {&#x27;fooId&#x27;: const .literal(&#x27;42&#x27;)},
+              into: picked,
+            ).then(
+              Do.when(
+                picked.isNotNull,
+                then: total.set(total + picked.cast&lt;int&gt;()),
+              ),
+            ),
+        child: const Text(&#x27;Open foo 42&#x27;),
+      ),
+      TextButton(
+        key: const Key(&#x27;profile&#x27;),
+        onPressed: Do.pushNamed(&#x27;/profile&#x27;),
+        child: const Text(&#x27;Profile&#x27;),
+      ),
+    ],
+  );
+}
+</code></pre>
+<pre data-file="foo_details_screen.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+final class FooDetailsScreen extends Screen {
+  FooDetailsScreen() : super(&#x27;foo/details&#x27;);
+
+  late final fooId = param&lt;String&gt;(&#x27;fooId&#x27;);
+
+  @override
+  List&lt;ParamRef&lt;Object?&gt;&gt; get params =&gt; [fooId];
+
+  @override
+  Widget build() =&gt; Column(
+    children: [
+      Text(&#x27;Foo $fooId&#x27;),
+      FilledButton(
+        key: const Key(&#x27;pick&#x27;),
+        onPressed: Do.pop(const .literal(2)),
+        child: const Text(&#x27;Pick 2&#x27;),
+      ),
+    ],
+  );
+}
+</code></pre>
+<p>As duas estão no módulo e são exportadas, como na seção 2.</p>
+
+<h2 id="setup">As rotas que o trama cria</h2>
+<p>Quando o trama abre uma tela sozinho (um <code>Do.push</code>, <code>openTramaScreen</code>, um nome de rota que é um id de tela), ele monta a rota com <code>pageRoute</code>. Uma tela desenha só o conteúdo: o <code>Scaffold</code> e a app bar vêm daqui. <code>pages</code> são as páginas Flutter que uma tela pode abrir pelo nome.</p>
+<pre data-file="trama_setup.dart"><code class="language-dart">
+import &#x27;package:material_ui/material_ui.dart&#x27;;
+import &#x27;package:trama_components/material.dart&#x27;;
+import &#x27;package:trama_flutter/trama_flutter.dart&#x27;;
+
+import &#x27;profile_page.dart&#x27;;
+
+TramaFlutter buildTrama() =&gt; TramaFlutter(
+  registry: (TramaWidgets()..use(materialComponents)).freeze(),
+  remote: const AssetSource(&#x27;assets/trama&#x27;),
+  // The route trama builds when it opens a screen itself.
+  pageRoute: (page, settings) =&gt; MaterialPageRoute(
+    settings: settings,
+    builder: (_) =&gt; Scaffold(
+      appBar: AppBar(),
+      body: SafeArea(child: page),
+    ),
+  ),
+  // The Flutter pages a screen may open by name.
+  pages: {&#x27;/profile&#x27;: (context, arguments) =&gt; const ProfilePage()},
+);
+</code></pre>
+
+<h2 id="app">Abrindo telas pelo app</h2>
+<pre data-file="main.dart"><code class="language-dart">
+import &#x27;package:material_ui/material_ui.dart&#x27;;
+import &#x27;package:trama_flutter/trama_flutter.dart&#x27;;
+
+import &#x27;trama_setup.dart&#x27;;
+
+void main() {
+  final trama = buildTrama();
+  runApp(
+    TramaScope(
+      trama: trama,
+      child: MaterialApp(
+        home: const HomePage(),
+        // A route name that is a screen id opens that screen.
+        onGenerateRoute: trama.onGenerateRoute,
+      ),
+    ),
+  );
+}
+
+class HomePage extends StatelessWidget {
+  const HomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) =&gt; Scaffold(
+    body: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FilledButton(
+            onPressed: () =&gt; openTramaScreen(context, &#x27;foo/home&#x27;),
+            child: const Text(&#x27;Open foo&#x27;),
+          ),
+          TextButton(
+            onPressed: () =&gt; Navigator.pushNamed(
+              context,
+              &#x27;foo/details&#x27;,
+              arguments: {&#x27;fooId&#x27;: &#x27;7&#x27;},
+            ),
+            child: const Text(&#x27;Open foo 7 by name&#x27;),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+</code></pre>
+<ul>
+<li><code>openTramaScreen(context, 'foo/home')</code> abre uma tela e completa com o que ela devolve no pop.</li>
+<li><code>onGenerateRoute: trama.onGenerateRoute</code> faz de um id de tela um nome de rota: <code>Navigator.pushNamed(context, 'foo/details', arguments: {...})</code> abre a tela com esses parâmetros. Deep links funcionam igual. Com rotas próprias: <code>(settings) =&gt; trama.onGenerateRoute(settings) ?? minhasRotas(settings)</code>.</li>
+<li><code>TramaPage('foo/home')</code> é a tela como widget de página, para uma tabela <code>routes:</code>: <code>'/foo': (context) =&gt; const Scaffold(body: TramaPage('foo/home'))</code>.</li>
+</ul>
+
+<h2 id="from-a-screen">Navegando a partir de uma tela</h2>
+<table>
+<thead><tr><th>Dart</th><th>O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>Do.push(FooDetailsScreen(), params: {...}, into: r)</code></td><td>abre uma tela; <code>r</code> recebe o que ela devolve no pop</td></tr>
+<tr><td><code>Do.push(.id(&#x27;foo/details&#x27;))</code></td><td>o mesmo, pelo id: uma tela de outro módulo</td></tr>
+<tr><td><code>Do.pushNamed(&#x27;/profile&#x27;, arguments: ..., into: r)</code></td><td>abre uma página do app</td></tr>
+<tr><td><code>Do.pushReplacement(...), Do.pushReplacementNamed(...)</code></td><td>substitui a rota atual</td></tr>
+<tr><td><code>Do.pushAndRemoveUntil(...), Do.pushNamedAndRemoveUntil(...)</code></td><td>abre e remove rotas até uma</td></tr>
+<tr><td><code>Do.popAndPush(...), Do.popAndPushNamed(...)</code></td><td>fecha esta rota e abre outra</td></tr>
+<tr><td><code>Do.pop(value)</code></td><td>fecha esta rota, devolvendo <code>value</code></td></tr>
+<tr><td><code>Do.maybePop(), Do.popUntil(...), Do.canPop(r)</code></td><td>como no <code>Navigator</code></td></tr>
+</tbody>
+</table>
+<p><code>Do.pushNamed('/profile')</code> abre, nesta ordem: o que o <code>onRoute</code> do <code>TramaFlutter</code> devolve; a página de <code>pages</code>; ou as rotas nomeadas do <code>MaterialApp</code>. Quando as telas vêm de um servidor que você não controla por inteiro, <code>allowNamedRoute</code> diz quais nomes o último passo pode abrir. A página Flutter responde com <code>Navigator.pop(context, value)</code>, e o valor vai para o <code>into</code> da tela.</p>
+
+<h2 id="exit-guard">Perguntar antes de sair</h2>
+<p><code>canPop</code> diz se o usuário pode sair livremente; quando é falso, <code>onPopRequest</code> roda e o resultado dele decide:</p>
+<pre data-file="foo_edit_screen.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+final class FooEditScreen extends Screen {
+  FooEditScreen() : super(&#x27;foo/edit&#x27;);
+
+  late final note = state(&#x27;note&#x27;, &#x27;&#x27;);
+  late final dirty = state(&#x27;dirty&#x27;, false);
+  late final leave = local&lt;bool?&gt;(&#x27;leave&#x27;);
+
+  // Leaving is free until the user types.
+  @override
+  Value&lt;bool&gt; get canPop =&gt; dirty.not();
+
+  // Otherwise, this runs and its result says whether to leave.
+  @override
+  Action get onPopRequest =&gt; Do.showDialog(
+    builder: (context) =&gt; AlertDialog(
+      title: const Text(&#x27;Discard the note?&#x27;),
+      actions: [
+        TextButton(
+          onPressed: Do.pop(const .literal(false)),
+          child: const Text(&#x27;Stay&#x27;),
+        ),
+        FilledButton(
+          onPressed: Do.pop(const .literal(true)),
+          child: const Text(&#x27;Discard&#x27;),
+        ),
+      ],
+    ),
+    into: leave,
+  ).then(Do.returns(leave.eq(const .literal(true))));
+
+  @override
+  Widget build() =&gt; TextField(
+    key: const Key(&#x27;note&#x27;),
+    bind: note,
+    onChanged: dirty.set(const .literal(true)),
+    decoration: const InputDecoration(labelText: &#x27;Note&#x27;),
+  );
+}
+</code></pre>
+
+<h2 id="next">Próximo</h2>
+<p><a href="/pt-BR/docs/app/go-router/">Navegação com go_router</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

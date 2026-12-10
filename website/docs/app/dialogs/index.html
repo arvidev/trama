@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dialogs and sheets · trama</title>
+<meta name="description" content="Dialogs and sheets with a node, a screen or a page of the app, opened from a screen or from the app.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Dialogs and sheets</h1>
+<p class="lead">A dialog or a sheet can show a node of the screen, a whole trama screen or a page of the app. The value it pops comes back to who opened it.</p>
+<p class="note-path">Screens go in the folder of the screens; app code goes in <code>lib/</code> of the app (<code>app/lib/</code> with good practices).</p>
+
+<h2 id="from-a-screen">From a screen</h2>
+<p>A picker as a screen of its own:</p>
+<pre data-file="foo_picker_screen.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+final class FooPickerScreen extends Screen {
+  FooPickerScreen() : super(&#x27;foo/picker&#x27;);
+
+  @override
+  Widget build() =&gt; Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      ListTile(title: const Text(&#x27;Small&#x27;), onTap: Do.pop(const .literal(&#x27;S&#x27;))),
+      ListTile(title: const Text(&#x27;Large&#x27;), onTap: Do.pop(const .literal(&#x27;L&#x27;))),
+    ],
+  );
+}
+</code></pre>
+<p>Another screen opens it in a bottom sheet and keeps the choice:</p>
+<pre data-file="foo_sheet_screen.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+import &#x27;foo_picker_screen.dart&#x27;;
+
+final class FooSheetScreen extends Screen {
+  FooSheetScreen() : super(&#x27;foo/sheet&#x27;);
+
+  late final size = state&lt;String?&gt;(&#x27;size&#x27;, null);
+  late final choice = local&lt;String?&gt;(&#x27;choice&#x27;);
+
+  @override
+  Widget build() =&gt; Column(
+    children: [
+      Text(&#x27;Size: ${size.orElse(const .literal(&#x27;none&#x27;))}&#x27;),
+      FilledButton(
+        onPressed: Do.showModalBottomSheet(
+          screen: FooPickerScreen(),
+          into: choice,
+        ).then(Do.when(choice.isNotNull, then: size.set(choice))),
+        child: const Text(&#x27;Choose a size&#x27;),
+      ),
+    ],
+  );
+}
+</code></pre>
+<table>
+<thead><tr><th>Content</th><th>State</th></tr></thead>
+<tbody>
+<tr><td><code>child:</code> or <code>builder:</code></td><td>a node of this screen: it reads and writes the state of this screen</td></tr>
+<tr><td><code>screen:</code> + <code>params:</code></td><td>another screen, with its own state</td></tr>
+<tr><td><code>routeName:</code> + <code>arguments:</code></td><td>a page of the app</td></tr>
+</tbody>
+</table>
+<p>The Material ones (<code>Do.showDialog</code>, <code>Do.showModalBottomSheet</code>, the snack bars and the pickers) need <code>materialComponents</code>; <code>Do.showGeneralDialog</code> works with any builders. The list is in <a href="/docs/screens/built-in/">Built-in components and actions</a>.</p>
+
+<h2 id="from-the-app">From the app</h2>
+<pre><code class="language-dart">
+final size = await presentTramaScreen(context, &#x27;modalBottomSheet&#x27;, &#x27;foo/picker&#x27;);
+</code></pre>
+<p>The type is the name of a presenter: <code>generalDialog</code>, <code>dialog</code>, <code>modalBottomSheet</code>, or one of your design system registered with <code>registry.presenter(name, ...)</code>.</p>
+
+<h2 id="next">Next</h2>
+<p><a href="/docs/app/contracts/">Contracts</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

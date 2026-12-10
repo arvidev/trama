@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O que o servidor serve · trama</title>
+<meta name="description" content="As requisições que o app faz, as respostas que ele entende, a ordem de uma publicação e um servidor que escolhe para cada app.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>O que o servidor serve</h1>
+<p class="lead">O app lê dois tipos de arquivo, por <code>GET</code> HTTP simples. Qualquer servidor que devolve os arquivos do <code>trama export</code> funciona: um bucket, uma CDN, um host estático ou um servidor seu.</p>
+
+<h2 id="requests">As requisições</h2>
+<p>Com <code>HttpTramaSource(Uri.parse('https://screens.example.com/trama/'))</code>, para abrir <code>foo/details</code>:</p>
+<pre><code class="language-text">
+GET https://screens.example.com/trama/foo/manifest.json
+GET https://screens.example.com/trama/foo/files/details.d06f12b838c1.json
+</code></pre>
+<p>A pasta é o <code>--out</code> do export, do jeito que está: publicar é copiá-la.</p>
+
+<h2 id="answers">As respostas</h2>
+<table>
+<thead><tr><th>Resposta</th><th>O que o app faz</th></tr></thead>
+<tbody>
+<tr><td><code>200</code></td><td>usa o body; um manifest com <code>ETag</code> é pedido de novo com <code>If-None-Match</code></td></tr>
+<tr><td><code>304</code></td><td>mantém o manifest que tem</td></tr>
+<tr><td><code>401</code></td><td>não autorizado: veja <a href="/pt-BR/docs/delivery/auth/">Autenticação</a></td></tr>
+<tr><td><code>404</code></td><td>não encontrado; o próximo lugar (cache, assets) é tentado</td></tr>
+</tbody>
+</table>
+<p>Publique os arquivos primeiro e o manifest por último: um manifest nunca aponta para um arquivo que ainda não está lá. Os arquivos são nomeados pelo hash, então nunca mudam e os antigos podem ficar para apps mais velhos.</p>
+
+<h2 id="negotiation">Um servidor que escolhe para cada app</h2>
+<p>Um servidor seu pode responder a cada app só com os candidatos que ele abre. O app diz qual app é com <code>CapabilitiesHeader</code>, que manda o header <code>x-trama-capabilities</code> (o hash das capacidades daquele app) em toda requisição de manifest:</p>
+<pre><code class="language-dart">
+final registry = (TramaWidgets()..use(materialComponents)).freeze();
+
+TramaFlutter(
+  registry: registry,
+  remote: CapabilitiesHeader(
+    HttpTramaSource(Uri.parse(&#x27;https://screens.example.com/trama/&#x27;)),
+    registry.capabilities,
+  ),
+)
+</code></pre>
+<p>Num servidor Dart, os arquivos de capacidades dos apps lançados (<a href="/pt-BR/docs/delivery/versions/">Versões do app</a>) e <code>Manifest.select</code> dão a resposta; um header que ele não conhece recebe o manifest inteiro:</p>
+<pre data-file="negotiation.dart"><code class="language-dart">
+import &#x27;dart:convert&#x27;;
+import &#x27;dart:io&#x27;;
+
+import &#x27;package:trama_flutter/trama_flutter.dart&#x27;;
+
+/// The capabilities of every released app, by the hash the app sends.
+Map&lt;String, Capabilities&gt; releasedApps(Directory folder) =&gt; {
+  for (final file in folder.listSync().whereType&lt;File&gt;())
+    if (Capabilities.fromJson(
+          jsonDecode(file.readAsStringSync()) as Map&lt;String, Object?&gt;,
+        )
+        case final app)
+      app.hash: app,
+};
+
+/// The manifest an app gets: only the candidates it opens.
+Manifest manifestFor(
+  Manifest published,
+  Map&lt;String, Capabilities&gt; released,
+  String? header,
+) =&gt; switch (released[header]) {
+  final app? =&gt; published.select(app),
+  null =&gt; published,
+};
+</code></pre>
+<p>Em outra linguagem, <a href="/pt-BR/tools/cli/export/"><code>trama export --manifest-schema</code></a> escreve o JSON Schema do manifest.</p>
+
+<h2 id="next">Próximo</h2>
+<p><a href="/pt-BR/docs/delivery/auth/">Autenticação</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

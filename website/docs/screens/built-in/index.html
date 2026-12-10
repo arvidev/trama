@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Built-in components and actions · trama</title>
+<meta name="description" content="Every built-in component, action and function of trama, by category, and the builders that draw them.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Built-in components and actions</h1>
+<p class="lead">What a screen can use without anything of your own: about 130 components with the names and the props of Flutter, the actions and the functions of the expressions. They are the facilitators of trama: the app draws them with the builders of <code>trama_components</code>.</p>
+
+<h2 id="builders">Which builders the app registers</h2>
+<table>
+<thead><tr><th>In the app</th><th>What it draws</th></tr></thead>
+<tbody>
+<tr><td><code>materialComponents</code><br><small><code>package:trama_components/material.dart</code></small></td><td>Every component and action of this page, with Material.</td></tr>
+<tr><td><code>widgetComponents</code><br><small><code>package:trama_components/widgets.dart</code></small></td><td>The ones without the <sup>M</sup> mark, without Material. The marked ones need a builder of your design system.</td></tr>
+</tbody>
+</table>
+
+<h2 id="components">Components</h2>
+<p>Each one is written as in Flutter, from <code>package:trama/widgets.dart</code>. <sup>M</sup>: needs <code>materialComponents</code>.</p>
+<h3 id="c-layout">Layout (26)</h3>
+<p class="chips"><code>Align</code> <code>AspectRatio</code> <code>Center</code> <code>ClipOval</code> <code>ClipRRect</code> <code>Column</code> <code>ConstrainedBox</code> <code>Container</code> <code>DecoratedBox</code> <code>Expanded</code> <code>FittedBox</code> <code>Flexible</code> <code>FractionallySizedBox</code> <code>IndexedStack</code> <code>LayoutBuilder</code> <code>Opacity</code> <code>Padding</code> <code>Positioned</code> <code>Row</code> <code>SafeArea</code> <code>SizedBox</code> <code>Spacer</code> <code>Stack</code> <code>Transform</code> <code>Visibility</code> <code>Wrap</code></p>
+<h3 id="c-text">Text, icons and images (5)</h3>
+<p class="chips"><code>Icon</code> <code>Image</code> <code>SelectableText</code><sup>M</sup> <code>Text</code> <code>TextSpan</code></p>
+<h3 id="c-buttons">Buttons, chips and menus (16)</h3>
+<p class="chips"><code>ActionChip</code><sup>M</sup> <code>ButtonSegment</code><sup>M</sup> <code>Chip</code><sup>M</sup> <code>ChoiceChip</code><sup>M</sup> <code>ElevatedButton</code><sup>M</sup> <code>FilledButton</code><sup>M</sup> <code>FilterChip</code><sup>M</sup> <code>FloatingActionButton</code><sup>M</sup> <code>IconButton</code><sup>M</sup> <code>InputChip</code><sup>M</sup> <code>OutlinedButton</code><sup>M</sup> <code>PopupMenuButton</code><sup>M</sup> <code>PopupMenuDivider</code><sup>M</sup> <code>PopupMenuItem</code><sup>M</sup> <code>SegmentedButton</code><sup>M</sup> <code>TextButton</code><sup>M</sup></p>
+<h3 id="c-forms">Forms and inputs (20)</h3>
+<p class="chips"><code>CalendarDatePicker</code><sup>M</sup> <code>Checkbox</code><sup>M</sup> <code>CheckboxListTile</code><sup>M</sup> <code>DropdownButton</code><sup>M</sup> <code>DropdownButtonFormField</code><sup>M</sup> <code>DropdownMenu</code><sup>M</sup> <code>DropdownMenuEntry</code><sup>M</sup> <code>DropdownMenuFormField</code><sup>M</sup> <code>DropdownMenuItem</code><sup>M</sup> <code>Form</code> <code>FormField</code> <code>InputDatePickerFormField</code><sup>M</sup> <code>Radio</code><sup>M</sup> <code>RadioGroup</code> <code>RadioListTile</code><sup>M</sup> <code>Slider</code><sup>M</sup> <code>Switch</code><sup>M</sup> <code>SwitchListTile</code><sup>M</sup> <code>TextField</code><sup>M</sup> <code>TextFormField</code><sup>M</sup></p>
+<h3 id="c-scrolling">Lists and scrolling (18)</h3>
+<p class="chips"><code>CustomScrollView</code> <code>Dismissible</code> <code>GridView</code> <code>ListView</code> <code>PageView</code> <code>PinnedHeaderSliver</code> <code>RefreshIndicator</code><sup>M</sup> <code>SingleChildScrollView</code> <code>SliverAppBar</code><sup>M</sup> <code>SliverFillRemaining</code> <code>SliverFixedExtentList</code> <code>SliverGrid</code> <code>SliverList</code> <code>SliverMainAxisGroup</code> <code>SliverPadding</code> <code>SliverSafeArea</code> <code>SliverToBoxAdapter</code> <code>SliverVisibility</code></p>
+<h3 id="c-navigation">Structure and navigation (17)</h3>
+<p class="chips"><code>AppBar</code><sup>M</sup> <code>BackButton</code><sup>M</sup> <code>BottomAppBar</code><sup>M</sup> <code>BottomNavigationBar</code><sup>M</sup> <code>BottomNavigationBarItem</code><sup>M</sup> <code>CloseButton</code><sup>M</sup> <code>DefaultTabController</code><sup>M</sup> <code>Drawer</code><sup>M</sup> <code>DrawerHeader</code><sup>M</sup> <code>NavigationBar</code><sup>M</sup> <code>NavigationDestination</code><sup>M</sup> <code>NavigationDrawer</code><sup>M</sup> <code>NavigationDrawerDestination</code><sup>M</sup> <code>Scaffold</code><sup>M</sup> <code>Tab</code><sup>M</sup> <code>TabBar</code><sup>M</sup> <code>TabBarView</code><sup>M</sup></p>
+<h3 id="c-surfaces">Surfaces, dialogs and feedback (13)</h3>
+<p class="chips"><code>AlertDialog</code><sup>M</sup> <code>Card</code><sup>M</sup> <code>CircularProgressIndicator</code><sup>M</sup> <code>Dialog</code><sup>M</sup> <code>Divider</code><sup>M</sup> <code>ExpansionTile</code><sup>M</sup> <code>LinearProgressIndicator</code><sup>M</sup> <code>ListTile</code><sup>M</sup> <code>SimpleDialog</code><sup>M</sup> <code>SimpleDialogOption</code><sup>M</sup> <code>SnackBar</code><sup>M</sup> <code>SnackBarAction</code><sup>M</sup> <code>VerticalDivider</code><sup>M</sup></p>
+<h3 id="c-interaction">Gestures, animation and accessibility (11)</h3>
+<p class="chips"><code>AnimatedContainer</code> <code>AnimatedCrossFade</code> <code>AnimatedOpacity</code> <code>AnimatedSize</code> <code>AnimatedSwitcher</code> <code>GestureDetector</code> <code>Hero</code> <code>InkWell</code><sup>M</sup> <code>PopScope</code> <code>Semantics</code> <code>Tooltip</code><sup>M</sup></p>
+<h3 id="c-core">Of trama (3)</h3>
+<p class="chips"><code>Defer</code> <code>HostSlot</code> <code>Fallback</code></p>
+
+
+<h2 id="actions">Actions</h2>
+<p>Written with <code>Do</code>. The first two groups are in <a href="/docs/screens/actions/">Actions and events</a>; services and navigation are in section 4.</p>
+<h3 id="a-state">State and flow</h3>
+<p class="chips"><code>set</code> <code>Do.all</code> <code>Do.when</code> <code>Do.parallel</code> <code>Do.unawaited</code> <code>Do.run</code> <code>Do.returns</code> <code>Do.nothing</code></p>
+<h3 id="a-events">Events and nodes</h3>
+<p class="chips"><code>Do.emit</code> <code>Do.emitSensitive</code> <code>Do.method</code></p>
+<h3 id="a-services">Services of the app</h3>
+<p class="chips"><code>Do.get</code> <code>Do.post</code> <code>Do.put</code> <code>Do.patch</code> <code>Do.delete</code> <code>Do.fetch</code></p>
+<h3 id="a-lists">Feeds</h3>
+<p class="chips"><code>feed.loadMore()</code> <code>feed.refresh()</code></p>
+<h3 id="a-nav">Navigation</h3>
+<p class="chips"><code>Do.push</code> <code>Do.pushNamed</code> <code>Do.pushReplacement</code> <code>Do.pushReplacementNamed</code> <code>Do.pushAndRemoveUntil</code> <code>Do.pushNamedAndRemoveUntil</code> <code>Do.popAndPush</code> <code>Do.popAndPushNamed</code> <code>Do.pop</code> <code>Do.maybePop</code> <code>Do.popUntil</code> <code>Do.canPop</code> <code>Do.showGeneralDialog</code></p>
+<h3 id="a-material">Material</h3>
+<p class="chips"><code>Do.showDialog</code><sup>M</sup> <code>Do.showAdaptiveDialog</code><sup>M</sup> <code>Do.showModalBottomSheet</code><sup>M</sup> <code>Do.showSnackBar</code><sup>M</sup> <code>Do.hideCurrentSnackBar</code><sup>M</sup> <code>Do.removeCurrentSnackBar</code><sup>M</sup> <code>Do.clearSnackBars</code><sup>M</sup> <code>Do.showDatePicker</code><sup>M</sup> <code>Do.showDateRangePicker</code><sup>M</sup> <code>Do.showTimePicker</code><sup>M</sup></p>
+
+<p>A dialog, then a snack bar:</p>
+<pre data-file="foo_screen.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+final class FooScreen extends Screen {
+  FooScreen() : super(&#x27;foo/home&#x27;);
+
+  late final confirm = local&lt;bool?&gt;(&#x27;confirm&#x27;);
+
+  @override
+  Widget build() =&gt; FilledButton(
+    key: const Key(&#x27;delete&#x27;),
+    onPressed: Do.showDialog(
+      builder: (context) =&gt; AlertDialog(
+        title: const Text(&#x27;Delete the foo?&#x27;),
+        actions: [
+          TextButton(
+            onPressed: Do.pop(const .literal(false)),
+            child: const Text(&#x27;Cancel&#x27;),
+          ),
+          FilledButton(
+            onPressed: Do.pop(const .literal(true)),
+            child: const Text(&#x27;Delete&#x27;),
+          ),
+        ],
+      ),
+      into: confirm,
+    ).then(
+      Do.when(
+        confirm,
+        then: Do.showSnackBar(const SnackBar(content: Text(&#x27;Deleted&#x27;))),
+      ),
+    ),
+    child: const Text(&#x27;Delete&#x27;),
+  );
+}
+</code></pre>
+<details class="generated">
+  <summary>Generated JSON: <code>foo/home</code></summary>
+  <pre><code class="language-json">
+{
+  &quot;sdui&quot;: 1,
+  &quot;id&quot;: &quot;foo/home&quot;,
+  &quot;root&quot;: {
+    &quot;type&quot;: &quot;filledButton&quot;,
+    &quot;id&quot;: &quot;delete&quot;,
+    &quot;on&quot;: {
+      &quot;pressed&quot;: [
+        {
+          &quot;do&quot;: &quot;showDialog&quot;,
+          &quot;child&quot;: {
+            &quot;type&quot;: &quot;alertDialog&quot;,
+            &quot;slots&quot;: {
+              &quot;title&quot;: {
+                &quot;type&quot;: &quot;text&quot;,
+                &quot;data&quot;: &quot;Delete the foo?&quot;
+              },
+              &quot;actions&quot;: [
+                {
+                  &quot;type&quot;: &quot;textButton&quot;,
+                  &quot;on&quot;: {
+                    &quot;pressed&quot;: [
+                      {
+                        &quot;do&quot;: &quot;pop&quot;,
+                        &quot;result&quot;: false
+                      }
+                    ]
+                  },
+                  &quot;children&quot;: [
+                    {
+                      &quot;type&quot;: &quot;text&quot;,
+                      &quot;data&quot;: &quot;Cancel&quot;
+                    }
+                  ]
+                },
+                {
+                  &quot;type&quot;: &quot;filledButton&quot;,
+                  &quot;on&quot;: {
+                    &quot;pressed&quot;: [
+                      {
+                        &quot;do&quot;: &quot;pop&quot;,
+                        &quot;result&quot;: true
+                      }
+                    ]
+                  },
+                  &quot;children&quot;: [
+                    {
+                      &quot;type&quot;: &quot;text&quot;,
+                      &quot;data&quot;: &quot;Delete&quot;
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          &quot;as&quot;: &quot;confirm&quot;
+        },
+        {
+          &quot;do&quot;: &quot;if&quot;,
+          &quot;when&quot;: &quot;confirm&quot;,
+          &quot;then&quot;: [
+            {
+              &quot;do&quot;: &quot;showSnackBar&quot;,
+              &quot;child&quot;: {
+                &quot;type&quot;: &quot;snackBar&quot;,
+                &quot;slots&quot;: {
+                  &quot;content&quot;: {
+                    &quot;type&quot;: &quot;text&quot;,
+                    &quot;data&quot;: &quot;Deleted&quot;
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    &quot;children&quot;: [
+      {
+        &quot;type&quot;: &quot;text&quot;,
+        &quot;data&quot;: &quot;Delete&quot;
+      }
+    ]
+  }
+}
+</code></pre>
+</details>
+
+<h2 id="functions">Functions of the expressions (41)</h2>
+<p>The functions the app evaluates; the Dart methods of <a href="/docs/screens/state/">State and expressions</a> write them for you.</p>
+<p class="chips"><code>abs</code> <code>all</code> <code>any</code> <code>append</code> <code>ceil</code> <code>clamp</code> <code>contains</code> <code>endsWith</code> <code>filter</code> <code>find</code> <code>first</code> <code>floor</code> <code>int</code> <code>isEmpty</code> <code>isNotEmpty</code> <code>join</code> <code>keys</code> <code>last</code> <code>len</code> <code>lower</code> <code>map</code> <code>max</code> <code>merge</code> <code>min</code> <code>num</code> <code>put</code> <code>range</code> <code>removeAt</code> <code>replace</code> <code>reverse</code> <code>round</code> <code>skip</code> <code>sort</code> <code>split</code> <code>startsWith</code> <code>str</code> <code>sum</code> <code>take</code> <code>trim</code> <code>upper</code> <code>values</code></p>
+
+<h2 id="next">Next</h2>
+<p><a href="/docs/screens/testing/">Testing screens</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

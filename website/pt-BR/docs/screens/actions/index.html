@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ações e eventos · trama</title>
+<meta name="description" content="O que uma tela faz: passos, encadeamento, ações nomeadas, eventos do e para o app, e políticas.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Ações e eventos</h1>
+<p class="lead">Uma ação é o que uma tela faz quando algo acontece: um toque, uma mudança, a tela abrindo, um evento do app. Ações são passos no JSON que o app executa.</p>
+<p class="note-path">Os arquivos desta seção ficam na pasta das telas: <code>lib/screens/</code> (rápido) ou <code>screens/lib/</code> (boas práticas).</p>
+<pre data-file="foo_screen.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+final class FooScreen extends Screen {
+  FooScreen() : super(&#x27;foo/home&#x27;);
+
+  late final count = state(&#x27;count&#x27;, 0);
+  late final message = state(&#x27;message&#x27;, &#x27;&#x27;);
+
+  late final save = NamedAction&lt;int&gt;(
+    &#x27;save&#x27;,
+    build: (p) =&gt; Do.all([
+      message.set(.literal(&#x27;Saved $count&#x27;)),
+      Do.emit(&#x27;foo.saved&#x27;, count),
+      Do.returns(count),
+    ]),
+  );
+
+  @override
+  Action get onInit =&gt; message.set(const .literal(&#x27;Ready&#x27;));
+
+  @override
+  Map&lt;String, Action&gt; get on =&gt; {
+    &#x27;reset&#x27;: count.set(const .literal(0)),
+    &#x27;setCount&#x27;: count.set(event[&#x27;value&#x27;].cast&lt;int&gt;()),
+  };
+
+  @override
+  Widget build() =&gt; Column(
+    children: [
+      Text(&#x27;$message&#x27;),
+      Text(&#x27;$count taps&#x27;),
+      FilledButton(
+        key: const Key(&#x27;add&#x27;),
+        onPressed: count
+            .set(count + const .literal(1))
+            .then(
+              Do.when(
+                count &gt; const .literal(4),
+                then: count.set(const .literal(0)),
+              ),
+            ),
+        child: const Text(&#x27;+&#x27;),
+      ),
+      FilledButton(
+        key: const Key(&#x27;save&#x27;),
+        onPressed: Do.run(save),
+        child: const Text(&#x27;Save&#x27;),
+      ),
+    ],
+  );
+}
+</code></pre>
+<details class="generated">
+  <summary>JSON gerado: <code>foo/home</code></summary>
+  <pre><code class="language-json">
+{
+  &quot;sdui&quot;: 1,
+  &quot;id&quot;: &quot;foo/home&quot;,
+  &quot;state&quot;: {
+    &quot;message&quot;: &quot;&quot;,
+    &quot;count&quot;: 0
+  },
+  &quot;actions&quot;: {
+    &quot;save&quot;: [
+      {
+        &quot;do&quot;: &quot;set&quot;,
+        &quot;path&quot;: &quot;message&quot;,
+        &quot;value&quot;: {
+          &quot;$&quot;: &quot;&#x27;Saved ${count}&#x27;&quot;
+        }
+      },
+      {
+        &quot;do&quot;: &quot;emit&quot;,
+        &quot;name&quot;: &quot;foo.saved&quot;,
+        &quot;data&quot;: {
+          &quot;$&quot;: &quot;count&quot;
+        }
+      },
+      {
+        &quot;do&quot;: &quot;return&quot;,
+        &quot;value&quot;: {
+          &quot;$&quot;: &quot;count&quot;
+        }
+      }
+    ]
+  },
+  &quot;on&quot;: {
+    &quot;init&quot;: [
+      {
+        &quot;do&quot;: &quot;set&quot;,
+        &quot;path&quot;: &quot;message&quot;,
+        &quot;value&quot;: &quot;Ready&quot;
+      }
+    ],
+    &quot;reset&quot;: [
+      {
+        &quot;do&quot;: &quot;set&quot;,
+        &quot;path&quot;: &quot;count&quot;,
+        &quot;value&quot;: 0
+      }
+    ],
+    &quot;setCount&quot;: [
+      {
+        &quot;do&quot;: &quot;set&quot;,
+        &quot;path&quot;: &quot;count&quot;,
+        &quot;value&quot;: {
+          &quot;$&quot;: &quot;event.value&quot;
+        }
+      }
+    ]
+  },
+  &quot;root&quot;: {
+    &quot;type&quot;: &quot;column&quot;,
+    &quot;children&quot;: [
+      {
+        &quot;type&quot;: &quot;text&quot;,
+        &quot;data&quot;: {
+          &quot;$&quot;: &quot;&#x27;${message}&#x27;&quot;
+        }
+      },
+      {
+        &quot;type&quot;: &quot;text&quot;,
+        &quot;data&quot;: {
+          &quot;$&quot;: &quot;&#x27;${count} taps&#x27;&quot;
+        }
+      },
+      {
+        &quot;type&quot;: &quot;filledButton&quot;,
+        &quot;id&quot;: &quot;add&quot;,
+        &quot;on&quot;: {
+          &quot;pressed&quot;: [
+            {
+              &quot;do&quot;: &quot;set&quot;,
+              &quot;path&quot;: &quot;count&quot;,
+              &quot;value&quot;: {
+                &quot;$&quot;: &quot;count + 1&quot;
+              }
+            },
+            {
+              &quot;do&quot;: &quot;if&quot;,
+              &quot;when&quot;: &quot;count &gt; 4&quot;,
+              &quot;then&quot;: [
+                {
+                  &quot;do&quot;: &quot;set&quot;,
+                  &quot;path&quot;: &quot;count&quot;,
+                  &quot;value&quot;: 0
+                }
+              ]
+            }
+          ]
+        },
+        &quot;children&quot;: [
+          {
+            &quot;type&quot;: &quot;text&quot;,
+            &quot;data&quot;: &quot;+&quot;
+          }
+        ]
+      },
+      {
+        &quot;type&quot;: &quot;filledButton&quot;,
+        &quot;id&quot;: &quot;save&quot;,
+        &quot;on&quot;: {
+          &quot;pressed&quot;: [
+            {
+              &quot;do&quot;: &quot;run&quot;,
+              &quot;name&quot;: &quot;save&quot;
+            }
+          ]
+        },
+        &quot;children&quot;: [
+          {
+            &quot;type&quot;: &quot;text&quot;,
+            &quot;data&quot;: &quot;Save&quot;
+          }
+        ]
+      }
+    ]
+  }
+}
+</code></pre>
+</details>
+
+<h2 id="steps">Passos e encadeamento</h2>
+<table>
+<thead><tr><th>Dart</th><th>O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>count.set(value)</code></td><td>escreve um estado</td></tr>
+<tr><td><code>a.then(b)</code></td><td><code>a</code>, depois <code>b</code></td></tr>
+<tr><td><code>Do.all([a, b])</code></td><td>os passos em ordem</td></tr>
+<tr><td><code>Do.when(cond, then: a, orElse: b)</code></td><td><code>a</code> ou <code>b</code></td></tr>
+<tr><td><code>Do.parallel([a, b])</code></td><td>começa os dois; o próximo passo roda quando os dois terminam</td></tr>
+<tr><td><code>Do.unawaited(a)</code></td><td>começa <code>a</code> e segue sem esperar</td></tr>
+<tr><td><code>a.whenComplete(b)</code></td><td><code>b</code> depois de <code>a</code>, aconteça o que acontecer</td></tr>
+<tr><td><code>Do.run(save, args, into)</code></td><td>executa uma ação nomeada</td></tr>
+<tr><td><code>Do.returns(value)</code></td><td>o resultado de uma ação nomeada</td></tr>
+<tr><td><code>Do.emit(&#x27;name&#x27;, data)</code></td><td>um evento para o app</td></tr>
+<tr><td><code>Do.nothing</code></td><td>nenhum passo</td></tr>
+</tbody>
+</table>
+<p>Chamar um serviço do app e navegar também são ações: veja a seção 4.</p>
+
+<h2 id="named-actions">Ações nomeadas</h2>
+<p><code>NamedAction</code> escreve uma sequência uma vez, com um nome, e <code>Do.run</code> a executa de qualquer lugar da tela. <code>params:</code> lista os argumentos, lidos com <code>p('nome')</code>; <code>Do.returns</code> dá o resultado, que <code>Do.run(save, {}, result)</code> põe num <code>local</code>.</p>
+
+<h2 id="lifecycle">Quando a tela abre</h2>
+<p><code>onInit</code> roda uma vez, quando a tela abre.</p>
+
+<h2 id="events-to-the-app">Eventos para o app</h2>
+<p><code>Do.emit('foo.saved', count)</code> manda um evento com nome e dados. O app recebe em <code>onEvent</code>:</p>
+<pre><code class="language-dart">
+TramaScreen(
+  &#x27;foo/home&#x27;,
+  onEvent: (event) =&gt; print(&#x27;${event.name}: ${event.data}&#x27;), // foo.saved: 2
+)
+</code></pre>
+
+<h2 id="events-from-the-app">Eventos do app</h2>
+<p><code>on</code> liga o nome de um evento a uma ação; <code>event['value']</code> lê os dados do evento. O app o manda pelo controller da tela:</p>
+<pre><code class="language-dart">
+TramaController? controller;
+
+TramaScreen(&#x27;foo/home&#x27;, onController: (c) =&gt; controller = c)
+
+await controller?.dispatch(&#x27;setCount&#x27;, {&#x27;value&#x27;: 9});
+</code></pre>
+
+<h2 id="policies">Disparar de novo durante a execução</h2>
+<p><code>.policy(...)</code> diz o que acontece quando o evento dispara de novo antes de a ação terminar; <code>.debounce(duração)</code> espera os disparos pararem:</p>
+<table><tbody>
+<tr><td><code>.drop</code></td><td>(padrão) o novo disparo é ignorado: um toque duplo roda uma vez</td></tr>
+<tr><td><code>.restart</code></td><td>a sequência em andamento é cancelada e uma nova começa</td></tr>
+<tr><td><code>.queue</code></td><td>o novo disparo espera o anterior</td></tr>
+</tbody></table>
+<pre data-file="chaining.dart"><code class="language-dart">
+final class ChainingScreen extends Screen {
+  ChainingScreen() : super(&#x27;foo/chaining&#x27;);
+
+  late final query = state(&#x27;query&#x27;, &#x27;&#x27;);
+  late final a = state(&#x27;a&#x27;, 0);
+  late final b = state(&#x27;b&#x27;, 0);
+  late final busy = state(&#x27;busy&#x27;, false);
+  late final result = local&lt;int?&gt;(&#x27;result&#x27;);
+
+  late final search = NamedAction&lt;int&gt;(
+    &#x27;search&#x27;,
+    build: (p) =&gt; Do.returns(query.length),
+  );
+
+  @override
+  Widget build() =&gt; Column(
+    children: [
+      TextField(
+        bind: query,
+        onChanged: Do.run(search).debounce(
+          const Duration(milliseconds: 300),
+          policy: .restart,
+        ),
+      ),
+      FilledButton(
+        onPressed: Do.all([
+          busy.set(const .literal(true)),
+          Do.parallel([
+            a.set(const .literal(1)),
+            b.set(const .literal(2)),
+          ]),
+          Do.unawaited(Do.emit(&#x27;foo.opened&#x27;)),
+          Do.run(search, const {}, result),
+        ])
+            .whenComplete(busy.set(const .literal(false)))
+            .policy(.queue),
+        child: const Text(&#x27;Go&#x27;),
+      ),
+      Text(&#x27;${lit(100) - a}&#x27;),
+    ],
+  );
+}
+</code></pre>
+
+<h2 id="next">Próximo</h2>
+<p><a href="/pt-BR/docs/screens/params/">Parâmetros de tela</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

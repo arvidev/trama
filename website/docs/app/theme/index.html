@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Theme · trama</title>
+<meta name="description" content="Color and text style tokens in the screens, and TramaTheme in the app.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Theme</h1>
+<p class="lead">Screens name colors and text styles by token; the app says what each token is. Changing the theme changes every screen, with no new export.</p>
+<p class="note-path">Screens go in the folder of the screens; app code goes in <code>lib/</code> of the app (<code>app/lib/</code> with good practices).</p>
+<pre data-file="foo_themed_screen.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+final class FooThemedScreen extends Screen {
+  FooThemedScreen() : super(&#x27;foo/themed&#x27;);
+
+  @override
+  Widget build() =&gt; Column(
+    children: [
+      const Text(
+        &#x27;Welcome&#x27;,
+        style: TextStyle.token(
+          &#x27;headlineMedium&#x27;,
+          color: Color.token(&#x27;brand.accent&#x27;),
+        ),
+      ),
+      Container(width: 40, height: 40, color: const Color.token(&#x27;primary&#x27;)),
+    ],
+  );
+}
+</code></pre>
+<ul>
+<li><code>Color.token('brand.accent')</code> is any name you choose.</li>
+<li><code>TextStyle.token('headlineMedium', ...)</code> starts from a style of the <code>TextTheme</code> (<code>displayLarge</code> to <code>labelSmall</code>) and overrides the given fields. Another name fails the export.</li>
+</ul>
+
+<h2 id="app">The app gives the tokens</h2>
+<pre><code class="language-dart">
+TramaTheme(
+  colors: {
+    &#x27;brand.accent&#x27;: Color(0xFF00897B),
+    &#x27;primary&#x27;: Color(0xFF1565C0),
+  },
+  textStyles: {
+    &#x27;headlineMedium&#x27;: TextStyle(fontSize: 40, fontWeight: FontWeight.w700),
+  },
+  child: TramaScreen(&#x27;foo/themed&#x27;),
+)
+</code></pre>
+<p>With <code>trama_components</code>, a token of <code>TramaTheme</code> wins over the role of the same name of the Material <code>ColorScheme</code> and <code>TextTheme</code>; a token it does not have comes from them. The builders of your components read the tokens with <code>TramaStyle.colorOf</code> and <code>TramaStyle.textStyleOf</code>.</p>
+
+<h2 id="next">Next</h2>
+<p><a href="/docs/app/shared-state/">Shared and kept state</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

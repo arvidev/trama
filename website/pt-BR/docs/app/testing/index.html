@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testar no app · trama</title>
+<meta name="description" content="Testes de widget das telas com os componentes, ações, serviços e a navegação do app.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Testar no app</h1>
+<p class="lead">Testes das telas junto com o que o app adiciona: os componentes, ações, serviços e a navegação dele.</p>
+<div class="paths">
+<div class="path" data-path="quick" data-label="Rápido">
+
+<p>O app importa as telas, então um teste desenha uma <code>Screen</code> com os componentes, ações e serviços do app, registra a navegação, ou roda o app inteiro com um serviço fake:</p>
+<pre data-file="test/foo_test.dart"><code class="language-dart">
+import &#x27;package:flutter_test/flutter_test.dart&#x27;;
+import &#x27;package:material_ui/material_ui.dart&#x27;;
+import &#x27;package:trama_components/material.dart&#x27;;
+import &#x27;package:trama_flutter/testing.dart&#x27;;
+import &#x27;package:trama_flutter/trama_flutter.dart&#x27;;
+import &#x27;package:foo_app/contracts/foo_contracts.dart&#x27;;
+import &#x27;package:foo_app/foo_badge_builder.dart&#x27;;
+import &#x27;package:foo_app/screens/foo_badge_screen.dart&#x27;;
+import &#x27;package:foo_app/screens/foo_screen.dart&#x27;;
+import &#x27;package:foo_app/show_foo_toast_handler.dart&#x27;;
+import &#x27;package:foo_app/trama_setup.dart&#x27;;
+
+void main() {
+  testWidgets(&#x27;a screen with the components of the app&#x27;, (tester) async {
+    final screen = await pumpTramaScreen(
+      tester,
+      FooBadgeScreen(),
+      components: materialComponents,
+      setup: (registry) =&gt; registry
+        ..node(FooBadge.fromJson, const FooBadgeBuilder())
+        ..handler(ShowFooToast.fromJson, const ShowFooToastHandler()),
+      app: (screen) =&gt; MaterialApp(home: Scaffold(body: screen)),
+    );
+    await screen.tap(&#x27;badge&#x27;);
+    expect(screen.read(&#x27;count&#x27;), 0);
+  });
+
+  testWidgets(&#x27;a navigation, recorded&#x27;, (tester) async {
+    final screen = await pumpTramaScreen(
+      tester,
+      FooScreen(),
+      components: materialComponents,
+      app: (screen) =&gt; MaterialApp(home: Scaffold(body: screen)),
+    );
+    await screen.tap(&#x27;open&#x27;);
+    expect(screen.navigator!.pushed, [&#x27;foo/details&#x27;]);
+  });
+
+  testWidgets(&#x27;the whole app, with a fake service&#x27;, (tester) async {
+    final api = FakeService()..replyJson(&#x27;GET&#x27;, &#x27;/foos/1&#x27;, 200, {&#x27;title&#x27;: &#x27;One&#x27;});
+    await tester.pumpWidget(TramaScope(
+      trama: buildTrama(api: api),
+      child: const MaterialApp(home: Scaffold(body: TramaScreen(&#x27;foo/load&#x27;))),
+    ));
+    await tester.pumpAndSettle();
+    final screen = TramaTester.of(tester, find.text(&#x27;Foo One&#x27;), fakes: [api]);
+    expect(screen.read(&#x27;foo&#x27;), {&#x27;title&#x27;: &#x27;One&#x27;});
+    expect(api.requestsTo(&#x27;GET&#x27;, &#x27;/foos/1&#x27;), hasLength(1));
+  });
+}
+</code></pre>
+
+</div>
+<div class="path" data-path="best" data-label="Boas práticas">
+
+<p>O app não importa as telas: os testes dele rodam o app com as telas exportadas, como no último teste da outra aba. <code>TramaTester.of(tester, finder)</code> pega a tela em volta de um widget que o finder encontra, com os mesmos métodos do <code>pumpTramaScreen</code>.</p>
+<pre><code class="language-dart">
+testWidgets(&#x27;the whole app, with a fake service&#x27;, (tester) async {
+    final api = FakeService()..replyJson(&#x27;GET&#x27;, &#x27;/foos/1&#x27;, 200, {&#x27;title&#x27;: &#x27;One&#x27;});
+    await tester.pumpWidget(TramaScope(
+      trama: buildTrama(api: api),
+      child: const MaterialApp(home: Scaffold(body: TramaScreen(&#x27;foo/load&#x27;))),
+    ));
+    await tester.pumpAndSettle();
+    final screen = TramaTester.of(tester, find.text(&#x27;Foo One&#x27;), fakes: [api]);
+    expect(screen.read(&#x27;foo&#x27;), {&#x27;title&#x27;: &#x27;One&#x27;});
+    expect(api.requestsTo(&#x27;GET&#x27;, &#x27;/foos/1&#x27;), hasLength(1));
+  });
+</code></pre>
+
+</div>
+</div>
+<table>
+<thead><tr><th>Helper</th><th>O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>setup:</code></td><td>registra os componentes e handlers do app</td></tr>
+<tr><td><code>services: {fooApi: api}</code></td><td>responde os serviços</td></tr>
+<tr><td><code>FakeService</code></td><td>respostas fixas (<code>replyJson</code>, <code>fail</code>), e as requisições recebidas (<code>requests</code>, <code>requestsTo</code>)</td></tr>
+<tr><td><code>screen.navigator!.pushed</code></td><td>as telas e rotas que uma tela abriu, sem navegação real (<code>fakeNavigator: false</code> usa a real)</td></tr>
+<tr><td><code>TramaTester.of(tester, finder, fakes: [api])</code></td><td>a tela em volta de um widget de um app real</td></tr>
+</tbody>
+</table>
+
+<h2 id="next">Próximo</h2>
+<p>Telas e app estão ligados. A seção 5 tira as telas dos assets e as serve de um servidor, para mudarem sem versão na loja.</p>
+</article>
+</main>
+</div>
+</body>
+</html>

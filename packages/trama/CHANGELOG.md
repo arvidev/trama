@@ -1,3 +1,8 @@
+## 0.0.7
+
+- No changes of its own; released with trama 0.0.7.
+- The links of the README point to the new documentation site, and the API reference link to the documentation of the package on pub.dev.
+
 ## 0.0.6
 
 - No changes of its own; released with trama 0.0.6.

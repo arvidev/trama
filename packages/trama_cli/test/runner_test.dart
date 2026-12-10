@@ -24,9 +24,9 @@ void main() {
     expect(help.exitCode, 0);
     expect(help.out, startsWith('usage: trama export'));
 
-    final unknown = await runInProcess(cliRoot, ['deploy']);
+    final unknown = await runInProcess(cliRoot, ['launch']);
     expect(unknown.exitCode, 64);
-    expect(unknown.err, contains('Could not find a command named "deploy"'));
+    expect(unknown.err, contains('Could not find a command named "launch"'));
 
     final option = await runInProcess(cliRoot, ['doctor', '--fix']);
     expect(option.exitCode, 64);

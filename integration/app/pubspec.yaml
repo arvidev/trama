@@ -15,10 +15,10 @@ dependencies:
   market_contracts:
     path: ../contracts
   material_ui: ^1.11.1
-  trama: ^0.0.6
-  trama_components: ^0.0.6
-  trama_core: ^0.0.6
-  trama_flutter: ^0.0.6
+  trama: ^0.0.7
+  trama_components: ^0.0.7
+  trama_core: ^0.0.7
+  trama_flutter: ^0.0.7
 
 dev_dependencies:
   flutter_test:
@@ -27,7 +27,7 @@ dev_dependencies:
     sdk: flutter
   market_server:
     path: ../server
-  trama_cli: ^0.0.6
+  trama_cli: ^0.0.7
 
 flutter:
   uses-material-design: true

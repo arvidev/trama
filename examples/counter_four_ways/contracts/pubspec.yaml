@@ -9,4 +9,4 @@ environment:
 resolution: workspace
 
 dependencies:
-  trama: ^0.0.6
+  trama: ^0.0.7

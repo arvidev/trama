@@ -1,3 +1,8 @@
+## 0.0.7
+
+- The README and the description say it plainly: an example back end, never for production. In production your screens are always served by your own server; this one reproduces an environment for tests.
+- A copy of it ships inside `trama_cli` (`server/`), for `trama server`.
+
 ## 0.0.6
 
 - No changes of its own; released with trama 0.0.6.

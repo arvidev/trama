@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Authentication · trama</title>
+<meta name="description" content="Send the token of the user with every request for screens, and renew it on a 401.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Authentication</h1>
+<p class="lead">When the screens are not public, the server asks for a token. <code>BearerAuthSource</code> sends the token of the user and renews it once when the server answers <code>401</code>.</p>
+<p class="note-path">Screens go in the folder of the screens; app code goes in <code>lib/</code> of the app (<code>app/lib/</code> with good practices).</p>
+<pre><code class="language-dart">
+TramaFlutter(
+  registry: registry,
+  remote: BearerAuthSource(
+    HttpTramaSource(Uri.parse(&#x27;https://screens.example.com/trama/&#x27;)),
+    token: () =&gt; auth.accessToken, // null when signed out: no header
+    onUnauthorized: auth.refresh, // runs once on a 401, then the request is retried
+  ),
+  bundled: const AssetSource(&#x27;assets/trama&#x27;),
+  cache: StorageCache(FileStorage(cacheDir), key: cacheKey),
+)
+</code></pre>
+<p><code>auth</code> is your sign-in code. What the server receives:</p>
+<pre><code class="language-text">
+GET /trama/foo/manifest.json   authorization: Bearer expired   → 401
+GET /trama/foo/manifest.json   authorization: Bearer good      → 200
+GET /trama/foo/files/details.d06f12b838c1.json   authorization: Bearer good
+</code></pre>
+<p>It wraps any source, <code>CapabilitiesHeader</code> included: <code>BearerAuthSource(CapabilitiesHeader(HttpTramaSource(...), registry.capabilities), ...)</code>.</p>
+<p>The token of the screens and the token of the services are separate: services get theirs from a middleware (<a href="/docs/app/services/">Services</a>).</p>
+
+<h2 id="next">Next</h2>
+<p><a href="/docs/delivery/versions/">Versions of the app</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

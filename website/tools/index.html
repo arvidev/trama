@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tools · trama</title>
+<meta name="description" content="The command line of trama, the lint, DevTools, VS Code and the example server.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Tools</h1>
+<p class="lead">What helps you write, check, debug and serve screens. The documentation shows each one where it is used; these pages have every option.</p>
+<h2 id="cli">The command line</h2>
+<p><code>trama_cli</code>, as a dev dependency (<code>dart run trama_cli:trama ...</code>) or installed (<code>dart pub global activate trama_cli</code>, then <code>trama ...</code>).</p>
+<table><tbody>
+<tr><td><a href="/tools/cli/create/"><code>trama create</code></a></td><td>creates a project, ready to run</td></tr>
+<tr><td><a href="/tools/cli/export/"><code>trama export</code></a></td><td>turns the screens into files</td></tr>
+<tr><td><a href="/tools/cli/check/"><code>trama check</code></a></td><td>checks the exported files in CI</td></tr>
+<tr><td><a href="/tools/cli/dev/"><code>trama dev</code></a></td><td>exports on every save and serves to the app</td></tr>
+<tr><td><a href="/tools/cli/link/"><code>trama link</code></a></td><td>links the screens to the app in debug</td></tr>
+<tr><td><a href="/tools/cli/unlink/"><code>trama unlink</code></a></td><td>undoes the link</td></tr>
+<tr><td><a href="/tools/cli/capabilities/"><code>trama capabilities</code></a></td><td>writes what an app version opens</td></tr>
+<tr><td><a href="/tools/cli/server/"><code>trama server</code></a></td><td>a local server for tests, in Docker</td></tr>
+<tr><td><a href="/tools/cli/deploy/"><code>trama deploy</code></a></td><td>publishes to the local server</td></tr>
+<tr><td><a href="/tools/cli/doctor/"><code>trama doctor</code></a></td><td>checks the setup</td></tr>
+<tr><td><a href="/tools/cli/mcp/"><code>trama mcp</code></a></td><td>the tools of trama for AI agents</td></tr>
+</tbody></table>
+<h2 id="others">The others</h2>
+<table><tbody>
+<tr><td><a href="/tools/lint/"><code>trama_lint</code></a></td><td>lint rules and assists while you type</td></tr>
+<tr><td><a href="/tools/devtools/">DevTools tab</a></td><td>loads, actions, state and rebuilds of a running app</td></tr>
+<tr><td><a href="/tools/vscode/">VS Code extension</a></td><td>breakpoints on the lines of the DSL</td></tr>
+<tr><td><a href="/tools/server/"><code>trama_server</code></a></td><td>an example back end for tests; never for production</td></tr>
+</tbody></table>
+</article>
+</main>
+</div>
+</body>
+</html>

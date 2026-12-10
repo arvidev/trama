@@ -10,7 +10,7 @@
 # `plugins: dependency_overrides:` instead.
 plugins:
   trama_lint:
-    version: ^0.0.6
+    version: ^0.0.7
     diagnostics:
       input_action_without_debounce: warning
       result_after_on_error: warning

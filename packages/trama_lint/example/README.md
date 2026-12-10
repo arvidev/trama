@@ -44,4 +44,4 @@ After the fix:
 ```
 
 Every rule, with a bad and a good example, is in the
-[lint reference](https://trama.arvidev.com/docs/tools/lint/).
+[lint reference](https://trama.arvidev.com/tools/lint/).

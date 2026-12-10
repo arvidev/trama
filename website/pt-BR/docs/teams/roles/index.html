@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Os papéis · trama</title>
+<meta name="description" content="base_app, micro_module, micro_app, base_sdui, micro_sdui e contratos: o que cada um é e as regras entre eles.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Os papéis</h1>
+<p class="lead">Quando o projeto cresce, as telas e o app se dividem em pacotes, repositórios e times. Estes nomes dizem de qual parte da arquitetura uma página fala.</p>
+
+<h2 id="roles">Os papéis</h2>
+<table>
+<thead><tr><th>Papel</th><th>O que é</th><th>Roda em</th></tr></thead>
+<tbody>
+<tr><td><strong>contratos</strong></td><td>o que as telas podem usar do app, em Dart puro</td><td>os dois lados</td></tr>
+<tr><td><strong>base_sdui</strong></td><td>o pacote de telas que exporta e publica; agrega os micro_sdui</td><td>o export</td></tr>
+<tr><td><strong>micro_sdui</strong></td><td>as telas de um time; não exporta: o base_sdui exporta</td><td>dentro do export do base_sdui</td></tr>
+<tr><td><strong>base_app</strong></td><td>o app Flutter que inicia o trama: registry, fontes, <code>TramaScope</code>; agrega os micro_module e micro_app</td><td>o build da loja</td></tr>
+<tr><td><strong>micro_module</strong></td><td>uma parte do app de um time que não roda sozinha; abre telas e registra o que é dela</td><td>dentro do base_app</td></tr>
+<tr><td><strong>micro_app</strong></td><td>uma parte do app de um time que normalmente também roda como app próprio</td><td>dentro do base_app, ou sozinha</td></tr>
+</tbody>
+</table>
+<p>Até aqui todo projeto tinha um base_sdui e um base_app. Os papéis micro_* aparecem quando times dividem o trabalho.</p>
+
+<h2 id="rules">As regras</h2>
+<ul>
+<li><strong>Nenhuma parte do app importa uma parte de telas em produção.</strong> base_app, micro_module e micro_app leem os arquivos exportados. Só em debug, e fora do git, o app pode ligar as telas (<a href="/pt-BR/docs/teams/dev/">Desenvolver app e telas juntos</a>).</li>
+<li><strong>Só o base_sdui exporta.</strong> Ele agrega todos os micro_sdui, então um export, um CI e uma publicação cobrem todos os namespaces.</li>
+<li><strong>O base_sdui pega os micro_sdui sem versão</strong>, para cada export ter as telas mais novas de todos os times.</li>
+<li><strong>Os contratos são um pacote para os dois lados</strong>, com versão quando moram num repositório próprio.</li>
+</ul>
+
+<h2 id="example">O exemplo desta seção</h2>
+<p>Três times: foo cuida do base_sdui e do base_app, bar tem telas e uma parte do app, baz tem um app próprio que também roda dentro do app.</p>
+<pre><code class="language-text">
+foo/                       um repositório (monorepo)
+  contracts/     contratos     foo_contracts
+  screens/       base_sdui     foo_screens:   FooModule + o micro_sdui abaixo
+  bar_screens/   micro_sdui    bar_screens:   as telas do time bar
+  app/           base_app      o app Flutter
+  bar_feature/   micro_module  uma parte do app do time bar
+  baz_app/       micro_app     o app do time baz, também dentro do app
+</code></pre>
+
+<h2 id="next">Próximo</h2>
+<p><a href="/pt-BR/docs/teams/sdui/">Dividindo as telas</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

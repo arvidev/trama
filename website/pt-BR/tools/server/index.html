@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>trama_server · trama</title>
+<meta name="description" content="O back end de exemplo do trama, para testes: como rodar, as APIs e as variáveis de ambiente.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>trama_server</h1>
+<p class="lead">Um back end de exemplo (um BFF) para as telas, para reproduzir um ambiente em testes: serve os arquivos exportados atrás de um token e recebe publicações.</p>
+<aside class="warning"><p><strong>Nunca para produção</strong>Em produção, as telas são sempre servidas pelo seu próprio servidor, desenhado para a sua empresa. Este existe para testes, como quando uma empresa avalia o trama.</p></aside>
+<h2 id="run">Rodando</h2>
+<ul>
+<li>Na sua máquina, com storage e gateway: <a href="/pt-BR/docs/delivery/local/">trama server</a>.</li>
+<li>Do repositório (<code>packages/trama_server</code>), com Docker Compose e Caddy para HTTPS: clone <a href="https://github.com/arvidev/trama">github.com/arvidev/trama</a> e siga o README dele.</li>
+</ul>
+<h2 id="api">As APIs</h2>
+<table><tbody>
+<tr><td><code>GET /trama/&lt;ns&gt;/manifest.json</code>, <code>GET /trama/&lt;ns&gt;/files/&lt;file&gt;</code></td><td>as telas, com <code>Authorization: Bearer &lt;JWT&gt;</code>, ETag/304 e negociação por <code>x-trama-capabilities</code></td></tr>
+<tr><td><code>PUT /publish/&lt;ns&gt;/files/&lt;file&gt;</code>, <code>POST /publish/&lt;ns&gt;/manifest</code></td><td>publicar, com a chave de publicação: os arquivos, depois o manifest</td></tr>
+<tr><td><code>POST /publish/&lt;ns&gt;/rollback</code>, <code>GET /publish/&lt;ns&gt;/history</code>, <code>GET /publish/&lt;ns&gt;/current</code></td><td>reverter, os manifests guardados, o que está no ar</td></tr>
+<tr><td><code>GET /healthz</code></td><td>saúde</td></tr>
+</tbody></table>
+<h2 id="env">Variáveis de ambiente</h2>
+<table>
+<thead><tr><th>Variável</th><th>Padrão</th><th>Regra</th></tr></thead>
+<tbody>
+<tr><td><code>PORT</code></td><td>8080</td><td>1–65535</td></tr>
+<tr><td><code>TRAMA_BIND</code></td><td>0.0.0.0</td><td>endereço onde escuta</td></tr>
+<tr><td><code>TRAMA_STORAGE</code></td><td>disk</td><td>disk ou s3</td></tr>
+<tr><td><code>TRAMA_DATA_DIR</code></td><td>/data</td><td>pasta dos namespaces (disk)</td></tr>
+<tr><td><code>TRAMA_S3_ENDPOINT</code></td><td>—</td><td>obrigatória com s3; URL do storage</td></tr>
+<tr><td><code>TRAMA_S3_BUCKET</code></td><td>—</td><td>obrigatória com s3</td></tr>
+<tr><td><code>TRAMA_S3_ACCESS_KEY_ID</code></td><td>—</td><td>obrigatória com s3</td></tr>
+<tr><td><code>TRAMA_S3_SECRET_ACCESS_KEY</code></td><td>—</td><td>obrigatória com s3</td></tr>
+<tr><td><code>TRAMA_S3_REGION</code></td><td>us-east-1</td><td>s3</td></tr>
+<tr><td><code>TRAMA_S3_PREFIX</code></td><td>(vazio)</td><td>pasta acima dos namespaces; termina com /</td></tr>
+<tr><td><code>TRAMA_S3_PATH_STYLE</code></td><td>false</td><td>bucket no caminho da URL</td></tr>
+<tr><td><code>TRAMA_AUTH_MODE</code></td><td>—</td><td>obrigatória: jwks, hs256 ou none</td></tr>
+<tr><td><code>TRAMA_JWKS_URL</code></td><td>—</td><td>obrigatória com jwks; https (http só em localhost)</td></tr>
+<tr><td><code>TRAMA_JWT_ISSUER</code></td><td>—</td><td>obrigatória com jwks</td></tr>
+<tr><td><code>TRAMA_JWT_AUDIENCE</code></td><td>—</td><td>obrigatória com jwks; lista</td></tr>
+<tr><td><code>TRAMA_JWT_AUDIENCE_CLAIM</code></td><td>aud</td><td>claim da audiência</td></tr>
+<tr><td><code>TRAMA_JWT_ALGORITHMS</code></td><td>—</td><td>lista; só RS*/ES*/PS* aceitos (jwksAlgorithms)</td></tr>
+<tr><td><code>TRAMA_JWKS_CACHE_SECONDS</code></td><td>600</td><td>30–86400</td></tr>
+<tr><td><code>TRAMA_JWT_CLOCK_SKEW_SECONDS</code></td><td>60</td><td>até 300</td></tr>
+<tr><td><code>TRAMA_JWT_HS256_SECRET</code></td><td>—</td><td>obrigatória com hs256; ≥ 32 caracteres; só teste local</td></tr>
+<tr><td><code>TRAMA_ACCESS_FILE</code></td><td>—</td><td>regras de acesso; sem ele todo namespace exige token válido</td></tr>
+<tr><td><code>TRAMA_CAPABILITIES_DIR</code></td><td>—</td><td>capacidades das versões lançadas do app, para negociação</td></tr>
+<tr><td><code>TRAMA_PUBLISH_KEY</code></td><td>—</td><td>≥ 32 caracteres; sem ela a API de publicação fica desligada</td></tr>
+<tr><td><code>TRAMA_KEEP</code></td><td>10</td><td>manifests guardados para rollback, 1–1000</td></tr>
+<tr><td><code>TRAMA_MAX_FILE_BYTES</code></td><td>1 MiB</td><td>1 KiB–64 MiB</td></tr>
+<tr><td><code>TRAMA_MAX_MANIFEST_BYTES</code></td><td>1 MiB</td><td>1 KiB–64 MiB</td></tr>
+<tr><td><code>TRAMA_RATE_LIMIT_PER_MINUTE</code></td><td>600</td><td>por endereço; 0 desliga</td></tr>
+<tr><td><code>TRAMA_AUTH_FAILURES_PER_MINUTE</code></td><td>30</td><td>falhas de auth antes do 429; 0 desliga</td></tr>
+<tr><td><code>TRAMA_TRUST_PROXY</code></td><td>false</td><td>usar o último X-Forwarded-For (só atrás de proxy)</td></tr>
+<tr><td><code>TRAMA_CORS_ORIGINS</code></td><td>(vazio)</td><td>origens web que podem ler (CORS)</td></tr>
+<tr><td><code>TRAMA_SHUTDOWN_SECONDS</code></td><td>10</td><td>espera no desligamento, até 300</td></tr>
+</tbody>
+</table>
+</article>
+</main>
+</div>
+</body>
+</html>

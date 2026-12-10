@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estado compartilhado e persistido · trama</title>
+<meta name="description" content="Estado compartilhado por telas abertas ao mesmo tempo, e estado mantido entre sessões.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Estado compartilhado e persistido</h1>
+<p class="lead">O estado de uma tela vive enquanto ela está aberta, e só nela. Duas ferramentas mudam isso: um estado compartilhado por telas abertas ao mesmo tempo, e um estado mantido entre sessões.</p>
+<p class="note-path">Telas ficam na pasta das telas; o código do app fica no <code>lib/</code> do app (<code>app/lib/</code> com boas práticas).</p>
+
+<h2 id="shared">Compartilhado entre telas</h2>
+<p>Cada tela lista em <code>shared</code> os estados que aceita de fora:</p>
+<pre data-file="foo_cart_screens.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+/// The count of the cart; the app shares `cart` with other screens.
+final class FooCartSummaryScreen extends Screen {
+  FooCartSummaryScreen() : super(&#x27;foo/cart_summary&#x27;);
+
+  late final cart = state(&#x27;cart&#x27;, 0);
+
+  @override
+  List&lt;StateRef&lt;Object?&gt;&gt; get shared =&gt; [cart];
+
+  @override
+  Widget build() =&gt; Text(&#x27;$cart in the cart&#x27;);
+}
+
+/// Adds to the cart.
+final class FooCartAddScreen extends Screen {
+  FooCartAddScreen() : super(&#x27;foo/cart_add&#x27;);
+
+  late final cart = state(&#x27;cart&#x27;, 0);
+
+  @override
+  List&lt;StateRef&lt;Object?&gt;&gt; get shared =&gt; [cart];
+
+  @override
+  Widget build() =&gt; FilledButton(
+    onPressed: cart.set(cart + const .literal(1)),
+    child: const Text(&#x27;Add&#x27;),
+  );
+}
+</code></pre>
+<p>A página do app põe um <code>TramaSharedState</code> acima delas; uma escrita numa redesenha a outra, e o app também lê e escreve:</p>
+<pre><code class="language-dart">
+final cart = TramaSharedState({&#x27;cart&#x27;: 0}); // create it once, in a State
+
+TramaSharedScope(
+  state: cart,
+  child: Column(
+    children: [
+      TramaScreen(&#x27;foo/cart_summary&#x27;),
+      TramaScreen(&#x27;foo/cart_add&#x27;),
+    ],
+  ),
+)
+
+cart.write(&#x27;cart&#x27;, 5);
+cart.read(&#x27;cart&#x27;); // 5
+</code></pre>
+<p>Sem o scope, cada tela guarda <code>cart</code> para si, com o valor inicial: funciona sozinha e nos testes.</p>
+
+<h2 id="kept">Mantido entre sessões</h2>
+<p><code>PersistedState</code> salva os estados que você nomeia num storage e os devolve a qualquer tela que os declare, na próxima vez que ela abrir:</p>
+<pre><code class="language-dart">
+import &#x27;package:trama_core/io.dart&#x27;;
+
+TramaWidgets()
+  ..use(materialComponents)
+  ..stateMiddleware(PersistedState(FileStorage(folder), keys: [&#x27;cart&#x27;]))
+</code></pre>
+<p><code>folder</code> é um <code>Directory</code> do app. <code>FileStorage</code> escreve em disco; <code>MemoryStorage</code> guarda os valores em memória, para testes. As chaves são compartilhadas por todas as telas do app; <code>prefix:</code> separa usuários.</p>
+
+<h2 id="next">Próximo</h2>
+<p><a href="/pt-BR/docs/app/testing/">Testar no app</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

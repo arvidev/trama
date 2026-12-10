@@ -254,7 +254,8 @@ plugins:
     final root = _workspace(
       _files()
         ..['packages/trama_cli/doc/install.md'] = 'Add `dsl: ^0.9.0`.\n'
-        ..['website/i18n/pt-BR/install.mdx'] = 'Adicione `dsl: ^1.0.0`.\n'
+        ..['website/pt-BR/docs/install/index.html'] =
+            '<code>dsl: ^1.0.0</code>\n'
         ..['packages/trama_cli/doc/notes.txt'] = 'dsl: ^0.1.0\n',
     );
     expect(checkVersions(root), [
@@ -266,7 +267,7 @@ plugins:
       'example/pubspec.yaml',
       'README.md',
       'packages/trama_cli/doc/install.md',
-      'website/i18n/pt-BR/install.mdx',
+      'website/pt-BR/docs/install/index.html',
     ]);
     expect(checkVersions(root), isEmpty);
   });

@@ -2,9 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dart_mcp/client.dart';
 import 'package:path/path.dart' as p;
-import 'package:stream_channel/stream_channel.dart';
 import 'package:test/test.dart';
 import 'package:trama_cli/src/context.dart';
 import 'package:trama_cli/src/mcp/debugger.dart';
@@ -21,6 +19,8 @@ import 'package:trama_core/trama.dart'
         TramaSourceMap;
 
 import 'support.dart';
+
+import 'mcp_client.dart';
 
 /// The agent of an app in memory: two sessions, a state, breakpoints and
 /// pauses, answering as `ext.trama.*` does.
@@ -165,53 +165,10 @@ final class _FakeApp implements TramaApp {
   Future<void> close() async => closed = true;
 }
 
-Future<ServerConnection> _connect(McpToolset toolset) async {
-  final toServer = StreamController<String>();
-  final toClient = StreamController<String>();
-  final server = TramaMcpServer(
-    StreamChannel.withCloseGuarantee(toServer.stream, toClient.sink),
-    toolsets: [toolset],
-  );
-  final client = MCPClient(Implementation(name: 'test', version: '0.0.0'));
-  final connection = client.connectServer(
-    StreamChannel.withCloseGuarantee(toClient.stream, toServer.sink),
-  );
-  addTearDown(() async {
-    await client.shutdown();
-    await server.shutdown();
-  });
-  await connection.initialize(
-    InitializeRequest(
-      protocolVersion: ProtocolVersion.latestSupported,
-      capabilities: client.capabilities,
-      clientInfo: client.implementation,
-    ),
-  );
-  connection.notifyInitialized(InitializedNotification());
-  await server.initialized;
-  return connection;
-}
+Future<McpTestClient> _connect(McpToolset toolset) =>
+    McpTestClient.connect([toolset]);
 
-extension on ServerConnection {
-  Future<CallToolResult> call(
-    String name, [
-    Map<String, Object?> arguments = const {},
-  ]) => callTool(CallToolRequest(name: name, arguments: arguments));
-
-  Future<Map<String, Object?>> json(
-    String name, [
-    Map<String, Object?> arguments = const {},
-  ]) async {
-    final result = await call(name, arguments);
-    expect(result.isError, isNot(true), reason: _text(result));
-    return result.structuredContent!;
-  }
-}
-
-String _text(CallToolResult result) => [
-  for (final content in result.content)
-    if (content is TextContent) content.text,
-].join('\n');
+String _text(ToolResult result) => result.text;
 
 /// Expects the last command [app] got to be [call].
 void expectCall(_FakeApp app, (String, Map<String, String>) call) {
@@ -293,9 +250,31 @@ void main() {
       final connected = await given.json('trama_connect', {
         'uri': 'http://127.0.0.1:3333/c=/',
       });
-      expect(connected['uri'], 'http://127.0.0.1:3333/c=/');
+      expect(connected['app'], 'http://127.0.0.1:3333/c=/');
       expect(connected['hello'], containsPair('protocol', 1));
-      expect(apps[apps.length - 2].closed, isTrue);
+      // Each app is its own handle: b stays open, and every call says
+      // which app it is about.
+      final b = apps[apps.length - 2];
+      final c = apps.last;
+      expect(b.closed, isFalse);
+      await given.json('trama_sessions', {'app': 'http://127.0.0.1:3333/c=/'});
+      expect(c.calls.last.$1, 'sessions');
+      final before = b.calls.length;
+      await given.json('trama_sessions');
+      expect(b.calls.length, before + 1);
+      expect(uris, hasLength(4));
+    });
+
+    test('an "app" that is not a URI says what it expects', () async {
+      final given = await _connect(
+        DebuggerToolset(
+          projectRoot: temporary('trama_debugger').path,
+          connect: (_) async => _FakeApp(),
+        ),
+      );
+      final result = await given.call('trama_sessions', {'app': 'nope'});
+      expect(result.isError, isTrue);
+      expect(_text(result), contains('trama_connect returns it'));
     });
 
     test('an app of another protocol version is refused', () async {
@@ -314,7 +293,7 @@ void main() {
 
   group('with an app', () {
     late _FakeApp app;
-    late ServerConnection connection;
+    late McpTestClient connection;
 
     setUp(() async {
       app = _FakeApp();
@@ -504,7 +483,7 @@ void main() {
     late String root;
     late File home;
     late _FakeApp app;
-    late ServerConnection connection;
+    late McpTestClient connection;
 
     TramaSourceLocation at(int line, int column) =>
         TramaSourceLocation('lib/home/home_screen.dart', line, column);

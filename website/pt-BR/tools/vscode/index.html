@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extensão do VS Code · trama</title>
+<meta name="description" content="Breakpoints nas linhas da DSL das telas no VS Code.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Extensão do VS Code</h1>
+<p class="lead">Breakpoints nas linhas da DSL das telas, sobre a sessão de debug do Dart e do Flutter.</p>
+<h2 id="setup">Configure</h2>
+<ol>
+<li>Instale o <code>.vsix</code> da extensão (os releases do <a href="https://github.com/arvidev/trama/releases">repositório</a>, ou <code>npm run package</code> em <code>packages/trama_vscode</code>) com <strong>Extensions: Install from VSIX...</strong>, ao lado da extensão do Dart.</li>
+<li>Exporte como sempre: o export escreve um source map ao lado de cada tela.</li>
+<li>Inicie o app em debug pelo VS Code (ou <a href="/pt-BR/tools/cli/dev/"><code>trama dev --no-run</code></a> e a sua launch configuration).</li>
+</ol>
+<h2 id="what">O que dá para fazer</h2>
+<table><tbody>
+<tr><td>Breakpoint numa linha da DSL</td><td>para antes do passo escrito naquela linha, em toda tela que o tem</td></tr>
+<tr><td>Condição, contagem, logpoint</td><td>a condição é uma expressão trama</td></tr>
+<tr><td>Breakpoint de função <code>foo.toast</code></td><td>para antes de todo passo que executa essa ação</td></tr>
+<tr><td>Variáveis, watch, hover</td><td>argumentos, locais, estado, env e params; set value escreve o estado</td></tr>
+<tr><td>Step over, into, out</td><td>pelos passos, dentro de <code>run</code>, <code>if</code>, <code>onError</code></td></tr>
+</tbody></table>
+<p>Só o trama pausa: a UI continua rodando. Depois de editar uma tela sem exportar, o VS Code avisa que o source map está desatualizado; exporte de novo.</p>
+</article>
+</main>
+</div>
+</body>
+</html>

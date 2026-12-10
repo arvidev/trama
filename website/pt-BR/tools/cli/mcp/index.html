@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>trama mcp · trama</title>
+<meta name="description" content="O servidor MCP do trama para agentes de IA: as ferramentas e como registrar.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>trama mcp</h1>
+<p class="lead">Um servidor MCP por stdio que dá a um agente de IA as ferramentas do trama: as telas e o catálogo do projeto, as conferências do CI, a doc, e o app rodando para ler e depurar.</p>
+<h2 id="synopsis">Uso</h2>
+<pre><code class="language-text">
+trama mcp [--project &lt;dir&gt;] [--vm-service &lt;uri&gt;]
+</code></pre>
+<h2 id="protocol">O protocolo</h2>
+<p>Ele fala o MCP 2026-07-28, o protocolo sem estado: sem <code>initialize</code> e sem sessão, cada requisição carrega a versão do protocolo e as capacidades do cliente, e <code>server/discover</code> diz o que o servidor suporta. Clientes das versões anteriores (2024-11-05 a 2025-11-25) ainda inicializam e usam as mesmas ferramentas.</p>
+
+<h2 id="register">Registre</h2>
+<p>No cliente MCP do seu agente; o <a href="/pt-BR/tools/cli/doctor/"><code>trama doctor</code></a> imprime esta entrada com a pasta do projeto:</p>
+<pre><code class="language-json">
+{&quot;mcpServers&quot;:{&quot;trama&quot;:{&quot;command&quot;:&quot;trama&quot;,&quot;args&quot;:[&quot;mcp&quot;,&quot;--project&quot;,&quot;/path/to/project&quot;]}}}
+</code></pre>
+<p><code>trama</code> no PATH vem de <code>dart pub global activate trama_cli</code>. <code>--project</code> é a raiz do projeto, o app ou o pacote de telas; <code>--vm-service</code> é a URI que o <code>flutter run</code> imprime, para as ferramentas do app rodando (por padrão, o app do <code>trama dev</code>).</p>
+<h2 id="project">O projeto</h2>
+<table><tbody>
+<tr><td><code>trama_screens</code></td><td>Lists the screens packages of the project, their modules (the classes that extend TramaModule, with the namespace) and their screens (the classes that extend Screen): the class, the file, the screen id and whether the export has it.</td></tr>
+<tr><td><code>trama_catalog</code></td><td>The contracts the screens may use, from the catalog of the screens package merged with the basic one.</td></tr>
+<tr><td><code>trama_check</code></td><td>Checks the screens as CI does (trama check --format json): every problem of the contracts, the protocol and the package, and whether the exported files are up to date.</td></tr>
+<tr><td><code>trama_export</code></td><td>Exports the screens to JSON (trama export).</td></tr>
+<tr><td><code>trama_validate</code></td><td>Checks one screen JSON document (the &quot;sdui&quot;: 1 format the export writes) against the catalog of the screens package and its validators.</td></tr>
+<tr><td><code>trama_explain</code></td><td>Explains a problem code of trama check (as &quot;unknown-identifier&quot;): what it means, its severity and how to fix it.</td></tr>
+<tr><td><code>trama_docs</code></td><td>Searches the documentation and the skills of trama (the DSL, actions, services, forms, lists, navigation, testing, the protocol, the CLI).</td></tr>
+</tbody></table>
+<p><code>trama_docs</code> busca numa documentação feita para agentes, dentro do <code>trama_cli</code>: toda página deste site em Markdown e a API pública inteira, gerada a partir do código.</p>
+<h2 id="app">O app rodando</h2>
+<table><tbody>
+<tr><td><code>trama_connect</code></td><td>Connects to a running app (debug or profile) through its VM service and lists its screens.</td></tr>
+<tr><td><code>trama_sessions</code></td><td>The trama screens open in the app (sessions, fragments, shared state groups), with load times and validation issues.</td></tr>
+<tr><td><code>trama_load</code></td><td>How each screen loaded: time per stage, origin (memory, cache, bundled, network), 304, hash, the candidates and why one was chosen, failures.</td></tr>
+<tr><td><code>trama_actions</code></td><td>The last action steps, requests, navigations, state changes, emits and errors of the app, newest last; steps carry &quot;source&quot;, the place of the DSL (file:line:column).</td></tr>
+<tr><td><code>trama_state</code></td><td>The state, env and params of a screen, or the value at &quot;path&quot; (as cart.items.0, or env.user).</td></tr>
+<tr><td><code>trama_write</code></td><td>Writes a state path of a screen, through the state middlewares of the app (a veto changes nothing); logged with the author tool.</td></tr>
+<tr><td><code>trama_tree</code></td><td>The node tree of a screen: types, if and for, how many instances, rebuild counts and their reason, errors.</td></tr>
+</tbody></table>
+<p>Nenhuma chamada depende de uma anterior. <code>trama_connect</code> devolve o identificador de um app (<code>"app"</code>, a URI do VM service dele); toda outra ferramenta do app o recebe como argumento e, sem ele, usa o app do <code>--vm-service</code> ou o que o <code>trama dev</code> roda. Vários apps podem estar abertos ao mesmo tempo.</p>
+
+<h2 id="debug">Depurar as ações</h2>
+<table><tbody>
+<tr><td><code>trama_breakpoints</code></td><td>Lists, sets, adds and removes breakpoints.</td></tr>
+<tr><td><code>trama_pause</code></td><td>Pauses trama at the next step of any sequence (the UI and timers go on).</td></tr>
+<tr><td><code>trama_wait_pause</code></td><td>Waits for the next pause (a breakpoint, a step of next/in/out, trama_pause), up to &quot;timeout&quot; seconds, and returns it (with wholeApp: true when the whole app is stopped; then only this tool, trama_eval, trama_variables and trama_resume answer): where it stopped, the stack, the arguments and locals of the step, the result of the step before and the frame for trama_eval and trama_variables, with &quot;source&quot; and &quot;stackSource&quot;, the places of the DSL (file:line:column).</td></tr>
+<tr><td><code>trama_resume</code></td><td>Ends the pause: continue, or next (the next step of the same list or a shallower one), in (also inside run, if, onError, finally) or out (the next step of a shallower list).</td></tr>
+<tr><td><code>trama_eval</code></td><td>Evaluates an expression of the trama language in the scope of the paused step (or &quot;frame&quot;), or of a screen (&quot;session&quot;).</td></tr>
+<tr><td><code>trama_variables</code></td><td>The variables of the paused step (or &quot;frame&quot;) or of a screen (&quot;session&quot;), page by page: an empty &quot;path&quot; gives the roots (locals, state, env, params); each child has the path of its own children.</td></tr>
+</tbody></table>
+<p>Os valores do app chegam ocultados, como nos logs. Depois de o agente editar uma tela, <code>trama_check</code> diz o que corrigir.</p>
+</article>
+</main>
+</div>
+</body>
+</html>

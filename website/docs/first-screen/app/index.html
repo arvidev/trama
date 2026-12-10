@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configure the app · trama</title>
+<meta name="description" content="Register the components, point the app at the exported files and show the screen.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Configure the app</h1>
+<p class="lead">The app needs three things: a <code>TramaFlutter</code> that knows what to draw and where the files are, a <code>TramaScope</code> above the app and a <code>TramaScreen</code> where the screen shows. This page is the same for both ways; with good practices it happens in <code>app/</code>.</p>
+<pre data-file="lib/main.dart"><code class="language-dart">
+import &#x27;package:material_ui/material_ui.dart&#x27;;
+import &#x27;package:trama_components/material.dart&#x27;;
+import &#x27;package:trama_flutter/trama_flutter.dart&#x27;;
+
+void main() {
+  final trama = TramaFlutter(
+    registry: (TramaWidgets()..use(materialComponents)).freeze(),
+    remote: const AssetSource(&#x27;assets/trama&#x27;),
+  );
+  runApp(TramaScope(trama: trama, child: const FooApp()));
+}
+
+class FooApp extends StatelessWidget {
+  const FooApp({super.key});
+
+  @override
+  Widget build(BuildContext context) =&gt; const MaterialApp(
+    home: Scaffold(body: SafeArea(child: TramaScreen(&#x27;foo/home&#x27;))),
+  );
+}
+</code></pre>
+<table>
+<thead><tr><th>Code</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>TramaWidgets()..use(materialComponents)</code></td><td>What the app can draw. <code>materialComponents</code> registers a Material builder for each built-in component; <code>freeze()</code> closes the registry.</td></tr>
+<tr><td><code>AssetSource(&#x27;assets/trama&#x27;)</code></td><td>Where the files come from: the folder of the export, inside the assets.</td></tr>
+<tr><td><code>TramaScope</code></td><td>Puts trama above the app, so every route finds it.</td></tr>
+<tr><td><code>TramaScreen(&#x27;foo/home&#x27;)</code></td><td>A widget that loads the screen by id and draws it. It goes wherever a widget fits.</td></tr>
+</tbody>
+</table>
+<p><code>TramaFlutter</code> is an immutable object built once. There is no global: widgets find it with <code>TramaScope.of(context)</code>.</p>
+
+<h2 id="next">Next</h2>
+<p><a href="/docs/first-screen/run/">Run and change the screen</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

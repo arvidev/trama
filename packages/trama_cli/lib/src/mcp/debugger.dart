@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dart_mcp/server.dart';
 import 'package:path/path.dart' as p;
 import 'package:vm_service/vm_service.dart' as vm;
 import 'package:vm_service/vm_service_io.dart' as vm_io;
@@ -270,8 +269,15 @@ final class DebuggerToolset extends McpToolset {
   final Uri? vmService;
 
   final Future<TramaApp> Function(Uri uri) _connect;
-  TramaApp? _app;
-  Uri? _uri;
+
+  /// The connections to the apps, by the URI of their VM service: a cache,
+  /// never a session. Every call says which app it is about (its "app"
+  /// argument, else the app of --vm-service or of trama dev), so no call
+  /// depends on what an earlier one left here.
+  final _apps = <String, TramaApp>{};
+
+  /// The "app" argument of the call that runs in this zone.
+  static const _appKey = #trama.mcp.app;
 
   /// The file `trama dev` writes with the URI of the app, when the project
   /// has one.
@@ -286,10 +292,27 @@ final class DebuggerToolset extends McpToolset {
     return File(file).existsSync() ? file : null;
   }
 
-  Future<TramaApp> _ensure([Uri? uri]) async {
-    final current = _app;
-    if (current != null && uri == null) return current;
-    final target = uri ?? vmService ?? _fromFile();
+  /// The app a call is about: [uri] (trama_connect), the "app" argument
+  /// of the call, the app of --vm-service or the one trama dev runs.
+  Uri? _target([Uri? uri]) {
+    if (uri != null) return uri;
+    final given = Zone.current[_appKey];
+    if (given is String && given.isNotEmpty) {
+      final parsed = Uri.tryParse(given);
+      if (parsed == null || !parsed.hasScheme) {
+        throw McpToolError(
+          '"app" is not a VM service URI: $given (trama_connect returns it)',
+        );
+      }
+      return parsed;
+    }
+    return vmService ?? _fromFile();
+  }
+
+  /// The connection to the app of [_target]: the one already open, or a
+  /// new one (always new when [uri] is given, to reconnect).
+  Future<(Uri, TramaApp)> _ensure([Uri? uri]) async {
+    final target = _target(uri);
     if (target == null) {
       throw const McpToolError(
         'no running app: start it with trama dev (it tells trama mcp where '
@@ -298,7 +321,10 @@ final class DebuggerToolset extends McpToolset {
         'http://127.0.0.1:<port>/<code>=/")',
       );
     }
-    await _drop();
+    final key = '$target';
+    final current = _apps[key];
+    if (current != null && uri == null) return (target, current);
+    await _apps.remove(key)?.close();
     final app = await _connect(target);
     final hello = await app.call('hello');
     if (hello is! Map || hello['protocol'] != 1) {
@@ -308,14 +334,16 @@ final class DebuggerToolset extends McpToolset {
         'this trama mcp speaks 1: use the trama_cli of the version of the app',
       );
     }
-    _app = app;
-    _uri = target;
+    _apps[key] = app;
     unawaited(
       app.done.then((_) {
-        if (identical(_app, app)) unawaited(_drop());
+        if (identical(_apps[key], app)) {
+          _apps.remove(key);
+          unawaited(app.close());
+        }
       }),
     );
-    return app;
+    return (target, app);
   }
 
   Uri? _fromFile() {
@@ -325,19 +353,19 @@ final class DebuggerToolset extends McpToolset {
     return text.isEmpty ? null : Uri.tryParse(text);
   }
 
-  Future<void> _drop() async {
-    final app = _app;
-    _app = null;
-    await app?.close();
-  }
-
   @override
-  Future<void> close() => _drop();
+  Future<void> close() async {
+    final apps = [..._apps.values];
+    _apps.clear();
+    for (final app in apps) {
+      await app.close();
+    }
+  }
 
   Future<Object?> _call(
     String command, [
     Map<String, String> args = const {},
-  ]) async => (await _ensure()).call(command, args);
+  ]) async => (await _ensure()).$2.call(command, args);
 
   /// The session of [arguments], or the only session open.
   Future<String> _session(Map<String, Object?> arguments) async {
@@ -373,8 +401,37 @@ final class DebuggerToolset extends McpToolset {
   static const _redacted =
       ' Values come redacted by the app (sensitive state, secrets).';
 
+  static final _appSchema = Schema.string(
+    description:
+        'The app, as trama_connect returns it (the URI of its VM service); '
+        'without it, the app of --vm-service or the one trama dev runs.',
+  );
+
   @override
   List<McpTool> get tools => [
+    for (final tool in _tools)
+      if (tool.name == 'trama_connect')
+        tool
+      else
+        McpTool(
+          Tool(
+            name: tool.name,
+            description: tool.definition.description,
+            inputSchema: Schema.withProperty(
+              tool.definition.inputSchema,
+              'app',
+              _appSchema,
+            ),
+            annotations: tool.definition.annotations,
+          ),
+          (arguments) => runZoned(
+            () => tool.handler(arguments),
+            zoneValues: {_appKey: arguments['app']},
+          ),
+        ),
+  ];
+
+  List<McpTool> get _tools => [
     McpTool(
       Tool(
         name: 'trama_connect',
@@ -395,9 +452,11 @@ final class DebuggerToolset extends McpToolset {
       ),
       (arguments) async {
         final uri = arguments['uri'] as String?;
-        final app = await _ensure(uri == null ? null : Uri.parse(uri));
+        final (target, app) = await _ensure(
+          uri == null ? null : Uri.parse(uri),
+        );
         return {
-          'uri': '$_uri',
+          'app': '$target',
           'hello': await app.call('hello'),
           'sessions': await app.call('sessions'),
         };
@@ -410,7 +469,7 @@ final class DebuggerToolset extends McpToolset {
             'The trama screens open in the app (sessions, fragments, '
             'shared state groups), with load times and validation issues.',
         inputSchema: Schema.object(),
-        annotations: ToolAnnotations(readOnlyHint: true),
+        annotations: const ToolAnnotations(readOnlyHint: true),
       ),
       (_) async => _wrap('sessions', await _call('sessions')),
     ),
@@ -424,7 +483,7 @@ final class DebuggerToolset extends McpToolset {
         inputSchema: Schema.object(
           properties: {'screen': Schema.string(description: 'A screen id.')},
         ),
-        annotations: ToolAnnotations(readOnlyHint: true),
+        annotations: const ToolAnnotations(readOnlyHint: true),
       ),
       (arguments) async => _wrap(
         'loads',
@@ -459,7 +518,7 @@ final class DebuggerToolset extends McpToolset {
             ),
           },
         ),
-        annotations: ToolAnnotations(readOnlyHint: true),
+        annotations: const ToolAnnotations(readOnlyHint: true),
       ),
       _actions,
     ),
@@ -472,7 +531,7 @@ final class DebuggerToolset extends McpToolset {
         inputSchema: Schema.object(
           properties: {'session': _sessionSchema, 'path': Schema.string()},
         ),
-        annotations: ToolAnnotations(readOnlyHint: true),
+        annotations: const ToolAnnotations(readOnlyHint: true),
       ),
       _state,
     ),
@@ -487,7 +546,7 @@ final class DebuggerToolset extends McpToolset {
           properties: {
             'session': _sessionSchema,
             'path': Schema.string(description: 'As cart.count.'),
-            'value': Schema.fromMap({'description': 'Any JSON value.'}),
+            'value': Schema.any(description: 'Any JSON value.'),
           },
           required: ['path', 'value'],
         ),
@@ -518,7 +577,7 @@ final class DebuggerToolset extends McpToolset {
             'node': Schema.string(description: 'A node id.'),
           },
         ),
-        annotations: ToolAnnotations(readOnlyHint: true),
+        annotations: const ToolAnnotations(readOnlyHint: true),
       ),
       (arguments) async {
         final session = await _session(arguments);
@@ -641,7 +700,7 @@ final class DebuggerToolset extends McpToolset {
             ),
           },
         ),
-        annotations: ToolAnnotations(readOnlyHint: true),
+        annotations: const ToolAnnotations(readOnlyHint: true),
       ),
       _waitPause,
     ),
@@ -660,7 +719,7 @@ final class DebuggerToolset extends McpToolset {
           },
           required: ['expression'],
         ),
-        annotations: ToolAnnotations(readOnlyHint: true),
+        annotations: const ToolAnnotations(readOnlyHint: true),
       ),
       (arguments) async => _wrap(
         'result',
@@ -687,7 +746,7 @@ final class DebuggerToolset extends McpToolset {
             'count': Schema.int(minimum: 1, maximum: 1000),
           },
         ),
-        annotations: ToolAnnotations(readOnlyHint: true),
+        annotations: const ToolAnnotations(readOnlyHint: true),
       ),
       (arguments) async {
         final data = await _call('variables', {
@@ -976,7 +1035,7 @@ final class DebuggerToolset extends McpToolset {
   Future<Map<String, Object?>> _waitPause(
     Map<String, Object?> arguments,
   ) async {
-    final app = await _ensure();
+    final (_, app) = await _ensure();
     final timeout = Duration(seconds: (arguments['timeout'] as int?) ?? 30);
     // Listen first, so a pause between the check and the wait is not lost.
     final next = app.events

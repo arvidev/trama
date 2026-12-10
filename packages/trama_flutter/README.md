@@ -83,19 +83,19 @@ release build that shows no icons is this flag missing.
 
 ## Learn more
 
-- [Contracts](https://trama.arvidev.com/docs/reference/contracts/): `registry.node(X.fromJson, XBuilder())` and what happens when a component is missing
-- [Add trama to an existing app](https://trama.arvidev.com/docs/integrate/): step by step, from
-  the packages to a screen running inside your app
-- [Routes and routers](https://trama.arvidev.com/docs/app/routing/): screens in `Navigator`,
-  `go_router`, flutter_modular and other routers, parameters and results
-- [Flutter and trama on the same page](https://trama.arvidev.com/docs/app/flutter-and-trama/):
-  fragments, `HostSlot`, shared state, `env`
-- [The Flutter app](https://trama.arvidev.com/docs/reference/flutter-app/): how the renderer
-  works, loading and cache, middlewares, errors, performance
-- [Components](https://trama.arvidev.com/docs/reference/components/): node classes, builders
-  (`TramaBuilder`, `TramaBuildScope`), theme tokens
-- [Testing](https://trama.arvidev.com/docs/reference/testing/)
-- [API reference](https://trama.arvidev.com/api/trama_flutter/)
+- [Configure the app](https://trama.arvidev.com/docs/first-screen/app/): the packages, the
+  registry and `TramaFlutter`, step by step
+- [Contracts](https://trama.arvidev.com/docs/app/contracts/): `registry.node(X.fromJson, XBuilder())`
+  and what happens when a component is missing
+- [Navigation with Navigator](https://trama.arvidev.com/docs/app/navigator/) and
+  [with go_router](https://trama.arvidev.com/docs/app/go-router/): parameters and results
+- [Services](https://trama.arvidev.com/docs/app/services/),
+  [Shared and kept state](https://trama.arvidev.com/docs/app/shared-state/),
+  [Theme](https://trama.arvidev.com/docs/app/theme/)
+- [From the assets to a server](https://trama.arvidev.com/docs/delivery/remote/): sources, cache
+  and authentication
+- [Testing in the app](https://trama.arvidev.com/docs/app/testing/)
+- [API reference](https://pub.dev/documentation/trama_flutter/latest/)
 
 ## The packages of trama
 

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autenticação · trama</title>
+<meta name="description" content="Mande o token do usuário em toda requisição de telas, e renove num 401.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Autenticação</h1>
+<p class="lead">Quando as telas não são públicas, o servidor pede um token. <code>BearerAuthSource</code> manda o token do usuário e o renova uma vez quando o servidor responde <code>401</code>.</p>
+<p class="note-path">Telas ficam na pasta das telas; o código do app fica no <code>lib/</code> do app (<code>app/lib/</code> com boas práticas).</p>
+<pre><code class="language-dart">
+TramaFlutter(
+  registry: registry,
+  remote: BearerAuthSource(
+    HttpTramaSource(Uri.parse(&#x27;https://screens.example.com/trama/&#x27;)),
+    token: () =&gt; auth.accessToken, // null when signed out: no header
+    onUnauthorized: auth.refresh, // runs once on a 401, then the request is retried
+  ),
+  bundled: const AssetSource(&#x27;assets/trama&#x27;),
+  cache: StorageCache(FileStorage(cacheDir), key: cacheKey),
+)
+</code></pre>
+<p><code>auth</code> é o seu código de login. O que o servidor recebe:</p>
+<pre><code class="language-text">
+GET /trama/foo/manifest.json   authorization: Bearer expired   → 401
+GET /trama/foo/manifest.json   authorization: Bearer good      → 200
+GET /trama/foo/files/details.d06f12b838c1.json   authorization: Bearer good
+</code></pre>
+<p>Ele envolve qualquer fonte, inclusive o <code>CapabilitiesHeader</code>: <code>BearerAuthSource(CapabilitiesHeader(HttpTramaSource(...), registry.capabilities), ...)</code>.</p>
+<p>O token das telas e o token dos serviços são separados: os serviços recebem o deles por um middleware (<a href="/pt-BR/docs/app/services/">Serviços</a>).</p>
+
+<h2 id="next">Próximo</h2>
+<p><a href="/pt-BR/docs/delivery/versions/">Versões do app</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

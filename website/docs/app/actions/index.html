@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>An action of your own · trama</title>
+<meta name="description" content="Code of the app the screens call by name: the TramaAction contract, the handler and the registration.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>An action of your own</h1>
+<p class="lead">An action of your own is code of your app that the screens call by name: show a toast, open the camera, log an event.</p>
+<p class="note-path">Screens go in the folder of the screens; app code goes in <code>lib/</code> of the app (<code>app/lib/</code> with good practices).</p>
+
+<h2 id="contract">1. The contract</h2>
+<p><code>ShowFooToast</code> extends <code>TramaAction</code>: <code>name</code> is the name in the JSON, <code>fromJson</code> reads the arguments with an <code>ArgsReader</code>, <code>encode</code> writes them with an <code>ArgsWriter</code>. The catalog lists it with <code>actionSpecOf(ShowFooToast.fromJson)</code>.</p>
+<pre data-file="foo_contracts.dart"><code class="language-dart">
+/// Shows a short message; the app does it.
+final class ShowFooToast extends TramaAction {
+  ShowFooToast({required this.message});
+
+  factory ShowFooToast.fromJson(ArgsReader r) =&gt;
+      ShowFooToast(message: r.requireText(&#x27;message&#x27;));
+
+  final String message;
+
+  @override
+  String get name =&gt; &#x27;foo.toast&#x27;;
+
+  @override
+  void encode(ArgsWriter w) =&gt; w.text(&#x27;message&#x27;, message);
+}
+</code></pre>
+
+<h2 id="screen">2. A screen uses it</h2>
+<p>Like any action, alone or chained: <code>count.set(const .literal(0)).then(ShowFooToast(message: 'All read'))</code>, in the screen of <a href="/docs/app/components/">A component of your own</a>.</p>
+
+<h2 id="handler">3. The app runs it</h2>
+<pre data-file="show_foo_toast_handler.dart"><code class="language-dart">
+import &#x27;package:material_ui/material_ui.dart&#x27;;
+import &#x27;package:trama_flutter/trama_flutter.dart&#x27;;
+
+import &#x27;contracts/foo_contracts.dart&#x27;;
+
+/// Runs ShowFooToast: a snack bar of the app.
+final class ShowFooToastHandler extends TramaActionHandler&lt;ShowFooToast&gt; {
+  const ShowFooToastHandler();
+
+  @override
+  Object? handle(ShowFooToast action, ActionCall call) {
+    final context = call.buildContext;
+    if (context != null &amp;&amp; context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(action.message)));
+    }
+    return null;
+  }
+}
+</code></pre>
+<p><code>call.buildContext</code> is the context of the node that fired the action. What <code>handle</code> returns goes to the <code>into</code> of the step, so an action can give a value back to the screen.</p>
+
+<h2 id="register">4. The app registers it</h2>
+<pre><code class="language-dart">
+TramaWidgets()
+  ..use(materialComponents)
+  ..handler(ShowFooToast.fromJson, const ShowFooToastHandler())
+</code></pre>
+
+<h2 id="next">Next</h2>
+<p><a href="/docs/app/services/">Services</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

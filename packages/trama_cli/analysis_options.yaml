@@ -16,6 +16,8 @@ analyzer:
   exclude:
     - build/**
     - test/fixtures/export/**
+    # The local server: its own packages, built by Docker.
+    - server/**
 
 linter:
   rules:

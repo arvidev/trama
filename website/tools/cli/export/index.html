@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>trama export · trama</title>
+<meta name="description" content="The trama export command: turns the screens into JSON files and a manifest per namespace.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>trama export</h1>
+<p class="lead">Turns the screens of the package into JSON files and a manifest per namespace.</p>
+
+<h2 id="synopsis">Synopsis</h2>
+<pre><code class="language-text">
+trama export [--out &lt;dir&gt;] [--previous &lt;file&gt;]
+             [--keep &lt;n&gt; | --keep-for &lt;file.json&gt;[,...]]
+             [--check | --dry-run] [--watch]
+             [--capabilities &lt;file.json&gt;[,...]]
+             [--require-compatible] [--summary &lt;file.md&gt;]
+             [--schema &lt;file.json&gt;]
+             [--manifest-schema &lt;file.json&gt;]
+             [--capabilities-schema &lt;file.json&gt;]
+             [--report &lt;file.json&gt;]
+             [--form-schemas &lt;dir&gt;] [--no-source-map]
+trama export --describe &lt;file.json&gt; | --validate &lt;file.json&gt;
+</code></pre>
+<p>From a dev dependency, without a global install:</p>
+<pre><code class="language-bash">
+dart run trama_cli:trama export --out assets/trama
+</code></pre>
+
+<h2 id="description">Description</h2>
+<p>Runs in the package of the screens (base_sdui). It finds the modules of the package (the modules of its <code>TramaScreens</code>, or else the classes of <code>lib/</code> that extend <code>TramaModule</code>), runs the <code>build()</code> of each screen on the Dart VM, checks each screen against the catalog of its module and writes, for each module:</p>
+<pre><code class="language-text">
+&lt;dir&gt;/&lt;namespace&gt;/manifest.json
+&lt;dir&gt;/&lt;namespace&gt;/files/&lt;path&gt;.&lt;hash&gt;.json
+&lt;dir&gt;/&lt;namespace&gt;/files/&lt;path&gt;.&lt;hash&gt;.map.json   (source map)
+</code></pre>
+<p>A screen file is named by the hash of its content, so a changed screen gets a new file and the old one is removed from <code>--out</code>. Nothing is written when a screen has an error.</p>
+
+<h2 id="options">Options</h2>
+<table>
+<thead><tr><th>Option</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>--out &lt;dir&gt;</code></td><td>Output root. Default: <code>build/trama</code>.</td></tr>
+<tr><td><code>--previous &lt;file&gt;</code></td><td>The manifest published before; keeps the older candidates of its namespace.</td></tr>
+<tr><td><code>--keep &lt;n&gt;</code></td><td>Maximum candidates per screen. Default: 5.</td></tr>
+<tr><td><code>--keep-for &lt;files&gt;</code></td><td>The <code>capabilities.json</code> of the app versions still served (comma separated or repeated): keeps the newest candidate and the newest one each version opens, nothing else. Needs <code>--previous</code>; cannot be combined with <code>--keep</code>.</td></tr>
+<tr><td><code>--check</code></td><td>Compares with what is in <code>--out</code> and writes nothing; with <code>--previous</code>, compares the merged manifest.</td></tr>
+<tr><td><code>--dry-run</code></td><td>Prints what it would write and remove in <code>--out</code>, writing nothing there; fails only on invalid screens.</td></tr>
+<tr><td><code>--watch</code></td><td>Watches <code>lib/</code> and exports again on every save; cannot be combined with <code>--check</code> or <code>--dry-run</code>.</td></tr>
+<tr><td><code>--capabilities &lt;files&gt;</code></td><td>The <code>capabilities.json</code> of released app versions: reports which candidate each version opens for every screen.</td></tr>
+<tr><td><code>--require-compatible</code></td><td>Fails with exit code 3, writing nothing, when an app version of <code>--capabilities</code> or <code>--keep-for</code> opened a screen of the previous manifest and opens no candidate of it now.</td></tr>
+<tr><td><code>--summary &lt;file&gt;</code></td><td>Writes the summary (new, changed and removed screens, new requirements, bytes) as Markdown. The summary is always printed.</td></tr>
+<tr><td><code>--schema &lt;file&gt;</code></td><td>Writes a JSON Schema (Draft 2020-12) of the documents valid against the catalog of the package.</td></tr>
+<tr><td><code>--manifest-schema &lt;file&gt;</code></td><td>Writes a JSON Schema of <code>manifest.json</code>, for servers that pick candidates in another language.</td></tr>
+<tr><td><code>--capabilities-schema &lt;file&gt;</code></td><td>Writes a JSON Schema of the capabilities files.</td></tr>
+<tr><td><code>--report &lt;file&gt;</code></td><td>Writes every problem found as JSON, for tools; <code>trama check --format json</code> reads it.</td></tr>
+<tr><td><code>--form-schemas &lt;dir&gt;</code></td><td>Writes, for each form of each screen, a JSON Schema of its fields and the rules of their validators, so a backend checks the same payload: <code>&lt;dir&gt;/&lt;screen id&gt;/&lt;form id&gt;.schema.json</code>.</td></tr>
+<tr><td><code>--no-source-map</code></td><td>Writes no source map. By default each screen has a <code>.map.json</code> that says where (file, line, column) each action step and each node with an id was written, without source code; the DevTools of trama read it.</td></tr>
+<tr><td><code>--describe &lt;file&gt;</code></td><td>Writes the contracts of the catalog (components, props, variants, events, slots, methods, actions, functions, services) as JSON and exits, without exporting.</td></tr>
+<tr><td><code>--validate &lt;file&gt;</code></td><td>Checks a screen JSON document against the catalog and the validators, prints its problems and exits, without exporting (exit code 2 when it is invalid).</td></tr>
+</tbody>
+</table>
+
+<h2 id="exit-codes">Exit codes</h2>
+<table>
+<tbody>
+<tr><td><code>0</code></td><td>success</td></tr>
+<tr><td><code>1</code></td><td>output out of date (<code>--check</code>)</td></tr>
+<tr><td><code>2</code></td><td>invalid screen</td></tr>
+<tr><td><code>3</code></td><td>an app version lost a screen (<code>--require-compatible</code>)</td></tr>
+<tr><td><code>64</code></td><td>usage error</td></tr>
+<tr><td><code>70</code></td><td>the generated script did not compile</td></tr>
+</tbody>
+</table>
+
+<h2 id="used-in">Used in</h2>
+<p><a href="/docs/first-screen/export/">First screen: export the screen</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

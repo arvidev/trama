@@ -1,3 +1,8 @@
+## 0.0.7
+
+- No changes of its own; released with trama 0.0.7.
+- The links of the README point to the new documentation site, and the API reference link to the documentation of the package on pub.dev.
+
 ## 0.0.6
 
 - The menus of the trama tab of DevTools open again ("choose a session" of State, Tree and Load showed a grey box): the tab runs in a `MaterialApp` of `material_ui` of its own, so the routes of its menus stay under its localizations and theme. The theme still follows the light or dark choice of DevTools.

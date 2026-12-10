@@ -121,9 +121,8 @@ e a exportação no CI guarda e protege essas versões:
     --require-compatible
 ```
 
-Detalhes e o lado do servidor estão no
-[guia das estratégias de compatibilidade](https://trama.arvidev.com/pt-BR/docs/reference/compatibility/#compatibility-strategies)
-(em inglês).
+Detalhes e o lado do servidor estão em
+[Versões do app](https://trama.arvidev.com/pt-BR/docs/delivery/versions/).
 
 ## 7. Obsoleto e migração
 

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>trama check · trama</title>
+<meta name="description" content="Checks that the exported screens in &lt;code&gt;--out&lt;/code&gt; match the screens, and writes nothing.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>trama check</h1>
+<p class="lead">Checks that the exported screens in <code>--out</code> match the screens, and writes nothing.</p>
+<h2 id="synopsis">Synopsis</h2>
+<pre><code class="language-text">
+trama check [--format text|json] [export options]
+</code></pre>
+<pre><code class="language-bash">
+dart run trama_cli:trama check --out ../app/assets/trama
+</code></pre>
+<pre><code class="language-text">
+trama: output up to date in ../app/assets/trama/foo (1 screen)
+trama: output up to date in ../app/assets/trama/bar (1 screen)
+</code></pre>
+<h2 id="description">Description</h2>
+<p>The same as <code>trama export --check</code>, and it takes the options of the export except <code>--watch</code>. Besides the files, it reports what the export finds in the screens: the contracts of the catalog, repeated ids, navigation to a screen of the namespace that is not exported, requirements that grew since the published manifest and classes that extend <code>Screen</code> but no module lists. Errors fail; warnings are only reported.</p>
+<h2 id="options">Options</h2>
+<table>
+<thead><tr><th>Option</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>--format text|json</code></td><td><code>text</code> (default) prints what <code>trama export --check</code> prints; <code>json</code> prints one object: <code>{"version": 1, "exitCode": ..., "problems": [...]}</code>.</td></tr>
+</tbody>
+</table>
+<h2 id="exit-codes">Exit codes</h2>
+<table><tbody>
+<tr><td><code>0</code></td><td>up to date</td></tr>
+<tr><td><code>1</code></td><td>out of date</td></tr>
+<tr><td><code>2</code></td><td>invalid screen</td></tr>
+<tr><td><code>3</code></td><td>an app version lost a screen (<code>--require-compatible</code>)</td></tr>
+<tr><td><code>64</code></td><td>usage error</td></tr>
+<tr><td><code>70</code></td><td>the generated script did not compile</td></tr>
+</tbody></table>
+<h2 id="used-in">Used in</h2>
+<p><a href="/docs/teams/ci/">CI: export, check and publish</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

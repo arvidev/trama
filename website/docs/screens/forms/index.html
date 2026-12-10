@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forms and validation · trama</title>
+<meta name="description" content="Inputs bound to the state, validators as expressions, forms that validate before going on and the schema for the backend.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Forms and validation</h1>
+<p class="lead">Inputs bound to the state, validators written as expressions and a form that checks them all before going on.</p>
+<p class="note-path">The files of this section go in the folder of the screens: <code>lib/screens/</code> (quick) or <code>screens/lib/</code> (good practices).</p>
+<pre data-file="foo_form_screen.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+const fooForm = Key(&#x27;fooForm&#x27;);
+
+final class FooFormScreen extends Screen {
+  FooFormScreen() : super(&#x27;foo/form&#x27;);
+
+  late final email = state(&#x27;email&#x27;, &#x27;&#x27;);
+  late final accepted = state(&#x27;accepted&#x27;, false);
+  late final size = state&lt;String?&gt;(&#x27;size&#x27;, null);
+  late final sent = state(&#x27;sent&#x27;, false);
+  late final valid = local&lt;bool?&gt;(&#x27;valid&#x27;);
+
+  @override
+  Widget build() =&gt; Form(
+    key: fooForm,
+    child: Column(
+      children: [
+        TextFormField(
+          key: const Key(&#x27;email&#x27;),
+          bind: email,
+          decoration: const InputDecoration(labelText: &#x27;E-mail&#x27;),
+          validator: (value) =&gt; when(
+            value.cast&lt;String?&gt;().trim().isEmpty,
+            const .literal(&#x27;Enter the e-mail&#x27;),
+            const .literal(null),
+          ),
+        ),
+        CheckboxListTile(
+          bind: accepted,
+          title: const Text(&#x27;I accept the terms&#x27;),
+        ),
+        DropdownButton(
+          bind: size,
+          hint: const Text(&#x27;Size&#x27;),
+          items: const [
+            DropdownMenuItem(value: .literal(&#x27;S&#x27;), child: Text(&#x27;Small&#x27;)),
+            DropdownMenuItem(value: .literal(&#x27;L&#x27;), child: Text(&#x27;Large&#x27;)),
+          ],
+        ),
+        FilledButton(
+          key: const Key(&#x27;send&#x27;),
+          onPressed: Do.method(fooForm, &#x27;validate&#x27;, const {}, valid).then(
+            Do.when(valid, then: sent.set(const .literal(true))),
+          ),
+          child: const Text(&#x27;Send&#x27;),
+        ),
+        Visibility(visible: sent, child: const Text(&#x27;Sent&#x27;)),
+      ],
+    ),
+  );
+}
+</code></pre>
+<details class="generated">
+  <summary>Generated JSON: <code>foo/form</code></summary>
+  <pre><code class="language-json">
+{
+  &quot;sdui&quot;: 1,
+  &quot;id&quot;: &quot;foo/form&quot;,
+  &quot;state&quot;: {
+    &quot;email&quot;: &quot;&quot;,
+    &quot;accepted&quot;: false,
+    &quot;size&quot;: null,
+    &quot;sent&quot;: false
+  },
+  &quot;root&quot;: {
+    &quot;type&quot;: &quot;form&quot;,
+    &quot;id&quot;: &quot;fooForm&quot;,
+    &quot;children&quot;: [
+      {
+        &quot;type&quot;: &quot;column&quot;,
+        &quot;children&quot;: [
+          {
+            &quot;type&quot;: &quot;textFormField&quot;,
+            &quot;id&quot;: &quot;email&quot;,
+            &quot;bind&quot;: &quot;email&quot;,
+            &quot;decoration&quot;: {
+              &quot;labelText&quot;: &quot;E-mail&quot;
+            },
+            &quot;validator&quot;: {
+              &quot;$&quot;: &quot;isEmpty(trim(value)) ? &#x27;Enter the e-mail&#x27; : null&quot;
+            }
+          },
+          {
+            &quot;type&quot;: &quot;checkboxListTile&quot;,
+            &quot;bind&quot;: &quot;accepted&quot;,
+            &quot;slots&quot;: {
+              &quot;title&quot;: {
+                &quot;type&quot;: &quot;text&quot;,
+                &quot;data&quot;: &quot;I accept the terms&quot;
+              }
+            }
+          },
+          {
+            &quot;type&quot;: &quot;dropdownButton&quot;,
+            &quot;bind&quot;: &quot;size&quot;,
+            &quot;slots&quot;: {
+              &quot;hint&quot;: {
+                &quot;type&quot;: &quot;text&quot;,
+                &quot;data&quot;: &quot;Size&quot;
+              },
+              &quot;items&quot;: [
+                {
+                  &quot;type&quot;: &quot;dropdownMenuItem&quot;,
+                  &quot;value&quot;: &quot;S&quot;,
+                  &quot;children&quot;: [
+                    {
+                      &quot;type&quot;: &quot;text&quot;,
+                      &quot;data&quot;: &quot;Small&quot;
+                    }
+                  ]
+                },
+                {
+                  &quot;type&quot;: &quot;dropdownMenuItem&quot;,
+                  &quot;value&quot;: &quot;L&quot;,
+                  &quot;children&quot;: [
+                    {
+                      &quot;type&quot;: &quot;text&quot;,
+                      &quot;data&quot;: &quot;Large&quot;
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            &quot;type&quot;: &quot;filledButton&quot;,
+            &quot;id&quot;: &quot;send&quot;,
+            &quot;on&quot;: {
+              &quot;pressed&quot;: [
+                {
+                  &quot;do&quot;: &quot;validate&quot;,
+                  &quot;target&quot;: &quot;fooForm&quot;,
+                  &quot;as&quot;: &quot;valid&quot;
+                },
+                {
+                  &quot;do&quot;: &quot;if&quot;,
+                  &quot;when&quot;: &quot;valid&quot;,
+                  &quot;then&quot;: [
+                    {
+                      &quot;do&quot;: &quot;set&quot;,
+                      &quot;path&quot;: &quot;sent&quot;,
+                      &quot;value&quot;: true
+                    }
+                  ]
+                }
+              ]
+            },
+            &quot;children&quot;: [
+              {
+                &quot;type&quot;: &quot;text&quot;,
+                &quot;data&quot;: &quot;Send&quot;
+              }
+            ]
+          },
+          {
+            &quot;type&quot;: &quot;text&quot;,
+            &quot;if&quot;: &quot;sent&quot;,
+            &quot;data&quot;: &quot;Sent&quot;
+          }
+        ]
+      }
+    ]
+  }
+}
+</code></pre>
+</details>
+
+<h2 id="inputs">Inputs</h2>
+<p><code>TextField</code>, <code>TextFormField</code>, <code>CheckboxListTile</code>, <code>DropdownButton</code>, <code>Switch</code>, <code>Slider</code> and the other inputs take <code>bind:</code>, the state they read and write. There is no controller and no <code>onChanged</code> to write.</p>
+
+<h2 id="validators">Validators</h2>
+<ul>
+<li><code>validator:</code> receives the value and returns an expression: the error text, or <code>null</code> when the value is valid.</li>
+<li><code>Form(key: fooForm, ...)</code> groups the fields. <code>Do.method(fooForm, 'validate', const {}, valid)</code> runs every validator, shows the errors and puts <code>true</code> or <code>false</code> in <code>valid</code>.</li>
+<li><code>local</code> declares a value that lives only during the sequence of one action, such as <code>valid</code>.</li>
+</ul>
+<p>Sending the values to a server is a service of the app: see section 4.</p>
+
+<h2 id="backend">The same rules on the backend</h2>
+<p><a href="/tools/cli/export/"><code>trama export --form-schemas</code></a> writes, for each form, a JSON Schema of its fields and the rules of their validators, so a backend checks the payload with the same rules:</p>
+<pre><code class="language-bash">
+dart run trama_cli:trama export --out assets/trama --form-schemas build/forms
+</code></pre>
+<details class="generated">
+  <summary><code>build/forms/foo/form/fooForm.schema.json</code></summary>
+  <pre><code class="language-json">
+{
+  &quot;$schema&quot;: &quot;https://json-schema.org/draft/2020-12/schema&quot;,
+  &quot;title&quot;: &quot;Form \&quot;fooForm\&quot; of foo/form&quot;,
+  &quot;description&quot;: &quot;The values of the fields of the form \&quot;fooForm\&quot; of the screen foo/form, by the state path each field binds. x-trama-rules lists the rules of the validators; those with \&quot;translated\&quot;: false read other state or functions JSON Schema cannot express, and the backend checks them itself.&quot;,
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;email&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;pattern&quot;: &quot;\\S&quot;,
+      &quot;x-trama-field&quot;: {
+        &quot;type&quot;: &quot;textFormField&quot;,
+        &quot;id&quot;: &quot;email&quot;,
+        &quot;location&quot;: &quot;root.children[0].children[0]&quot;
+      },
+      &quot;x-trama-validator&quot;: &quot;isEmpty(trim(value)) ? &#x27;Enter the e-mail&#x27; : null&quot;,
+      &quot;x-trama-rules&quot;: [
+        {
+          &quot;message&quot;: &quot;Enter the e-mail&quot;,
+          &quot;invalidWhen&quot;: &quot;isEmpty(trim(value))&quot;,
+          &quot;translated&quot;: true
+        }
+      ]
+    }
+  },
+  &quot;required&quot;: [
+    &quot;email&quot;
+  ],
+  &quot;x-trama-screen&quot;: &quot;foo/form&quot;,
+  &quot;x-trama-form&quot;: &quot;fooForm&quot;,
+  &quot;x-trama-location&quot;: &quot;root&quot;
+}
+</code></pre>
+</details>
+
+<h2 id="next">Next</h2>
+<p><a href="/docs/screens/parts/">Reusable and deferred parts</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Introduction · trama</title>
+<meta name="description" content="What trama is: screens written in Dart, delivered as JSON and drawn by your Flutter app with its own widgets.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Introduction</h1>
+<p class="lead">trama is a Server-Driven UI SDK for Flutter. You write a screen in Dart, with the Flutter widget names you already know. The screen is exported as JSON, your app downloads it and draws it with <strong>its own widgets</strong>. A new version of a screen is a deploy of files, not a store release.</p>
+
+<h2 id="same-screen">The same screen, written twice</h2>
+<p>On the left, a Flutter widget. On the right, the same screen in trama. The names are the same, but the trama classes come from <code>package:trama/widgets.dart</code>: they do not build widgets, they describe the screen. That description becomes the JSON below them.</p>
+<div class="compare">
+<pre data-label="&lt;span class=&quot;compare-label&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;Flutter · lib/foo_screen.dart&lt;/span&gt;"><code class="language-dart">
+import &#x27;package:material_ui/material_ui.dart&#x27;;
+
+class FooScreen extends StatefulWidget {
+  const FooScreen({super.key});
+
+  @override
+  State&lt;FooScreen&gt; createState() =&gt; _FooScreenState();
+}
+
+class _FooScreenState extends State&lt;FooScreen&gt; {
+  int count = 0;
+
+  @override
+  Widget build(BuildContext context) =&gt; Column(
+    children: [
+      Text(&#x27;$count taps&#x27;),
+      FilledButton(
+        onPressed: () =&gt; setState(() =&gt; count = count + 1),
+        child: const Text(&#x27;+&#x27;),
+      ),
+    ],
+  );
+}
+</code></pre>
+<pre data-label="&lt;span class=&quot;compare-label trama&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;trama · lib/foo_screen.dart&lt;/span&gt;"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+final class FooScreen extends Screen {
+  FooScreen() : super(&#x27;foo/home&#x27;);
+
+  late final count = state(&#x27;count&#x27;, 0);
+
+  @override
+  Widget build() =&gt; Column(
+    children: [
+      Text(&#x27;$count taps&#x27;),
+      FilledButton(
+        onPressed: count.set(count + const .literal(1)),
+        child: const Text(&#x27;+&#x27;),
+      ),
+    ],
+  );
+}
+</code></pre>
+</div>
+<details class="generated">
+  <summary>Generated JSON: <code>foo/home</code></summary>
+  <pre><code class="language-json">
+{
+  &quot;id&quot;: &quot;foo/home&quot;,
+  &quot;root&quot;: {
+    &quot;children&quot;: [
+      {
+        &quot;data&quot;: {
+          &quot;$&quot;: &quot;&#x27;${count} taps&#x27;&quot;
+        },
+        &quot;type&quot;: &quot;text&quot;
+      },
+      {
+        &quot;children&quot;: [
+          {
+            &quot;data&quot;: &quot;+&quot;,
+            &quot;type&quot;: &quot;text&quot;
+          }
+        ],
+        &quot;on&quot;: {
+          &quot;pressed&quot;: [
+            {
+              &quot;do&quot;: &quot;set&quot;,
+              &quot;path&quot;: &quot;count&quot;,
+              &quot;value&quot;: {
+                &quot;$&quot;: &quot;count + 1&quot;
+              }
+            }
+          ]
+        },
+        &quot;type&quot;: &quot;filledButton&quot;
+      }
+    ],
+    &quot;type&quot;: &quot;column&quot;
+  },
+  &quot;sdui&quot;: 1,
+  &quot;state&quot;: {
+    &quot;count&quot;: 0
+  }
+}
+</code></pre>
+</details>
+<p>What changes:</p>
+<ul>
+  <li>The screen has an id, <code>foo/home</code>. The app asks for the screen by that id.</li>
+  <li>The state is declared with <code>state('count', 0)</code>, not kept in a field of a <code>State</code>.</li>
+  <li><code>onPressed</code> takes an action, <code>count.set(...)</code>, not a Dart function. The Dart code of a screen never runs on the phone: the phone runs the JSON.</li>
+</ul>
+
+<h2 id="when">When it fits</h2>
+<ul>
+  <li><strong>A screen changes without a store release.</strong> Publishing new JSON files changes the screen for every user, on the next load.</li>
+  <li><strong>A screen uses only what the app offers.</strong> The components, actions, functions and services a screen can use are the ones the app registered. A screen that needs something new waits for an app version that adds it; meanwhile, older apps keep opening the newest version of the screen they can draw.</li>
+  <li><strong>The logic of a screen is expressions and actions.</strong> Anything else, such as calling an API or opening a page of the app, is code of the app that the screen calls by name.</li>
+</ul>
+
+<h2 id="next">Next</h2>
+<p><a href="/docs/how-it-works/">How it works</a>: the path of this screen from the Dart class to the widgets on the device.</p>
+</article>
+</main>
+</div>
+</body>
+</html>

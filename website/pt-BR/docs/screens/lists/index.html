@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listas · trama</title>
+<meta name="description" content="Listas no estado com ForEach, e listas carregadas página a página de um serviço com feed.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Listas</h1>
+<p class="lead">Dois tipos de lista: uma que já está no estado, e uma carregada página a página de um serviço do app.</p>
+<p class="note-path">Os arquivos desta seção ficam na pasta das telas: <code>lib/screens/</code> (rápido) ou <code>screens/lib/</code> (boas práticas).</p>
+
+<h2 id="foreach">Uma lista no estado: ForEach</h2>
+<pre data-file="foo_list_screen.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+final class FooListScreen extends Screen {
+  FooListScreen() : super(&#x27;foo/list&#x27;);
+
+  late final items = state&lt;List&lt;Map&lt;String, Object?&gt;&gt;&gt;(&#x27;items&#x27;, [
+    {&#x27;id&#x27;: 1, &#x27;title&#x27;: &#x27;First&#x27;, &#x27;done&#x27;: false},
+    {&#x27;id&#x27;: 2, &#x27;title&#x27;: &#x27;Second&#x27;, &#x27;done&#x27;: true},
+  ]);
+
+  @override
+  Widget build() =&gt; Column(
+    children: [
+      Text(&#x27;${items.length} items&#x27;),
+      Expanded(
+        child: ListView(
+          children: [
+            ForEach(
+              items,
+              (item) =&gt; CheckboxListTile(
+                bind: item.field&lt;bool&gt;(&#x27;done&#x27;),
+                title: Text(&#x27;${item[&#x27;title&#x27;]}&#x27;),
+              ),
+              key: (item) =&gt; item[&#x27;id&#x27;],
+            ),
+          ],
+        ),
+      ),
+      FilledButton(
+        key: const Key(&#x27;add&#x27;),
+        onPressed: items.set(
+          items.append(
+            .literal({
+              &#x27;id&#x27;: items.length + const .literal(1),
+              &#x27;title&#x27;: &#x27;New&#x27;,
+              &#x27;done&#x27;: false,
+            }),
+          ),
+        ),
+        child: const Text(&#x27;Add&#x27;),
+      ),
+    ],
+  );
+}
+</code></pre>
+<details class="generated">
+  <summary>JSON gerado: <code>foo/list</code></summary>
+  <pre><code class="language-json">
+{
+  &quot;sdui&quot;: 1,
+  &quot;id&quot;: &quot;foo/list&quot;,
+  &quot;state&quot;: {
+    &quot;items&quot;: [
+      {
+        &quot;id&quot;: 1,
+        &quot;title&quot;: &quot;First&quot;,
+        &quot;done&quot;: false
+      },
+      {
+        &quot;id&quot;: 2,
+        &quot;title&quot;: &quot;Second&quot;,
+        &quot;done&quot;: true
+      }
+    ]
+  },
+  &quot;root&quot;: {
+    &quot;type&quot;: &quot;column&quot;,
+    &quot;children&quot;: [
+      {
+        &quot;type&quot;: &quot;text&quot;,
+        &quot;data&quot;: {
+          &quot;$&quot;: &quot;&#x27;${len(items)} items&#x27;&quot;
+        }
+      },
+      {
+        &quot;type&quot;: &quot;expanded&quot;,
+        &quot;children&quot;: [
+          {
+            &quot;type&quot;: &quot;listView&quot;,
+            &quot;children&quot;: [
+              {
+                &quot;type&quot;: &quot;checkboxListTile&quot;,
+                &quot;for&quot;: {
+                  &quot;each&quot;: &quot;items&quot;,
+                  &quot;as&quot;: &quot;_1&quot;,
+                  &quot;index&quot;: &quot;_2&quot;,
+                  &quot;key&quot;: &quot;_1.id&quot;
+                },
+                &quot;bind&quot;: &quot;_1.done&quot;,
+                &quot;slots&quot;: {
+                  &quot;title&quot;: {
+                    &quot;type&quot;: &quot;text&quot;,
+                    &quot;data&quot;: {
+                      &quot;$&quot;: &quot;&#x27;${_1.title}&#x27;&quot;
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        &quot;type&quot;: &quot;filledButton&quot;,
+        &quot;id&quot;: &quot;add&quot;,
+        &quot;on&quot;: {
+          &quot;pressed&quot;: [
+            {
+              &quot;do&quot;: &quot;set&quot;,
+              &quot;path&quot;: &quot;items&quot;,
+              &quot;value&quot;: {
+                &quot;$&quot;: &quot;append(items, {id: len(items) + 1, title: &#x27;New&#x27;, done: false})&quot;
+              }
+            }
+          ]
+        },
+        &quot;children&quot;: [
+          {
+            &quot;type&quot;: &quot;text&quot;,
+            &quot;data&quot;: &quot;Add&quot;
+          }
+        ]
+      }
+    ]
+  }
+}
+</code></pre>
+</details>
+<ul>
+<li><code>ForEach(items, builder, key: ...)</code> repete o nó do <code>builder</code> para cada item. <code>item</code> é uma referência a esse item, lida com <code>item['title']</code> ou <code>item.field&lt;T&gt;('done')</code>.</li>
+<li><code>key</code> identifica cada item, para uma mudança manter cada linha com o próprio estado. Use um campo que não muda, como um id.</li>
+<li><code>bind: item.field&lt;bool&gt;('done')</code> escreve direto no item da lista.</li>
+<li><code>items.set(items.append(...))</code> adiciona um item; <code>ForEach.indexed</code> também dá o índice.</li>
+</ul>
+
+<h2 id="feed">Uma lista em páginas: feed</h2>
+<p>Um <code>feed</code> carrega uma página por vez de um serviço do app e cuida do resto: de onde continuar, nunca pedir duas vezes ao mesmo tempo, juntar as páginas, descartar itens repetidos (pela <code>key</code>) e saber o fim.</p>
+<pre data-file="foo_feed_screen.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+/// A service of the app; the app says how to answer it.
+const fooApi = ServiceSpec(&#x27;foo.api&#x27;);
+
+final class FooFeedScreen extends Screen {
+  FooFeedScreen() : super(&#x27;foo/feed&#x27;);
+
+  late final foos = feed&lt;Map&lt;String, Object?&gt;&gt;(
+    &#x27;foos&#x27;,
+    by: .page,
+    pageSize: 2,
+    key: (foo) =&gt; foo[&#x27;id&#x27;],
+    load: (page) {
+      final r = local&lt;HttpResult&gt;(&#x27;r&#x27;);
+      return Do.get(
+        fooApi,
+        &#x27;/foos&#x27;,
+        query: {&#x27;page&#x27;: page.page, &#x27;size&#x27;: page.size},
+        into: r,
+      ).then(Do.returns(r.body));
+    },
+  );
+
+  @override
+  Widget build() =&gt; ListView(
+    feed: foos,
+    empty: const Center(child: Text(&#x27;No foos&#x27;)),
+    children: [
+      ForEach(
+        foos.items,
+        (foo) =&gt; ListTile(title: Text(&#x27;${foo[&#x27;title&#x27;]}&#x27;)),
+        key: (foo) =&gt; foo[&#x27;id&#x27;],
+      ),
+    ],
+  );
+}
+</code></pre>
+<details class="generated">
+  <summary>JSON gerado: <code>foo/feed</code></summary>
+  <pre><code class="language-json">
+{
+  &quot;sdui&quot;: 1,
+  &quot;id&quot;: &quot;foo/feed&quot;,
+  &quot;feeds&quot;: {
+    &quot;foos&quot;: {
+      &quot;load&quot;: &quot;loadFoos&quot;,
+      &quot;by&quot;: &quot;page&quot;,
+      &quot;pageSize&quot;: 2,
+      &quot;key&quot;: &quot;item.id&quot;
+    }
+  },
+  &quot;actions&quot;: {
+    &quot;loadFoos&quot;: [
+      {
+        &quot;do&quot;: &quot;fetch&quot;,
+        &quot;service&quot;: &quot;foo.api&quot;,
+        &quot;path&quot;: &quot;/foos&quot;,
+        &quot;query&quot;: {
+          &quot;page&quot;: {
+            &quot;$&quot;: &quot;page&quot;
+          },
+          &quot;size&quot;: {
+            &quot;$&quot;: &quot;pageSize&quot;
+          }
+        },
+        &quot;as&quot;: &quot;r&quot;
+      },
+      {
+        &quot;do&quot;: &quot;return&quot;,
+        &quot;value&quot;: {
+          &quot;$&quot;: &quot;r.body&quot;
+        }
+      }
+    ]
+  },
+  &quot;root&quot;: {
+    &quot;type&quot;: &quot;listView&quot;,
+    &quot;feed&quot;: &quot;foos&quot;,
+    &quot;slots&quot;: {
+      &quot;empty&quot;: {
+        &quot;type&quot;: &quot;center&quot;,
+        &quot;children&quot;: [
+          {
+            &quot;type&quot;: &quot;text&quot;,
+            &quot;data&quot;: &quot;No foos&quot;
+          }
+        ]
+      }
+    },
+    &quot;children&quot;: [
+      {
+        &quot;type&quot;: &quot;listTile&quot;,
+        &quot;for&quot;: {
+          &quot;each&quot;: &quot;foos.items&quot;,
+          &quot;as&quot;: &quot;_1&quot;,
+          &quot;index&quot;: &quot;_2&quot;,
+          &quot;key&quot;: &quot;_1.id&quot;
+        },
+        &quot;slots&quot;: {
+          &quot;title&quot;: {
+            &quot;type&quot;: &quot;text&quot;,
+            &quot;data&quot;: {
+              &quot;$&quot;: &quot;&#x27;${_1.title}&#x27;&quot;
+            }
+          }
+        }
+      }
+    ]
+  }
+}
+</code></pre>
+</details>
+<ul>
+<li><code>by:</code> é o tipo de paginação do serviço: <code>.page</code>, <code>.offset</code> ou <code>.cursor</code>. <code>load</code> devolve a ação de <strong>uma</strong> página; recebe <code>page.page</code>, <code>page.offset</code> ou <code>page.cursor</code>, e <code>page.size</code>.</li>
+<li><code>load</code> devolve <code>{'items': [...]}</code> (ou a lista); com <code>.cursor</code>, <code>{'items': [...], 'next': cursor}</code>, e um <code>next</code> <code>null</code> é o fim. Com <code>.page</code> e <code>.offset</code>, uma página menor que <code>pageSize</code> é o fim.</li>
+<li><code>ListView(feed: foos, ...)</code> pede a próxima página quando o usuário chega ao fim; <code>empty:</code> aparece quando não há nada. <code>foos.refresh()</code> e <code>foos.loadMore()</code> são ações, para um <code>RefreshIndicator</code> ou um botão.</li>
+</ul>
+<p><code>fooApi</code> é um serviço do app. A tela só o nomeia; o módulo o lista no catálogo, e o app diz como respondê-lo (seção 4):</p>
+<pre data-file="foo_module.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+import &#x27;foo_feed_screen.dart&#x27;;
+import &#x27;foo_list_screen.dart&#x27;;
+
+final class FooModule extends TramaModule {
+  @override
+  String get namespace =&gt; &#x27;foo&#x27;;
+
+  @override
+  TramaCatalog get catalog =&gt; TramaCatalog(services: const [fooApi]);
+
+  @override
+  List&lt;Screen&gt; get screens =&gt; [FooListScreen(), FooFeedScreen()];
+}
+</code></pre>
+
+<h2 id="next">Próximo</h2>
+<p><a href="/pt-BR/docs/screens/forms/">Formulários e validação</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

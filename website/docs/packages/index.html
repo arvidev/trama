@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Packages · trama</title>
+<meta name="description" content="The packages of trama: which one goes in the screens and which one in the app, what each is for and when it comes in.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Packages</h1>
+<p class="lead">Each part of a project takes a few packages. This page says which one goes where, what it is for and when it comes in.</p>
+<p>trama needs <strong>Dart 3.14</strong> and <strong>Flutter 3.50</strong> or newer.</p>
+
+<h2 id="packages">The packages</h2>
+<table>
+<thead><tr><th>Package</th><th>Part</th><th>Section of pubspec.yaml</th><th>What it is for</th><th>When you add it</th></tr></thead>
+<tbody>
+<tr><td><a href="https://pub.dev/packages/trama"><code>trama</code></a></td><td>base_sdui</td><td><code>dependencies</code></td><td>Writes screens: <code>package:trama/widgets.dart</code> has <code>Screen</code>, <code>TramaModule</code>, the built-in components and actions.</td><td>From the first screen.</td></tr>
+<tr><td><a href="https://pub.dev/packages/trama_cli"><code>trama_cli</code></a></td><td>base_sdui</td><td><code>dev_dependencies</code></td><td>The command line: <a href="/tools/cli/export/"><code>trama export</code></a> turns the screens into files.</td><td>From the first screen: without the export there are no files.</td></tr>
+<tr><td><a href="https://pub.dev/packages/trama_flutter"><code>trama_flutter</code></a></td><td>base_app</td><td><code>dependencies</code></td><td>Loads and draws screens: <code>TramaFlutter</code>, <code>TramaScope</code>, <code>TramaScreen</code>, <code>AssetSource</code>.</td><td>From the first screen.</td></tr>
+<tr><td><a href="https://pub.dev/packages/trama_components"><code>trama_components</code></a></td><td>base_app</td><td><code>dependencies</code></td><td>Ready Flutter builders for the built-in components: <code>materialComponents</code> draws them with Material, <code>widgetComponents</code> without it.</td><td>When the app draws the built-in components with these builders instead of writing one builder per component.</td></tr>
+<tr><td><a href="https://pub.dev/packages/trama_core"><code>trama_core</code></a></td><td>base_app</td><td><code>dependencies</code></td><td>Only <code>package:trama_core/io.dart</code>: <code>HttpTramaSource</code> (screens over HTTP), <code>FileStorage</code> (cache on disk), <code>HttpTramaService</code> (a JSON API as a service). Everything else of trama_core already comes through trama and trama_flutter.</td><td>When the screens come from a server (section 5).</td></tr>
+<tr><td><a href="https://pub.dev/packages/trama_lint"><code>trama_lint</code></a></td><td>base_sdui</td><td><code>dev_dependencies</code></td><td>Lint rules for screens while you type (<a href="/tools/">Tools</a>).</td><td>Optional.</td></tr>
+</tbody>
+</table>
+<p>The first screen uses four of them: <code>trama</code> and <code>trama_cli</code> on the screens side, <code>trama_flutter</code> and <code>trama_components</code> on the app side.</p>
+
+<h2 id="imports">What each import gives</h2>
+<table>
+<thead><tr><th>Import</th><th>Where</th><th>What it gives</th></tr></thead>
+<tbody>
+<tr><td><code>package:trama/widgets.dart</code></td><td>base_sdui</td><td>Everything to write screens and modules.</td></tr>
+<tr><td><code>package:trama/testing.dart</code></td><td>tests of base_sdui</td><td>Fakes and helpers to test screens.</td></tr>
+<tr><td><code>package:trama/export.dart</code></td><td>tests of base_sdui</td><td>Runs the checks of the export inside a test.</td></tr>
+<tr><td><code>package:trama_flutter/trama_flutter.dart</code></td><td>base_app</td><td>Everything to load, draw and navigate screens.</td></tr>
+<tr><td><code>package:trama_flutter/testing.dart</code></td><td>tests of base_app</td><td>Widget tests of screens inside the app.</td></tr>
+<tr><td><code>package:trama_components/material.dart</code></td><td>base_app</td><td><code>materialComponents</code>, <code>materialActions</code> and the Material helpers.</td></tr>
+<tr><td><code>package:trama_components/widgets.dart</code></td><td>base_app</td><td><code>widgetComponents</code>: the components without Material.</td></tr>
+<tr><td><code>package:trama_core/io.dart</code></td><td>base_app</td><td><code>HttpTramaSource</code>, <code>FileStorage</code>, <code>HttpTramaService</code>.</td></tr>
+</tbody>
+</table>
+
+<h2 id="next">Next</h2>
+<p><a href="/docs/first-screen/projects/">First screen: create the projects</a>.</p>
+</article>
+</main>
+</div>
+</body>
+</html>

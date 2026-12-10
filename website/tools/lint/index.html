@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>trama_lint · trama</title>
+<meta name="description" content="The analyzer plugin of trama: setup, presets, rules and assists.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>trama_lint</h1>
+<p class="lead">An analyzer plugin: the mistakes the export would catch, and some it cannot, shown while you type, with assists to edit the DSL.</p>
+<h2 id="setup">Turn it on</h2>
+<pre><code class="language-bash">
+dart pub add --dev trama_lint   # flutter pub add --dev in a Flutter package
+</code></pre>
+<pre data-file="analysis_options.yaml"><code class="language-yaml">
+include: package:trama_lint/strict.yaml
+</code></pre>
+<p>Restart the analysis server once. A rule firing:</p>
+<pre><code class="language-text">
+warning - lib/home.dart:11:14 - The state &#x27;unused&#x27; is never read nor written. Try removing it, or listing it in the extraState of the screen. - unused_state
+</code></pre>
+<h2 id="presets">Presets</h2>
+<table><tbody>
+<tr><td><code>package:trama_lint/recommended.yaml</code></td><td>every rule, each with its own severity</td></tr>
+<tr><td><code>package:trama_lint/strict.yaml</code></td><td>every rule, with <code>input_action_without_debounce</code> and <code>result_after_on_error</code> raised to warnings, so <code>--fatal-warnings</code> fails on them</td></tr>
+</tbody></table>
+<h2 id="rules">Rules</h2>
+<table>
+<thead><tr><th>Rule</th><th>Severity</th><th>What it finds</th></tr></thead>
+<tbody>
+<tr><td><code>app_imports_sdui</code></td><td>error</td><td>A Flutter package (a base_app, a micro_app, a micro_module) importing a library of another package that exports screens, modules or a TramaScreens: a base_sdui or a micro_sdui</td></tr>
+<tr><td><code>app_name_needs_namespace</code></td><td>error</td><td>A component, action or function of the app named without a namespace, such as String get type =&gt; &#x27;card&#x27; in a TramaWidget, String get name =&gt; &#x27;toast&#x27; in a TramaAction or FunctionSpec(&#x27;money&#x27;): the registry refuses it when the app registers it.</td></tr>
+<tr><td><code>avoid_expr_equality</code></td><td>error</td><td>== or != with an Expr: it compares the Dart objects while the screen is generated (and throws), instead of comparing the values on the device.</td></tr>
+<tr><td><code>avoid_expr_null_comparison</code></td><td>error</td><td>== or != between an Expr and null: Dart compares with null by identity, without calling ==, so the comparison is a constant (false or true) frozen while the screen is generated, never a test of the value on the device.</td></tr>
+<tr><td><code>dsl_import_needs_prefix</code></td><td>warning</td><td>A file that imports Flutter and the DSL of trama without a prefix: both have Text, Column, Key and the other names of Flutter, so the shared names are ambiguous</td></tr>
+<tr><td><code>duplicate_node_key</code></td><td>error</td><td>Two Key(&#x27;x&#x27;) of the DSL with the same value in one build: the document would have two nodes with the same id.</td></tr>
+<tr><td><code>input_action_without_debounce</code></td><td>info</td><td>An onChanged: of a widget of the DSL whose action makes a request and has no debounce: one request per key typed.</td></tr>
+<tr><td><code>missing_foreach_key</code></td><td>warning</td><td>A ForEach without key:: when the list changes, items lose their state (focus, scroll, animation) to their neighbours.</td></tr>
+<tr><td><code>result_after_on_error</code></td><td>info</td><td>A request whose onError lets the sequence go on, followed by a then that reads the into of the request without a guard: after a failure, that local is null.</td></tr>
+<tr><td><code>screen_id_mismatch</code></td><td>warning</td><td>A screen class whose id (the literal it passes to super(...)) has a namespace that no module of the package declares: the export reports it as namespace once a module lists the screen</td></tr>
+<tr><td><code>screen_imports_flutter</code></td><td>error</td><td>A screen or a module (a library of lib/ that declares a class that extends Screen or TramaModule, in any folder) or a contract (a library of lib/ that declares a component or an action class, or a function or service spec) importing Flutter, dart:ui or dart:io: trama export runs them on the Dart VM, without Flutter, and screens also run on the web.</td></tr>
+<tr><td><code>screen_not_exported</code></td><td>warning</td><td>A class of lib/ that extends Screen and that no TramaModule of the package lists in its screens: trama export and trama check fail with unlisted-screen until a module lists it</td></tr>
+<tr><td><code>unhandled_request_error</code></td><td>warning</td><td>A request of the DSL whose failure no onError handles: the failure stops the sequence and is only reported to the app.</td></tr>
+<tr><td><code>unused_state</code></td><td>warning</td><td>A state(&#x27;x&#x27;, ...) field of a screen class (or a public top-level one of a file that declares a screen) that the library never reads nor writes</td></tr>
+</tbody>
+</table>
+<h2 id="assists">Assists</h2>
+<p>On a node of the DSL, the quick actions of the editor offer:</p>
+<p class="chips"><code>Wrap with Column</code> <code>Wrap with Row</code> <code>Wrap with Padding</code> <code>Wrap with Center</code> <code>Wrap with Visibility</code> <code>Wrap with GestureDetector</code> <code>Wrap with ForEach</code> <code>Remove this node, keeping its child</code> <code>Extract to a NamedAction</code></p>
+</article>
+</main>
+</div>
+</body>
+</html>

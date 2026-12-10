@@ -82,16 +82,17 @@ The documentation is a path; each step needs only the ones before it.
 
 | Step | Read |
 |---|---|
-| 1. What it is and a project running | [What trama is](https://trama.arvidev.com/docs/intro/), [Getting started](https://trama.arvidev.com/docs/getting-started/), [How it works](https://trama.arvidev.com/docs/concepts/) |
-| 2. Write screens | [Screens and modules](https://trama.arvidev.com/docs/reference/screens-and-modules/), [State](https://trama.arvidev.com/docs/reference/state-and-expressions/), [Actions](https://trama.arvidev.com/docs/reference/actions/), [Contracts](https://trama.arvidev.com/docs/reference/contracts/) |
-| 3. Put it in an app you already have | [Add trama to an existing app](https://trama.arvidev.com/docs/integrate/), [Routes and routers](https://trama.arvidev.com/docs/app/routing/) (Navigator, go_router, flutter_modular) |
-| 4. Deliver screens without a store release | [Where screens come from](https://trama.arvidev.com/docs/delivery/where-screens-come-from/), [Publish to a CDN](https://trama.arvidev.com/docs/guides/publishing/) |
-| 5. Grow with teams | [Architecture](https://trama.arvidev.com/docs/architecture/) |
+| 1. Start | [Introduction](https://trama.arvidev.com/docs/), [How it works](https://trama.arvidev.com/docs/how-it-works/), [Packages](https://trama.arvidev.com/docs/packages/) |
+| 2. First screen, local | [Create the projects](https://trama.arvidev.com/docs/first-screen/projects/), [Write the screen](https://trama.arvidev.com/docs/first-screen/screen/), [Export](https://trama.arvidev.com/docs/first-screen/export/), [Configure the app](https://trama.arvidev.com/docs/first-screen/app/), [Run](https://trama.arvidev.com/docs/first-screen/run/) |
+| 3. Write screens | [State and expressions](https://trama.arvidev.com/docs/screens/state/), [Actions and events](https://trama.arvidev.com/docs/screens/actions/), [Lists](https://trama.arvidev.com/docs/screens/lists/), [Forms](https://trama.arvidev.com/docs/screens/forms/), [Testing screens](https://trama.arvidev.com/docs/screens/testing/) |
+| 4. Screens and app | [Contracts](https://trama.arvidev.com/docs/app/contracts/), [Services](https://trama.arvidev.com/docs/app/services/), [Navigator](https://trama.arvidev.com/docs/app/navigator/), [go_router](https://trama.arvidev.com/docs/app/go-router/), [Theme](https://trama.arvidev.com/docs/app/theme/) |
+| 5. Deliver from a server | [From the assets to a server](https://trama.arvidev.com/docs/delivery/remote/), [A local server for tests](https://trama.arvidev.com/docs/delivery/local/), [Versions of the app](https://trama.arvidev.com/docs/delivery/versions/) |
+| 6. Teams and repositories | [The roles](https://trama.arvidev.com/docs/teams/roles/), [Splitting the screens](https://trama.arvidev.com/docs/teams/sdui/), [CI](https://trama.arvidev.com/docs/teams/ci/) |
 
-To look things up: [recipes](https://trama.arvidev.com/docs/guides/add-a-screen/),
-the [CLI](https://trama.arvidev.com/docs/tools/cli/), the
-[lint](https://trama.arvidev.com/docs/tools/lint/) and the
-[Dart API](https://trama.arvidev.com/api/).
+The tools have their own part of the site: [the CLI](https://trama.arvidev.com/tools/cli/create/),
+[trama_lint](https://trama.arvidev.com/tools/lint/), the [DevTools tab](https://trama.arvidev.com/tools/devtools/), the
+[VS Code extension](https://trama.arvidev.com/tools/vscode/) and [trama_server](https://trama.arvidev.com/tools/server/).
+The Dart API is on pub.dev, in the documentation of each package.
 
 ## Packages
 
@@ -101,7 +102,7 @@ the [CLI](https://trama.arvidev.com/docs/tools/cli/), the
 | [`trama`](packages/trama) | The DSL of the built-in components (`Text`, `Column`, `FilledButton`...), their contracts (`basicCatalog`) and the export | `trama_core` |
 | [`trama_flutter`](packages/trama_flutter) | The Flutter renderer: `TramaFlutter`, `TramaScope`, `TramaScreen`, `TramaPage`, navigation both ways. No Material | `trama_core`, `flutter/widgets.dart` |
 | [`trama_components`](packages/trama_components) | The Flutter builders of the components: `widgetComponents` (without Material) and `materialComponents` | `trama`, `trama_flutter`, `material_ui` |
-| [`trama_cli`](packages/trama_cli) | The `trama` executable: `create`, `dev`, `link`, `export`, `check`, `capabilities`, `doctor` and `mcp` | `trama_core` |
+| [`trama_cli`](packages/trama_cli) | The `trama` executable: `create`, `dev`, `link`, `unlink`, `export`, `check`, `capabilities`, `server`, `deploy`, `doctor` and `mcp` | `trama_core` |
 | [`trama_lint`](packages/trama_lint) | Analyzer plugin with lint rules and quick fixes for the DSL | `analysis_server_plugin` |
 
 All packages share one version. What stays stable between versions:
@@ -162,7 +163,6 @@ flutter analyze
 (cd examples/counter_four_ways/app && flutter test)
 ```
 
-The documentation site lives in [`website/`](website) (Docusaurus, English
-and Brazilian Portuguese). `npm ci && npm run build:all` there builds the
-API reference with `dart doc` and the site into `website/build`, the folder
-that is published; see [CONTRIBUTING.md](CONTRIBUTING.md).
+The documentation site lives in [`website/`](website): plain HTML, in
+English and Brazilian Portuguese, published as it is; see
+[CONTRIBUTING.md](CONTRIBUTING.md).

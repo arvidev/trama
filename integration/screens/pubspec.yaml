@@ -11,10 +11,10 @@ resolution: workspace
 dependencies:
   market_contracts:
     path: ../contracts
-  trama: ^0.0.6
+  trama: ^0.0.7
 
 dev_dependencies:
   market_server:
     path: ../server
   test: ^1.25.0
-  trama_cli: ^0.0.6
+  trama_cli: ^0.0.7

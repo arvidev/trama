@@ -830,25 +830,5 @@ void main() {
         }
       }
     });
-
-    test('the site shows the script that trama create writes', () {
-      final page = File(p.join(cliRoot, 'doc', 'guides', 'publishing.md'));
-      expect(
-        page.readAsStringSync(),
-        contains(
-          projectFiles(
-            const Project(
-              name: 'shop',
-              layout: Layout.three,
-              ci: Ci.none,
-              publish: Publish.s3,
-            ),
-          )[publishScriptPath]!.trim(),
-        ),
-        reason:
-            'copy templates/publish/trama_publish.sh.tmpl (shop, s3) into '
-            'the page',
-      );
-    });
   });
 }

@@ -5,11 +5,13 @@ import 'package:args/command_runner.dart';
 import 'commands/capabilities.dart';
 import 'commands/check.dart';
 import 'commands/create.dart';
+import 'commands/deploy.dart';
 import 'commands/dev.dart';
 import 'commands/doctor.dart';
 import 'commands/export.dart';
 import 'commands/link.dart';
 import 'commands/mcp.dart';
+import 'commands/server.dart';
 import 'context.dart';
 import 'pubspec.dart';
 import 'version.dart';
@@ -75,6 +77,8 @@ final class TramaCommandRunner extends CommandRunner<int> {
     addCommand(CapabilitiesCommand(context));
     addCommand(DoctorCommand(context));
     addCommand(McpCommand(context));
+    addCommand(ServerCommand(context));
+    addCommand(DeployCommand(context));
   }
 
   /// Where the commands run and write.

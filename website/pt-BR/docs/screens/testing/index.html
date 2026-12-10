@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testar telas · trama</title>
+<meta name="description" content="Teste que um módulo exporta, execute as ações de uma tela sem Flutter, teste desenhada no app e adicione regras próprias.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Testar telas</h1>
+<p class="lead">Três níveis: o módulo exporta, uma tela executa as ações sem Flutter, e uma tela funciona desenhada pelo app.</p>
+
+<h2 id="without-flutter">Sem Flutter</h2>
+<p><code>planModule</code> roda as conferências do export dentro de um teste. <code>TramaSession</code> abre o JSON de uma tela e executa as ações dela, sem widget.</p>
+<div class="paths">
+<div class="path" data-path="quick" data-label="Rápido">
+<p>Nos testes do app, com <code>flutter_test</code>:</p><pre data-file="test/foo_screen_test.dart"><code class="language-dart">
+import &#x27;package:flutter_test/flutter_test.dart&#x27;;
+import &#x27;package:foo_app/screens/foo_module.dart&#x27;;
+import &#x27;package:foo_app/screens/foo_screen.dart&#x27;;
+import &#x27;package:trama/export.dart&#x27; show planModule;
+import &#x27;package:trama/trama.dart&#x27;;
+
+void main() {
+  test(&#x27;the module exports without problems&#x27;, () {
+    final plan = planModule(FooModule());
+    expect(plan.diagnostics, isEmpty, reason: plan.diagnostics.join(&#x27;\n&#x27;));
+  });
+
+  test(&#x27;the button adds one to the count&#x27;, () async {
+    final registry = TramaRegistry&lt;void&gt;().freeze();
+    final session = TramaSession(
+      document: TramaDocument.parse(FooScreen().toJson()),
+      actions: registry.actions,
+      extensions: registry.extensions,
+    );
+    await session.start();
+
+    TramaNode? button;
+    session.document.root.visit((node) {
+      if (node.type == &#x27;filledButton&#x27;) button = node;
+    });
+    await session.handle(button!.on[&#x27;pressed&#x27;]!, TramaSession.rootScope);
+
+    expect(session.read(&#x27;count&#x27;), 1);
+  });
+}
+</code></pre><pre><code class="language-bash">
+flutter test
+</code></pre>
+</div>
+<div class="path" data-path="best" data-label="Boas práticas">
+<p>No pacote das telas, que é Dart puro: adicione o <code>test</code> antes.</p><pre><code class="language-bash">
+cd screens
+dart pub add --dev test
+</code></pre><pre data-file="screens/test/foo_screen_test.dart"><code class="language-dart">
+import &#x27;package:foo_screens/foo_module.dart&#x27;;
+import &#x27;package:foo_screens/foo_screen.dart&#x27;;
+import &#x27;package:test/test.dart&#x27;;
+import &#x27;package:trama/export.dart&#x27; show planModule;
+import &#x27;package:trama/trama.dart&#x27;;
+
+void main() {
+  test(&#x27;the module exports without problems&#x27;, () {
+    final plan = planModule(FooModule());
+    expect(plan.diagnostics, isEmpty, reason: plan.diagnostics.join(&#x27;\n&#x27;));
+  });
+
+  test(&#x27;the button adds one to the count&#x27;, () async {
+    final registry = TramaRegistry&lt;void&gt;().freeze();
+    final session = TramaSession(
+      document: TramaDocument.parse(FooScreen().toJson()),
+      actions: registry.actions,
+      extensions: registry.extensions,
+    );
+    await session.start();
+
+    TramaNode? button;
+    session.document.root.visit((node) {
+      if (node.type == &#x27;filledButton&#x27;) button = node;
+    });
+    await session.handle(button!.on[&#x27;pressed&#x27;]!, TramaSession.rootScope);
+
+    expect(session.read(&#x27;count&#x27;), 1);
+  });
+}
+</code></pre><pre><code class="language-bash">
+dart test
+cd ..
+</code></pre>
+</div>
+</div>
+
+<h2 id="in-the-app">Desenhada, no app</h2>
+<div class="paths">
+<div class="path" data-path="quick" data-label="Rápido">
+<p><code>pumpTramaScreen</code>, de <code>package:trama_flutter/testing.dart</code>, desenha uma <code>Screen</code> com os builders que você passa, sem export e sem assets. Ele devolve um <code>TramaTester</code>. Para a tela de <a href="/pt-BR/docs/screens/actions/">Ações e eventos</a>:</p><pre data-file="test/foo_screen_test.dart"><code class="language-dart">
+import &#x27;package:flutter_test/flutter_test.dart&#x27;;
+import &#x27;package:material_ui/material_ui.dart&#x27;;
+import &#x27;package:trama_components/material.dart&#x27;;
+import &#x27;package:trama_flutter/testing.dart&#x27;;
+import &#x27;package:foo_app/screens/foo_screen.dart&#x27;;
+
+void main() {
+  testWidgets(&#x27;save emits the count&#x27;, (tester) async {
+    final screen = await pumpTramaScreen(
+      tester,
+      FooScreen(),
+      components: materialComponents,
+      app: (screen) =&gt; MaterialApp(home: Scaffold(body: screen)),
+    );
+
+    await screen.tap(&#x27;add&#x27;);
+    await screen.tap(&#x27;save&#x27;);
+
+    expect(screen.read(&#x27;count&#x27;), 1);
+    expect(find.text(&#x27;Saved 1&#x27;), findsOneWidget);
+    expect(screen.eventNames, [&#x27;foo.saved&#x27;]);
+  });
+}
+</code></pre><table><tbody><tr><td><code>tap(id)</code></td><td>toca o nó com essa key</td></tr>
+<tr><td><code>enterText(id, text)</code></td><td>digita num campo</td></tr>
+<tr><td><code>read(path)</code></td><td>lê o estado</td></tr>
+<tr><td><code>write(path, value)</code></td><td>escreve o estado</td></tr>
+<tr><td><code>dispatch(event, data)</code></td><td>manda um evento do app</td></tr>
+<tr><td><code>events, eventNames</code></td><td>os eventos que a tela emitiu</td></tr>
+<tr><td><code>errors</code></td><td>os erros da tela</td></tr></tbody></table><p>Ele também recebe <code>params</code>, <code>env</code>, <code>hostSlots</code>, <code>services</code> (com um <code>FakeService</code> que dá respostas fixas) e <code>app:</code>, o widget em volta da tela; campos Material precisam de um <code>Scaffold</code> acima deles.</p>
+</div>
+<div class="path" data-path="best" data-label="Boas práticas">
+<p>O app não importa as telas, então os testes de widget dele abrem a tela <strong>exportada</strong>, como o usuário: o teste de <a href="/pt-BR/docs/first-screen/run/">Rodar e mudar a tela</a>. Exporte antes de rodá-los.</p>
+</div>
+</div>
+<p><code>TestModule('foo', [FooScreen()])</code> é um módulo para testes, sem escrever uma classe.</p>
+
+<h2 id="rules">Regras próprias</h2>
+<p>Um <code>TramaValidator</code> é uma regra do seu projeto que o export confere em toda tela: textos fixos, ids faltando, tamanhos. Ele aponta problemas e nunca muda a tela:</p>
+<pre data-file="no_fixed_text.dart"><code class="language-dart">
+import &#x27;package:trama/trama.dart&#x27;;
+
+/// A rule of the project: texts come from the state or a translation,
+/// never fixed in the screen.
+final class NoFixedText implements TramaValidator {
+  const NoFixedText();
+
+  @override
+  List&lt;TramaIssue&gt; validate(TramaDocument document, TramaCatalog catalog) {
+    final issues = &lt;TramaIssue&gt;[];
+    document.visitNodes((node) {
+      if (node.type == &#x27;text&#x27; &amp;&amp; node.props[&#x27;data&#x27;] is TramaConstant) {
+        issues.add(
+          TramaIssue(
+            &#x27;fixed-text&#x27;,
+            node.location,
+            &#x27;use a translation instead of a fixed text&#x27;,
+            severity: Severity.warning,
+          ),
+        );
+      }
+    });
+    return issues;
+  }
+}
+</code></pre>
+<p>O módulo a lista:</p>
+<pre data-file="foo_module.dart"><code class="language-dart">
+@override
+List&lt;TramaValidator&gt; get validators =&gt; const [NoFixedText()];
+</code></pre>
+<pre><code class="language-text">
+trama: lib/foo_screen.dart (foo/home): warning fixed-text at root.children[1].children[0]: use a translation instead of a fixed text
+trama: 1 screen exported to assets/trama/foo (3 files written, 0 removed)
+</code></pre>
+<p>Um aviso é impresso e o export continua. Com <code>Severity.error</code>, o export para e não escreve nada:</p>
+<pre><code class="language-text">
+trama: lib/foo_screen.dart (foo/home): error fixed-text at root.children[1].children[0]: use a translation instead of a fixed text
+trama: 1 problem; nothing was written
+</code></pre>
+
+<h2 id="next">Próximo</h2>
+<p>As telas usam o que o trama traz. A seção 4 as liga ao app: navegação, componentes, ações e serviços próprios.</p>
+</article>
+</main>
+</div>
+</body>
+</html>

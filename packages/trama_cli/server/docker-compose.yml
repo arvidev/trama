@@ -1,0 +1,72 @@
+# The local server of trama: for tests on this machine, never for
+# production. `trama server up` runs it; the values come from .env.
+name: trama-local
+
+services:
+  # Where trama_server keeps the published screens: an S3 bucket.
+  storage:
+    image: chrislusf/seaweedfs:4.57
+    command: ["mini", "-dir=/data", "-bucket=trama-screens"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${TRAMA_S3_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${TRAMA_S3_SECRET_ACCESS_KEY}
+    volumes:
+      - storage-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  # The screens: the read API behind the token and the publish API.
+  trama:
+    build: ./trama_server
+    image: trama-local-server:dev
+    depends_on:
+      storage:
+        condition: service_healthy
+    environment:
+      PORT: "8080"
+      TRAMA_AUTH_MODE: hs256
+      TRAMA_JWT_HS256_SECRET: ${TRAMA_JWT_HS256_SECRET}
+      TRAMA_JWT_ISSUER: ${TRAMA_JWT_ISSUER}
+      TRAMA_JWT_AUDIENCE: ${TRAMA_JWT_AUDIENCE}
+      TRAMA_STORAGE: s3
+      TRAMA_S3_ENDPOINT: http://storage:8333
+      TRAMA_S3_BUCKET: trama-screens
+      TRAMA_S3_ACCESS_KEY_ID: ${TRAMA_S3_ACCESS_KEY_ID}
+      TRAMA_S3_SECRET_ACCESS_KEY: ${TRAMA_S3_SECRET_ACCESS_KEY}
+      TRAMA_S3_PATH_STYLE: "true"
+      TRAMA_PUBLISH_KEY: ${TRAMA_PUBLISH_KEY}
+      # The gateway writes X-Forwarded-For.
+      TRAMA_TRUST_PROXY: "true"
+      TRAMA_RATE_LIMIT_PER_MINUTE: "6000"
+    expose:
+      - "8080"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  # The only port the app knows, on this machine only.
+  gateway:
+    build: ./gateway
+    image: trama-local-gateway:dev
+    depends_on:
+      trama:
+        condition: service_healthy
+    environment:
+      PORT: "8080"
+      TRAMA_UPSTREAM: http://trama:8080
+    ports:
+      - "127.0.0.1:${TRAMA_LOCAL_PORT}:8080"
+    read_only: true
+    healthcheck:
+      test: ["CMD", "/bin/gateway", "--health"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+volumes:
+  storage-data:

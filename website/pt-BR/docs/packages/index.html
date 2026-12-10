@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pacotes · trama</title>
+<meta name="description" content="Os pacotes do trama: qual vai nas telas e qual vai no app, para que serve cada um e quando entra.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Pacotes</h1>
+<p class="lead">Cada parte de um projeto usa alguns pacotes. Esta página diz qual vai onde, para que serve e quando entra.</p>
+<p>O trama precisa do <strong>Dart 3.14</strong> e do <strong>Flutter 3.50</strong> ou mais novos.</p>
+
+<h2 id="packages">Os pacotes</h2>
+<table>
+<thead><tr><th>Pacote</th><th>Parte</th><th>Seção do pubspec.yaml</th><th>Para que serve</th><th>Quando entra</th></tr></thead>
+<tbody>
+<tr><td><a href="https://pub.dev/packages/trama"><code>trama</code></a></td><td>base_sdui</td><td><code>dependencies</code></td><td>Escreve telas: <code>package:trama/widgets.dart</code> tem <code>Screen</code>, <code>TramaModule</code>, os componentes e as ações prontos.</td><td>Desde a primeira tela.</td></tr>
+<tr><td><a href="https://pub.dev/packages/trama_cli"><code>trama_cli</code></a></td><td>base_sdui</td><td><code>dev_dependencies</code></td><td>A linha de comando: o <a href="/pt-BR/tools/cli/export/"><code>trama export</code></a> transforma as telas em arquivos.</td><td>Desde a primeira tela: sem o export não há arquivos.</td></tr>
+<tr><td><a href="https://pub.dev/packages/trama_flutter"><code>trama_flutter</code></a></td><td>base_app</td><td><code>dependencies</code></td><td>Carrega e desenha telas: <code>TramaFlutter</code>, <code>TramaScope</code>, <code>TramaScreen</code>, <code>AssetSource</code>.</td><td>Desde a primeira tela.</td></tr>
+<tr><td><a href="https://pub.dev/packages/trama_components"><code>trama_components</code></a></td><td>base_app</td><td><code>dependencies</code></td><td>Builders Flutter prontos para os componentes prontos: <code>materialComponents</code> os desenha com Material, <code>widgetComponents</code> sem.</td><td>Quando o app desenha os componentes prontos com esses builders, em vez de escrever um builder por componente.</td></tr>
+<tr><td><a href="https://pub.dev/packages/trama_core"><code>trama_core</code></a></td><td>base_app</td><td><code>dependencies</code></td><td>Só o <code>package:trama_core/io.dart</code>: <code>HttpTramaSource</code> (telas por HTTP), <code>FileStorage</code> (cache em disco), <code>HttpTramaService</code> (uma API JSON como serviço). O resto do trama_core já vem pelo trama e pelo trama_flutter.</td><td>Quando as telas vêm de um servidor (seção 5).</td></tr>
+<tr><td><a href="https://pub.dev/packages/trama_lint"><code>trama_lint</code></a></td><td>base_sdui</td><td><code>dev_dependencies</code></td><td>Regras de lint para as telas enquanto você digita (<a href="/pt-BR/tools/">Ferramentas</a>).</td><td>Opcional.</td></tr>
+</tbody>
+</table>
+<p>A primeira tela usa quatro deles: <code>trama</code> e <code>trama_cli</code> do lado das telas, <code>trama_flutter</code> e <code>trama_components</code> do lado do app.</p>
+
+<h2 id="imports">O que cada import dá</h2>
+<table>
+<thead><tr><th>Import</th><th>Onde</th><th>O que dá</th></tr></thead>
+<tbody>
+<tr><td><code>package:trama/widgets.dart</code></td><td>base_sdui</td><td>Tudo para escrever telas e módulos.</td></tr>
+<tr><td><code>package:trama/testing.dart</code></td><td>testes do base_sdui</td><td>Fakes e helpers para testar telas.</td></tr>
+<tr><td><code>package:trama/export.dart</code></td><td>testes do base_sdui</td><td>Executa as conferências do export dentro de um teste.</td></tr>
+<tr><td><code>package:trama_flutter/trama_flutter.dart</code></td><td>base_app</td><td>Tudo para carregar, desenhar e navegar entre telas.</td></tr>
+<tr><td><code>package:trama_flutter/testing.dart</code></td><td>testes do base_app</td><td>Testes de widget de telas dentro do app.</td></tr>
+<tr><td><code>package:trama_components/material.dart</code></td><td>base_app</td><td><code>materialComponents</code>, <code>materialActions</code> e os helpers de Material.</td></tr>
+<tr><td><code>package:trama_components/widgets.dart</code></td><td>base_app</td><td><code>widgetComponents</code>: os componentes sem Material.</td></tr>
+<tr><td><code>package:trama_core/io.dart</code></td><td>base_app</td><td><code>HttpTramaSource</code>, <code>FileStorage</code>, <code>HttpTramaService</code>.</td></tr>
+</tbody>
+</table>
+
+<h2 id="next">Próximo</h2>
+<p><a href="/pt-BR/docs/first-screen/projects/">Primeira tela: criar os projetos</a>.</p>
+</article>
+</main>
+</div>
+</body>
+</html>

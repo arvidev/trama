@@ -17,7 +17,7 @@ Or, in a project, as a dev dependency run with `dart run trama_cli:trama`:
 
 ```yaml
 dev_dependencies:
-  trama_cli: ^0.0.6
+  trama_cli: ^0.0.7
 ```
 
 Inside a project whose `pubspec.lock` has `trama_cli` at another version,
@@ -34,7 +34,9 @@ the global `trama` runs that version instead.
 | `trama check` | checks that the exported files are up to date and reports what the export finds, as text or JSON, including the screen classes that no module lists (`unlisted-screen`) |
 | `trama capabilities` | writes what a build of the app opens to `capabilities/<version>.json` |
 | `trama doctor` | checks Flutter and the pub cache on the `PATH`, the assets of the exported screens and the lint plugin, and says how to register `trama mcp` |
-| `trama mcp` | an MCP server over stdio for AI agents: screens, catalog, check, validate, export, problem codes and docs |
+| `trama mcp` | an MCP server over stdio for AI agents (MCP 2026-07-28, stateless, and the earlier versions): screens, catalog, check, validate, export, problem codes, docs and the debugger of the running app |
+| `trama server` | a local server of screens for tests, in Docker (storage, trama server and gateway), with keys made for this machine: `up`, `down`, `status`, `logs`, `reset`, `token`. Never for production |
+| `trama deploy --local <url>` | publishes the exported screens to that local server: the files first, the manifest last |
 
 ```bash
 trama create shop
@@ -43,15 +45,15 @@ trama dev
 ```
 
 Every option, the exit codes and the codes of `trama check` are in the
-[CLI reference](https://trama.arvidev.com/docs/tools/cli/).
+[tools part of the site](https://trama.arvidev.com/tools/), one page per command.
 
 `trama create --publish s3|gcs|azure|firebase|bff` adds a script that
 publishes the exported screens (the files first, the manifest last) and
 rolls them back, with the official CLI of the provider or, for `bff`,
 with `curl` to the publish API of
-[trama_server](https://trama.arvidev.com/docs/tools/server/), and a CI
+[trama_server](https://trama.arvidev.com/tools/server/), and a CI
 job that runs it; see
-[Publish to a CDN](https://trama.arvidev.com/docs/guides/publishing/).
+[CI: export, check and publish](https://trama.arvidev.com/docs/teams/ci/).
 
 > **A starting point, not a production setup.** The project template, the
 > CI files and the publish script that `trama create` writes are a

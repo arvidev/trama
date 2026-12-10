@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Splitting the screens · trama</title>
+<meta name="description" content="micro_sdui packages of each team, the base_sdui that aggregates them with TramaScreens, in a monorepo or a multirepo.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Splitting the screens</h1>
+<p class="lead">Each team writes its screens in a micro_sdui; the base_sdui aggregates them and exports everything.</p>
+
+<h2 id="micro-sdui">1. A micro_sdui</h2>
+<p>A pure Dart package, like the screens of section 2, with its own namespace (<code>bar</code>). It lists its modules in a <code>TramaScreens</code>:</p>
+<pre data-file="bar_screens/lib/bar_screens.dart"><code class="language-dart">
+import &#x27;package:foo_contracts/foo_contracts.dart&#x27;;
+import &#x27;package:trama/widgets.dart&#x27;;
+
+import &#x27;bar_home_screen.dart&#x27;;
+
+final class BarModule extends TramaModule {
+  @override
+  String get namespace =&gt; &#x27;bar&#x27;;
+
+  @override
+  TramaCatalog get catalog =&gt; fooCatalog;
+
+  @override
+  List&lt;Screen&gt; get screens =&gt; [BarHomeScreen()];
+}
+
+/// Every module of the bar team: the base_sdui aggregates them.
+final class BarScreens extends TramaScreens {
+  @override
+  List&lt;TramaModule&gt; get modules =&gt; [BarModule()];
+}
+</code></pre>
+
+<h2 id="base-sdui">2. The base_sdui aggregates it</h2>
+<pre data-file="screens/lib/foo_screens.dart"><code class="language-dart">
+import &#x27;package:bar_screens/bar_screens.dart&#x27;;
+import &#x27;package:foo_contracts/foo_contracts.dart&#x27;;
+import &#x27;package:trama/widgets.dart&#x27;;
+
+import &#x27;foo_screen.dart&#x27;;
+
+final class FooModule extends TramaModule {
+  @override
+  String get namespace =&gt; &#x27;foo&#x27;;
+
+  @override
+  TramaCatalog get catalog =&gt; fooCatalog;
+
+  @override
+  List&lt;Screen&gt; get screens =&gt; [FooScreen()];
+}
+
+/// Every module the export publishes: this package&#x27;s and those of the
+/// micro_sdui it aggregates.
+final class FooScreens extends TramaScreens {
+  @override
+  List&lt;TramaModule&gt; get modules =&gt; [FooModule(), ...BarScreens().modules];
+}
+</code></pre>
+<p>With a <code>TramaScreens</code>, the export takes the modules it lists, those of the base_sdui and those of every micro_sdui, and writes one folder per namespace:</p>
+<pre><code class="language-text">
+assets/trama/
+  foo/manifest.json
+  bar/manifest.json
+</code></pre>
+
+<h2 id="dependencies">3. How the base_sdui depends on it</h2>
+<div class="paths">
+<div class="path" data-path="monorepo" data-label="Monorepo">
+
+<p>Path dependencies: the base_sdui always sees the code on disk.</p>
+<pre><code class="language-bash">
+cd screens
+dart pub add &#x27;bar_screens:{&quot;path&quot;:&quot;../bar_screens&quot;}&#x27;
+cd ..
+</code></pre>
+
+</div>
+<div class="path" data-path="multirepo" data-label="Multirepo">
+
+<p>Git dependencies: the contracts with a tag, the micro_sdui with a branch.</p>
+<pre data-file="screens/pubspec.yaml"><code class="language-yaml">
+name: foo_screens
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  # The contracts: a version, the same the app uses.
+  foo_contracts:
+    git:
+      url: git@github.com:acme/foo_contracts.git
+      ref: v1.0.0
+  # A micro_sdui: no version, so every export takes its newest screens.
+  bar_screens:
+    git:
+      url: git@github.com:acme/bar_screens.git
+      ref: main
+  trama: ^0.0.7
+
+dev_dependencies:
+  trama_cli: ^0.0.7
+</code></pre>
+<aside class="warning"><p><strong>A branch is pinned by the lock file</strong><code>pubspec.lock</code> keeps the commit of <code>main</code> it resolved. A new commit of the bar team reaches the export only after an upgrade, so run it before every export:</p></aside>
+<pre><code class="language-bash">
+dart pub upgrade bar_screens
+</code></pre>
+<pre><code class="language-text">
+~ bar_screens 0.0.0 from git ... at add61d (was 0.0.0 from git ... at 06f66c)
+</code></pre>
+
+</div>
+</div>
+<p>In a monolith, the "teams" are modules in one package: several <code>TramaModule</code>s in <code>lib/</code>, each with its own namespace.</p>
+
+<h2 id="next">Next</h2>
+<p><a href="/docs/teams/app/">Splitting the app</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

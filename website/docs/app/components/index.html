@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A component of your own · trama</title>
+<meta name="description" content="A widget of the app that the screens place: the TramaWidget contract, the TramaBuilder, the registration and Fallback for older apps.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>A component of your own</h1>
+<p class="lead">A component of your own is a widget of your app that the screens place like any other: a class in the contracts, a builder in the app.</p>
+<p class="note-path">Screens go in the folder of the screens; app code goes in <code>lib/</code> of the app (<code>app/lib/</code> with good practices).</p>
+
+<h2 id="contract">1. The contract</h2>
+<p><code>FooBadge</code>, in <a href="/docs/app/contracts/">the contracts</a>, extends <code>TramaWidget</code>: its <code>type</code> is the name in the JSON, <code>fromJson</code> reads the props and <code>encode</code> writes them.</p>
+<table>
+<thead><tr><th>Read with</th><th>Field</th><th>What it takes</th></tr></thead>
+<tbody>
+<tr><td><code>r.require&lt;int&gt;(...)</code></td><td><code>Value&lt;int&gt;</code></td><td>a value: a state, an item, a parameter or <code>.literal(3)</code></td></tr>
+<tr><td><code>r.text('label')</code></td><td><code>String?</code></td><td>a text: fixed, or with expressions inside (<code>'$count new'</code>)</td></tr>
+<tr><td><code>r.event('tap')</code></td><td><code>Action?</code></td><td>an event: any action</td></tr>
+<tr><td><code>r.config.number('size')</code></td><td><code>double?</code></td><td>configuration: a plain constant</td></tr>
+</tbody>
+</table>
+<p>The catalog lists it with <code>specOf(FooBadge.fromJson)</code>.</p>
+
+<h2 id="screen">2. A screen uses it</h2>
+<pre data-file="foo_badge_screen.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+import &#x27;../contracts/foo_contracts.dart&#x27;;
+
+final class FooBadgeScreen extends Screen {
+  FooBadgeScreen() : super(&#x27;foo/badge&#x27;);
+
+  late final count = state(&#x27;count&#x27;, 3);
+
+  @override
+  Widget build() =&gt; Column(
+    children: [
+      Fallback(
+        child: FooBadge(
+          key: const Key(&#x27;badge&#x27;),
+          count: count,
+          label: &#x27;$count new&#x27;,
+          onTap: count
+              .set(const .literal(0))
+              .then(ShowFooToast(message: &#x27;All read&#x27;)),
+        ),
+        fallback: Text(&#x27;$count new&#x27;),
+      ),
+    ],
+  );
+}
+</code></pre>
+<details class="generated">
+  <summary>Generated JSON: <code>foo/badge</code></summary>
+  <pre><code class="language-json">
+{
+  &quot;id&quot;: &quot;foo/badge&quot;,
+  &quot;root&quot;: {
+    &quot;children&quot;: [
+      {
+        &quot;count&quot;: {
+          &quot;$&quot;: &quot;count&quot;
+        },
+        &quot;fallback&quot;: {
+          &quot;data&quot;: {
+            &quot;$&quot;: &quot;&#x27;${count} new&#x27;&quot;
+          },
+          &quot;type&quot;: &quot;text&quot;
+        },
+        &quot;id&quot;: &quot;badge&quot;,
+        &quot;label&quot;: {
+          &quot;$&quot;: &quot;&#x27;${count} new&#x27;&quot;
+        },
+        &quot;on&quot;: {
+          &quot;tap&quot;: [
+            {
+              &quot;do&quot;: &quot;set&quot;,
+              &quot;path&quot;: &quot;count&quot;,
+              &quot;value&quot;: 0
+            },
+            {
+              &quot;do&quot;: &quot;foo.toast&quot;,
+              &quot;message&quot;: &quot;All read&quot;
+            }
+          ]
+        },
+        &quot;type&quot;: &quot;foo.badge&quot;
+      }
+    ],
+    &quot;type&quot;: &quot;column&quot;
+  },
+  &quot;sdui&quot;: 1,
+  &quot;state&quot;: {
+    &quot;count&quot;: 3
+  }
+}
+</code></pre>
+</details>
+
+<h2 id="builder">3. The app draws it</h2>
+<pre data-file="foo_badge_builder.dart"><code class="language-dart">
+import &#x27;package:material_ui/material_ui.dart&#x27;;
+import &#x27;package:trama_flutter/trama_flutter.dart&#x27;;
+
+import &#x27;contracts/foo_contracts.dart&#x27;;
+
+/// Draws FooBadge with a widget of the app.
+final class FooBadgeBuilder extends TramaBuilder&lt;FooBadge&gt; {
+  const FooBadgeBuilder();
+
+  @override
+  Widget build(BuildContext context, FooBadge node, TramaBuildScope s) {
+    final count = s.watch(node.count) ?? 0; // evaluated and tracked
+    final label = s.text(node.label); // the final text, or null
+    return InkWell(
+      onTap: s.handler(node.onTap),
+      child: Badge(
+        isLabelVisible: count &gt; 0,
+        label: Text(&#x27;$count&#x27;),
+        child: Text(label ?? &#x27;&#x27;),
+      ),
+    );
+  }
+}
+</code></pre>
+<p>Every prop goes through the scope <code>s</code>: <code>s.watch(node.count)</code> evaluates a value and redraws the node when it changes, <code>s.text(node.label)</code> gives the final text and <code>s.handler(node.onTap)</code> the callback that runs the action. The builder runs inside a <code>build</code>: keep it fast and free of side effects.</p>
+
+<h2 id="register">4. The app registers it</h2>
+<pre><code class="language-dart">
+TramaWidgets()
+  ..use(materialComponents)
+  ..node(FooBadge.fromJson, const FooBadgeBuilder())
+</code></pre>
+<p>With many components, a list: <code>const fooComponents = [TramaComponent(FooBadge.fromJson, FooBadgeBuilder())]</code> and <code>..nodes(fooComponents)</code>.</p>
+
+<h2 id="older-apps">Apps that do not have it yet</h2>
+<p>An app version released before <code>FooBadge</code> cannot draw it. <code>Fallback</code> keeps the screen opening there: those apps show <code>fallback</code> instead. It covers only the component: everything else the screen requires, such as the action <code>foo.toast</code> of <code>onTap</code>, must be in the app, or the screen does not open in it. The app says what to show then:</p>
+<pre><code class="language-dart">
+TramaScreen(
+  &#x27;foo/badge&#x27;,
+  errorBuilder: (context, error) =&gt;
+      error is TramaLoadError &amp;&amp; error.kind == ErrorKind.version
+          ? const Text(&#x27;Update the app&#x27;)
+          : const Text(&#x27;Try again&#x27;),
+)
+</code></pre>
+
+<h2 id="next">Next</h2>
+<p><a href="/docs/app/actions/">An action of your own</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

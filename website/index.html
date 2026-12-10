@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>trama · Server-Driven UI for Flutter, written in Dart</title>
+<meta name="description" content="Server-Driven UI for Flutter, written in Dart">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<main class="home">
+<section class="hero">
+  <img src="/assets/logo.svg" alt="" width="96" height="96">
+  <div>
+    <h1>trama</h1>
+    <p>Server-Driven UI for Flutter, written in Dart</p>
+  </div>
+</section>
+<p class="intro">You write a screen in Dart, with the Flutter widget names you already know. <code>trama export</code> turns it into versioned JSON. Your app downloads it, checks that it can open it and draws it with <strong>its own widgets</strong>. Shipping a new version of a screen is a deploy of files, not a store release.</p>
+<div class="actions">
+  <a class="button primary" href="/docs/">Read the docs</a>
+  <a class="button" href="/tools/">Tools</a>
+</div>
+<h2>The same screen, written twice</h2>
+<p class="section-lead">On the left, a Flutter widget. On the right, the same screen in trama: the same names, but <code>build()</code> returns a description of the screen instead of widgets. That description is exported as JSON, and the app draws it.</p>
+<div class="compare">
+  <pre data-label="&lt;span class=&quot;compare-label&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;Flutter · lib/foo_screen.dart&lt;/span&gt;"><code class="language-dart">
+import &#x27;package:material_ui/material_ui.dart&#x27;;
+
+class FooScreen extends StatefulWidget {
+  const FooScreen({super.key});
+
+  @override
+  State&lt;FooScreen&gt; createState() =&gt; _FooScreenState();
+}
+
+class _FooScreenState extends State&lt;FooScreen&gt; {
+  int count = 0;
+
+  @override
+  Widget build(BuildContext context) =&gt; Column(
+    children: [
+      Text(&#x27;$count taps&#x27;),
+      FilledButton(
+        onPressed: () =&gt; setState(() =&gt; count = count + 1),
+        child: const Text(&#x27;+&#x27;),
+      ),
+    ],
+  );
+}
+</code></pre>
+  <pre data-label="&lt;span class=&quot;compare-label trama&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;trama · lib/foo_screen.dart&lt;/span&gt;"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+final class FooScreen extends Screen {
+  FooScreen() : super(&#x27;foo/home&#x27;);
+
+  late final count = state(&#x27;count&#x27;, 0);
+
+  @override
+  Widget build() =&gt; Column(
+    children: [
+      Text(&#x27;$count taps&#x27;),
+      FilledButton(
+        onPressed: count.set(count + const .literal(1)),
+        child: const Text(&#x27;+&#x27;),
+      ),
+    ],
+  );
+}
+</code></pre>
+</div>
+<details class="generated">
+  <summary>Generated JSON: <code>foo/home</code></summary>
+  <pre><code class="language-json">
+{
+  &quot;id&quot;: &quot;foo/home&quot;,
+  &quot;root&quot;: {
+    &quot;children&quot;: [
+      {
+        &quot;data&quot;: {
+          &quot;$&quot;: &quot;&#x27;${count} taps&#x27;&quot;
+        },
+        &quot;type&quot;: &quot;text&quot;
+      },
+      {
+        &quot;children&quot;: [
+          {
+            &quot;data&quot;: &quot;+&quot;,
+            &quot;type&quot;: &quot;text&quot;
+          }
+        ],
+        &quot;on&quot;: {
+          &quot;pressed&quot;: [
+            {
+              &quot;do&quot;: &quot;set&quot;,
+              &quot;path&quot;: &quot;count&quot;,
+              &quot;value&quot;: {
+                &quot;$&quot;: &quot;count + 1&quot;
+              }
+            }
+          ]
+        },
+        &quot;type&quot;: &quot;filledButton&quot;
+      }
+    ],
+    &quot;type&quot;: &quot;column&quot;
+  },
+  &quot;sdui&quot;: 1,
+  &quot;state&quot;: {
+    &quot;count&quot;: 0
+  }
+}
+</code></pre>
+</details>
+<ul class="section-lead">
+  <li>The screen has an id, <code>foo/home</code>: the app asks for it by that id.</li>
+  <li>The state is declared with <code>state('count', 0)</code>, not kept in a field of a <code>State</code>.</li>
+  <li><code>onPressed</code> receives an action (<code>count.set(...)</code>), not a Dart function: the phone never runs this Dart code, it runs the JSON.</li>
+</ul>
+</main>
+</body>
+</html>

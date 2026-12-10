@@ -15,8 +15,8 @@ dependencies:
   counter_four_ways_contracts:
     path: ../contracts
   material_ui: ^1.11.1
-  trama_components: ^0.0.6
-  trama_flutter: ^0.0.6
+  trama_components: ^0.0.7
+  trama_flutter: ^0.0.7
 
 dev_dependencies:
   flutter_test:

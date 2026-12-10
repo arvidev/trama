@@ -28,3 +28,4 @@ workspace:
   - integration/screens_legacy
   - integration/server
   - tool/version_sync
+  - tool/api_inventory

@@ -1,6 +1,6 @@
 name: trama_lint
 description: "Analyzer plugin for trama, a Server-Driven UI SDK: lint rules and quick fixes for the screens written with the trama Dart DSL."
-version: 0.0.6
+version: 0.0.7
 homepage: https://github.com/arvidev/trama
 repository: https://github.com/arvidev/trama/tree/main/packages/trama_lint
 issue_tracker: https://github.com/arvidev/trama/issues

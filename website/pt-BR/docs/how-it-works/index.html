@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Como funciona · trama</title>
+<meta name="description" content="As duas partes do trama, base_sdui e base_app, e o caminho de uma tela de uma classe Dart até os widgets no aparelho.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Como funciona</h1>
+<p class="lead">Uma tela passa por quatro etapas: você escreve, o export transforma em arquivos, o app carrega os arquivos e desenha. Esta página acompanha a <code>FooScreen</code>, da <a href="/pt-BR/docs/">Introdução</a>, em cada etapa.</p>
+
+<h2 id="two-parts">As duas partes</h2>
+<table>
+<thead><tr><th>Parte</th><th>O que é</th><th>Regra</th></tr></thead>
+<tbody>
+<tr><td><strong>base_sdui</strong>: as telas</td><td>Código Dart com as telas e o módulo que as lista.</td><td>Nunca importa o Flutter: o export a executa na Dart VM. É a única parte que exporta.</td></tr>
+<tr><td><strong>base_app</strong>: o app</td><td>O seu app Flutter. Ele carrega os arquivos exportados e os desenha.</td><td>Nunca importa o base_sdui em produção: lê os arquivos, não o código Dart.</td></tr>
+</tbody>
+</table>
+<p>Os arquivos são a única ligação entre as duas partes. No menor projeto, as duas partes são pastas de um mesmo pacote; depois viram pacotes, repositórios e times próprios (<a href="/pt-BR/docs/first-screen/projects/">Primeira tela</a> mostra os dois jeitos).</p>
+
+<h2 id="write">1. Você escreve a tela</h2>
+<p>Uma tela é uma classe que estende <code>Screen</code>. O <code>build()</code> dela devolve objetos que descrevem a tela: <code>Column</code>, <code>Text</code>, <code>FilledButton</code>. Um módulo, uma classe que estende <code>TramaModule</code>, dá às telas um namespace (<code>foo</code>) e as lista.</p>
+<pre data-file="lib/foo_module.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+import &#x27;foo_screen.dart&#x27;;
+
+final class FooModule extends TramaModule {
+  @override
+  String get namespace =&gt; &#x27;foo&#x27;;
+
+  @override
+  List&lt;Screen&gt; get screens =&gt; [FooScreen()];
+}
+</code></pre>
+
+<h2 id="export">2. O export transforma em arquivos</h2>
+<p>O <a href="/pt-BR/tools/cli/export/"><code>trama export</code></a> executa o <code>build()</code> de cada tela na Dart VM, na sua máquina ou no CI, nunca no aparelho. Para cada módulo, ele:</p>
+<ul>
+  <li>confere que todo componente, ação, função e serviço que a tela usa é um que o catálogo do módulo conhece;</li>
+  <li>escreve a tela como um arquivo JSON, nomeado pelo hash do conteúdo;</li>
+  <li>escreve um <code>manifest.json</code> que lista as telas do namespace, o arquivo de cada uma e o que esse arquivo <strong>exige</strong> de um app;</li>
+  <li>escreve ao lado de cada tela um source map (<code>.map.json</code>): onde cada nó e cada ação foram escritos, para as ferramentas de depuração.</li>
+</ul>
+<pre><code class="language-text">
+lib/
+  foo_screen.dart        FooScreen
+  foo_module.dart        FooModule
+
+assets/trama/foo/        o que o trama export escreve
+  manifest.json
+  files/home.453627cdf633.json
+  files/home.453627cdf633.map.json
+</code></pre>
+<details class="generated">
+  <summary><code>manifest.json</code></summary>
+  <pre><code class="language-json">
+{
+  &quot;manifest&quot;: 1,
+  &quot;namespace&quot;: &quot;foo&quot;,
+  &quot;package&quot;: &quot;foo_app&quot;,
+  &quot;screens&quot;: [
+    {
+      &quot;candidates&quot;: [
+        {
+          &quot;bytes&quot;: 613,
+          &quot;file&quot;: &quot;files/home.8f10e805a8f5.json&quot;,
+          &quot;hash&quot;: &quot;8f10e805a8f5226a569c7c6dc22a04c5b2af5679591c0e387964d76b6dd3f0e3&quot;,
+          &quot;requires&quot;: {
+            &quot;actions&quot;: {},
+            &quot;components&quot;: {
+              &quot;column&quot;: 1,
+              &quot;filledButton&quot;: 1,
+              &quot;text&quot;: 1
+            },
+            &quot;expr&quot;: 1,
+            &quot;functions&quot;: {},
+            &quot;sdui&quot;: 1,
+            &quot;services&quot;: {}
+          }
+        }
+      ],
+      &quot;id&quot;: &quot;foo/home&quot;,
+      &quot;source&quot;: &quot;lib/screens/foo_screen.dart&quot;
+    }
+  ]
+}
+</code></pre>
+</details>
+
+<h2 id="load">3. O app carrega a tela</h2>
+<p>O app pede uma tela pelo id: <code>TramaScreen('foo/home')</code>. O trama então:</p>
+<ol>
+  <li>lê <code>foo/manifest.json</code> da fonte do app (os assets, ou um servidor);</li>
+  <li>escolhe o candidato mais novo da tela cujo <code>requires</code> o app consegue atender;</li>
+  <li>lê esse arquivo e confere o SHA-256 dele com o hash do manifest;</li>
+  <li>quando algo disso falha, faz o mesmo na cópia que vai junto com o app.</li>
+</ol>
+
+<h2 id="draw">4. O app desenha a tela</h2>
+<p>Cada nó do JSON tem um <code>type</code> (<code>column</code>, <code>text</code>, <code>filledButton</code>). O app o desenha com o builder Flutter registrado para esse tipo. O estado da tela vive no app, e um toque executa as ações do JSON: aqui, <code>set</code> em <code>count</code>, que redesenha o texto.</p>
+
+<h2 id="where">O que fica onde</h2>
+<table>
+<thead><tr><th>No base_sdui</th><th>No base_app</th></tr></thead>
+<tbody>
+<tr><td>O layout de cada tela, o estado dela e as ações que ela executa</td><td>O widget que desenha cada componente</td></tr>
+<tr><td>O id e o namespace de cada tela</td><td>O código das ações e dos serviços que as telas chamam pelo nome</td></tr>
+<tr><td>O export</td><td>De onde vêm os arquivos, o cache e a navegação</td></tr>
+</tbody>
+</table>
+
+<h2 id="words">Palavras usadas nesta documentação</h2>
+<table>
+<tbody>
+<tr><td><strong>id da tela</strong></td><td><code>namespace/nome</code>, como <code>foo/home</code>.</td></tr>
+<tr><td><strong>namespace</strong></td><td>O grupo de telas de um módulo, exportado para uma pasta com um manifest.</td></tr>
+<tr><td><strong>módulo</strong></td><td>A classe que estende <code>TramaModule</code>: o namespace, as telas e o catálogo.</td></tr>
+<tr><td><strong>catálogo</strong></td><td>O que as telas de um módulo podem usar. Os componentes prontos já estão nele.</td></tr>
+<tr><td><strong>candidato</strong></td><td>Uma versão exportada de uma tela no manifest, com o que ela exige.</td></tr>
+<tr><td><strong>registry</strong></td><td>O que o app sabe desenhar e executar: cada componente, ação e serviço com o seu código Flutter.</td></tr>
+<tr><td><strong>fonte</strong></td><td>De onde o app lê os arquivos: os assets, ou um servidor.</td></tr>
+</tbody>
+</table>
+
+<h2 id="next">Próximo</h2>
+<p><a href="/pt-BR/docs/packages/">Pacotes</a>: qual pacote vai em cada parte, e quando.</p>
+</article>
+</main>
+</div>
+</body>
+</html>

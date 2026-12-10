@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navegação com go_router · trama</title>
+<meta name="description" content="Telas trama como rotas do go_router, uma rota para todas as telas e os pushes das telas pelo router.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Navegação com go_router</h1>
+<p class="lead">Uma tela trama no go_router é um <code>TramaPage</code> num <code>GoRoute</code>. Os pushes das telas funcionam sem configuração; um navigator próprio os manda pelo router.</p>
+<p class="note-path">Telas ficam na pasta das telas; o código do app fica no <code>lib/</code> do app (<code>app/lib/</code> com boas práticas).</p>
+<pre><code class="language-bash">
+flutter pub add go_router
+</code></pre>
+
+<h2 id="routes">Rotas</h2>
+<p>As mesmas telas e o mesmo <code>buildTrama()</code> de <a href="/pt-BR/docs/app/navigator/">Navegação com Navigator</a>:</p>
+<pre data-file="main.dart"><code class="language-dart">
+import &#x27;package:go_router/go_router.dart&#x27;;
+import &#x27;package:material_ui/material_ui.dart&#x27;;
+import &#x27;package:trama_flutter/trama_flutter.dart&#x27;;
+
+import &#x27;trama_setup.dart&#x27;;
+
+final router = GoRouter(
+  routes: [
+    GoRoute(path: &#x27;/&#x27;, builder: (context, state) =&gt; const HomePage()),
+    // One route per screen.
+    GoRoute(
+      path: &#x27;/foo&#x27;,
+      builder: (context, state) =&gt;
+          const Scaffold(body: SafeArea(child: TramaPage(&#x27;foo/home&#x27;))),
+    ),
+    // One route for every screen: /s/foo/details?fooId=42
+    GoRoute(
+      path: &#x27;/s/:namespace/:name&#x27;,
+      builder: (context, state) =&gt; Scaffold(
+        body: SafeArea(
+          child: TramaPage(
+            &#x27;${state.pathParameters[&#x27;namespace&#x27;]}/${state.pathParameters[&#x27;name&#x27;]}&#x27;,
+            params: switch (state.extra) {
+              final Map&lt;String, Object?&gt; params =&gt; params,
+              _ =&gt; state.uri.queryParameters,
+            },
+          ),
+        ),
+      ),
+    ),
+  ],
+);
+
+void main() {
+  runApp(
+    TramaScope(
+      trama: buildTrama(),
+      child: MaterialApp.router(routerConfig: router),
+    ),
+  );
+}
+
+class HomePage extends StatelessWidget {
+  const HomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) =&gt; Scaffold(
+    body: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FilledButton(
+            onPressed: () =&gt; context.push(&#x27;/foo&#x27;),
+            child: const Text(&#x27;Open foo&#x27;),
+          ),
+          TextButton(
+            onPressed: () =&gt; context.push(&#x27;/s/foo/details?fooId=7&#x27;),
+            child: const Text(&#x27;Open foo 7&#x27;),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+</code></pre>
+<ul>
+<li><code>/foo</code> é uma rota por tela.</li>
+<li><code>/s/:namespace/:name</code> abre qualquer tela pelo id, com os parâmetros em <code>extra</code> ou na query: <code>/s/foo/details?fooId=7</code>.</li>
+<li><code>Do.push</code> de uma tela empilha um <code>TramaPage</code> no <code>Navigator</code>, no <code>pageRoute</code> do <code>buildTrama()</code>; <code>Do.pushNamed</code> abre as <code>pages</code>. Os dois funcionam aqui sem mais código.</li>
+</ul>
+
+<h2 id="through-the-router">Os pushes das telas pelo router</h2>
+<p>Para os redirects, guards e observers do go_router verem o que as telas abrem, dê ao trama um <code>TramaNavigator</code>:</p>
+<pre data-file="go_router_navigator.dart"><code class="language-dart">
+import &#x27;package:go_router/go_router.dart&#x27;;
+import &#x27;package:material_ui/material_ui.dart&#x27;;
+import &#x27;package:trama_flutter/trama_flutter.dart&#x27;;
+
+/// Sends what the screens push through go_router.
+final class GoRouterNavigator extends TramaNavigator {
+  GoRouterNavigator(this.context) : _flutter = FlutterNavigator(context);
+
+  final BuildContext context;
+  final FlutterNavigator _flutter;
+
+  @override
+  Future&lt;Object?&gt; push(
+    NavigationTarget target, {
+    ActionContext context = ActionContext.none,
+  }) =&gt; switch (target) {
+    // Do.pushNamed(&#x27;/profile&#x27;, arguments: ...)
+    RouteTarget(:final name, :final arguments) =&gt; GoRouter.of(
+      this.context,
+    ).push&lt;Object?&gt;(name, extra: arguments),
+    // Do.push(FooDetailsScreen(), params: ...), through /s/:namespace/:name
+    ScreenTarget(:final id, :final params) =&gt; GoRouter.of(
+      this.context,
+    ).push&lt;Object?&gt;(&#x27;/s/${id.value}&#x27;, extra: params),
+    NodeTarget() =&gt; _flutter.push(target, context: context),
+  };
+
+  @override
+  void pop([Object? result, ActionContext context = ActionContext.none]) =&gt;
+      _flutter.pop(result, context);
+
+  @override
+  Future&lt;Object?&gt; present(
+    Presentation presentation, {
+    ActionContext context = ActionContext.none,
+  }) =&gt; _flutter.present(presentation, context: context);
+}
+</code></pre>
+<pre><code class="language-dart">
+TramaFlutter(
+  registry: ...,
+  remote: const AssetSource(&#x27;assets/trama&#x27;),
+  navigator: GoRouterNavigator.new,
+)
+</code></pre>
+<ul>
+<li><code>Do.pushNamed('/profile')</code> vira <code>push('/profile')</code> do go_router: <code>/profile</code> precisa ser um <code>GoRoute</code>.</li>
+<li><code>Do.push(FooDetailsScreen())</code> vira <code>push('/s/foo/details')</code>, pela rota de todas as telas.</li>
+<li><code>present</code> abre diálogos e folhas: um navigator que não o repassa quebra todo diálogo das telas.</li>
+<li><code>navigators: {'foo': ...}</code> dá um navigator às telas de um namespace; <code>TramaScreen(navigator: ...)</code>, a uma tela.</li>
+</ul>
+
+<h2 id="next">Próximo</h2>
+<p><a href="/pt-BR/docs/app/dialogs/">Diálogos e folhas</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

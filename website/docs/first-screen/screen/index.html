@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Write the screen and the module · trama</title>
+<meta name="description" content="The first screen of a trama project and the module that gives it a namespace.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Write the screen and the module</h1>
+<p class="lead">Two files: the screen, and the module that lists it. Both import only <code>package:trama/widgets.dart</code>.</p>
+<div class="paths">
+<div class="path" data-path="quick" data-label="Quick">
+<p>The screen:</p>
+<pre data-file="lib/screens/foo_screen.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+final class FooScreen extends Screen {
+  FooScreen() : super(&#x27;foo/home&#x27;);
+
+  late final count = state(&#x27;count&#x27;, 0);
+
+  @override
+  Widget build() =&gt; Column(
+    children: [
+      Text(&#x27;$count taps&#x27;),
+      FilledButton(
+        onPressed: count.set(count + const .literal(1)),
+        child: const Text(&#x27;+&#x27;),
+      ),
+    ],
+  );
+}
+</code></pre>
+<p>The module, which gives the screen its namespace and lists it:</p>
+<pre data-file="lib/screens/foo_module.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+import &#x27;foo_screen.dart&#x27;;
+
+final class FooModule extends TramaModule {
+  @override
+  String get namespace =&gt; &#x27;foo&#x27;;
+
+  @override
+  List&lt;Screen&gt; get screens =&gt; [FooScreen()];
+}
+</code></pre>
+</div>
+<div class="path" data-path="best" data-label="Good practices">
+<p>The screen:</p>
+<pre data-file="screens/lib/foo_screen.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+final class FooScreen extends Screen {
+  FooScreen() : super(&#x27;foo/home&#x27;);
+
+  late final count = state(&#x27;count&#x27;, 0);
+
+  @override
+  Widget build() =&gt; Column(
+    children: [
+      Text(&#x27;$count taps&#x27;),
+      FilledButton(
+        onPressed: count.set(count + const .literal(1)),
+        child: const Text(&#x27;+&#x27;),
+      ),
+    ],
+  );
+}
+</code></pre>
+<p>The module, which gives the screen its namespace and lists it:</p>
+<pre data-file="screens/lib/foo_module.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+import &#x27;foo_screen.dart&#x27;;
+
+final class FooModule extends TramaModule {
+  @override
+  String get namespace =&gt; &#x27;foo&#x27;;
+
+  @override
+  List&lt;Screen&gt; get screens =&gt; [FooScreen()];
+}
+</code></pre>
+</div>
+</div>
+
+<h2 id="screen">The screen</h2>
+<ul>
+<li><code>FooScreen</code> extends <code>Screen</code>. <code>super('foo/home')</code> is its id: the namespace <code>foo</code> and the name <code>home</code>.</li>
+<li><code>state('count', 0)</code> declares a piece of state with its first value. <code>'$count taps'</code> is not a Dart string at run time: it becomes an expression the app evaluates each time <code>count</code> changes.</li>
+<li><code>count.set(count + const .literal(1))</code> is an action: when the button is pressed, the app adds 1 to <code>count</code>.</li>
+</ul>
+
+<h2 id="module">The module</h2>
+<p><code>FooModule</code> extends <code>TramaModule</code>. Its <code>namespace</code> is the first part of the id of every screen it lists, and the name of the folder the export writes. A screen whose id is outside the namespace does not export:</p>
+<pre><code class="language-text">
+trama: lib/foo_screen.dart (bar/home): error namespace: the id is outside the namespace &quot;foo&quot; of FooModule; use &quot;foo/home&quot;, or list FooScreen in the module of the namespace &quot;bar&quot;
+</code></pre>
+
+<aside class="note"><p><strong>Why no Flutter here</strong>The export runs the <code>build()</code> of each screen on the Dart VM, where there is no Flutter. <code>Column</code>, <code>Text</code> and <code>FilledButton</code> here are trama classes with Flutter names.</p></aside>
+
+<h2 id="next">Next</h2>
+<p><a href="/docs/first-screen/export/">Export the screen</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

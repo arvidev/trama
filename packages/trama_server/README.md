@@ -1,14 +1,13 @@
 # trama_server
 
-> **A starting point, not a production setup.** `trama_server` and its
-> Docker and Caddy setup are a minimal, functional and secure starting
-> point for initial usability tests of trama. Review and adapt their
-> security, authentication, storage, keys and operations to your company
-> before you rely on them. The repository is public and you use it at
-> your own risk, with no warranty: the trama project takes no
-> responsibility for protecting your screens or data (keeping people
-> outside your company from downloading your screens to reuse them
-> elsewhere is your job).
+> **An example, never for production.** `trama_server` is an example of a
+> back end (a BFF) for the screens of trama: it exists so you can reproduce
+> an environment in tests, as a company does when it evaluates trama
+> (`trama server` of `trama_cli` runs it on your machine). In production
+> your screens are always served by **your own** server, designed for your
+> company. The repository is public and you use this code at your own risk,
+> with no warranty: the trama project takes no responsibility for
+> protecting your screens or data.
 
 A small back end that sits in front of the screens exported by
 `trama export`:

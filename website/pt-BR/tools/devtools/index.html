@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aba do DevTools · trama</title>
+<meta name="description" content="A aba trama do Flutter DevTools e o inspector dentro do app.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Aba do DevTools</h1>
+<p class="lead"><code>trama_flutter</code> traz uma aba <strong>trama</strong> para o Flutter DevTools: quanto tempo uma tela levou para abrir e de onde veio, o que rodou, o estado agora e por que um nó se redesenhou.</p>
+<h2 id="on">Ligando</h2>
+<ul>
+<li>Nada para adicionar: vem no <code>trama_flutter</code> (<code>extension/devtools</code>).</li>
+<li>Ligada em builds de debug e profile; <code>--dart-define=TRAMA_DEVTOOLS=false</code> desliga. Em release ela não é compilada: fica atrás de uma constante de compilação.</li>
+<li>Rode o app, abra o DevTools e escolha a aba <strong>trama</strong>; na primeira vez, o DevTools pede para habilitar a extensão do <code>trama_flutter</code>.</li>
+</ul>
+<h2 id="panels">Os painéis</h2>
+<table><tbody>
+<tr><td><strong>Sessions</strong></td><td>toda tela aberta: página, fragmento ou defer, o grupo de estado compartilhado, o tempo para abrir e desenhar, e os problemas do documento contra este app</td></tr>
+<tr><td><strong>Load</strong></td><td>uma linha por carregamento: de onde vieram o manifest e o arquivo, 304, a conferência do hash, o candidato escolhido e por quê, e o tempo de cada etapa</td></tr>
+<tr><td><strong>Actions</strong></td><td>os passos que rodaram, com argumentos, resultados e erros</td></tr>
+<tr><td><strong>State</strong></td><td>o estado, env e params de uma tela, ao vivo</td></tr>
+<tr><td><strong>Tree</strong></td><td>os nós de uma tela, quantas vezes cada um se redesenhou e por quê</td></tr>
+<tr><td><strong>Breakpoints</strong></td><td>pausar as ações de uma tela passo a passo</td></tr>
+</tbody></table>
+<p>Os valores seguem a ocultação do app: segredos e estado sensível aparecem como <code>[REDACTED]</code>.</p>
+<h2 id="inspector">Dentro do app</h2>
+<p><code>TramaInspectorOverlay(child: ...)</code> põe um botão flutuante na tela que abre o <code>TramaInspector</code>, as mesmas informações sem o DevTools.</p>
+</article>
+</main>
+</div>
+</body>
+</html>

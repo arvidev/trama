@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run and change the screen · trama</title>
+<meta name="description" content="Run the app, change the screen, export again and see the change without touching the app.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Run and change the screen</h1>
+<p class="lead">Run the app, change the screen, export again and see the change: the whole cycle of a trama screen.</p>
+
+<h2 id="run">Run the app</h2>
+<div class="paths">
+<div class="path" data-path="quick" data-label="Quick">
+<pre><code class="language-bash">
+flutter run
+</code></pre>
+</div>
+<div class="path" data-path="best" data-label="Good practices">
+<pre><code class="language-bash">
+cd app
+flutter run
+</code></pre>
+</div>
+</div>
+<p class="check"><strong>Check:</strong> the app shows <strong>0 taps</strong> and a <strong>+</strong> button; each tap adds one.</p>
+
+<h2 id="change">Change the screen</h2>
+<p>Change the text of the screen:</p>
+<pre data-file="foo_screen.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+final class FooScreen extends Screen {
+  FooScreen() : super(&#x27;foo/home&#x27;);
+
+  late final count = state(&#x27;count&#x27;, 0);
+
+  @override
+  Widget build() =&gt; Column(
+    children: [
+      Text(&#x27;Taps: $count&#x27;),
+      FilledButton(
+        onPressed: count.set(count + const .literal(1)),
+        child: const Text(&#x27;+&#x27;),
+      ),
+    ],
+  );
+}
+</code></pre>
+<p>Export again:</p>
+<div class="paths">
+<div class="path" data-path="quick" data-label="Quick">
+<pre><code class="language-bash">
+dart run trama_cli:trama export --out assets/trama
+</code></pre>
+</div>
+<div class="path" data-path="best" data-label="Good practices">
+<pre><code class="language-bash">
+cd screens
+dart run trama_cli:trama export --out ../app/assets/trama
+cd ..
+</code></pre>
+</div>
+</div>
+<p>The summary shows <code>~ foo/home</code>: the screen changed, and the file has a new hash. Stop the app and run it again.</p>
+<p class="check"><strong>Check:</strong> the app shows <strong>Taps: 0</strong>. Only the JSON changed: the code of the app did not.</p>
+
+<h2 id="test">Test it</h2>
+<p>A widget test opens the app as the user does: the screen comes from the assets, and a tap changes the count.</p>
+<div class="paths">
+<div class="path" data-path="quick" data-label="Quick">
+<pre data-file="test/foo_screen_test.dart"><code class="language-dart">
+import &#x27;package:flutter_test/flutter_test.dart&#x27;;
+import &#x27;package:foo_app/main.dart&#x27; as app;
+import &#x27;package:material_ui/material_ui.dart&#x27;;
+
+void main() {
+  testWidgets(&#x27;the screen comes from the assets and counts taps&#x27;, (tester) async {
+    app.main();
+    await tester.pumpAndSettle();
+    expect(find.text(&#x27;0 taps&#x27;), findsOneWidget);
+    await tester.tap(find.byType(FilledButton));
+    await tester.pump();
+    expect(find.text(&#x27;1 taps&#x27;), findsOneWidget);
+  });
+}
+</code></pre><pre><code class="language-bash">
+flutter test
+</code></pre>
+</div>
+<div class="path" data-path="best" data-label="Good practices">
+<pre data-file="app/test/foo_screen_test.dart"><code class="language-dart">
+import &#x27;package:flutter_test/flutter_test.dart&#x27;;
+import &#x27;package:app/main.dart&#x27; as app;
+import &#x27;package:material_ui/material_ui.dart&#x27;;
+
+void main() {
+  testWidgets(&#x27;the screen comes from the assets and counts taps&#x27;, (tester) async {
+    app.main();
+    await tester.pumpAndSettle();
+    expect(find.text(&#x27;0 taps&#x27;), findsOneWidget);
+    await tester.tap(find.byType(FilledButton));
+    await tester.pump();
+    expect(find.text(&#x27;1 taps&#x27;), findsOneWidget);
+  });
+}
+</code></pre><pre><code class="language-bash">
+cd app
+flutter test
+</code></pre>
+</div>
+</div>
+
+<h2 id="release">Build for release</h2>
+<p>A screen sends its icons as code points, so Flutter cannot tell which icons the app uses. Every <code>flutter build</code> of an app with trama keeps the whole icon font:</p>
+<pre><code class="language-bash">
+flutter build apk --no-tree-shake-icons
+</code></pre>
+
+<h2 id="next">Next</h2>
+<p>The screen runs from the assets. The next section writes richer screens: state, actions, lists and forms.</p>
+</article>
+</main>
+</div>
+</body>
+</html>

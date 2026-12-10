@@ -12,9 +12,7 @@ library;
 import 'dart:async';
 import 'dart:io';
 
-import 'package:dart_mcp/client.dart';
 import 'package:path/path.dart' as p;
-import 'package:stream_channel/stream_channel.dart';
 import 'package:test/test.dart';
 import 'package:trama_cli/src/context.dart';
 import 'package:trama_cli/src/mcp/debugger.dart';
@@ -22,6 +20,8 @@ import 'package:trama_cli/src/mcp/server.dart';
 import 'package:trama_cli/src/mcp/workspace.dart';
 
 import 'support.dart';
+
+import 'mcp_client.dart';
 
 /// Taps the first button of the screen whenever the file [tap] appears.
 String _probe(String tap) =>
@@ -47,37 +47,10 @@ void main() {
 
 String _quote(String text) => "'${text.replaceAll(r'\', r'\\')}'";
 
-Future<ServerConnection> _connect(McpToolset toolset) async {
-  final toServer = StreamController<String>();
-  final toClient = StreamController<String>();
-  final server = TramaMcpServer(
-    StreamChannel.withCloseGuarantee(toServer.stream, toClient.sink),
-    toolsets: [toolset],
-  );
-  final client = MCPClient(Implementation(name: 'test', version: '0.0.0'));
-  final connection = client.connectServer(
-    StreamChannel.withCloseGuarantee(toClient.stream, toServer.sink),
-  );
-  addTearDown(() async {
-    await client.shutdown();
-    await server.shutdown();
-  });
-  await connection.initialize(
-    InitializeRequest(
-      protocolVersion: ProtocolVersion.latestSupported,
-      capabilities: client.capabilities,
-      clientInfo: client.implementation,
-    ),
-  );
-  connection.notifyInitialized(InitializedNotification());
-  await server.initialized;
-  return connection;
-}
+Future<McpTestClient> _connect(McpToolset toolset) =>
+    McpTestClient.connect([toolset]);
 
-String _text(CallToolResult result) => [
-  for (final content in result.content)
-    if (content is TextContent) content.text,
-].join('\n');
+String _text(ToolResult result) => result.text;
 
 void main() {
   test('the debugger tools drive a running app', () async {
@@ -137,9 +110,7 @@ void main() {
       String name, [
       Map<String, Object?> arguments = const {},
     ]) async {
-      final result = await connection.callTool(
-        CallToolRequest(name: name, arguments: arguments),
-      );
+      final result = await connection.callTool(name, arguments);
       expect(result.isError, isNot(true), reason: '${_text(result)}\n$output');
       return result.structuredContent!;
     }
@@ -154,9 +125,7 @@ void main() {
       }
       await Future<void>.delayed(const Duration(seconds: 2));
       if (!uriFile.existsSync()) continue;
-      final result = await connection.callTool(
-        CallToolRequest(name: 'trama_sessions'),
-      );
+      final result = await connection.callTool('trama_sessions');
       if (result.isError ?? false) continue;
       final data = result.structuredContent!['sessions']! as Map;
       if ((data['sessions']! as List).isNotEmpty) {
@@ -226,9 +195,7 @@ void main() {
     expect(await json('trama_eval', {'expression': 'name'}), {
       'result': {'value': 'Ada'},
     });
-    final waiting = await connection.callTool(
-      CallToolRequest(name: 'trama_state'),
-    );
+    final waiting = await connection.callTool('trama_state');
     expect(waiting.isError, isTrue);
     expect(_text(waiting), contains('whole app is stopped'));
     expect(await json('trama_resume'), {'resumed': true});

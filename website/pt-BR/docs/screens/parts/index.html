@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partes reutilizáveis e carregadas depois · trama</title>
+<meta name="description" content="StatelessWidget e funções auxiliares, Defer, HostSlot e Fallback.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Partes reutilizáveis e carregadas depois</h1>
+<p class="lead">Partes escritas uma vez e usadas em várias telas, um lugar preenchido por outra tela carregada depois e um lugar que o app preenche com um widget dele.</p>
+<p class="note-path">Os arquivos desta seção ficam na pasta das telas: <code>lib/screens/</code> (rápido) ou <code>screens/lib/</code> (boas práticas).</p>
+
+<h2 id="reuse">Reutilizar uma parte: StatelessWidget</h2>
+<p>Um <code>StatelessWidget</code> do trama agrupa outros nós, como no Flutter. Uma função que devolve um widget funciona igual. Os dois são <strong>incorporados</strong> pelo export onde são usados: o JSON não guarda rastro deles.</p>
+<pre data-file="foo_tag.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+/// A part used by several screens: inlined where it is used.
+final class FooTag extends StatelessWidget {
+  const FooTag(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) =&gt; Chip(label: Text(label));
+}
+
+/// A helper function works the same way.
+Widget fooTitle(String text) =&gt;
+    Text(text, style: const TextStyle(fontWeight: FontWeight.bold));
+</code></pre>
+
+<h2 id="the-screen">A tela</h2>
+<pre data-file="foo_screen.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+import &#x27;foo_tag.dart&#x27;;
+
+final class FooScreen extends Screen {
+  FooScreen() : super(&#x27;foo/home&#x27;);
+
+  @override
+  Widget build() =&gt; Column(
+    children: [
+      fooTitle(&#x27;Foo&#x27;),
+      const FooTag(&#x27;new&#x27;),
+      const Defer(
+        source: &#x27;foo/banner&#x27;,
+        params: {&#x27;placement&#x27;: .literal(&#x27;home&#x27;)},
+        placeholder: SizedBox(height: 48),
+        error: SizedBox.shrink(),
+      ),
+      const HostSlot(name: &#x27;footer&#x27;, child: Text(&#x27;No footer&#x27;)),
+    ],
+  );
+}
+</code></pre>
+
+<h2 id="defer">Carregar outra tela num lugar: Defer</h2>
+<p><code>Defer(source: 'foo/banner', ...)</code> preenche o lugar com a tela <code>foo/banner</code>, carregada depois que esta abre. É uma tela inteira, com estado e parâmetros próprios: um banner de outro time, uma seção lenta. <code>placeholder</code> aparece enquanto carrega, <code>error</code> quando falha.</p>
+<pre data-file="foo_banner_screen.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+final class FooBannerScreen extends Screen {
+  FooBannerScreen() : super(&#x27;foo/banner&#x27;);
+
+  late final placement = param&lt;String&gt;(&#x27;placement&#x27;);
+
+  @override
+  List&lt;ParamRef&lt;Object?&gt;&gt; get params =&gt; [placement];
+
+  @override
+  Widget build() =&gt; Text(&#x27;Banner on $placement&#x27;);
+}
+</code></pre>
+<p>As duas telas estão no módulo e são exportadas juntas; o app carrega <code>foo/banner</code> do mesmo jeito que carrega qualquer tela.</p>
+
+<h2 id="host-slot">Um lugar que o app preenche: HostSlot</h2>
+<p><code>HostSlot(name: 'footer', child: ...)</code> é um lugar que a página Flutter que mostra a tela preenche com um widget dela. O <code>child</code> aparece quando a página não dá nada:</p>
+<pre><code class="language-dart">
+TramaScreen(&#x27;foo/home&#x27;, hostSlots: {&#x27;footer&#x27;: Text(&#x27;From the app&#x27;)})
+</code></pre>
+
+<h2 id="fallback">Fallback</h2>
+<p><code>Fallback(child: ..., fallback: ...)</code> mostra <code>fallback</code> nos apps que ainda não têm o componente de <code>child</code>. Isso importa para componentes do seu app, que versões antigas podem não ter: veja a seção 4.</p>
+
+<h2 id="next">Próximo</h2>
+<p><a href="/pt-BR/docs/screens/built-in/">Componentes e ações prontos</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:dart_mcp/stdio.dart';
+import 'package:mcp_dart/mcp_dart.dart' as mcp;
 import 'package:path/path.dart' as p;
 
 import '../context.dart';
@@ -90,9 +90,14 @@ Future<int> runMcp(
     );
     return 64;
   }
+  // The MCP library logs to stderr; keep only its warnings and errors.
+  mcp.setMcpLogHandler((name, level, message) {
+    if (level.index >= mcp.LogLevel.warn.index) {
+      context.err.writeln('trama mcp: $message');
+    }
+  });
   final workspace = McpWorkspace(root);
   final server = TramaMcpServer(
-    stdioChannel(input: input ?? stdin, output: output ?? stdout),
     toolsets: [
       AuthoringToolset(workspace),
       DebuggerToolset(
@@ -102,6 +107,14 @@ Future<int> runMcp(
       ),
       ...?toolsets?.call(workspace),
     ],
+  );
+  await server.connect(
+    input == null && output == null
+        ? mcp.StdioServerTransport()
+        : mcp.IOStreamTransport(
+            stream: input ?? stdin,
+            sink: output ?? stdout,
+          ),
   );
   await server.done;
   return 0;

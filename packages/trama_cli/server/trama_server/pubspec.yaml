@@ -1,0 +1,25 @@
+name: trama_server
+description: "An example back end (a BFF) for the screens of trama, a Server-Driven UI SDK, to reproduce an environment in tests: serves the files of `trama export` behind JWT authentication and lets CI publish and roll them back. Never for production: your screens are served by your own server."
+version: 0.0.7
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+
+executables:
+  trama_server: trama_server
+
+dependencies:
+  # JWK parsing and the JWS signature primitives (RS*, PS*, ES*, EdDSA,
+  # HS256); the token checks themselves are in lib/src/auth.
+  dart_jsonwebtoken: ^3.4.1
+  # HMAC-SHA256 and SHA-256 of the Signature Version 4 of the S3 storage.
+  crypto: ^3.0.6
+  path: ^1.9.1
+  # HTTP handlers and middleware, testable without sockets.
+  shelf: ^1.4.2
+  # Manifest, Capabilities and sha256, as the SDK and the export use them.
+  trama_core: ^0.0.7
+  # The access rules file (YAML, or JSON, which YAML reads too).
+  yaml: ^3.1.4

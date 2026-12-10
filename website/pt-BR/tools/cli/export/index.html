@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>trama export · trama</title>
+<meta name="description" content="O comando trama export: transforma as telas em arquivos JSON e um manifest por namespace.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>trama export</h1>
+<p class="lead">Transforma as telas do pacote em arquivos JSON e um manifest por namespace.</p>
+
+<h2 id="synopsis">Uso</h2>
+<pre><code class="language-text">
+trama export [--out &lt;dir&gt;] [--previous &lt;file&gt;]
+             [--keep &lt;n&gt; | --keep-for &lt;file.json&gt;[,...]]
+             [--check | --dry-run] [--watch]
+             [--capabilities &lt;file.json&gt;[,...]]
+             [--require-compatible] [--summary &lt;file.md&gt;]
+             [--schema &lt;file.json&gt;]
+             [--manifest-schema &lt;file.json&gt;]
+             [--capabilities-schema &lt;file.json&gt;]
+             [--report &lt;file.json&gt;]
+             [--form-schemas &lt;dir&gt;] [--no-source-map]
+trama export --describe &lt;file.json&gt; | --validate &lt;file.json&gt;
+</code></pre>
+<p>Pela dependência de desenvolvimento, sem instalação global:</p>
+<pre><code class="language-bash">
+dart run trama_cli:trama export --out assets/trama
+</code></pre>
+
+<h2 id="description">Descrição</h2>
+<p>Roda no pacote das telas (base_sdui). Ele encontra os módulos do pacote (os módulos do <code>TramaScreens</code> dele, ou senão as classes de <code>lib/</code> que estendem <code>TramaModule</code>), executa o <code>build()</code> de cada tela na Dart VM, confere cada tela contra o catálogo do módulo e escreve, para cada módulo:</p>
+<pre><code class="language-text">
+&lt;dir&gt;/&lt;namespace&gt;/manifest.json
+&lt;dir&gt;/&lt;namespace&gt;/files/&lt;path&gt;.&lt;hash&gt;.json
+&lt;dir&gt;/&lt;namespace&gt;/files/&lt;path&gt;.&lt;hash&gt;.map.json   (source map)
+</code></pre>
+<p>Um arquivo de tela é nomeado pelo hash do conteúdo, então uma tela que muda ganha um arquivo novo e o antigo sai de <code>--out</code>. Nada é escrito quando uma tela tem erro.</p>
+
+<h2 id="options">Opções</h2>
+<table>
+<thead><tr><th>Opção</th><th>O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>--out &lt;dir&gt;</code></td><td>Pasta de saída. Padrão: <code>build/trama</code>.</td></tr>
+<tr><td><code>--previous &lt;file&gt;</code></td><td>O manifest publicado antes; mantém os candidatos mais antigos do namespace dele.</td></tr>
+<tr><td><code>--keep &lt;n&gt;</code></td><td>Máximo de candidatos por tela. Padrão: 5.</td></tr>
+<tr><td><code>--keep-for &lt;files&gt;</code></td><td>Os <code>capabilities.json</code> das versões do app ainda atendidas (separados por vírgula ou repetidos): mantém o candidato mais novo e o mais novo que cada versão abre, e nada mais. Exige <code>--previous</code>; não combina com <code>--keep</code>.</td></tr>
+<tr><td><code>--check</code></td><td>Compara com o que está em <code>--out</code> e não escreve nada; com <code>--previous</code>, compara o manifest combinado.</td></tr>
+<tr><td><code>--dry-run</code></td><td>Mostra o que escreveria e removeria em <code>--out</code>, sem escrever nada lá; só falha com telas inválidas.</td></tr>
+<tr><td><code>--watch</code></td><td>Observa <code>lib/</code> e exporta de novo a cada save; não combina com <code>--check</code> nem <code>--dry-run</code>.</td></tr>
+<tr><td><code>--capabilities &lt;files&gt;</code></td><td>Os <code>capabilities.json</code> das versões lançadas do app: mostra qual candidato cada versão abre em cada tela.</td></tr>
+<tr><td><code>--require-compatible</code></td><td>Falha com código 3, sem escrever nada, quando uma versão do app de <code>--capabilities</code> ou <code>--keep-for</code> abria uma tela do manifest anterior e agora não abre nenhum candidato dela.</td></tr>
+<tr><td><code>--summary &lt;file&gt;</code></td><td>Escreve o resumo (telas novas, mudadas e removidas, novos requisitos, bytes) em Markdown. O resumo sempre é impresso.</td></tr>
+<tr><td><code>--schema &lt;file&gt;</code></td><td>Escreve um JSON Schema (Draft 2020-12) dos documentos válidos para o catálogo do pacote.</td></tr>
+<tr><td><code>--manifest-schema &lt;file&gt;</code></td><td>Escreve um JSON Schema do <code>manifest.json</code>, para servidores que escolhem candidatos em outra linguagem.</td></tr>
+<tr><td><code>--capabilities-schema &lt;file&gt;</code></td><td>Escreve um JSON Schema dos arquivos de capacidades.</td></tr>
+<tr><td><code>--report &lt;file&gt;</code></td><td>Escreve todo problema encontrado em JSON, para ferramentas; o <code>trama check --format json</code> lê esse arquivo.</td></tr>
+<tr><td><code>--form-schemas &lt;dir&gt;</code></td><td>Escreve, para cada formulário de cada tela, um JSON Schema dos campos e das regras dos validadores, para um backend conferir o mesmo payload: <code>&lt;dir&gt;/&lt;id da tela&gt;/&lt;id do form&gt;.schema.json</code>.</td></tr>
+<tr><td><code>--no-source-map</code></td><td>Não escreve source map. Por padrão cada tela tem um <code>.map.json</code> que diz onde (arquivo, linha, coluna) cada passo de ação e cada nó com id foi escrito, sem código-fonte; o DevTools do trama o lê.</td></tr>
+<tr><td><code>--describe &lt;file&gt;</code></td><td>Escreve os contratos do catálogo (componentes, props, variantes, eventos, slots, métodos, ações, funções, serviços) em JSON e sai, sem exportar.</td></tr>
+<tr><td><code>--validate &lt;file&gt;</code></td><td>Confere um documento JSON de tela contra o catálogo e os validadores, mostra os problemas e sai, sem exportar (código 2 quando é inválido).</td></tr>
+</tbody>
+</table>
+
+<h2 id="exit-codes">Códigos de saída</h2>
+<table>
+<tbody>
+<tr><td><code>0</code></td><td>sucesso</td></tr>
+<tr><td><code>1</code></td><td>saída desatualizada (<code>--check</code>)</td></tr>
+<tr><td><code>2</code></td><td>tela inválida</td></tr>
+<tr><td><code>3</code></td><td>uma versão do app perdeu uma tela (<code>--require-compatible</code>)</td></tr>
+<tr><td><code>64</code></td><td>erro de uso</td></tr>
+<tr><td><code>70</code></td><td>o script gerado não compilou</td></tr>
+</tbody>
+</table>
+
+<h2 id="used-in">Usado em</h2>
+<p><a href="/pt-BR/docs/first-screen/export/">Primeira tela: exportar a tela</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

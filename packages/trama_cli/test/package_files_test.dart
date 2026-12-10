@@ -42,7 +42,11 @@ void main() {
       );
       expect(
         files.folder('doc', extensions: {'.md', '.mdx'}).keys,
-        containsAll(['intro.md', 'reference/forms-and-lists.md']),
+        containsAll([
+          'README.md',
+          'guide/screens/lists.md',
+          'api/trama_widgets.md',
+        ]),
       );
       expect(
         files.read('templates/screens/home.dart.tmpl'),

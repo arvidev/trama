@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>trama create · trama</title>
+<meta name="description" content="Creates a Flutter project whose screens are written with trama, ready to run.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>trama create</h1>
+<p class="lead">Creates a Flutter project whose screens are written with trama, ready to run.</p>
+<h2 id="synopsis">Synopsis</h2>
+<pre><code class="language-text">
+trama create &lt;name&gt; [--layout three|single] [--ci github|gitlab|none]
+             [--org &lt;com.example&gt;] [--platforms &lt;ios,android,...&gt;]
+             [--sample shop] [--publish s3|gcs|azure|firebase|bff] [--skills]
+</code></pre>
+<pre><code class="language-bash">
+dart pub global activate trama_cli
+trama create demo --layout three --ci none
+</code></pre>
+<pre><code class="language-text">
+trama: creating demo (three packages (app, contracts, screens), None)
+trama: flutter create
+trama: dart format
+trama: flutter pub get
+trama: exporting the screens
+
+Created demo. Run the app:
+  cd demo
+  dart run trama_cli:trama dev
+</code></pre>
+<h2 id="description">Description</h2>
+<p>A shortcut for what section 2 of the docs does by hand. <code>--layout three</code> writes a pub workspace with <code>app/</code>, <code>contracts/</code> and <code>screens/</code>; <code>--layout single</code> writes one package with <code>lib/trama/contracts</code> and <code>lib/trama/screens</code>. Both come with a first screen, a component and an action of the app, the lint on and the screens already exported. Without a terminal, <code>--layout</code> and <code>--ci</code> are required.</p>
+<h2 id="options">Options</h2>
+<table>
+<thead><tr><th>Option</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>--layout three|single</code></td><td>three packages in a workspace, or one package</td></tr>
+<tr><td><code>--ci github|gitlab|none</code></td><td>a CI file that checks the screens</td></tr>
+<tr><td><code>--org, --platforms</code></td><td>as in <code>flutter create</code></td></tr>
+<tr><td><code>--sample shop</code></td><td>adds a sample with a fake API, a form and fragments</td></tr>
+<tr><td><code>--publish &lt;provider&gt;</code></td><td>adds <code>scripts/trama_publish.sh</code> (files first, the manifest last, rollback) and, with <code>--ci</code>, a publish job: a starting point to review</td></tr>
+<tr><td><code>--skills</code></td><td>adds the skills for AI agents to <code>.claude/skills</code></td></tr>
+</tbody>
+</table>
+<h2 id="used-in">Used in</h2>
+<p><a href="/docs/first-screen/projects/">First screen: create the projects</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

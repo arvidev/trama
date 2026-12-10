@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uma infra remota segura · trama</title>
+<meta name="description" content="Um esboço mínimo de uma entrega segura de telas: o que o trama faz e o que a sua infraestrutura decide.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Uma infra remota segura</h1>
+<p class="lead">Um esboço mínimo de uma entrega segura, com o que o trama faz no lado do app e o que a sua infraestrutura decide.</p>
+<aside class="warning"><p><strong>Isto não é um projeto para a sua empresa</strong>Identidade, rede, chaves, storage, CDN, monitoramento e custos dependem do seu contexto. Procure um arquiteto para desenhar a infraestrutura que você precisa; esta página só mostra onde o trama se encaixa nela.</p></aside>
+<figure class="diagram"><svg viewBox="0 0 900 330" role="img" aria-label="Infra segura mínima" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a8a29e"/></marker></defs>
+<rect x="10" y="20" width="200" height="90" rx="10" fill="#fafaf9" stroke="#d6d3d1"/><text x="24" y="44" font-weight="700" font-size="14" fill="#1c1917">CI</text><text x="24" y="66" font-size="12.5" fill="#57534e">trama export</text><text x="24" y="84" font-size="12.5" fill="#57534e">--require-compatible</text><text x="24" y="102" font-size="12.5" fill="#57534e">chave de publicação (secret)</text>
+<rect x="250" y="20" width="190" height="90" rx="10" fill="#fafaf9" stroke="#d6d3d1"/><text x="264" y="44" font-weight="700" font-size="14" fill="#1c1917">Storage</text><text x="264" y="66" font-size="12.5" fill="#57534e">bucket privado</text><text x="264" y="84" font-size="12.5" fill="#57534e">arquivos primeiro,</text><text x="264" y="102" font-size="12.5" fill="#57534e">manifest por último</text>
+<rect x="480" y="20" width="220" height="108" rx="10" fill="#fff4ed" stroke="#c2410c"/><text x="494" y="44" font-weight="700" font-size="14" fill="#1c1917">Seu servidor (BFF)</text><text x="494" y="66" font-size="12.5" fill="#57534e">confere o token</text><text x="494" y="84" font-size="12.5" fill="#57534e">regras de acesso por namespace</text><text x="494" y="102" font-size="12.5" fill="#57534e">escolhe candidatos</text><text x="494" y="120" font-size="12.5" fill="#57534e">rate limit, só HTTPS</text>
+<rect x="740" y="20" width="150" height="72" rx="10" fill="#fafaf9" stroke="#d6d3d1"/><text x="754" y="44" font-weight="700" font-size="14" fill="#1c1917">Identidade</text><text x="754" y="66" font-size="12.5" fill="#57534e">seu login</text><text x="754" y="84" font-size="12.5" fill="#57534e">emite tokens</text>
+<rect x="480" y="200" width="220" height="108" rx="10" fill="#fff4ed" stroke="#c2410c"/><text x="494" y="224" font-weight="700" font-size="14" fill="#1c1917">App</text><text x="494" y="246" font-size="12.5" fill="#57534e">token (BearerAuthSource)</text><text x="494" y="264" font-size="12.5" fill="#57534e">cache criptografado</text><text x="494" y="282" font-size="12.5" fill="#57534e">confere SHA-256</text><text x="494" y="300" font-size="12.5" fill="#57534e">cópia nos assets</text>
+<line x1="210" y1="80" x2="250" y2="80" stroke="#a8a29e" stroke-width="1.5" marker-end="url(#a)"/><text x="230.0" y="72" text-anchor="middle" font-size="12" fill="#78716c">publica</text>
+<line x1="480" y1="80" x2="440" y2="80" stroke="#a8a29e" stroke-width="1.5" marker-end="url(#a)"/><text x="460.0" y="72" text-anchor="middle" font-size="12" fill="#78716c">lê</text>
+<line x1="590" y1="200" x2="590" y2="132" stroke="#a8a29e" stroke-width="1.5" marker-end="url(#a)"/><text x="600" y="170.0" font-size="12" fill="#78716c">HTTPS + token</text>
+<line x1="700" y1="240" x2="800" y2="96" stroke="#a8a29e" stroke-width="1.5" marker-end="url(#a)"/><text x="750.0" y="88" text-anchor="middle" font-size="12" fill="#78716c"></text>
+<text x="770" y="190" font-size="12" fill="#78716c">login</text>
+</svg></figure>
+
+<h2 id="trama">O que o trama faz</h2>
+<ul>
+<li>O export confere cada tela contra o catálogo e, com <code>--require-compatible</code>, contra os apps lançados.</li>
+<li>O app manda o token (<code>BearerAuthSource</code>), confere o SHA-256 de todo arquivo contra o manifest, guarda um cache criptografado e usa a cópia dos assets como reserva.</li>
+<li>Uma tela só pode usar o que o registry do app tem: o JSON nunca executa código próprio.</li>
+</ul>
+
+<h2 id="yours">O que a sua infraestrutura decide</h2>
+<ul>
+<li>Quem faz login e como os tokens são emitidos e conferidos.</li>
+<li>Quem pode ler cada namespace, e quem pode publicar.</li>
+<li>Onde os arquivos ficam, como são copiados e revertidos, e quanto tempo os candidatos antigos ficam.</li>
+<li>Limites, logs e alertas.</li>
+</ul>
+
+<h2 id="next">Próximo</h2>
+<p><a href="/pt-BR/docs/delivery/errors/">Erros e observabilidade</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

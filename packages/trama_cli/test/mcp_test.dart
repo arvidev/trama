@@ -5,9 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dart_mcp/client.dart';
 import 'package:path/path.dart' as p;
-import 'package:stream_channel/stream_channel.dart';
 import 'package:test/test.dart';
 import 'package:trama_cli/src/commands/mcp.dart';
 import 'package:trama_cli/src/context.dart';
@@ -17,37 +15,13 @@ import 'package:trama_cli/src/mcp/server.dart';
 import 'package:trama_cli/src/mcp/workspace.dart';
 import 'package:trama_cli/src/package_files.dart';
 
+import 'mcp_client.dart';
 import 'support.dart';
 
-/// A server over [toolsets] and a client connected to it in memory,
-/// initialized. Shut down after the test.
-Future<ServerConnection> _connect(List<McpToolset> toolsets) async {
-  final toServer = StreamController<String>();
-  final toClient = StreamController<String>();
-  final server = TramaMcpServer(
-    StreamChannel.withCloseGuarantee(toServer.stream, toClient.sink),
-    toolsets: toolsets,
-  );
-  final client = MCPClient(Implementation(name: 'test', version: '0.0.0'));
-  final connection = client.connectServer(
-    StreamChannel.withCloseGuarantee(toClient.stream, toServer.sink),
-  );
-  addTearDown(() async {
-    await client.shutdown();
-    await server.shutdown();
-  });
-  final result = await connection.initialize(
-    InitializeRequest(
-      protocolVersion: ProtocolVersion.latestSupported,
-      capabilities: client.capabilities,
-      clientInfo: client.implementation,
-    ),
-  );
-  expect(result.instructions, contains('trama_check'));
-  connection.notifyInitialized(InitializedNotification());
-  await server.initialized;
-  return connection;
-}
+/// A server over [toolsets] and a stateless client (MCP 2026-07-28)
+/// connected to it in memory.
+Future<McpTestClient> _connect(List<McpToolset> toolsets) =>
+    McpTestClient.connect(toolsets);
 
 CliContext _context(String directory) {
   final system = CliContext.system();
@@ -62,46 +36,25 @@ CliContext _context(String directory) {
   );
 }
 
-extension on ServerConnection {
-  Future<CallToolResult> call(
-    String name, [
-    Map<String, Object?> arguments = const {},
-  ]) => callTool(CallToolRequest(name: name, arguments: arguments));
-
-  /// The structured content of a successful call of [name].
-  Future<Map<String, Object?>> json(
-    String name, [
-    Map<String, Object?> arguments = const {},
-  ]) async {
-    final result = await call(name, arguments);
-    expect(result.isError, isNot(true), reason: _text(result));
-    return result.structuredContent!;
-  }
-}
-
-String _text(CallToolResult result) => [
-  for (final content in result.content)
-    if (content is TextContent) content.text,
-].join('\n');
-
-/// A tool added by [attach], as the debugger will once an app runs.
-final class _LateToolset extends McpToolset {
-  final attached = Completer<void>();
-
+/// A toolset with one tool, to see the protocol.
+final class _EchoToolset extends McpToolset {
   @override
-  List<McpTool> get tools => const [];
-
-  @override
-  Future<void> attach(McpToolHost host) async {
-    host.add(
-      McpTool(
-        Tool(name: 'trama_state', inputSchema: Schema.object()),
-        (_) => {'state': 'ok'},
+  List<McpTool> get tools => [
+    McpTool(
+      Tool(
+        name: 'echo',
+        description: 'Echoes the text.',
+        inputSchema: Schema.object(
+          properties: {'text': Schema.string()},
+          required: ['text'],
+        ),
       ),
-    );
-    attached.complete();
-  }
+      (arguments) => {'echo': arguments['text']},
+    ),
+  ];
 }
+
+String _text(ToolResult result) => result.text;
 
 void main() {
   group('server', () {
@@ -111,30 +64,37 @@ void main() {
         AuthoringToolset(McpWorkspace(_context(cliRoot))),
       ]);
       final tools = (await connection.listTools()).tools;
-      expect(tools.map((tool) => tool.name), [
-        'trama_screens',
-        'trama_catalog',
-        'trama_check',
-        'trama_export',
-        'trama_validate',
-        'trama_explain',
-        'trama_docs',
-      ]);
+      expect(
+        tools.map((tool) => tool.name),
+        unorderedEquals([
+          'trama_screens',
+          'trama_catalog',
+          'trama_check',
+          'trama_export',
+          'trama_validate',
+          'trama_explain',
+          'trama_docs',
+        ]),
+      );
       for (final tool in tools) {
         expect(debuggerToolNames, isNot(contains(tool.name)));
         expect(tool.description, isNotEmpty);
       }
     });
 
-    test('a toolset adds tools once the client is initialized', () async {
-      final late = _LateToolset();
-      final connection = await _connect([late]);
-      await late.attached.future;
-      expect(
-        (await connection.listTools()).tools.map((tool) => tool.name),
-        contains('trama_state'),
-      );
-      expect(await connection.json('trama_state'), {'state': 'ok'});
+    test('a stateless client (2026-07-28) discovers the server and calls '
+        'tools with no initialize', () async {
+      final client = await McpTestClient.connect([_EchoToolset()]);
+      final discovered = await client.request('server/discover');
+      expect(discovered['supportedVersions'], contains('2026-07-28'));
+      expect(await client.json('echo', {'text': 'hi'}), {'echo': 'hi'});
+    });
+
+    test('a client of 2025 initializes and calls the same tools', () async {
+      final client = await McpTestClient.connect([
+        _EchoToolset(),
+      ], legacy: true);
+      expect(await client.json('echo', {'text': 'old'}), {'echo': 'old'});
     });
 
     test('arguments are checked against the input schema', () async {
@@ -195,7 +155,7 @@ void main() {
   });
 
   group('explain and docs', () {
-    late ServerConnection connection;
+    late McpTestClient connection;
     setUp(() async {
       connection = await _connect([
         AuthoringToolset(McpWorkspace(_context(cliRoot))),
@@ -229,7 +189,7 @@ void main() {
         pages.any(
           (page) =>
               page == 'skills/trama-lists/SKILL.md' ||
-              page == 'docs/reference/forms-and-lists.md',
+              page == 'docs/guide/screens/lists.md',
         ),
         isTrue,
         reason: '$pages',
@@ -246,15 +206,16 @@ void main() {
         all['pages'],
         containsAll([
           'skills/trama-mcp/SKILL.md',
-          'docs/reference/forms-and-lists.md',
-          'docs/tools/cli.md',
+          'docs/guide/screens/lists.md',
+          'docs/tools/cli/create.md',
+          'docs/api/trama_widgets.md',
         ]),
       );
 
       final guide = await connection.json('trama_docs', {
-        'page': 'docs/reference/forms-and-lists.md',
+        'page': 'docs/guide/screens/lists.md',
       });
-      expect(guide['text'], contains('title: Forms and lists'));
+      expect(guide['text'], contains('# Lists'));
     });
 
     test('trama_docs without the files of trama_cli says why and the '
@@ -317,12 +278,13 @@ void main() {
         ]),
       );
       expect(
-        index.pages['docs/tools/cli.md'],
-        File(p.join(cliRoot, 'doc', 'tools', 'cli.md')).readAsStringSync(),
+        index.pages['docs/tools/cli/create.md'],
+        File(p.join(cliRoot, 'doc', 'tools', 'cli', 'create.md'))
+            .readAsStringSync(),
       );
       expect(
         index.search('trama create layout').map((section) => section.page),
-        contains('docs/tools/cli.md'),
+        contains('docs/tools/cli/create.md'),
       );
     });
 
@@ -345,7 +307,7 @@ void main() {
 
   group('on a screens package', () {
     late String root;
-    late ServerConnection connection;
+    late McpTestClient connection;
 
     setUpAll(() async {
       root = await prepareScreens(

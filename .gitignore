@@ -13,9 +13,6 @@ pubspec.lock
 # Internal documents stay on the local machine only
 /docs/
 
-# Generated from STABILITY.md by website/scripts/sync-stability.mjs
-/packages/trama_cli/doc/reference/stability.md
-
 # The source maps trama dev writes into the bundled copy of Tramarket while
 # it runs (./run.sh export removes them).
 /integration/app/assets/trama/**/*.map.json

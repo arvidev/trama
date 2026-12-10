@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desenvolver app e telas juntos · trama</title>
+<meta name="description" content="Ligue o base_sdui ao app em debug, fora do git, e veja cada tela salva depois do hot reload.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Desenvolver app e telas juntos</h1>
+<p class="lead">Enquanto você escreve uma tela, exportar à mão a cada save é lento. Em debug, o app pode ligar o base_sdui e planejar as telas a partir do código Dart a cada hot reload, sem o app depender das telas no git.</p>
+
+<h2 id="source">1. O app lê as telas pelo TramaDev</h2>
+<pre data-file="app/lib/main.dart"><code class="language-dart">
+// In debug, the screens of trama link or trama dev; in release, the assets.
+remote: TramaDev.sourceOr(const AssetSource(&#x27;assets/trama&#x27;)),
+</code></pre>
+<p>Sem <code>TramaDev.sourceOr</code>, o link não tem efeito: o app continua mostrando o que foi exportado. Num build de release, ele é a fonte que você passou.</p>
+
+<h2 id="link">2. Ligue as telas</h2>
+<p>Com o <code>trama_cli</code> como dependência de desenvolvimento do app (<code>flutter pub add --dev trama_cli</code>):</p>
+<pre><code class="language-bash">
+cd app
+dart run trama_cli:trama link ../screens
+flutter run -t lib/main_dev.dart
+</code></pre>
+<pre><code class="language-text">
+trama: linked foo_screens (FooScreens) to app.
+trama: run flutter run -t lib/main_dev.dart; each saved screen shows up after the hot reload. trama unlink undoes it.
+</code></pre>
+<p>O <a href="/pt-BR/tools/cli/link/"><code>trama link</code></a> escreve dois arquivos, os dois adicionados ao <code>.gitignore</code>: <code>pubspec_overrides.yaml</code>, que deixa o app importar o base_sdui, e <code>lib/main_dev.dart</code>:</p>
+<pre data-file="app/pubspec_overrides.yaml"><code class="language-yaml">
+dependency_overrides:
+  # trama link: begin
+  foo_screens:
+    path: ../screens
+  # trama link: end
+</code></pre>
+<pre data-file="app/lib/main_dev.dart"><code class="language-dart">
+// Written by `trama link`; out of git. `trama unlink` removes it.
+//
+// Links the base_sdui foo_screens to the app in debug: run
+// `flutter run -t lib/main_dev.dart` (or the launch configuration of your
+// IDE with this target), and every saved screen shows up after the hot
+// reload. Release builds start from lib/main.dart, which never imports it.
+// ignore_for_file: trama_lint/app_imports_sdui, depend_on_referenced_packages
+import &#x27;package:foo_screens/foo_screens.dart&#x27;;
+import &#x27;package:trama/trama.dart&#x27; show basicCatalog;
+import &#x27;package:trama_flutter/trama_flutter.dart&#x27;;
+
+import &#x27;main.dart&#x27; as app;
+
+Future&lt;void&gt; main() async {
+  TramaDev.link(FooScreens.new, base: basicCatalog);
+  await Future&lt;void&gt;.sync(app.main);
+}
+</code></pre>
+<p><code>lib/main.dart</code> fica como está: o build de release nunca importa as telas. Uma tela salva aparece depois do hot reload, sem exportar.</p>
+
+<h2 id="unlink">3. Desfaça</h2>
+<pre><code class="language-bash">
+dart run trama_cli:trama unlink
+</code></pre>
+<p>O <a href="/pt-BR/tools/cli/unlink/"><code>trama unlink</code></a> remove <code>lib/main_dev.dart</code> e o override; o <code>pubspec.yaml</code> do app nunca teve as telas.</p>
+
+<h2 id="next">Próximo</h2>
+<p><a href="/pt-BR/docs/teams/ci/">CI: exportar, conferir e publicar</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

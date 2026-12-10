@@ -316,30 +316,20 @@ jobs:
       - run: flutter pub get
       - run: packages/trama_flutter/tool/release_guard.sh apk
 
-  # The documentation site: dartdoc of the packages and Docusaurus in
-  # English and Portuguese, failing on any broken link or anchor. It builds
-  # the folder that is published, without publishing it.
+  # The documentation site: plain HTML, published as it is. The check fails
+  # on any root link to a missing file and on a page without its twin in
+  # the other language.
   website:
     name: Documentation site
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: "3.50.0"
-          cache: true
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
-          cache-dependency-path: website/package-lock.json
-      - run: flutter pub get
-      - name: Install the site dependencies
+      - name: Check the links and the languages
         working-directory: website
-        run: npm ci
-      - name: Build the API reference and the site
-        working-directory: website
-        run: npm run build:all
+        run: node scripts/check.mjs
 
   docs-and-publish:
     name: Dartdoc & Publish dry-run

@@ -119,8 +119,8 @@ and the export in CI keeps and guards them:
     --require-compatible
 ```
 
-Details and the server side are in the
-[compatibility strategies guide](https://trama.arvidev.com/docs/reference/compatibility/#compatibility-strategies).
+Details and the server side are in
+[Versions of the app](https://trama.arvidev.com/docs/delivery/versions/).
 
 ## 7. Deprecation and migration
 

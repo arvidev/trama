@@ -84,13 +84,14 @@ Future<void> main() async {
 
 ## Learn more
 
-- [The protocol](https://trama.arvidev.com/docs/reference/protocol/) and
-  [expressions](https://trama.arvidev.com/docs/reference/expressions/)
-- [Actions](https://trama.arvidev.com/docs/reference/actions/)
-- [Compatibility and versions](https://trama.arvidev.com/docs/reference/compatibility/)
-- [The Flutter app](https://trama.arvidev.com/docs/reference/flutter-app/): loading, middlewares,
-  ports and observers
-- [API reference](https://trama.arvidev.com/api/trama_core/)
+- [How it works](https://trama.arvidev.com/docs/how-it-works/)
+- [State and expressions](https://trama.arvidev.com/docs/screens/state/)
+- [Actions and events](https://trama.arvidev.com/docs/screens/actions/)
+- [What the server serves](https://trama.arvidev.com/docs/delivery/server/): the manifest and the
+  files
+- [Versions of the app](https://trama.arvidev.com/docs/delivery/versions/): capabilities and
+  compatibility
+- [API reference](https://pub.dev/documentation/trama_core/latest/)
 
 ## The packages of trama
 

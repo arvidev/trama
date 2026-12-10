@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Splitting the app · trama</title>
+<meta name="description" content="micro_module and micro_app packages of each team, and the base_app that aggregates them.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Splitting the app</h1>
+<p class="lead">Each team owns a part of the app: a micro_module, which lives only inside the app, or a micro_app, which also runs alone. The base_app aggregates them and starts trama once.</p>
+
+<h2 id="micro-module">1. A micro_module</h2>
+<p>A Flutter package of the bar team (<code>flutter create --template=package bar_feature</code>), with <code>trama_flutter</code> and the contracts. It gives two things to the app: what it registers, as a function, and its entry, a widget that opens its screen by id:</p>
+<pre data-file="bar_feature/lib/bar_feature.dart"><code class="language-dart">
+import &#x27;package:foo_contracts/foo_contracts.dart&#x27;;
+import &#x27;package:material_ui/material_ui.dart&#x27;;
+import &#x27;package:trama_flutter/trama_flutter.dart&#x27;;
+
+import &#x27;foo_badge_builder.dart&#x27;;
+
+/// What the bar team adds to the registry of the app.
+void barWidgets(TramaWidgets registry) =&gt;
+    registry.node(FooBadge.fromJson, const FooBadgeBuilder());
+
+/// The entry of the bar team in the app: it opens the screen by id.
+class BarEntry extends StatelessWidget {
+  const BarEntry({super.key});
+
+  @override
+  Widget build(BuildContext context) =&gt; ListTile(
+    title: const Text(&#x27;Bar&#x27;),
+    onTap: () =&gt; openTramaScreen(context, &#x27;bar/home&#x27;),
+  );
+}
+</code></pre>
+
+<h2 id="micro-app">2. A micro_app</h2>
+<p>A Flutter app of the baz team. Its page goes inside the base_app:</p>
+<pre data-file="baz_app/lib/baz_page.dart"><code class="language-dart">
+import &#x27;package:material_ui/material_ui.dart&#x27;;
+import &#x27;package:trama_flutter/trama_flutter.dart&#x27;;
+
+/// The page of the baz team: inside the app, or alone.
+class BazPage extends StatelessWidget {
+  const BazPage({super.key});
+
+  @override
+  Widget build(BuildContext context) =&gt;
+      const Scaffold(body: SafeArea(child: TramaScreen(&#x27;foo/home&#x27;)));
+}
+</code></pre>
+<p>And its <code>main</code> runs it alone, with its own <code>TramaScope</code> and its own export in the assets:</p>
+<pre data-file="baz_app/lib/main.dart"><code class="language-dart">
+import &#x27;package:material_ui/material_ui.dart&#x27;;
+import &#x27;package:trama_components/material.dart&#x27;;
+import &#x27;package:trama_flutter/trama_flutter.dart&#x27;;
+
+import &#x27;baz_page.dart&#x27;;
+
+/// The baz team runs its app alone, with its own scope.
+void main() =&gt; runApp(
+  TramaScope(
+    trama: TramaFlutter(
+      registry: (TramaWidgets()..use(materialComponents)).freeze(),
+      remote: const AssetSource(&#x27;assets/trama&#x27;),
+    ),
+    child: const MaterialApp(home: BazPage()),
+  ),
+);
+</code></pre>
+
+<h2 id="base-app">3. The base_app aggregates them</h2>
+<p>It depends on the contracts, on <code>bar_feature</code> and on <code>baz_app</code>, never on the screens:</p>
+<pre><code class="language-bash">
+cd app
+flutter pub add trama_flutter trama_components \
+  &#x27;foo_contracts:{&quot;path&quot;:&quot;../contracts&quot;}&#x27; \
+  &#x27;bar_feature:{&quot;path&quot;:&quot;../bar_feature&quot;}&#x27; \
+  &#x27;baz_app:{&quot;path&quot;:&quot;../baz_app&quot;}&#x27;
+cd ..
+</code></pre>
+<pre data-file="app/lib/main.dart"><code class="language-dart">
+import &#x27;package:bar_feature/bar_feature.dart&#x27;;
+import &#x27;package:baz_app/baz_page.dart&#x27;;
+import &#x27;package:material_ui/material_ui.dart&#x27;;
+import &#x27;package:trama_components/material.dart&#x27;;
+import &#x27;package:trama_flutter/trama_flutter.dart&#x27;;
+
+void main() {
+  final trama = TramaFlutter(
+    registry: (TramaWidgets()
+          ..use(materialComponents)
+          ..use(barWidgets)) // what the bar team registers
+        .freeze(),
+    // In debug, the screens of trama link or trama dev; in release, the assets.
+    remote: TramaDev.sourceOr(const AssetSource(&#x27;assets/trama&#x27;)),
+    pageRoute: (page, settings) =&gt; MaterialPageRoute(
+      settings: settings,
+      builder: (_) =&gt; Scaffold(appBar: AppBar(), body: SafeArea(child: page)),
+    ),
+  );
+  runApp(TramaScope(trama: trama, child: const MaterialApp(home: HomePage())));
+}
+
+class HomePage extends StatelessWidget {
+  const HomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) =&gt; Scaffold(
+    body: SafeArea(
+      child: Column(
+        children: [
+          const BarEntry(), // micro_module of the bar team
+          ListTile(
+            title: const Text(&#x27;Baz&#x27;),
+            onTap: () =&gt; Navigator.of(context).push(
+              MaterialPageRoute&lt;void&gt;(builder: (_) =&gt; const BazPage()),
+            ), // micro_app of the baz team
+          ),
+        ],
+      ),
+    ),
+  );
+}
+</code></pre>
+<p><code>..use(barWidgets)</code> runs the function of the bar team on the registry. The export of the base_sdui goes to the assets of the app, with every namespace declared in <code>pubspec.yaml</code> (<code>assets/trama/foo/</code>, <code>assets/trama/bar/</code> and their <code>files/</code>).</p>
+<p>In a multirepo, the same dependencies are git dependencies, the contracts with the tag the screens use. In a monolith, micro_module and micro_app are folders of the app.</p>
+
+<h2 id="next">Next</h2>
+<p><a href="/docs/teams/combinations/">Combinations and contracts</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

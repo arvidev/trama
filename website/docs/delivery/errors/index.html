@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Errors and observability · trama</title>
+<meta name="description" content="The kinds of error, onError, the logs, observers of your own and the personal data kept out of them.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Errors and observability</h1>
+<p class="lead">No error of a screen crashes the app. Every one becomes a <code>TramaError</code> with a <code>kind</code>, goes to <code>onError</code> and to the observers, and the screen shows what fits.</p>
+<p class="note-path">Screens go in the folder of the screens; app code goes in <code>lib/</code> of the app (<code>app/lib/</code> with good practices).</p>
+
+<h2 id="kinds">The kinds of error</h2>
+<table>
+<thead><tr><th>kind</th><th>When</th><th>What the user sees</th></tr></thead>
+<tbody>
+<tr><td><code>load</code></td><td>no place could give the screen: sources failed, a hash did not match, the screen is not in the manifest</td><td><code>errorBuilder</code></td></tr>
+<tr><td><code>version</code></td><td>no candidate fits the app; <code>TramaLoadError.missing</code> lists what is missing</td><td><code>errorBuilder</code></td></tr>
+<tr><td><code>format</code></td><td>the JSON does not follow the protocol</td><td><code>errorBuilder</code></td></tr>
+<tr><td><code>unknownComponent</code></td><td>a component the app does not have, with no <code>fallback</code></td><td><code>unknownBuilder</code></td></tr>
+<tr><td><code>build</code></td><td>a builder threw</td><td><code>nodeErrorBuilder</code>, that node only</td></tr>
+<tr><td><code>expression</code></td><td>an expression failed</td><td>the value is <code>null</code></td></tr>
+<tr><td><code>action</code></td><td>a step failed with no <code>onError</code>; the sequence stopped</td><td>nothing</td></tr>
+<tr><td><code>defer</code></td><td>a <code>Defer</code> could not be loaded</td><td>its <code>error</code></td></tr>
+<tr><td><code>extension</code></td><td>an observer or a hook threw</td><td>nothing</td></tr>
+</tbody>
+</table>
+<pre><code class="language-dart">
+TramaFlutter(
+  registry: registry,
+  remote: ...,
+  onError: (error) =&gt; crashReporter.log(&#x27;${error.kind.name}: ${error.message}&#x27;),
+)
+</code></pre>
+
+<h2 id="logs">Logs</h2>
+<p><code>LoggingObserver</code> writes one line for each thing that happens:</p>
+<pre><code class="language-dart">
+..observer(LoggingObserver(debugPrint))
+</code></pre>
+<pre><code class="language-text">
+[trama] foo/login loaded from remote (manifest remote) in 41 ms
+[trama] foo/login opened
+[trama] foo/login state user = {name: Ada, password: [REDACTED]}
+[trama] foo/login action fetch {body: {name: Ada, password: [REDACTED]}, method: POST, path: /login, service: foo.api}
+[trama] foo.api POST /login 500 in 0 ms
+[trama] foo/login error TramaError(action): action &quot;fetch&quot; failed: service &quot;foo.api&quot; answered 500 to POST /login [screen foo/login · root.on.pressed[1]]
+</code></pre>
+
+<h2 id="observers">Observers of your own</h2>
+<p>An observer receives every <code>TramaObservation</code> (<code>ScreenOpened</code>, <code>ScreenLoaded</code>, <code>ActionStarted</code>, <code>ActionFailed</code>, <code>StateChanged</code>, <code>ServiceRequested</code>, <code>Navigated</code>, <code>ErrorReported</code> and others) and changes nothing:</p>
+<pre data-file="analytics.dart"><code class="language-dart">
+import &#x27;package:trama_flutter/trama_flutter.dart&#x27;;
+
+/// Sends what happens in the screens to your analytics.
+final class Analytics implements TramaObserver {
+  Analytics(this.track);
+
+  final void Function(String event) track;
+
+  @override
+  void observe(TramaObservation event) {
+    switch (event) {
+      case ScreenOpened(:final screen):
+        track(&#x27;open $screen&#x27;);
+      case ActionFailed(:final name, :final errorType):
+        track(&#x27;fail $name:$errorType&#x27;);
+      default:
+    }
+  }
+}
+</code></pre>
+<pre><code class="language-dart">
+..observer(Analytics(tracker.track))
+</code></pre>
+<pre><code class="language-text">
+[open foo/login, fail fetch:http]
+</code></pre>
+
+<h2 id="redaction">Personal data stays out</h2>
+<p>Before an observation reaches an observer, and before an error reaches <code>onError</code>, trama hides the values of keys such as password, token, authorization, cookie, pin, cvv, card number, cpf and cnpj, values marked <code>sensitive</code>, and text shaped like a JWT or <code>Bearer &lt;value&gt;</code>. They become <code>[REDACTED]</code>, as in the logs above. Your own code (handlers, services, builders) still gets the real values. To add keys:</p>
+<pre><code class="language-dart">
+..redactKeys([
+  ...RedactKey.defaults,
+  RedactKey.contains(&#x27;email&#x27;),
+  RedactKey.word(&#x27;card number&#x27;),
+])
+</code></pre>
+
+<h2 id="next">Next</h2>
+<p>The screens come from a server. Section 6 splits the work between teams and repositories.</p>
+</article>
+</main>
+</div>
+</body>
+</html>

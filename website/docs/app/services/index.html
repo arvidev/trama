@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Services · trama</title>
+<meta name="description" content="How a screen gets data: the ServiceSpec contract, the requests, the errors, HttpTramaService and middlewares.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Services</h1>
+<p class="lead">A service is how a screen gets data: the screen asks a named service for a path, and the app decides how to answer, usually with your API.</p>
+<p class="note-path">Screens go in the folder of the screens; app code goes in <code>lib/</code> of the app (<code>app/lib/</code> with good practices).</p>
+
+<h2 id="contract">1. The contract</h2>
+<pre data-file="foo_contracts.dart"><code class="language-dart">
+const fooApi = ServiceSpec(&#x27;foo.api&#x27;);
+</code></pre>
+<p>The catalog lists it in <code>services:</code>. <code>ServiceSpec('foo.api', timeout: Duration(seconds: 10), sensitive: true)</code> sets a timeout and hides the bodies from logs.</p>
+
+<h2 id="screen">2. A screen calls it</h2>
+<pre data-file="foo_load_screen.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+import &#x27;../contracts/foo_contracts.dart&#x27;;
+
+final class FooLoadScreen extends Screen {
+  FooLoadScreen() : super(&#x27;foo/load&#x27;);
+
+  late final foo = state&lt;Map&lt;String, Object?&gt;?&gt;(&#x27;foo&#x27;, null);
+  late final loading = state(&#x27;loading&#x27;, false);
+  late final failure = state&lt;String?&gt;(&#x27;failure&#x27;, null);
+
+  @override
+  Action get onInit {
+    final response = local&lt;HttpResult&gt;(&#x27;response&#x27;);
+    return loading
+        .set(const .literal(true))
+        .then(Do.get(fooApi, &#x27;/foos/1&#x27;, into: response))
+        .onError(
+          (e) =&gt; failure.set(
+            when(e.isHttp, .literal(&#x27;HTTP ${e.status}&#x27;), e.message),
+          ),
+        )
+        .whenComplete(loading.set(const .literal(false)))
+        .then(Do.when(response.ok, then: foo.set(response.body.cast())));
+  }
+
+  @override
+  Widget build() =&gt; Visibility(
+    visible: loading.not(),
+    replacement: const LinearProgressIndicator(),
+    child: Text(failure.orElse(.literal(&#x27;Foo ${foo[&#x27;title&#x27;]}&#x27;)).asText),
+  );
+}
+</code></pre>
+<ul>
+<li><code>Do.get(fooApi, '/foos/1', into: response)</code> sends a request; <code>Do.post</code>, <code>Do.put</code>, <code>Do.patch</code> and <code>Do.delete</code> take a <code>body</code>. <code>query:</code> and <code>headers:</code> take expressions.</li>
+<li><code>response.ok</code>, <code>response.status</code> and <code>response.body</code> read the answer.</li>
+<li><code>.onError((e) =&gt; ...)</code> runs when the step fails, and the sequence goes on; <code>.whenComplete(...)</code> runs in any case.</li>
+</ul>
+<table><tbody>
+<tr><td><code>e.message</code></td><td>the message</td></tr>
+<tr><td><code>e.status, e.body, e.headers</code></td><td>of an HTTP failure</td></tr>
+<tr><td><code>e.isHttp, e.isNetwork, e.isTimeout</code></td><td>the kind of failure</td></tr>
+<tr><td><code>e.isType(&#x27;...&#x27;)</code></td><td>an error type of your app</td></tr>
+</tbody></table>
+
+<h2 id="app">3. The app answers it</h2>
+<p><code>HttpTramaService</code>, from <code>package:trama_core/io.dart</code>, sends the requests to a base URL as JSON. Add <code>trama_core</code> to the app: <code>flutter pub add trama_core</code>.</p>
+<pre data-file="trama_setup.dart"><code class="language-dart">
+import &#x27;package:material_ui/material_ui.dart&#x27;;
+import &#x27;package:trama_components/material.dart&#x27;;
+import &#x27;package:trama_core/io.dart&#x27;;
+import &#x27;package:trama_flutter/trama_flutter.dart&#x27;;
+
+import &#x27;contracts/foo_contracts.dart&#x27;;
+import &#x27;foo_badge_builder.dart&#x27;;
+import &#x27;show_foo_toast_handler.dart&#x27;;
+
+TramaFlutter buildTrama({TramaService? api}) =&gt; TramaFlutter(
+  registry: (TramaWidgets()
+        ..use(materialComponents)
+        ..node(FooBadge.fromJson, const FooBadgeBuilder())
+        ..handler(ShowFooToast.fromJson, const ShowFooToastHandler())
+        ..service(
+          fooApi,
+          api ?? HttpTramaService(Uri.parse(&#x27;https://api.example.com/v1&#x27;)),
+        ))
+      .freeze(),
+  remote: const AssetSource(&#x27;assets/trama&#x27;),
+  pageRoute: (page, settings) =&gt; MaterialPageRoute(
+    settings: settings,
+    builder: (_) =&gt; Scaffold(appBar: AppBar(), body: SafeArea(child: page)),
+  ),
+);
+</code></pre>
+<p>Any class that implements <code>TramaService</code> (one method, <code>send(TramaRequest)</code>, returning a <code>TramaResponse</code>) answers a service: a client of your own, a local database, a fake in tests.</p>
+
+<h2 id="middleware">Headers, tokens and retries</h2>
+<p>A <code>ServiceMiddleware</code> sees every request of a service before it leaves:</p>
+<pre data-file="auth_header.dart"><code class="language-dart">
+/// Adds the token of the user to every request of foo.api.
+final class AuthHeader implements ServiceMiddleware {
+  AuthHeader(this.token);
+
+  final String Function() token;
+
+  @override
+  Future&lt;TramaResponse&gt; handle(
+    TramaRequest request,
+    Next&lt;TramaRequest, TramaResponse&gt; next,
+  ) =&gt; next(
+    request.copyWith(
+      headers: {...request.headers, &#x27;authorization&#x27;: &#x27;Bearer ${token()}&#x27;},
+    ),
+  );
+}
+</code></pre>
+<pre><code class="language-dart">
+..serviceMiddleware(AuthHeader(() =&gt; session.token), service: fooApi.name)
+</code></pre>
+
+<h2 id="next">Next</h2>
+<p><a href="/docs/app/theme/">Theme</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

@@ -1,7 +1,0 @@
-# Served from the domain root on Apache-compatible static hosting.
-# Every page of the site is a folder with an index.html, and every link of
-# the site ends with "/", so no rewrite is needed.
-DirectoryIndex index.html
-
-# The page Docusaurus builds for unknown paths.
-ErrorDocument 404 /404.html

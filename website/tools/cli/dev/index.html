@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>trama dev · trama</title>
+<meta name="description" content="Exports the screens on every save, serves them to the app in debug and runs &lt;code&gt;flutter run&lt;/code&gt;.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>trama dev</h1>
+<p class="lead">Exports the screens on every save, serves them to the app in debug and runs <code>flutter run</code>.</p>
+<h2 id="synopsis">Synopsis</h2>
+<pre><code class="language-text">
+trama dev [--port 7357] [--no-run] [-- &lt;flutter run args&gt;]
+</code></pre>
+<pre><code class="language-bash">
+dart run trama_cli:trama dev
+</code></pre>
+<pre><code class="language-text">
+trama: serving app/assets/trama at http://localhost:7357 (the app reads http://localhost:7357); save a screen to see it in the app
+trama: demo/home (0.4 s)
+</code></pre>
+<h2 id="description">Description</h2>
+<p>Runs at the root of the project. Each save exports the screen again (into the assets of the app) and serves it; the app reads it when it reads its screens through <code>TramaDev.sourceOr(...)</code>. <code>--no-run</code> only exports and serves, for an IDE that runs the app itself with <code>--dart-define=TRAMA_DEV_URL=http://localhost:7357</code> (the breakpoints of the VS Code extension need its debug session). In a release build <code>TramaDev.sourceOr</code> is the source you passed.</p>
+<h2 id="options">Options</h2>
+<table>
+<thead><tr><th>Option</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>--port</code></td><td>the port of the server of the screens; default 7357</td></tr>
+<tr><td><code>--[no-]run</code></td><td>runs <code>flutter run</code> in the app; default on</td></tr>
+</tbody>
+</table>
+<h2 id="used-in">Used in</h2>
+<p><a href="/docs/teams/dev/">Develop app and screens together</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

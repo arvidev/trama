@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VS Code extension · trama</title>
+<meta name="description" content="Breakpoints on the lines of the screen DSL in VS Code.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>VS Code extension</h1>
+<p class="lead">Breakpoints on the lines of the screen DSL, on top of the Dart and Flutter debug session.</p>
+<h2 id="setup">Set up</h2>
+<ol>
+<li>Install the <code>.vsix</code> of the extension (the releases of the <a href="https://github.com/arvidev/trama/releases">repository</a>, or <code>npm run package</code> in <code>packages/trama_vscode</code>) with <strong>Extensions: Install from VSIX...</strong>, next to the Dart extension.</li>
+<li>Export as usual: the export writes a source map next to each screen.</li>
+<li>Start the app in debug from VS Code (or <a href="/tools/cli/dev/"><code>trama dev --no-run</code></a> and your launch configuration).</li>
+</ol>
+<h2 id="what">What you can do</h2>
+<table><tbody>
+<tr><td>Breakpoint on a line of the DSL</td><td>stops before the step written on that line, in every screen that has it</td></tr>
+<tr><td>Condition, hit count, logpoint</td><td>the condition is a trama expression</td></tr>
+<tr><td>Function breakpoint <code>foo.toast</code></td><td>stops before every step that runs that action</td></tr>
+<tr><td>Variables, watch, hover</td><td>arguments, locals, state, env and params; set value writes the state</td></tr>
+<tr><td>Step over, into, out</td><td>through the steps, inside <code>run</code>, <code>if</code>, <code>onError</code></td></tr>
+</tbody></table>
+<p>Only trama pauses: the UI keeps running. After editing a screen without exporting, VS Code says the source map is out of date; export again.</p>
+</article>
+</main>
+</div>
+</body>
+</html>

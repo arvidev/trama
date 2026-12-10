@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CI: export, check and publish · trama</title>
+<meta name="description" content="What the CI of the screens checks, how it publishes without breaking released apps, and a GitHub Actions example.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>CI: export, check and publish</h1>
+<p class="lead">The CI of the screens has two jobs: check every change, and publish the screens of <code>main</code> without taking a screen from any released app.</p>
+
+<h2 id="check">Check</h2>
+<table>
+<thead><tr><th>Command</th><th>What it guards</th></tr></thead>
+<tbody>
+<tr><td><code>dart pub upgrade bar_screens</code></td><td>a multirepo: the export has the newest commit of each micro_sdui</td></tr>
+<tr><td><code>dart analyze</code>, <code>dart test</code></td><td>the code and the <a href="/docs/screens/testing/">tests of the screens</a></td></tr>
+<tr><td><a href="/tools/cli/check/"><code>trama check --out ../app/assets/trama</code></a></td><td>the copy in the assets of the app matches the screens; exit code 1 when it does not</td></tr>
+</tbody>
+</table>
+<pre><code class="language-text">
+trama: summary: 0 new, 1 changed, 0 removed, 0 unchanged; 100 bytes (-8)
+  ~ foo/home (108 → 100 bytes)
+run: trama export --out ../app/assets/trama
+</code></pre>
+
+<h2 id="publish">Publish</h2>
+<p>The export runs over the published manifest, keeping the candidates each released app opens (<a href="/docs/delivery/versions/">Versions of the app</a>); <code>--require-compatible</code> stops it before anything is written. Then the folder goes to your storage, the files first and the manifest last (<a href="/docs/delivery/server/">What the server serves</a>).</p>
+
+<h2 id="example">A GitHub Actions example</h2>
+<p>For the monorepo of this section. <code>published/</code> is the manifest currently live and <code>publish.sh</code> is the copy to your storage: both depend on your infrastructure.</p>
+<pre data-file=".github/workflows/screens.yml"><code class="language-yaml">
+name: screens
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: screens
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      # A multirepo: the newest screens of every micro_sdui.
+      - run: dart pub upgrade bar_screens
+      - run: dart analyze --fatal-warnings
+      - run: dart test
+      # The copy in the assets of the app matches the screens.
+      - run: dart run trama_cli:trama check --out ../app/assets/trama
+
+  publish:
+    needs: check
+    if: github.event_name == &#x27;push&#x27;
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: screens
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: dart pub upgrade bar_screens
+      # Every released app keeps opening its screens, or nothing is written.
+      - run: |
+          dart run trama_cli:trama export --out build/publish \
+            --previous published/foo/manifest.json \
+            --keep-for &quot;$(ls ../app/capabilities/*.json | paste -sd, -)&quot; \
+            --require-compatible
+      # Your storage: the files first, the manifest last.
+      - run: ./publish.sh build/publish
+</code></pre>
+
+<h2 id="app">The CI of the app</h2>
+<p>At each release, the app writes its capabilities (<a href="/tools/cli/capabilities/"><code>trama capabilities</code></a>) and exports the screens into its assets before <code>flutter build ... --no-tree-shake-icons</code>.</p>
+</article>
+</main>
+</div>
+</body>
+</html>

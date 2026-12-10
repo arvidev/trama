@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen parameters · trama</title>
+<meta name="description" content="What a screen receives when it opens, how it declares and reads it and how the app passes it.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Screen parameters</h1>
+<p class="lead">Parameters are what a screen receives when it opens: the id of the item it shows, the tab to start on. Unlike the state, the screen does not change them.</p>
+<p class="note-path">The files of this section go in the folder of the screens: <code>lib/screens/</code> (quick) or <code>screens/lib/</code> (good practices).</p>
+<pre data-file="foo_details_screen.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+final class FooDetailsScreen extends Screen {
+  FooDetailsScreen() : super(&#x27;foo/details&#x27;);
+
+  late final fooId = param&lt;String&gt;(&#x27;fooId&#x27;); // required
+  late final tab = param&lt;int?&gt;(&#x27;tab&#x27;); // optional
+
+  @override
+  List&lt;ParamRef&lt;Object?&gt;&gt; get params =&gt; [fooId, tab];
+
+  @override
+  Widget build() =&gt; Column(
+    children: [
+      Text(&#x27;Foo $fooId&#x27;),
+      Text(&#x27;Tab ${tab.orElse(const .literal(0))}&#x27;),
+    ],
+  );
+}
+</code></pre>
+<details class="generated">
+  <summary>Generated JSON: <code>foo/details</code></summary>
+  <pre><code class="language-json">
+{
+  &quot;sdui&quot;: 1,
+  &quot;id&quot;: &quot;foo/details&quot;,
+  &quot;params&quot;: {
+    &quot;fooId&quot;: {
+      &quot;required&quot;: true,
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;tab&quot;: {
+      &quot;type&quot;: &quot;integer&quot;
+    }
+  },
+  &quot;root&quot;: {
+    &quot;type&quot;: &quot;column&quot;,
+    &quot;children&quot;: [
+      {
+        &quot;type&quot;: &quot;text&quot;,
+        &quot;data&quot;: {
+          &quot;$&quot;: &quot;&#x27;Foo ${params.fooId}&#x27;&quot;
+        }
+      },
+      {
+        &quot;type&quot;: &quot;text&quot;,
+        &quot;data&quot;: {
+          &quot;$&quot;: &quot;&#x27;Tab ${params.tab ?? 0}&#x27;&quot;
+        }
+      }
+    ]
+  }
+}
+</code></pre>
+</details>
+<ul>
+<li><code>param&lt;String&gt;('fooId')</code> is required; <code>param&lt;int?&gt;('tab')</code>, with a nullable type, is optional.</li>
+<li><code>params</code> lists them; a parameter that is not listed does not reach the JSON.</li>
+<li>They are read like a state, in expressions: <code>tab.orElse(const .literal(0))</code>.</li>
+</ul>
+
+<h2 id="app">Passing them from the app</h2>
+<pre><code class="language-dart">
+TramaScreen(&#x27;foo/details&#x27;, params: {&#x27;fooId&#x27;: &#x27;42&#x27;, &#x27;tab&#x27;: 2})
+</code></pre>
+<p>Opening the screen without a required parameter fails:</p>
+<pre><code class="language-text">
+screen &quot;foo/details&quot; requires the parameter &quot;fooId&quot; (&quot;string&quot;)
+</code></pre>
+<p>From another screen, the parameters go with the navigation: see section 4.</p>
+
+<h2 id="next">Next</h2>
+<p><a href="/docs/screens/lists/">Lists</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

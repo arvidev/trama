@@ -52,12 +52,14 @@ void main() {
 
 ## Learn more
 
-- [Components reference](https://trama.arvidev.com/docs/reference/components/): every
-  component with its variants, events, slots, methods and `bind`
-- [Components](https://trama.arvidev.com/docs/reference/components/): swapping a builder for your
-  design system, icons, theme tokens, apps without Material
-- [Forms and lists](https://trama.arvidev.com/docs/reference/forms-and-lists/)
-- [API reference](https://trama.arvidev.com/api/trama_components/)
+- [Built-in components and actions](https://trama.arvidev.com/docs/screens/built-in/): the
+  ready-made components, by category
+- [A component of your own](https://trama.arvidev.com/docs/app/components/): swapping a builder for
+  your design system
+- [Theme](https://trama.arvidev.com/docs/app/theme/)
+- [Lists](https://trama.arvidev.com/docs/screens/lists/) and
+  [Forms and validation](https://trama.arvidev.com/docs/screens/forms/)
+- [API reference](https://pub.dev/documentation/trama_components/latest/)
 
 ## The packages of trama
 

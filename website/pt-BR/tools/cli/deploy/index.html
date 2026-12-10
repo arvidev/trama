@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>trama deploy · trama</title>
+<meta name="description" content="Publica as telas exportadas no servidor local do &lt;code&gt;trama server&lt;/code&gt;: os arquivos primeiro, o manifest de cada namespace por último.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>trama deploy</h1>
+<p class="lead">Publica as telas exportadas no servidor local do <code>trama server</code>: os arquivos primeiro, o manifest de cada namespace por último.</p>
+<h2 id="synopsis">Uso</h2>
+<pre><code class="language-text">
+trama deploy --local &lt;url&gt; [--out build/trama] [--dir local_server]
+</code></pre>
+<pre><code class="language-bash">
+dart run trama_cli:trama deploy --local http://127.0.0.1:7370
+</code></pre>
+
+<h2 id="description">Descrição</h2>
+<p>Lê cada namespace de <code>--out</code>, manda cada arquivo de tela (os source maps ficam nesta máquina) e depois o manifest, com a chave de publicação de <code>local_server/.env</code> (ou de <code>TRAMA_PUBLISH_KEY</code>). A chave só vai por http simples para esta máquina.</p>
+<h2 id="options">Opções</h2>
+<table>
+<thead><tr><th>Opção</th><th>O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>--local &lt;url&gt;</code></td><td>a URL do servidor local</td></tr>
+<tr><td><code>--out build/trama</code></td><td>a pasta que o <code>trama export</code> escreveu</td></tr>
+<tr><td><code>--dir local_server</code></td><td>a pasta do servidor local, onde está a chave</td></tr>
+</tbody>
+</table>
+<h2 id="exit-codes">Códigos de saída</h2>
+<table><tbody>
+<tr><td><code>0</code></td><td>publicado</td></tr>
+<tr><td><code>1</code></td><td>o servidor recusou um arquivo ou o manifest</td></tr>
+<tr><td><code>64</code></td><td>erro de uso</td></tr>
+<tr><td><code>66</code></td><td>sem export, ou sem chave</td></tr>
+<tr><td><code>69</code></td><td>o servidor não responde</td></tr>
+</tbody></table>
+<h2 id="used-in">Usado em</h2>
+<p><a href="/pt-BR/docs/delivery/local/">Um servidor local para testes</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

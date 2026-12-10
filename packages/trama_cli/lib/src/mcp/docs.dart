@@ -6,7 +6,7 @@ final class DocsSection {
   /// The section [heading] of [page], with its [text].
   const DocsSection(this.page, this.title, this.heading, this.text);
 
-  /// The page, as `docs/guides/forms-and-lists.md` or
+  /// The page, as `docs/guide/screens/lists.md` or
   /// `skills/trama-forms/SKILL.md`.
   final String page;
 
@@ -102,7 +102,7 @@ final class DocsIndex {
   List<DocsSection> search(String query, {int limit = 5}) {
     final words = [
       for (final word in query.toLowerCase().split(RegExp(r'[^\w.$-]+')))
-        if (word.length > 1) word,
+        if (word.length > 1 && !_stopWords.contains(word)) word,
     ];
     if (words.isEmpty) return const [];
     final scored = <(double, DocsSection)>[];
@@ -125,13 +125,60 @@ final class DocsIndex {
       if (matched == 0) continue;
       // Every word found counts more than many hits of one of them.
       score *= matched / words.length;
+      // The guide and the tools explain; the API lists. A name of the
+      // API still wins through its heading.
       if (section.page.startsWith('skills/')) score *= 1.1;
+      if (section.page.startsWith('docs/guide/') ||
+          section.page.startsWith('docs/tools/')) {
+        score *= 1.5;
+      }
       scored.add((score, section));
     }
     scored.sort((a, b) => b.$1.compareTo(a.$1));
     return [for (final (_, section) in scored.take(limit)) section];
   }
 }
+
+/// Words that say nothing about the subject of a query.
+const _stopWords = {
+  'a',
+  'an',
+  'and',
+  'are',
+  'as',
+  'at',
+  'be',
+  'by',
+  'can',
+  'do',
+  'does',
+  'for',
+  'from',
+  'how',
+  'i',
+  'in',
+  'into',
+  'is',
+  'it',
+  'its',
+  'me',
+  'my',
+  'of',
+  'on',
+  'or',
+  'own',
+  'the',
+  'this',
+  'to',
+  'use',
+  'what',
+  'when',
+  'where',
+  'which',
+  'with',
+  'you',
+  'your',
+};
 
 extension on String {
   int allMatchesIn(String text) {

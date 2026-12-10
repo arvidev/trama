@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Combinations and contracts · trama</title>
+<meta name="description" content="How the app and the screens split independently, where the contracts live and how capabilities travel.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Combinations and contracts</h1>
+<p class="lead">The app and the screens split independently: a monolith app may have its screens in a monorepo, a multirepo app may have its screens in one repository. Say which side you mean: the app or the sdui.</p>
+
+<h2 id="combinations">Some combinations</h2>
+<table>
+<thead><tr><th>App</th><th>SDUI</th><th>How it looks</th></tr></thead>
+<tbody>
+<tr><td>monolith</td><td>monolith</td><td>one package: screens in <code>lib/screens/</code>, contracts in <code>lib/contracts/</code> (section 2, quick)</td></tr>
+<tr><td>monolith</td><td>monorepo</td><td>the app is one package; screens, micro_sdui and contracts are packages next to it, by path (section 2, good practices)</td></tr>
+<tr><td>monorepo</td><td>monorepo</td><td>every part is a package of one repository, by path</td></tr>
+<tr><td>multirepo</td><td>monorepo</td><td>the app and its parts in several repositories; the screens in one; the contracts in a repository of their own, with tags</td></tr>
+<tr><td>multirepo</td><td>multirepo</td><td>each team has its repositories on both sides; the base_sdui takes the micro_sdui by branch, the contracts by tag</td></tr>
+</tbody>
+</table>
+
+<h2 id="contracts">Where the contracts live</h2>
+<p>Both sides must use the same contracts: what a screen exports as required is checked against what the app registered. So:</p>
+<ul>
+<li>in one repository, the contracts are a folder or a package both sides take by path;</li>
+<li>across repositories, the contracts have a repository of their own, and both sides depend on the same tag; a change is a new tag, taken by the app first.</li>
+</ul>
+
+<h2 id="capabilities">Capabilities travel from the app to the screens</h2>
+<p>The CI of the screens needs the <code>capabilities/*.json</code> of every released app (<a href="/docs/delivery/versions/">Versions of the app</a>). In one repository it reads them from the folder of the app; across repositories, each app release commits its file to the repository of the screens.</p>
+
+<h2 id="next">Next</h2>
+<p><a href="/docs/teams/dev/">Develop app and screens together</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

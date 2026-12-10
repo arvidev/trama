@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estado e expressões · trama</title>
+<meta name="description" content="O estado de uma tela, as expressões que o leem, os campos ligados a ele e o env que o app dá.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<main class="content">
+<article>
+<h1>Estado e expressões</h1>
+<p class="lead">O estado são os dados de uma tela. Expressões o leem, e toda parte da tela que lê um estado se redesenha quando ele muda.</p>
+<p class="note-path">Os arquivos desta seção ficam na pasta das telas: <code>lib/screens/</code> (rápido) ou <code>screens/lib/</code> (boas práticas).</p>
+<pre data-file="foo_screen.dart"><code class="language-dart">
+import &#x27;package:trama/widgets.dart&#x27;;
+
+final class FooScreen extends Screen {
+  FooScreen() : super(&#x27;foo/home&#x27;);
+
+  late final name = state(&#x27;name&#x27;, &#x27;&#x27;);
+  late final count = state(&#x27;count&#x27;, 0);
+
+  @override
+  Widget build() =&gt; Column(
+    children: [
+      TextField(
+        key: const Key(&#x27;name&#x27;),
+        bind: name,
+        decoration: const InputDecoration(labelText: &#x27;Name&#x27;),
+      ),
+      Text(
+        when(
+          name.trim().isEmpty,
+          const .literal(&#x27;Hello!&#x27;),
+          .literal(&#x27;Hello, $name!&#x27;),
+        ).asText,
+      ),
+      Text(&#x27;$count taps&#x27;),
+      Visibility(
+        visible: count &gt; const .literal(2),
+        child: const Text(&#x27;More than two&#x27;),
+      ),
+      FilledButton(
+        key: const Key(&#x27;add&#x27;),
+        onPressed: count.set(count + const .literal(1)),
+        child: const Text(&#x27;+&#x27;),
+      ),
+      Text(&#x27;Version ${env[&#x27;appVersion&#x27;]}&#x27;),
+    ],
+  );
+}
+</code></pre>
+<details class="generated">
+  <summary>JSON gerado: <code>foo/home</code></summary>
+  <pre><code class="language-json">
+{
+  &quot;sdui&quot;: 1,
+  &quot;id&quot;: &quot;foo/home&quot;,
+  &quot;state&quot;: {
+    &quot;name&quot;: &quot;&quot;,
+    &quot;count&quot;: 0
+  },
+  &quot;root&quot;: {
+    &quot;type&quot;: &quot;column&quot;,
+    &quot;children&quot;: [
+      {
+        &quot;type&quot;: &quot;textField&quot;,
+        &quot;id&quot;: &quot;name&quot;,
+        &quot;bind&quot;: &quot;name&quot;,
+        &quot;decoration&quot;: {
+          &quot;labelText&quot;: &quot;Name&quot;
+        }
+      },
+      {
+        &quot;type&quot;: &quot;text&quot;,
+        &quot;data&quot;: {
+          &quot;$&quot;: &quot;isEmpty(trim(name)) ? &#x27;Hello!&#x27; : &#x27;Hello, ${name}!&#x27;&quot;
+        }
+      },
+      {
+        &quot;type&quot;: &quot;text&quot;,
+        &quot;data&quot;: {
+          &quot;$&quot;: &quot;&#x27;${count} taps&#x27;&quot;
+        }
+      },
+      {
+        &quot;type&quot;: &quot;text&quot;,
+        &quot;if&quot;: &quot;count &gt; 2&quot;,
+        &quot;data&quot;: &quot;More than two&quot;
+      },
+      {
+        &quot;type&quot;: &quot;filledButton&quot;,
+        &quot;id&quot;: &quot;add&quot;,
+        &quot;on&quot;: {
+          &quot;pressed&quot;: [
+            {
+              &quot;do&quot;: &quot;set&quot;,
+              &quot;path&quot;: &quot;count&quot;,
+              &quot;value&quot;: {
+                &quot;$&quot;: &quot;count + 1&quot;
+              }
+            }
+          ]
+        },
+        &quot;children&quot;: [
+          {
+            &quot;type&quot;: &quot;text&quot;,
+            &quot;data&quot;: &quot;+&quot;
+          }
+        ]
+      },
+      {
+        &quot;type&quot;: &quot;text&quot;,
+        &quot;data&quot;: {
+          &quot;$&quot;: &quot;&#x27;Version ${env.appVersion}&#x27;&quot;
+        }
+      }
+    ]
+  }
+}
+</code></pre>
+</details>
+
+<h2 id="state">Estado</h2>
+<ul>
+<li><code>state('name', '')</code> declara um estado com o valor inicial; o tipo vem desse valor, ou de <code>state&lt;T&gt;</code>: <code>state&lt;List&lt;Object?&gt;&gt;('items', [])</code>, <code>state&lt;String?&gt;('note', null)</code>.</li>
+<li>Declare estados como campos <code>late final</code> da tela. Um estado vive enquanto a tela está aberta.</li>
+<li><code>state('password', '', sensitive: true)</code> esconde o valor de logs, observers e do inspector, que veem <code>[REDACTED]</code>.</li>
+<li><code>bind: name</code> liga um campo a um estado: o que o usuário digita é escrito em <code>name</code>.</li>
+</ul>
+
+<h2 id="expressions">Expressões</h2>
+<p>Uma expressão é código Dart que vira uma fórmula no JSON, avaliada pelo app. <code>'$count taps'</code> não é um texto fixo: é a fórmula <code>'${count} taps'</code>, avaliada sempre que <code>count</code> muda.</p>
+<table>
+<thead><tr><th>Dart</th><th>O que é</th></tr></thead>
+<tbody>
+<tr><td><code>count + const .literal(1)</code>, <code>price * quantity</code></td><td>aritmética</td></tr>
+<tr><td><code>count > const .literal(3)</code></td><td>comparação</td></tr>
+<tr><td><code>a.eq(b), a.neq(b), a.isNull, a.isNotNull</code></td><td>igualdade</td></tr>
+<tr><td><code>a.and(b), a.or(b), a.not()</code></td><td>lógica</td></tr>
+<tr><td><code>note.orElse(const .literal('No note'))</code></td><td><code>note ?? 'No note'</code></td></tr>
+<tr><td><code>when(cond, a, b)</code></td><td><code>cond ? a : b</code></td></tr>
+<tr><td><code>'Total: $total'</code></td><td>interpolação</td></tr>
+<tr><td><code>foo['bar'], items.at(const .literal(0))</code></td><td>membro e índice; ler através de <code>null</code> dá <code>null</code></td></tr>
+<tr><td><code>text.length, text.isEmpty, text.trim(), text.toUpperCase(), text.contains(x)</code></td><td>texto</td></tr>
+<tr><td><code>items.length, items.where(f), items.map(f), items.any(f), items.append(x), items.removeAt(i)</code></td><td>listas, com lambdas Dart</td></tr>
+<tr><td><code>maxOf(a, b), minOf(a, b)</code></td><td><code>max</code>, <code>min</code></td></tr>
+<tr><td><code>lit(100) - discount</code></td><td>uma constante que começa uma cadeia</td></tr>
+<tr><td><code>value.cast&lt;String?&gt;()</code></td><td>a mesma expressão com outro tipo Dart</td></tr>
+</tbody>
+</table>
+<ul>
+<li>Uma constante onde se espera uma expressão é <code>.literal(x)</code>; num contexto <code>const</code>, <code>const .literal(1)</code>.</li>
+<li><code>==</code> compara objetos Dart e dá um <code>bool</code>, então não compila onde se espera uma condição. Use <code>.eq()</code>.</li>
+<li><code>when(...)</code> dá uma expressão; <code>.asText</code> a transforma no texto de um <code>Text</code>.</li>
+</ul>
+
+<h2 id="showing">Mostrar e esconder</h2>
+<p><code>Visibility(visible: ..., child: ...)</code> mostra <code>child</code> enquanto a condição é verdadeira; <code>replacement:</code> é o que aparece no outro caso.</p>
+
+<h2 id="env">env</h2>
+<p><code>env</code> são dados só de leitura que o app dá às telas: a versão do app, o usuário, o idioma. A tela lê <code>env['appVersion']</code>; o app passa para todas as telas ou para uma:</p>
+<pre><code class="language-dart">
+TramaFlutter(
+  registry: ...,
+  env: {&#x27;appVersion&#x27;: &#x27;2.0.0&#x27;}, // every screen
+)
+
+TramaScreen(&#x27;foo/home&#x27;, env: {&#x27;appVersion&#x27;: &#x27;2.0.0&#x27;}) // this screen
+</code></pre>
+
+<h2 id="next">Próximo</h2>
+<p><a href="/pt-BR/docs/screens/actions/">Ações e eventos</a></p>
+</article>
+</main>
+</div>
+</body>
+</html>

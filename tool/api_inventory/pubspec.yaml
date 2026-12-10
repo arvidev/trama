@@ -1,0 +1,13 @@
+name: api_inventory
+description: "Internal tool of trama: lists every public name the published packages export, and the ones the documentation site does not mention yet."
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  analyzer: ^14.7.0
+  html: ^0.15.8
+  path: ^1.9.1

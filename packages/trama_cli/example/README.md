@@ -32,7 +32,7 @@ trama capabilities
 ```
 
 Publish the exported screens from CI, here to
-[trama_server](https://trama.arvidev.com/docs/tools/server/):
+[trama_server](https://trama.arvidev.com/tools/server/):
 
 ```bash
 trama create shop --ci github --publish bff
@@ -43,4 +43,4 @@ trama create shop --ci github --publish bff
 > review and adapt them to your company before you rely on them.
 
 Every command and option is in the
-[CLI reference](https://trama.arvidev.com/docs/tools/cli/).
+[tools part of the site](https://trama.arvidev.com/tools/), one page per command.
